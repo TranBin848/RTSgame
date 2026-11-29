@@ -1,5 +1,7 @@
 # Kiểm chứng Game Flow
 
+Ngày 30/11, đã kiểm camera URP trong Edit Mode với material Gold Emission ở cường độ 0 và 4. Ảnh render 960×540 có 2.020 pixel thay đổi độ sáng trên ngưỡng 0,025. Camera có HDR/postprocessing và profile Bloom hoạt động. Material được trả về giá trị ban đầu sau phép kiểm. Material Inspector mới yêu cầu Graphic và các view cập nhật khi thay thuộc tính. Chưa kiểm bản Player cho thay đổi Inspector này.
+
 Đã kiểm bảng seed mở và thu gọn trong cột nút, phục hồi vị trí Continue, từ chối chữ, điền số khi nhấn Random và mở ProceduralGame Ready với seed 1543 qua Enter Game. Đã xem bố cục và glow title Crown Wake ở Game View 1920×1080. Chưa kiểm bản Player hoặc các tỉ lệ khung hình khác cho lần chỉnh này.
 
 ## MainMenu Crown Wake

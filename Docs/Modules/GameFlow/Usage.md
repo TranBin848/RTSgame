@@ -1,5 +1,11 @@
 # Chạy Game Flow
 
+Để chỉnh độ lan riêng của vàng hoặc cây, mở **Gold Emission.mat** hoặc **Pine Emission.mat** trong `Assets/Game/MainMenu/Emission`, chỉnh **Emission Radius (Canvas Pixels)** trong khoảng 0–64. Mặc định vàng 18, cây 10, nhà và nhân vật 12. Giá trị 0 tắt độ lan và giữ độ sáng Emission trên bề mặt. Các object dùng chung Material đổi cùng nhau, có thể xem ngay trong Edit Mode. MainMenu hiện dùng radius theo Material và cường độ Bloom camera bằng 0.
+
+Nhóm Fireflies trong MainMenu hiện có 26 đom đóm sau khi thêm 15 con.
+
+Để chỉnh ánh sáng cảnh làng trong Edit Mode, mở material trong `Assets/Game/MainMenu/Emission` và thay **Emission Intensity**, **Emission Color**, **Use Sprite Color** hoặc **Emission Radius**. Inspector sẽ cập nhật đồ họa và yêu cầu Unity vẽ lại ngay. Xem kết quả trong **Game View** hoặc **Scene View**.
+
 Ở menu, bấm **New Game** để bảng seed trượt xuống trong cột nút. Nhập seed, bấm **Random** để điền seed ngẫu nhiên, hoặc để trống để game tự chọn khi bấm **Enter Game**. Bấm lại **New Game** hoặc nhấn Escape để thu gọn. **Continue** tải bản lưu khi có, **Settings** chỉnh âm lượng và **Quit** thoát game.
 
 1. Nhấn Play trong Unity: mặc định bắt đầu từ `MainMenu`, dù đang mở scene khác. Bản build cũng bắt đầu từ scene này theo Build Settings. Muốn kiểm thử scene đang mở, bỏ chọn **RTS → Game Flow → Bắt đầu Play từ MainMenu**; bật lại sau khi kiểm thử.

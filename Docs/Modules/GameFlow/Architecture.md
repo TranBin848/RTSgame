@@ -1,5 +1,21 @@
 # Kiến trúc Game Flow
 
+Sáu cây nền menu dùng 8 frame của clip `Tree1Idle` trong prefab cây, phát ở 10 fps qua `MenuVignetteActor`. Mỗi cây có offset khác nhau để tán cây chuyển động lệch nhịp. Các Image đổi sprite theo frame, giữ material Emission và phần mesh radius hiện có.
+
+Nền Tilemap của MainMenu được giảm RGB tint còn 73% mức trước đó trên cỏ, nước và bọt bờ sông để tăng tương phản với Emission của vật thể và ánh đuốc Hall. Đã xem kết quả trong Game View ở Edit Mode.
+
+Hall có child `Torch light` tạo vùng sáng vàng cam ở cửa. `MenuTorchFlicker` dùng bộ sinh số ngẫu nhiên riêng, đổi mục tiêu alpha trong khoảng 0,45–0,95 và khoảng chờ 0,045–0,19 giây. Độ sáng chuyển mềm và scale thay đổi nhẹ theo alpha. Hiệu ứng chạy bằng thời gian thực ở menu. Có thể chỉnh component, màu/size của Image và material `Hall Torch.mat` trong Inspector.
+
+### Bán kính Emission theo Material
+
+`Gold Emission`, `Pine Emission`, `Hall Emission` và `Actor Emission` có **Emission Radius (Canvas Pixels)**. Các object dùng chung Material nhận cùng bán kính. `MenuEmissionRadius` cung cấp vùng mesh mở rộng quanh sprite, shader lấy mẫu màu Emission theo ba vòng để tạo độ lan riêng. Giá trị 0 bỏ phần lan và giữ Emission bề mặt. Cường độ Bloom camera được đặt về 0 để độ lan này do từng Material điều khiển. Chỉnh Material trong Inspector cập nhật cả vertex geometry và màu ngay ở Edit Mode. Bản sao material flash trong Play đồng bộ thông số nguồn trước khi cập nhật nhịp chớp.
+
+Đã kiểm camera URP 960×540 trong Edit Mode. Thay radius vàng 0→32 thay đổi 2.900 pixel trong ảnh, trong khi Material cây giữ radius 10. Scene đã gắn component cho 15 sprite nền. Shader lấy thêm 36 mẫu texture ở vùng lan. Chưa đo GPU frame time hoặc kiểm Player. Radius tính theo đơn vị Canvas và thay đổi theo scale của object, phù hợp các Image dạng Simple của cảnh làng.
+
+Cảnh làng `Vinland Landscape` nằm dưới `Vignette Canvas`, render qua camera HDR bằng Screen Space Camera với sorting order cao hơn Tilemap. Material trong `Assets/Game/MainMenu/Emission` phát màu HDR trực tiếp từ sprite. **Enable Emission** bật hiệu ứng. **Use Sprite Color** lấy màu từ sprite. Bỏ chọn để dùng **Emission Color**. **Emission Intensity** chỉnh cường độ, **Emission Radius** chỉnh độ lan theo Material. MenuCanvas của title và nút vẽ ở Screen Space Overlay sau camera. Flash khai thác dùng bản sao của material Emission đang gắn trên tài nguyên. Nhóm Fireflies có 26 đom đóm với chu kỳ và thời điểm bắt đầu khác nhau.
+
+Title, New Game và Enter Game dùng [UI Glow](../../../Assets/UI-Glow/README.md). Bộ component độc lập với logic menu. Chỉnh preset chữ trong Inspector để xem ngay ở Edit Mode hoặc Play Mode. Glow trên Image hiển thị khi chạy Play Mode.
+
 `SeedPanel` được lưu trong scene MainMenu, ngay sau `PlayButton` trong `Menu Buttons`. Bảng mở sẵn ở Edit Mode để chỉnh các phần tử con trong Inspector. Khi vào Play Mode, `GameFlowMenu.NewGame` đọc chiều cao từ RectTransform, thu gọn bảng và nối các nút theo tham chiếu trong Inspector. Chiều cao và độ trong suốt chuyển trong 0,23 giây theo thời gian thực. Các mục sau dịch theo layout. Seed dùng Int32 và được truyền vào `ProceduralMapAuthoring.NextMatchSeed` khi người chơi xác nhận.
 
 Material `Main Menu Title Glow.mat` dùng Underlay của TMP SDF với offset bằng 0 để tạo ánh sáng trắng ấm, mờ dần quanh từng nét title. Mặt chữ vẫn dùng màu trắng và không tăng độ dày. Đã xem kết quả trên Game View 1920×1080 với title Crown Wake.

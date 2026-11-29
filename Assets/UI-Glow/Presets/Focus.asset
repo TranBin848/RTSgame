@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 808d2d2de40265e48b21bfa4b8234701, type: 3}
+  m_Name: Focus
+  m_EditorClassIdentifier: Assembly-CSharp::RTS.UIGlow.UIGlowPreset
+  Color: {r: 0.88, g: 0.96, b: 1, a: 1}
+  Intensity: 0.78
+  ImagePadding: 44
+  GlowSprite: {fileID: 21300000, guid: 6012e8019fbfd8c47841d3b78db95216, type: 3}
+  TextSpread: 0.72
+  TextSoftness: 0.76

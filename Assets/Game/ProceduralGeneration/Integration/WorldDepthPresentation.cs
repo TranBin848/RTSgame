@@ -12,6 +12,7 @@ public sealed class WorldDepthPresentation : MonoBehaviour
         public SpriteRenderer Renderer;
         public Unit Unit;
         public ResourceNodeBase Resource;
+        public RTS.WorldGlow.SpriteGlow Glow;
         public Material OriginalMaterial;
         public int OriginalOrder;
         public bool TallDecor;
@@ -37,6 +38,7 @@ public sealed class WorldDepthPresentation : MonoBehaviour
     EnvironmentPresentationDefinition m_Definition;
     Material m_BodyMaterial, m_ShadowMaterial;
     Texture2D m_Memory;
+    Vector4 m_GlowFogBounds;
     Color32[] m_FogPixels;
     Mesh m_ShadowMesh;
     MeshRenderer m_ShadowView;
@@ -98,17 +100,24 @@ public sealed class WorldDepthPresentation : MonoBehaviour
         m_Memory.SetPixels32(m_FogPixels); m_Memory.Apply(false, false);
         var min = m_Fog.FogTilemap.CellToWorld(bounds.min); var max = m_Fog.FogTilemap.CellToWorld(bounds.max);
         m_BodyMaterial.SetTexture("_DepthFog", m_Memory);
-        m_BodyMaterial.SetVector("_DepthFogBounds", new Vector4(min.x, min.y, max.x - min.x, max.y - min.y));
+        m_GlowFogBounds = new Vector4(min.x, min.y, max.x - min.x, max.y - min.y);
+        m_BodyMaterial.SetVector("_DepthFogBounds", m_GlowFogBounds);
         m_BodyMaterial.SetFloat("_DepthFogEnabled", m_Fog.IsDisabled ? 0 : 1);
     }
 
     void Add(SpriteRenderer renderer, Unit unit, ResourceNodeBase resource, bool tallDecor = false)
     {
         if (renderer == null || !m_Seen.Add(renderer)) return;
-        foreach (var body in m_Bodies) if (body.Renderer == renderer) return;
+        foreach (var body in m_Bodies)
+            if (body.Renderer == renderer)
+            {
+                if (body.Glow == null) body.Glow = renderer.GetComponent<RTS.WorldGlow.SpriteGlow>();
+                return;
+            }
         var groundCollider=renderer.GetComponent<CapsuleCollider2D>() as Collider2D;
         if(groundCollider==null)foreach(var candidate in renderer.GetComponents<Collider2D>())if(!candidate.isTrigger){groundCollider=candidate;break;}
         var b = new Body { Renderer = renderer, Unit = unit, Resource = resource, TallDecor = tallDecor, GroundCollider=groundCollider, OriginalMaterial = renderer.sharedMaterial, OriginalOrder = renderer.sortingOrder };
+        b.Glow = renderer.GetComponent<RTS.WorldGlow.SpriteGlow>();
         renderer.GetPropertyBlock(b.Original); m_Bodies.Add(b);
     }
 
@@ -170,6 +179,8 @@ public sealed class WorldDepthPresentation : MonoBehaviour
         {
             var r = b.Renderer; if (r == null || !r.gameObject.activeInHierarchy) continue;
             var foot = Ground(r,b.GroundCollider);
+            if (b.Glow != null)
+                b.Glow.SetDepthContext(foot, m_Memory, m_GlowFogBounds, !m_Fog.IsDisabled, Visible(foot));
             float roof = Mathf.Max(foot.y + .2f, r.bounds.min.y + r.bounds.size.y * .43f);
             bool canFade = b.Resource is Tree || b.Unit is StructureUnit || b.TallDecor;
             bool fade = r.enabled && r.color.a > .9f && Visible(foot) && canFade && Occluded(b, roof);
@@ -215,6 +226,7 @@ public sealed class WorldDepthPresentation : MonoBehaviour
 
     static void Restore(Body body)
     {
+        if (body.Glow != null) body.Glow.ClearDepthContext();
         if (body.Renderer == null) return;
         body.Renderer.sharedMaterial = body.OriginalMaterial; body.Renderer.sortingOrder = body.OriginalOrder;
         body.Renderer.SetPropertyBlock(body.Original);
