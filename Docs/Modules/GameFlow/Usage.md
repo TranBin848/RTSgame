@@ -1,5 +1,7 @@
 # Chạy Game Flow
 
+Ở menu, bấm **New Game** để bảng seed trượt xuống trong cột nút. Nhập seed, bấm **Random** để điền seed ngẫu nhiên, hoặc để trống để game tự chọn khi bấm **Enter Game**. Bấm lại **New Game** hoặc nhấn Escape để thu gọn. **Continue** tải bản lưu khi có, **Settings** chỉnh âm lượng và **Quit** thoát game.
+
 1. Nhấn Play trong Unity: mặc định bắt đầu từ `MainMenu`, dù đang mở scene khác. Bản build cũng bắt đầu từ scene này theo Build Settings. Muốn kiểm thử scene đang mở, bỏ chọn **RTS → Game Flow → Bắt đầu Play từ MainMenu**; bật lại sau khi kiểm thử.
 2. Bấm **Chơi** để mở bảng seed. Nhập số nguyên từ `-2147483648` đến `2147483647` để chọn bản đồ cụ thể; seed `0` hợp lệ. Để trống để tự tạo seed khi bắt đầu, hoặc bấm **Ngẫu nhiên** để xem seed trước. Bấm **Bắt đầu** để mở `ProceduralGame`; **Quay lại** hoặc `Escape` đóng bảng seed. Dùng nút **II** ở góc trên phải hoặc `Escape` để mở bảng tạm dừng trong trận.
 3. **Tiếp tục** hoặc `Escape` để chạy tiếp. **Tùy chọn** mở thanh âm lượng; **Quay lại** trở về bảng trước. **Về Menu** tải lại `MainMenu`; **Thoát Game** dừng Play Mode trong Editor và đóng Player trong bản build.

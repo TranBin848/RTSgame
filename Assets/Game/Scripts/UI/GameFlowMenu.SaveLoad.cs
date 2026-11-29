@@ -19,6 +19,8 @@ public sealed partial class GameFlowMenu
     MatchReportService m_Reports;
     Button m_ContinueSave, m_SaveManual, m_LoadManual, m_LoadDawn;
     Text m_SaveStatus;
+    [SerializeField] Button m_MainContinueButton;
+    [SerializeField] TMPro.TMP_Text m_MainSaveStatus;
     bool m_SaveOperation, m_SceneChangeRequested;
     int m_DawnPending;
     Slots m_Available;
@@ -79,7 +81,7 @@ public sealed partial class GameFlowMenu
             Exit();
             return;
         }
-        if (m_SaveStatus == null || m_Slots == null) return;
+        if ((m_SaveStatus == null && m_MainSaveStatus == null) || m_Slots == null) return;
         if (s_LoadNotice != null && (MatchLoadBootstrap.LastLoadSucceeded || MatchLoadBootstrap.LastRollbackSucceeded))
         {
             SetSaveStatus(MatchLoadBootstrap.LastRollbackSucceeded
@@ -215,11 +217,12 @@ public sealed partial class GameFlowMenu
     void SetSaveStatus(string value)
     {
         if (m_SaveStatus != null) m_SaveStatus.text = value;
+        if (m_MainSaveStatus != null) m_MainSaveStatus.text = value;
     }
 
     void RefreshSaveButtons()
     {
-        if (m_SaveStatus == null) return;
+        if (m_SaveStatus == null && m_MainSaveStatus == null) return;
         bool available = m_Slots != null && !SaveOperationBlocksNavigation
             && (m_Capture == null || !m_Capture.IsCapturing && !m_Capture.IsPending && m_Match?.IsMatchOver == false);
         if (m_ContinueSave != null) m_ContinueSave.interactable = available && m_Available.Latest != null;
@@ -230,6 +233,13 @@ public sealed partial class GameFlowMenu
 
     void BuildSaveButtons(Transform parent, bool main)
     {
+        if (main && m_MainContinueButton != null)
+        {
+            m_ContinueSave = m_MainContinueButton;
+            m_ContinueSave.onClick.AddListener(() => BeginLoad(null));
+            return;
+        }
+
         var panel = SaveRect(parent, "Save options", new Vector2(330, main ? 170 : 276), new Vector2(-60, 0));
         panel.anchorMin = panel.anchorMax = new Vector2(1, .5f);
         panel.pivot = new Vector2(1, .5f);

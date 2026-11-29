@@ -30,7 +30,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _FlashAmount: 0
-    - _OutlineWidth: 1
+    - _OutlineWidth: 3
     - _SelectionOutline: 0
     m_Colors:
     - _FlashColor: {r: 1, g: 1, b: 1, a: 1}

@@ -45,6 +45,7 @@ public sealed partial class GameFlowMenu : MonoBehaviour
 
     void Awake()
     {
+        InitializeSeedPanel();
         Time.timeScale = MatchLoadBootstrap.IsLoading || ProceduralMapRuntime.HasFailed ? 0f : 1f;
         AudioListener.volume = PlayerPrefs.GetFloat(VolumeKey, 1f);
         if (m_VolumeSlider != null) m_VolumeSlider.SetValueWithoutNotify(AudioListener.volume);
@@ -58,10 +59,11 @@ public sealed partial class GameFlowMenu : MonoBehaviour
 
     void Update()
     {
+        UpdateSeedPanel();
         if (m_Match?.IsMatchOver == true || SaveOperationBlocksNavigation) return;
         if (m_ResearchTree != null && m_ResearchTree.BlocksGameplayInput) return;
         if (!Input.GetKeyDown(KeyCode.Escape)) return;
-        if (m_NewGamePanel != null && m_NewGamePanel.activeSelf) { CancelNewGame(); return; }
+        if (m_SeedOpen && m_NewGamePanel.gameObject.activeInHierarchy) { CancelNewGame(); return; }
         if (m_OptionsPanel != null && m_OptionsPanel.activeSelf) Back();
         else if (m_PausePanel != null) { if (m_PausePanel.activeSelf) Resume(); else Pause(); }
     }

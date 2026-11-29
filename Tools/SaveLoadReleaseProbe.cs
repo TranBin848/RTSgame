@@ -85,7 +85,14 @@ public static class SaveLoadReleaseProbe
 
     static GameFlowMenu Menu => UnityEngine.Object.FindFirstObjectByType<GameFlowMenu>();
     static Button ButtonNamed(string name) => GameObject.Find(name)?.GetComponent<Button>();
-    static string MenuStatus => GameObject.Find("SaveStatus")?.GetComponent<Text>()?.text;
+    static string MenuStatus
+    {
+        get
+        {
+            var status = GameObject.Find("SaveStatus");
+            return status?.GetComponent<TMPro.TMP_Text>()?.text ?? status?.GetComponent<Text>()?.text;
+        }
+    }
 
     static void Click(string name)
     {

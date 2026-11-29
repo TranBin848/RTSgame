@@ -1,5 +1,19 @@
 # Kiểm chứng Game Flow
 
+Đã kiểm bảng seed mở và thu gọn trong cột nút, phục hồi vị trí Continue, từ chối chữ, điền số khi nhấn Random và mở ProceduralGame Ready với seed 1543 qua Enter Game. Đã xem bố cục và glow title Crown Wake ở Game View 1920×1080. Chưa kiểm bản Player hoặc các tỉ lệ khung hình khác cho lần chỉnh này.
+
+## MainMenu Crown Wake
+
+Kiểm qua Unity MCP sau khi chuyển menu sang trắng đen: năm nút có màu hover, selected và pressed trung tính. Gửi sự kiện hover cho New Game trong Play Mode: scale đạt 1,064, sóng chữ lệch 3,31 đơn vị UI rồi về 0,00. Ảnh Game View xác nhận title Ticketing có quầng trắng và viền đen. Đọc lại layout trong Editor xác nhận nhãn trắng nằm dưới Quit 30 đơn vị UI, giữ vị trí bốn nút.
+
+Kiểm trong Unity Editor Play Mode: bốn nút nằm trong Vertical Layout Group, sprite nút có viền 9-slice và material title dùng đúng atlas SDF Ticketing. Probe nút New Game đo scale lên 1,061 rồi trở về 1,000. Sóng chữ lệch đỉnh 3,12 đơn vị UI rồi về gần vị trí gốc (sai lệch 0,01 tại mẫu cuối). Đã xem Ảnh Game View 1920 × 1080 với glow và viền chữ. Phạm vi đợt này là menu trong Editor.
+
+## MainMenu Vinland
+
+Đã xem cảnh làng dùng Tilemap ở 1920×1080, có bọt nước dọc mép cỏ. Trong Play Mode, shader trên cả cây và vàng tăng flash lúc worker vung công cụ rồi trở về 0. Đom đóm đổi vị trí và mờ dần theo chu kỳ. Chưa kiểm các hiệu ứng này trong bản Player.
+
+Đã xem Game View 1920×1080 trong Unity Editor và kiểm tra tiêu đề Ticketing, cột nút trắng có quầng sáng, bảy nhân vật nền và lính tuần tra di chuyển giữa hai thời điểm. Settings mở bảng âm lượng và Back về menu. New Game mở bảng seed, từ chối seed chữ, Cancel về menu và bắt đầu được ProceduralGame Ready với seed 1543. Khi kho lưu trống, Continue bị khóa và hiện thông báo. Lượt này chưa tải một bản lưu có sẵn, chạy bản build Player hoặc kiểm tỷ lệ màn hình khác.
+
 ## Seed và scene khởi đầu — 29/11/2026
 
 Đã compile và kiểm qua Unity Editor, gọi `Button.onClick` thực tế của UI; các bước có assert về scene, seed và trạng thái composition:

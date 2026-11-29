@@ -1,5 +1,15 @@
 # Kiến trúc Game Flow
 
+`SeedPanel` được lưu trong scene MainMenu, ngay sau `PlayButton` trong `Menu Buttons`. Bảng mở sẵn ở Edit Mode để chỉnh các phần tử con trong Inspector. Khi vào Play Mode, `GameFlowMenu.NewGame` đọc chiều cao từ RectTransform, thu gọn bảng và nối các nút theo tham chiếu trong Inspector. Chiều cao và độ trong suốt chuyển trong 0,23 giây theo thời gian thực. Các mục sau dịch theo layout. Seed dùng Int32 và được truyền vào `ProceduralMapAuthoring.NextMatchSeed` khi người chơi xác nhận.
+
+Material `Main Menu Title Glow.mat` dùng Underlay của TMP SDF với offset bằng 0 để tạo ánh sáng trắng ấm, mờ dần quanh từng nét title. Mặt chữ vẫn dùng màu trắng và không tăng độ dày. Đã xem kết quả trên Game View 1920×1080 với title Crown Wake.
+
+## MainMenu Crown Wake
+
+Scene `MainMenu` hiển thị Crown Wake bằng font Ticketing. Material riêng `Main Menu Title Glow.mat` dùng atlas SDF tạo từ font Ticketing, với viền đen và quầng sáng trắng bám nét chữ. Bốn nút New Game, Continue, Settings và Quit nằm trong `Menu Buttons`; chỉnh `Vertical Layout Group > Spacing` để đổi khoảng cách (hiện là 30). Nhãn trạng thái nằm sau nút Quit trong cùng nhóm để giữ khoảng cách theo layout. Mặt nút bo góc, quầng sáng trắng và các trạng thái màu dùng thang xám. `MainMenuButtonMotion` bắt đầu một nhịp phóng nhẹ và sóng theo ký tự ngay khi rê chuột. Sóng chữ cũng chạy cách quãng theo thời gian unscaled. Nút Back ở Settings có cùng hiệu ứng. Grid `Vinland terrain` ghép RuleTile cỏ, tile nước và bọt nước từ gameplay thành ba Tilemap. `MenuDusk.png` phủ sắc tối lên phong cảnh.
+
+Cảnh làng dùng các sprite có sẵn của dự án. `MenuVignetteActor` phát sprite frame từ các clip Pawn, Warrior, Archer và Sheep theo thời gian thực. Các nhân vật di chuyển qua lại hoặc lặp hoạt ảnh tại chỗ. Khi chặt cây hoặc đào vàng, thời điểm `TriggerGatherHit` đã lấy từ clip điều khiển shader `VignetteFlash` trên sprite tài nguyên. Flash giảm dần trong 0,15 giây. Bảy `MenuFirefly` bay và thay đổi alpha theo các chu kỳ lệch nhau. Các hiệu ứng dùng UGUI và chỉ chạy ở menu. Nút Continue và nhãn tình trạng bản lưu được nối trong scene, còn nội dung và thao tác tải vẫn do `GameFlowMenu.SaveLoad` xử lý.
+
 ## Mục tiêu và phạm vi
 
 Một bản build bắt đầu ở `MainMenu`; người chơi bấm **Chơi** để vào `ProceduralGame`, dùng nút góc trên phải hoặc `Escape` để tạm dừng, rồi tiếp tục, chỉnh âm lượng, về menu hoặc thoát. Module này chỉ điều phối scene và UI; các hệ thống RTS, DOTS và bản đồ vẫn thuộc scene gameplay hiện có.
