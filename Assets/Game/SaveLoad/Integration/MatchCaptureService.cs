@@ -21,12 +21,14 @@ public sealed class MatchCaptureService : MonoBehaviour
     MatchReportService m_Reports;
     SaveContentCatalog m_Content;
     long m_RequestedGeneration;
+    MatchSaveData m_IncomingLoad;
     public SaveCatalog Catalog { get; private set; }
     public MatchSaveData LastSnapshot { get; private set; }
     public bool IsPending { get; private set; }
     public bool IsCapturing { get; private set; }
     public string LastError { get; private set; }
     public double CaptureMilliseconds { get; private set; }
+    internal int LastAutosavedNight { get; set; }
     public void Initialize(GameSceneCompositionRoot root, SwarmGameBridge bridge, ProceduralMapAuthoring generator, TilemapManager map,
         GameManager game, DayNightCycleManager clock, EnemyWaveManager waves, FogOfWarManager fog, CameraController camera,
         MatchReportService reports, SaveContentCatalog content)
@@ -41,20 +43,61 @@ public sealed class MatchCaptureService : MonoBehaviour
     }
     public bool RequestCapture(long generation)
     {
-        if (!isActiveAndEnabled || m_Root == null || !m_Root.IsReady || m_Bridge.Gameplay.IsMatchOver || IsPending || IsCapturing
-            || gameObject.scene.name != "ProceduralGame"
-            || m_Bridge.Simulation.SnapshotFenced || generation <= 0 || generation == long.MaxValue) return false;
+        if (!CanRequest() || generation <= 0 || generation == long.MaxValue) return false;
         m_RequestedGeneration = generation; IsPending = true; LastError = null;
         return true;
     }
+
+    bool CanRequest() => isActiveAndEnabled && m_Root != null && m_Root.IsReady && !m_Bridge.Gameplay.IsMatchOver
+        && !IsPending && !IsCapturing && !MatchLoadBootstrap.IsLoading && !m_Bridge.Simulation.SnapshotFenced
+        && gameObject.scene.name == "ProceduralGame";
+
+    public bool RequestLoad(byte[] encoded)
+    {
+        if (!CanRequest()) return false;
+        LastError = null;
+        try { return RequestLoad(new SaveCodec(Catalog).Decode(encoded)); }
+        catch (Exception error) { LastError = error.Message; return false; }
+    }
+
+    internal bool RequestLoad(MatchSaveData save)
+    {
+        if (!CanRequest()) return false;
+        LastError = null;
+        try { MatchLoadBootstrap.ValidateSnapshot(save, m_Content); }
+        catch (Exception error) { LastError = error.Message; return false; }
+        m_IncomingLoad = save;
+        m_RequestedGeneration = m_IncomingLoad.Generation;
+        IsPending = true;
+        return true;
+    }
+
     void LateUpdate()
     {
         if (!IsPending) return;
         IsPending = false; IsCapturing = true; LastSnapshot = null;
         var timer = System.Diagnostics.Stopwatch.StartNew();
-        try { LastSnapshot = CaptureBoundary(m_RequestedGeneration); }
+        var incoming = m_IncomingLoad;
+        m_IncomingLoad = null;
+        try
+        {
+            var snapshot = CaptureBoundary(m_RequestedGeneration);
+            if (incoming == null) LastSnapshot = snapshot;
+            else BeginLoad(incoming, snapshot);
+        }
         catch (Exception error) { LastError = error.Message; }
         finally { CaptureMilliseconds = timer.Elapsed.TotalMilliseconds; IsCapturing = false; }
+    }
+
+    void BeginLoad(MatchSaveData incoming, MatchSaveData checkpoint)
+    {
+        MatchLoadBootstrap.ValidateSnapshot(checkpoint, m_Content);
+        var pause = m_Root.CapturePauseState();
+        MatchLoadBootstrap.LoadOverMatch(incoming, checkpoint, pause);
+        Time.timeScale = 0;
+        m_Bridge.Simulation.Paused = true;
+        m_Game.SnapshotFenced = m_Clock.SnapshotFenced = m_Waves.SnapshotFenced = true;
+        m_Camera.LockCamera = true;
     }
     MatchSaveData CaptureBoundary(long generation)
     {
@@ -85,7 +128,7 @@ public sealed class MatchCaptureService : MonoBehaviour
                 Wave = m_Waves.CaptureSaveState(),
                 Reports = new ReportSaveData { PreviousPhase = m_Reports.SavePreviousPhase, CompletedNight = m_Reports.CompletedNight,
                     PreviousDawn = Report(m_Reports.SavePreviousDawn), LatestNight = Report(m_Reports.LatestNight),
-                    WarningConsumedDay = m_Clock.CurrentDay - (m_Clock.CurrentPhase == DayNightPhase.Day ? 1 : 0), LastAutosavedNight = 0 },
+                    WarningConsumedDay = m_Clock.CurrentDay - (m_Clock.CurrentPhase == DayNightPhase.Day ? 1 : 0), LastAutosavedNight = LastAutosavedNight },
                 View = new ViewSaveData { Camera = new SaveVector { X = m_Camera.transform.position.x, Y = m_Camera.transform.position.y },
                     Zoom = m_Camera.ViewCamera.orthographicSize,
                     Selection = m_Game.SelectedUnits.Where(x => x != null && x.IsDotsControlled && ids.ContainsKey(x.DotsEntity)).Select(x => Id(x.DotsEntity)).ToArray() }
@@ -133,6 +176,11 @@ public sealed class MatchCaptureService : MonoBehaviour
     static StatisticsSaveData Stats(MatchStatistics x) => new() { Deposited = Amounts(x.Deposited), Spent = Amounts(x.Spent), Granted = Amounts(x.Granted),
         UnitsLost = x.UnitsLost, ResearchCompleted = x.ResearchCompleted, TownHallDamage = x.TownHallDamage };
     static ReportSnapshotData Report(MatchReportSnapshot x) => new() { Statistics = Stats(x.Statistics), ExploredCells = x.ExploredCells };
-    void OnDisable() { if (IsPending) LastError = "Capture cancelled with its owning scene."; IsPending = false; }
+    void OnDisable()
+    {
+        if (IsPending) LastError = "Snapshot request cancelled with its owning scene.";
+        IsPending = false;
+        m_IncomingLoad = null;
+    }
     void OnDestroy() { LastSnapshot = null; }
 }

@@ -32,6 +32,11 @@ namespace RTS.SaveLoad
         }
         string PathFor(SaveSlot slot) => Path.Combine(m_Directory, slot switch
         { SaveSlot.Manual => "manual.json", SaveSlot.Dawn => "dawn.json", _ => throw new ArgumentOutOfRangeException(nameof(slot)) });
+        public bool HasSlot(SaveSlot slot)
+        {
+            string path = PathFor(slot);
+            return File.Exists(path) || File.Exists(path + ".bak");
+        }
         void Enter(SaveOperationPhase phase)
         {
             if (Interlocked.CompareExchange(ref m_Busy, 1, 0) != 0) throw new InvalidOperationException("A save operation is already active.");

@@ -109,6 +109,22 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
         transform.position = new Vector3(body.Position.x - offset.x, body.Position.y - offset.y, transform.position.z);
         if (body.Health <= 0 && m_Collider != null && this is not SheepUnit) m_Collider.enabled = false;
         if (m_SpriteRenderer != null && Mathf.Abs(actor.Facing.x) > .001f) m_SpriteRenderer.flipX = actor.Facing.x < 0;
+        if (body.Health > 0) return;
+        CurrentState = UnitState.Dead;
+        UnregisterFromGame();
+        string corpse = actor.Kind switch
+        {
+            GameplayKind.Sheep => "SheepDead",
+            GameplayKind.Worker => "PawnDead",
+            GameplayKind.Soldier => "WarriorDead",
+            GameplayKind.Archer => "ArcherDead",
+            _ => null
+        };
+        if (corpse != null && m_Animator != null && m_Animator.HasState(0, Animator.StringToHash("Base Layer." + corpse)))
+        {
+            m_Animator.Play("Base Layer." + corpse, 0, 1f);
+            m_Animator.Update(0f);
+        }
     }
     public void ApplyDotsSnapshot(GameplayActor actor, CombatBody body, Vector2 offset)
     {

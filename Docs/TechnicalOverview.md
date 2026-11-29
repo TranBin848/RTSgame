@@ -1,5 +1,19 @@
 # Tech docs — tổng quan và bàn giao RTSgame2026
 
+**29/11 — Outline Width trên Material:** `FootDepth.mat` cho chỉnh độ dày0–4texel (mặc định1), áp dụng cả khi chỉnh asset trong Play. Đã kiểm live runtime copy và GPU width0/1/2/fog. [Cách chỉnh và kiểm chứng](Modules/GameExperience/E5-DepthOcclusion.md). Chưa Player/full regression.
+
+**29/11 — Viền chọn và tinh gọn hiệu ứng:** khôi phục outline trắng ngay trong FootDepth, bỏ vòng chọn dưới chân và bụi khai thác cam; giữ flash trắng cây/vàng. Đã kiểm Editor chọn/bỏ chọn/chọn nhóm trên7đơn vị/công trình, GPU outline/fog, Gather không tạo pulse, Deposit và flash vẫn chạy. [E5 outline](Modules/GameExperience/E5-DepthOcclusion.md) · [E6 bỏ bụi](Modules/GameExperience/E6-ActionFeedback.md). Chưa Player/full regression/đo GPU mới.
+
+**29/11 — Khôi phục flash cây/vàng:** sửa xung đột SpriteHitFlash đổi material trong khi E5 ghi đè FootDepth mỗi frame. Flash dùng property block trên shader chiều sâu, giữ fog/alpha. Đã kiểm Unity gather-hit route cây/vàng, fade, GPU fog và legacy material fallback. [Nguyên nhân và bằng chứng](Modules/GameExperience/E6-ActionFeedback.md). Chưa Player/full regression cho bản sửa.
+
+**29/11 — Cho dân đi làm ban ngày:** thêm nút HUD để hủy đường về hoặc cho dân ra khỏi TownHall trong Day, nối lại việc cũ nếu còn hợp lệ. Dùng lại command ECS bình minh; đã kiểm Editor cargo/resource/construction, không teleport dân đang về, duplicate, Dusk/Night/pause/dead guards. [Implementation và bằng chứng](Modules/GameExperience/E8-ExpansionCommands.md). Chưa build Player/hồi quy SaveLoad cho thay đổi này.
+
+**29/11 — Game Flow chọn seed:** MainMenu là scene đầu bản build và mặc định khi Play trong Editor; Chơi mở bảng nhập seed hoặc tự chọn ngẫu nhiên. Đã kiểm Editor seed 0 lặp lại cùng terrain/resources, seed tự động, biên Int32 âm, input lỗi và pending seed không rò sang direct scene load. [Cách chạy](Modules/GameFlow/Usage.md) · [Phạm vi kiểm chứng](Modules/GameFlow/Validation.md). Chưa build Player/hồi quy SaveLoad cho thay đổi này.
+
+**25/11 — Save/Load SL7–SL9 đã qua kiểm tự động trên Windows.** Continue khôi phục checkpoint sau khi mở process mới, thông báo khi dùng backup và giữ pause. SL8 đo capture, I/O và hydrate, gồm 10 vòng tải liên tiếp. Nghiệm thu người chơi vẫn mở. [Kết quả và build](Modules/SaveLoad/SL9-Report.md) · [Số đo](Modules/SaveLoad/SL8-Report.md)
+
+**25/11 — Save/Load SL6 đã kiểm trong Editor.** Tải checkpoint qua Day, Dusk và Night, giữ tiến độ wave, fog và báo cáo. Rollback của trận hiện hành khôi phục cả trạng thái pause khi apply lỗi. [Báo cáo SL6](Modules/SaveLoad/SL6-Report.md) · [Gameplay đang chạy ở SL5](Modules/SaveLoad/SL5-Report.md)
+
 **24/11 — FourFrontiers FR0–FR7 đã triển khai/kiểm và người dùng nghiệm thu:** [bàn giao](Modules/ProceduralGeneration/FourFrontiers-Implementation.md). Unity và .NET đạt 1.000 seed; 165/165 EditMode, 14/14 lượt Player, 18/18 legacy PASS; Windows không lỗi/cảnh báo. SL4 v4 cold-process seed 0/1/1543 khớp canonical. V4 có năm vùng, bốn tuyến và hai gateway; asset scene riêng; schema 2 lưu provenance fallback. Xem báo cáo cho số đo, giới hạn và build cuối. Editor sạch, seed 1, ngoài Play/pause/compile.
 
 **24/11 — FourFrontiers v4:** [Triển khai FR0–FR7](Modules/ProceduralGeneration/FourFrontiers-Implementation.md). ProceduralGame dùng asset năm vùng riêng sau khi người dùng đồng ý preview; giữ hai gateway/quota/timing và preset v3. Save schema2 lưu provenance dự phòng; SL4 vẫn chỉ first-day/idle-work. Trạng thái kiểm chứng xem báo cáo, không suy thành Save/Load toàn trận.

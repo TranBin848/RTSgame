@@ -1,0 +1,12 @@
+{
+  "executableSha256": "5bfb02293c482170c4d5035081245e45d69fe0f617fcc92a81e98adee13b945f",
+  "gameplayAssemblySha256": "92b9e3534cacea2bf8aa615c9969daaee4ec90a468cfd5e5ea0707552f5199d9",
+  "runs": [],
+  "timeline": null,
+  "ui": {
+    "readerPid": 15936,
+    "backup": true,
+    "continueMs": 914.3004000000001,
+    "writerPid": 19620
+  }
+}

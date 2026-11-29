@@ -1,6 +1,13 @@
 Shader "RTS/Presentation/FootDepth"
 {
-    Properties { [PerRendererData] _MainTex("Sprite", 2D) = "white" {} }
+    Properties
+    {
+        [PerRendererData] _MainTex("Sprite", 2D) = "white" {}
+        [PerRendererData] _FlashColor("Flash Color", Color) = (1,1,1,1)
+        [PerRendererData] _FlashAmount("Flash Amount", Range(0,1)) = 0
+        [PerRendererData] _SelectionOutline("Selection Outline", Range(0,1)) = 0
+        _OutlineWidth("Outline Width (Sprite Pixels)", Range(0,4)) = 1
+    }
     SubShader
     {
         Tags { "Queue"="Transparent+2" "RenderType"="TransparentCutout" "RenderPipeline"="UniversalPipeline" }
@@ -14,9 +21,14 @@ Shader "RTS/Presentation/FootDepth"
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
             TEXTURE2D(_MainTex);
+            float4 _MainTex_TexelSize;
             TEXTURE2D(_DepthFog); SAMPLER(sampler_DepthFog);
             float4 _DepthFogBounds;
             float _DepthFogEnabled, _DepthFootY, _DepthFade, _DepthRoofY, _DepthMobile;
+            half4 _FlashColor;
+            float _FlashAmount;
+            float _SelectionOutline;
+            float _OutlineWidth;
             struct Attributes { float3 positionOS : POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float2 world : TEXCOORD1; half4 color : COLOR; };
             Varyings Vert(Attributes input)
@@ -35,6 +47,20 @@ Shader "RTS/Presentation/FootDepth"
             half4 Frag(Varyings input) : SV_Target
             {
                 half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_PointClamp, input.uv) * input.color;
+                if (_SelectionOutline > .5 && _OutlineWidth > 0)
+                {
+                    float2 texel = _MainTex_TexelSize.xy * clamp(_OutlineWidth, 0, 4);
+                    half edge = max(max(
+                        SAMPLE_TEXTURE2D(_MainTex, sampler_PointClamp, input.uv + float2(texel.x, 0)).a,
+                        SAMPLE_TEXTURE2D(_MainTex, sampler_PointClamp, input.uv - float2(texel.x, 0)).a), max(
+                        SAMPLE_TEXTURE2D(_MainTex, sampler_PointClamp, input.uv + float2(0, texel.y)).a,
+                        SAMPLE_TEXTURE2D(_MainTex, sampler_PointClamp, input.uv - float2(0, texel.y)).a));
+                    // Baked translucent ground shadows must not become selection rings.
+                    edge = step(.9, edge) * input.color.a;
+                    half outline = saturate(edge - color.a);
+                    color.rgb = lerp(color.rgb, half3(1, 1, 1), step(.05, outline));
+                    color.a = max(color.a, edge);
+                }
                 float visibility = 1;
                 if (_DepthFogEnabled > .5)
                 {
@@ -50,6 +76,7 @@ Shader "RTS/Presentation/FootDepth"
                 int2 p = int2(input.positionCS.xy) & 3;
                 static const float bayer[16] = {0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5};
                 clip(coverage - (bayer[p.y * 4 + p.x] + .5) / 16);
+                color.rgb = lerp(color.rgb, _FlashColor.rgb, saturate(_FlashAmount));
                 return color;
             }
             ENDHLSL

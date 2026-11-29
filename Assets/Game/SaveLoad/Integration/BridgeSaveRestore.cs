@@ -9,11 +9,15 @@ using UnityEngine;
 
 public sealed partial class SwarmGameBridge
 {
-    public void RestoreSL4(MatchSaveData saved, SaveContentCatalog content, ProceduralMapAuthoring generator)
+    public double RestoreEntitiesMilliseconds { get; private set; }
+    public double RestoreCachesMilliseconds { get; private set; }
+
+    public void RestoreSnapshot(MatchSaveData saved, SaveContentCatalog content, ProceduralMapAuthoring generator)
     {
-        MatchLoadBootstrap.ValidateSL4(saved, content);
+        MatchLoadBootstrap.ValidateSnapshot(saved, content);
         if (!IsSceneBound || !Simulation.Paused || m_Proxies.Count != 0 || m_ResourceEntities.Count != 0 || Gameplay.ActorCount != 0)
             throw new InvalidOperationException("Restore requires a fresh bound scene with no authored gameplay instances.");
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         var entities = new Dictionary<long, Entity>();
         var views = new Dictionary<long, GameObject>();
         // Pass 1 creates all objects; no saved relationship is attached until the entire table exists.
@@ -69,7 +73,10 @@ public sealed partial class SwarmGameBridge
             if (item.Construction is { } c) state.Construction = new GameplayConstruction { Worker = E(c.Worker), Duration = c.Duration, Elapsed = c.Elapsed,
                 RequestId = c.RequestId, RequiredTechnology = (byte)c.RequiredTechnology, Active = (byte)(c.Active ? 1 : 0), Middle = (byte)(c.Middle ? 1 : 0), Finished = (byte)(c.Finished ? 1 : 0) };
             if (item.Producer is { } p)
-            { state.Producer = new GameplayProducer { Elapsed = p.Elapsed, CurrentRequest = p.CurrentRequest, RequiresArchery = (byte)(p.RequiresArchery ? 1 : 0) }; state.Training = Array.Empty<TrainingRequest>(); }
+            {
+                state.Producer = new GameplayProducer { Elapsed = p.Elapsed, CurrentRequest = p.CurrentRequest, RequiresArchery = (byte)(p.RequiresArchery ? 1 : 0) };
+                state.Training = p.Queue.Select(request => new TrainingRequest { RequestId = request.RequestId, Duration = request.Duration }).ToArray();
+            }
             if (item.Enemy is { } e) state.Enemy = new SwarmAgent
             {
                 Target = E(e.Target), Velocity = F(e.Velocity), RetreatGoal = F(e.RetreatGoal), Speed = e.Speed, AttackRange = e.AttackRange,
@@ -78,18 +85,60 @@ public sealed partial class SwarmGameBridge
                 VisualId = e.VisualId, ProjectileVisualId = e.ProjectileVisualId, State = (SwarmState)e.State, RandomSeed = e.RandomSeed,
                 Ranged = (byte)(e.Ranged ? 1 : 0), Projectile = PF(e.Projectile)
             };
+            if (item.Projectile is { } shot) state.Projectile = new SwarmProjectile
+            {
+                Owner = E(shot.Owner), Target = E(shot.Target), Position = F(shot.Position), Start = F(shot.Start),
+                Aim = F(shot.Aim), PreviousPosition = F(shot.PreviousPosition), Speed = shot.Speed, Radius = shot.Radius,
+                Lifetime = shot.Lifetime, Age = shot.Age, Duration = shot.Duration, ArcHeight = shot.ArcHeight, VisualScale = shot.VisualScale,
+                Damage = shot.Damage, Faction = shot.Faction, VisualId = shot.VisualId,
+                Arc = (byte)(shot.Arc ? 1 : 0), Consumed = (byte)(shot.Consumed ? 1 : 0), Spinning = (byte)(shot.Spinning ? 1 : 0)
+            };
             views.TryGetValue(item.Id, out var view);
             Simulation.ApplyImportedObject(E(item.Id), state, view != null ? view.TryGetComponent<Unit>(out var viewUnit) ? viewUnit.GetInstanceID()
                 : view.GetComponent<ResourceNodeBase>().GetInstanceID() : 0);
-            if (view != null && view.TryGetComponent<Unit>(out var bound))
+        }
+        T View<T>(long id) where T : Component => views.TryGetValue(id, out var view) ? view.GetComponent<T>() : null;
+        var em = Gameplay.EntityManager;
+        foreach (var item in saved.Objects)
+        {
+            var bound = View<Unit>(item.Id);
+            if (bound != null)
             {
-                bound.HydratePresentation(state.Actor.Value, state.Body.Value, new Vector2(item.ViewOffset.X, item.ViewOffset.Y), item.MaxHealth);
-                if (bound is ProductionBuilding producer) producer.RestoreSpawnSequence(item.Producer.SpawnSequence);
+                var entity = E(item.Id);
+                var body = em.GetComponentData<CombatBody>(entity);
+                bound.HydratePresentation(em.GetComponentData<GameplayActor>(entity), body, new Vector2(item.ViewOffset.X, item.ViewOffset.Y), item.MaxHealth);
+                if (bound is WorkerUnit worker && item.Worker is { } work)
+                {
+                    worker.RestoreSuspendedWork(View<TownHall>(work.Shelter), E(work.ResumeResource), E(work.ResumeConstruction));
+                    if (body.Health > 0) worker.ApplyDotsWorkerPresentation();
+                }
+                if (bound is ProductionBuilding producer)
+                {
+                    producer.RestoreSpawnSequence(item.Producer.SpawnSequence);
+                    foreach (var request in item.Producer.Queue)
+                    {
+                        var action = content.ResolveAction(request.ActionId);
+                        if (!producer.TryGetTrainingDefinition(action, out var authored, out var message)
+                            || content.DefinitionFor(authored) != request.PrefabId)
+                            throw new InvalidOperationException("Restored producer differs from its catalog training definition.");
+                        var prefab = content.ResolvePrefab(request.PrefabId);
+                        var uiId = body.Health > 0 ? m_Game.EnqueueActionUI(action) : null;
+                        m_TrainingViews.Add(request.RequestId, new TrainingView { Building = producer, Prefab = prefab, Action = action, UiId = uiId, Message = message });
+                        if (uiId != null && item.Producer.CurrentRequest == request.RequestId)
+                            m_Game.UpdateActionUIProgress(uiId, item.Producer.Elapsed / request.Duration);
+                    }
+                }
                 if (item.Construction?.RequestId > 0)
                 {
                     var action = (BuildActionSo)content.ResolveAction(item.Construction.ActionId);
                     m_SaveConstructionActions[E(item.Id)] = action;
-                    bound.SpriteRenderer.sprite = action.CompleteSprite;
+                    var construction = em.GetComponentData<GameplayConstruction>(entity);
+                    if (construction.Active != 0 && body.Health > 0)
+                        m_ConstructionViews.Add(construction.RequestId, new BuildingProcess(action, (StructureUnit)bound,
+                            View<WorkerUnit>(item.Construction.Worker), m_Game, this, construction));
+                    else
+                        bound.SpriteRenderer.sprite = item.Construction.Finished ? action.CompleteSprite
+                            : item.Construction.Middle ? action.MiddleSprite : action.FoundationSprite;
                 }
             }
         }
@@ -98,20 +147,26 @@ public sealed partial class SwarmGameBridge
         uint mask = 0;
         var technologies = content.Research.ToCatalog();
         for (int i = 0; i < technologies.Length; i++) if (saved.Player.UnlockedTechnologyIds.Contains(technologies[i].Id)) mask |= 1u << i;
+        int activeTechnology = Array.FindIndex(technologies, tech => tech.Id == saved.Player.ActiveTechnologyId);
         var research = new PlayerResearch { UnlockMask = mask, Unlocked = (byte)(saved.Player.UnlockedTechnologyIds.Contains(GameplaySimulationSystem.EconomyToolsId) ? 1 : 0),
-            Elapsed = saved.Player.ResearchElapsed };
+            Elapsed = saved.Player.ResearchElapsed, Active = (byte)(activeTechnology >= 0 ? 1 : 0),
+            TownHall = E(saved.Player.ResearchTownHall), Technology = Math.Max(0, activeTechnology) };
         Gameplay.ApplyImportedPlayer(new PlayerWallet { Wood = (int)saved.Player.Wallet.Wood, Gold = (int)saved.Player.Wallet.Gold, Meat = (int)saved.Player.Wallet.Meat },
             research, StatsFromSave(saved.Player.Statistics), saved.GameplayTicks);
         m_NextRequestId = saved.NextRequestId;
+        RestoreEntitiesMilliseconds = timer.Elapsed.TotalMilliseconds;
+        timer.Restart();
+        SynchronizeResourceClaims();
         Physics2D.SyncTransforms(); m_Map.ReinitializePathfinding(); RefreshNavigation(); UpdateGoal();
         Simulation.FinishSnapshotImport(saved.NextSaveId, saved.SwarmTicks, saved.TotalSpawned, saved.TotalHits);
         m_Game.RefreshDotsWallet(Gameplay.Wallet);
         m_Game.RestoreLoadedSelection(saved.View.Selection.Select(id => ViewFor(E(id))));
+        RestoreCachesMilliseconds = timer.Elapsed.TotalMilliseconds;
     }
     static float2 F(SaveVector v) => new(v.X, v.Y);
     static ProjectileParameters PF(ProjectileParametersData p) => new() { Speed = p.Speed, ArcHeight = p.ArcHeight, VisualScale = p.VisualScale,
         MinDuration = p.MinDuration, MaxDuration = p.MaxDuration, DurationFactor = p.DurationFactor, Arc = (byte)(p.Arc ? 1 : 0), Spinning = (byte)(p.Spinning ? 1 : 0) };
     static ResourceTotals TotalsFromSave(ResourceAmounts x) => new() { Wood = x.Wood, Gold = x.Gold, Meat = x.Meat };
-    static MatchStatistics StatsFromSave(StatisticsSaveData s) => new() { Deposited = TotalsFromSave(s.Deposited), Spent = TotalsFromSave(s.Spent), Granted = TotalsFromSave(s.Granted),
+    internal static MatchStatistics StatsFromSave(StatisticsSaveData s) => new() { Deposited = TotalsFromSave(s.Deposited), Spent = TotalsFromSave(s.Spent), Granted = TotalsFromSave(s.Granted),
         UnitsLost = s.UnitsLost, ResearchCompleted = s.ResearchCompleted, TownHallDamage = s.TownHallDamage };
 }

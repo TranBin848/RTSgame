@@ -221,7 +221,7 @@ MonoBehaviour:
   m_SpawnPoint: {fileID: 3265954861476522269}
   m_SpawnScatterRadius: 0.75
   m_SpawnExitDistance: 1.5
-  m_VillagerPrefab: {fileID: 0}
+  m_VillagerPrefab: {fileID: 6846916590832958109, guid: ace83e67ba4262c4c8915f81d582e29a, type: 3}
 --- !u!114 &6871968810636082778
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -35,17 +35,17 @@ public sealed class WorldDepthPresentation : MonoBehaviour
     Transform m_ResourceRoot;
     IReadOnlyList<SpriteRenderer> m_Scenery;
     EnvironmentPresentationDefinition m_Definition;
-    Material m_BodyMaterial, m_ShadowMaterial, m_RingMaterial;
+    Material m_BodyMaterial, m_ShadowMaterial;
     Texture2D m_Memory;
     Color32[] m_FogPixels;
-    Mesh m_ShadowMesh, m_RingMesh;
-    MeshRenderer m_ShadowView, m_RingView;
+    Mesh m_ShadowMesh;
+    MeshRenderer m_ShadowView;
     float m_NextScan;
     public bool IsInitialized => m_Game != null;
     public int RegisteredBodies => m_Bodies.Count;
     public int FadedOccluders { get; private set; }
     public int ContactCount { get; private set; }
-    public int SelectionRingCount { get; private set; }
+    public int SelectionRingCount => 0;
     public float ShadowStretch => m_Clock.CurrentPhase == DayNightPhase.Dusk
         ? 1 + .8f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(m_Clock.CurrentPhaseProgress)) : 1;
 
@@ -68,16 +68,12 @@ public sealed class WorldDepthPresentation : MonoBehaviour
         m_ResourceRoot = resourceRoot; m_Definition = definition; m_Scenery = scenery;
         m_BodyMaterial = new Material(definition.FootDepthMaterial) { name = "E5 shared foot depth" };
         m_ShadowMaterial = new Material(definition.ContactShadowMaterial) { name = "E5 shared contacts", enableInstancing = true };
-        m_RingMaterial = new Material(definition.ContactShadowMaterial) { name = "E5 selection rings", renderQueue = 3005, enableInstancing = true };
-        m_RingMaterial.SetColor("_ContactColor", new Color(.35f,1,.55f,.95f)); m_RingMaterial.SetFloat("_ContactRing",1);
-        m_RingMaterial.SetFloat("_ContactZTest",8);
         for(int i=0;i<1023;i++)
         {
             int v=i*4,j=i*6;m_Uvs[v]=Vector2.zero;m_Uvs[v+1]=Vector2.right;m_Uvs[v+2]=Vector2.up;m_Uvs[v+3]=Vector2.one;
             m_Indices[j]=v;m_Indices[j+1]=v+2;m_Indices[j+2]=v+1;m_Indices[j+3]=v+2;m_Indices[j+4]=v+3;m_Indices[j+5]=v+1;
         }
         m_ShadowView=CreateBatch("E5 contact batch",m_ShadowMaterial,20,out m_ShadowMesh);
-        m_RingView=CreateBatch("E5 selection batch",m_RingMaterial,100,out m_RingMesh);
         native.SetDepthPresentation(definition.ContactShadowMaterial);
         fog.OnFogUpdated += RefreshFog;
         RefreshFog();
@@ -165,8 +161,9 @@ public sealed class WorldDepthPresentation : MonoBehaviour
     public void RefreshPresentation()
     {
         if (!IsInitialized) return;
+        m_BodyMaterial.SetFloat("_OutlineWidth", Mathf.Clamp(m_Definition.FootDepthMaterial.GetFloat("_OutlineWidth"), 0, 4));
         if (Time.unscaledTime >= m_NextScan) { Scan(); m_NextScan = Time.unscaledTime + .25f; }
-        FadedOccluders = 0; ContactCount = 0; SelectionRingCount = 0;
+        FadedOccluders = 0; ContactCount = 0;
         m_Native.ContactStretch = ShadowStretch;
         int count = 0;
         foreach (var b in m_Bodies)
@@ -181,6 +178,7 @@ public sealed class WorldDepthPresentation : MonoBehaviour
             r.GetPropertyBlock(b.Properties);
             b.Properties.SetFloat("_DepthFootY", foot.y); b.Properties.SetFloat("_DepthRoofY", roof);
             b.Properties.SetFloat("_DepthFade", fade ? 1 : 0);
+            b.Properties.SetFloat("_SelectionOutline", b.Unit != null && b.Unit.IsSelectable && b.Unit.isTargeted ? 1 : 0);
             b.Properties.SetFloat("_DepthMobile", b.Unit != null && !b.Unit.IsBuilding ? 1 : 0); r.SetPropertyBlock(b.Properties);
             if (!r.enabled || r.color.a < .9f || !Visible(foot) || b.Unit != null && b.Unit.CurrentState == UnitState.Dead) continue;
             float vertical = m_Camera.orthographicSize + 4, horizontal = vertical * m_Camera.aspect;
@@ -191,16 +189,6 @@ public sealed class WorldDepthPresentation : MonoBehaviour
             count++; ContactCount++;
         }
         Draw(m_ShadowMesh,m_ShadowView,count);
-        count = 0;
-        foreach (var unit in m_Game.SelectedUnits)
-        {
-            if (unit == null || !unit.IsSelectable || unit.SpriteRenderer == null || !unit.SpriteRenderer.enabled || !Visible(unit.transform.position)) continue;
-            if (count == 1023) break;
-            float width = Mathf.Clamp(unit.Collider != null ? unit.Collider.bounds.size.x * 1.6f : unit.SpriteRenderer.bounds.size.x * .4f, .65f, 3);
-            m_Matrices[count] = Matrix4x4.TRS(Ground(unit.SpriteRenderer,unit.Collider) + new Vector3(0,0,-2), Quaternion.identity, new Vector3(width,.28f,1));
-            count++; SelectionRingCount++;
-        }
-        Draw(m_RingMesh,m_RingView,count);
     }
 
     MeshRenderer CreateBatch(string name,Material material,int order,out Mesh mesh)
@@ -236,7 +224,7 @@ public sealed class WorldDepthPresentation : MonoBehaviour
         if (m_Fog != null) m_Fog.OnFogUpdated -= RefreshFog;
         foreach (var body in m_Bodies) Restore(body);
         if (m_Native != null) m_Native.SetDepthPresentation(null);
-        if(m_ShadowView!=null)Destroy(m_ShadowView.gameObject);if(m_RingView!=null)Destroy(m_RingView.gameObject);
-        foreach (var owned in new UnityEngine.Object[] { m_BodyMaterial,m_ShadowMaterial,m_RingMaterial,m_ShadowMesh,m_RingMesh,m_Memory }) if (owned != null) Destroy(owned);
+        if(m_ShadowView!=null)Destroy(m_ShadowView.gameObject);
+        foreach (var owned in new UnityEngine.Object[] { m_BodyMaterial,m_ShadowMaterial,m_ShadowMesh,m_Memory }) if (owned != null) Destroy(owned);
     }
 }

@@ -1,0 +1,68 @@
+{
+  "executableSha256": "5bfb02293c482170c4d5035081245e45d69fe0f617fcc92a81e98adee13b945f",
+  "gameplayAssemblySha256": "92b9e3534cacea2bf8aa615c9969daaee4ec90a468cfd5e5ea0707552f5199d9",
+  "runs": [
+    {
+      "requestedSeed": 1,
+      "actualSeed": 1,
+      "writerPid": 6296,
+      "readerPid": 8144,
+      "readCycles": 10,
+      "interruption": {
+        "pid": 23152,
+        "stage": "TempFlushed",
+        "interruptedGeneration": 6
+      }
+    },
+    {
+      "requestedSeed": 0,
+      "actualSeed": 0,
+      "writerPid": 4888,
+      "readerPid": 8560,
+      "readCycles": 2,
+      "interruption": null
+    },
+    {
+      "requestedSeed": 1543,
+      "actualSeed": 1543,
+      "writerPid": 20244,
+      "readerPid": 20096,
+      "readCycles": 2,
+      "interruption": null
+    }
+  ],
+  "timeline": {
+    "status": "PASS",
+    "unity": "6000.3.11f1",
+    "version": 4,
+    "seed": 1,
+    "canonical": [
+      "Dusk",
+      "Night",
+      "Dawn",
+      "Day 2 wave delay",
+      "Rollback",
+      "Menu night"
+    ],
+    "rejected": 4,
+    "duskElapsed": 0.73,
+    "nightElapsed": 0.85,
+    "wave": 0,
+    "ordinal": 1,
+    "PrefabSlot": 0,
+    "RequestedGateway": 0,
+    "ActualGateway": 0,
+    "firstDawn": 1,
+    "secondDawn": 2,
+    "fog": "explored gateway stayed explored, unknown gateway stayed hidden",
+    "shelter": "restored, then released at dawn",
+    "rollback": "paused canonical and running timeScale/native/camera restored",
+    "doubleFailure": "Load failed: SL6 injected map apply failure. Rollback failed: SL6 injected rollback apply failure"
+  },
+  "ui": {
+    "continueMs": 894.4426000000001,
+    "writerPid": 8792,
+    "readerPid": 16392,
+    "backup": true
+  }
+}

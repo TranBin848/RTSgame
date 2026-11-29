@@ -172,6 +172,12 @@ public class WorkerUnit : HumanoidUnit
     Entity m_ResumeResource, m_ResumeConstruction;
     public Entity SaveResumeResource => m_ResumeResource;
     public Entity SaveResumeConstruction => m_ResumeConstruction;
+    internal void RestoreSuspendedWork(TownHall shelter, Entity resource, Entity construction)
+    {
+        m_ShelterTownHall = shelter;
+        m_ResumeResource = resource;
+        m_ResumeConstruction = construction;
+    }
     public bool IsReturningToShelter => IsDotsControlled && m_Bridge.Gameplay.TryGetWorker(DotsEntity, out var worker)
         ? worker.Phase == WorkPhase.ReturningToShelter : m_IsReturningToShelter;
     public GroupCommandResult TryRecallToTownHall(TownHall townHall)

@@ -1,5 +1,27 @@
 # E6 — phản hồi hành động và nghiên cứu
 
+## Bỏ bụi khai thác màu cam — 29/11/2026
+
+Theo yêu cầu người dùng, `ActionFeedbackPresentation` **không còn phát bụi màu cam khi nhận Gather**. Vẫn tăng `GatherCount` cho chẩn đoán; event và giao dịch ECS giữ nguyên. Đã xóa sprite bụi khỏi atlas/lifecycle; atlas còn bốn glyph impact, nộp kho/research, cargo và Fortify. Flash trắng của cây/vàng vẫn chạy từ animation hit, độc lập với event Gather. Giữ phản hồi impact chiến đấu, nộp kho, research và cargo badge.
+
+[Harness](../../../Tools/ValidateSelectionFeedback.cs) và [log](Evidence/SelectionFeedback/integration.txt) đã kiểm hai Gather wood/gold không tăng số pulse, Deposit vẫn tăng pulse. [Kiểm hồi quy flash](Evidence/SelectionFeedback/ResourceFlash/integration.txt) xác nhận worker gather-hit trên cây/vàng vẫn đặt flash, depth giữ material/amount, disable reset; GPU flash và fog vẫn đúng. Harness E6 cũ cập nhật kỳ vọng không có bụi và danh sách owned sprites; chưa chạy lại toàn bộ harness E6 hoặc Player. Mô tả bụi trong các phần bên dưới giữ làm lịch sử E6.
+
+## Sửa flash cây/vàng bị chiều sâu ghi đè — 29/11/2026
+
+**Nguyên nhân đã tái hiện trong Unity:** `TriggerGatherHit` → bridge → `ResourceNodeBase.Hit()` vẫn gọi được `SpriteHitFlash`. Component đổi material sang `Custom/SpriteFlash`, nhưng `WorldDepthPresentation.LateUpdate` gán lại `RTS/Presentation/FootDepth` mỗi frame. FootDepth trước đó không hỗ trợ flash. Đã quan sát trực tiếp chuỗi material `FootDepth → SpriteFlash → FootDepth` qua Hit và refresh depth; hiệu ứng mất trước khi được vẽ.
+
+**Đã sửa:** FootDepth nhận `_FlashColor`/`_FlashAmount`, trộn RGB sang trắng sau fog/alpha/depth stipple. `SpriteHitFlash` dùng `MaterialPropertyBlock` khi material hỗ trợ hai thuộc tính, không đổi shared material. Mỗi lần cập nhật đọc lại block trước khi ghi để giữ dữ liệu depth/fog. Material legacy chưa hỗ trợ flash vẫn dùng nhánh đổi material cũ. Coroutine 0,15 giây dùng thời gian game; hit lặp khởi động lại, disable/pool trả amount về 0. Không sửa animation event, timer khai thác, cargo hoặc giao dịch ECS.
+
+**Cách thử:** MainMenu → Chơi → chọn dân cho chặt cây hoặc đào vàng trong vùng nhìn thấy. Tài nguyên chớp trắng khi animation đánh trúng, rồi trở lại bình thường. Thử nhiều nhịp; flash không được làm lộ tài nguyên trong fog.
+
+**Bằng chứng Editor:** [harness](../../../Tools/ValidateResourceFlash.cs), [kết quả assert](Evidence/ResourceFlash/integration.txt). Chạy `ResourceFlashValidation.Run()` qua `script-execute` ở ProceduralGame Ready, Play paused; cho presentation chạy hơn 0,15 giây rồi gọi `CheckFade()`:
+
+- Worker gather-hit route trên cây và vàng đặt flash=1; refresh depth giữ material và amount. Hit lặp/disable reset đúng; wallet/tick không đổi.
+- Probe GPU sprite cây, shader FootDepth thật, 128×128: 1.838 pixel opaque; grayscale trung bình 0,358 → 1,000 khi flash=1; alpha không đổi. Fog đen toàn vùng vẫn không có pixel hiện ra.
+- Coroutine qua frame thực trả flash cây/vàng về 0, giữ FootDepth. Nhánh legacy dùng SpriteFlash và khôi phục material gốc khi disable.
+
+Đây là kiểm chức năng/render có fixture, chưa phải playtest tự nhiên toàn trận. Chưa chạy lại Player, Save/Load/full regression hoặc đo CPU/GC/draw calls. Kết quả lịch sử E6 bên dưới không phải kết quả chạy lại cho bản sửa này. Nguồn đối chiếu: `SpriteHitFlash`, `FootDepth.shader`, `WorldDepthPresentation.RefreshPresentation`, `WorkerUnit.TriggerGatherHit` và harness.
+
 Ngày kiểm: **24/11/2026**. **DONE trong phạm vi implementation và Unity Editor**, theo [BuildPlan E6](BuildPlan.md#e6--phản-hồi-hành-động-và-nghiên-cứu). Chưa nghiệm thu thẩm mỹ bởi người chơi hoặc đo Windows Player E6; không đóng G3/G5. Bước kế tiếp là E7.
 
 ## Mục tiêu và phạm vi

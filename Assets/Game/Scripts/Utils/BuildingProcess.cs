@@ -16,6 +16,21 @@ public class BuildingProcess
     public bool m_isFinished;
     public bool InProgress => hasActiveWorker && m_Worker.CurrentState == UnitState.Building;
     public bool hasActiveWorker => m_Worker != null;
+    internal BuildingProcess(BuildActionSo action, StructureUnit structure, WorkerUnit worker, GameManager game,
+        SwarmGameBridge bridge, GameplayConstruction state)
+    {
+        m_BuildAction = action;
+        m_Structure = structure;
+        m_Worker = worker;
+        m_GameManager = game;
+        m_Bridge = bridge;
+        m_ProgressTimer = state.Elapsed;
+        m_isMiddle = state.Middle != 0;
+        m_QueueUiId = game.EnqueueActionUI(action);
+        structure.SpriteRenderer.sprite = m_isMiddle ? action.MiddleSprite : action.FoundationSprite;
+        structure.RegisterBuildingProcess(this);
+        UpdateDotsPresentation();
+    }
     public BuildingProcess(
         BuildActionSo buildAction,
         Vector3 placementPosition,

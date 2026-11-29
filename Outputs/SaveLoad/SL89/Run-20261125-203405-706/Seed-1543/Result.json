@@ -1,0 +1,24 @@
+{
+  "canonical": true,
+  "seed": 1543,
+  "mapVersion": 4,
+  "cargoDeposited": 7,
+  "deposited": {
+    "Wood": 7,
+    "Gold": 0,
+    "Meat": 0
+  },
+  "constructionCompletions": 1,
+  "researchCompletions": 1,
+  "trained": [
+    "worker",
+    "warrior"
+  ],
+  "remainingFifo": 1,
+  "suspendedWorkResumed": true,
+  "returningWorkerStayedInPlace": true,
+  "corpseResource": true,
+  "projectileDamage": 9,
+  "windupDamage": 4,
+  "duplicateDebit": false
+}

@@ -1,0 +1,4 @@
+{
+  "pid": 9032,
+  "error": "System.InvalidOperationException: Có bản lưu ngày 1.\r\n  at SaveLoadReleaseProbe.ReadUsingUi (System.String folder) [0x00113] in <4ae32a8b3d6f4f17bbe4fbd12b63dc8c>:0 \r\n  at SaveLoadReleaseProbe.Run () [0x002ba] in <4ae32a8b3d6f4f17bbe4fbd12b63dc8c>:0 "
+}

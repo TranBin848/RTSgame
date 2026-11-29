@@ -47,7 +47,7 @@ public static class GameExperienceE5Lifecycle
     static int[] Owned()
     {
         var ids=new List<int>{Depth.GetInstanceID()};
-        foreach(var pair in new[]{(target:(object)Depth,names:new[]{"m_BodyMaterial","m_ShadowMaterial","m_RingMaterial","m_ShadowMesh","m_RingMesh","m_Memory","m_ShadowView","m_RingView"}),
+        foreach(var pair in new[]{(target:(object)Depth,names:new[]{"m_BodyMaterial","m_ShadowMaterial","m_ShadowMesh","m_Memory","m_ShadowView"}),
             (target:(object)Find<RTS.DOTS.SwarmInstancedRenderer>(),names:new[]{"m_ContactMaterial","m_ContactMesh","m_ContactView"})})
             foreach(var name in pair.names){var value=(UnityEngine.Object)Field(pair.target,name);if(value==null)continue;ids.Add(value.GetInstanceID());if(value is Component c)ids.Add(c.gameObject.GetInstanceID());}
         return ids.Distinct().ToArray();

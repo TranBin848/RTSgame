@@ -1,0 +1,2 @@
+PASS source Material width updates runtime copy immediately and restores. 7 units/structures: select/deselect and group selection update outline on FootDepth. No selection ring renderer. Wood/gold Gather events counted without new pulses; Deposit still emits its pulse.
+PASS GPU worker sprite: width1=196, width2=377 white outer-outline pixels; width0 adds no alpha; fully hidden fog clips outline.

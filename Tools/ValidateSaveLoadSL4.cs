@@ -42,7 +42,7 @@ public static class ValidateSaveLoadSL4
         var service = Root.SaveCapture;
         Check(!service.IsPending && service.LastSnapshot != null, service.LastError ?? "Source pending.");
         var snapshot = service.LastSnapshot;
-        MatchLoadBootstrap.ValidateSL4(snapshot, Content);
+        MatchLoadBootstrap.ValidateSnapshot(snapshot, Content);
         var bytes = new SaveCodec(service.Catalog).Encode(snapshot);
         Directory.CreateDirectory(Folder); File.WriteAllBytes(Path.Combine(Folder, "Source.json"), bytes);
         Report("SourceSummary.json", new { seed = snapshot.Map.Seed, objects = snapshot.Objects.Length,

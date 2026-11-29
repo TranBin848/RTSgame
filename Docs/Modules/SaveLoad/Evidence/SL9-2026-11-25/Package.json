@@ -1,0 +1,7 @@
+{
+  "archive": "Outputs/SaveLoad/SL89/RTSgame2026-SL9-Windows-x64.zip",
+  "bytes": 45619592,
+  "files": 263,
+  "sha256": "42e222173ce6d2e478a6ff00b6129f78d5c4881995d8326dfdca0d0bb427ea26",
+  "verifiedAgainstSummary": ["RTSgame2026.exe", "RTSgame2026_Data/Managed/Assembly-CSharp.dll"]
+}

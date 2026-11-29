@@ -63,6 +63,7 @@ public class FogOfWarManager : MonoBehaviour
 
     void Update()
     {
+        if (ProceduralMapRuntime.IsCompositionBlocked || MatchLoadBootstrap.IsLoading) return;
         if (Input.GetKeyDown(KeyCode.O))
         {
             ToggleFogOfWar();
@@ -181,7 +182,7 @@ public class FogOfWarManager : MonoBehaviour
         var playerUnits = m_GameManager.GetFriendlyUnits(true);
         foreach (var unit in playerUnits)
         {
-            if (unit == null || unit.CurrentState == UnitState.Dead)
+            if (unit == null || unit.CurrentState == UnitState.Dead || unit is WorkerUnit { IsSheltered: true })
             {
                 continue;
             }

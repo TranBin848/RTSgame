@@ -74,7 +74,7 @@ public static class GameExperienceE5Capture
                 var targetBlock=new MaterialPropertyBlock();(stage.Item1.StartsWith("Tree")?tree.GetComponent<SpriteRenderer>():hall.SpriteRenderer).GetPropertyBlock(targetBlock);
                 float targetFade=targetBlock.GetFloat("_DepthFade");Check(stage.Item1.Contains("behind")?targetFade>.5f:targetFade==0,"named target fade does not match front/behind: "+stage.Item1);
                 if(stage.Item1.Contains("behind")&&Depth.FadedOccluders>0)fadedBehind++;
-                Check(Depth.SelectionRingCount==1,"selected worker ring missing");
+                Check(Depth.SelectionRingCount==0,"selection ring should be removed");
                 Save(camera,$"route-{phase}-{stage.Item1}.png");
                 log.AppendLine($"{phase}/{stage.Item1}: actual={worker.transform.position}, target={stage.Item2}, travelSim={travel:F2}s (arrival tolerance0.8world), namedTargetFade={targetFade}, faded={Depth.FadedOccluders}, contacts={Depth.ContactCount}, ring={Depth.SelectionRingCount}, stretch={Depth.ShadowStretch:F2}, localLights={lights.ActiveLocalLights}");
             }

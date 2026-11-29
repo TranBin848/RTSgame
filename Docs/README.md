@@ -1,6 +1,12 @@
 # Tài liệu kỹ thuật RTSgame2026
 
-**25/11 — Viết lại giải thích procedural theo FourFrontiers v4:** [Cách hoạt động](Modules/ProceduralGeneration/HowItWorks.md) và [bản có hình](Modules/ProceduralGeneration/IllustratedGuide.md). Giải thích năm vùng, ID/role, quota, BFS/clearance, fallback và New Game/Load Game; dùng evidence v4 đã có. Word minh họa cũ vẫn là v3, được ghi nhãn lịch sử. Chỉ cập nhật tài liệu, không thay gameplay hoặc đo mới.
+**25/11 — Save/Load SL7–SL9.** Có nút Save/Load/Continue, autosave bình minh và bản Windows x64 qua kiểm kỹ thuật cold-process. [Giao diện](Modules/SaveLoad/SL7-Report.md) · [Ma trận và số đo](Modules/SaveLoad/SL8-Report.md) · [Bàn giao Windows](Modules/SaveLoad/SL9-Report.md)
+
+**25/11 — Save/Load SL6.** Khôi phục các pha ngày đêm, wave, fog và báo cáo. Tải đè trận đang chơi dùng checkpoint rollback nếu apply lỗi. [Báo cáo SL6](Modules/SaveLoad/SL6-Report.md)
+
+**25/11 — bản Word minh họa ECS và tech tree:** [Giải thích kiến trúc ECS và cây công nghệ](../Outputs/Midterm/Giai_thich_Kien_truc_ECS_va_Tech_Tree_Minh_hoa.docx), 14 trang, 14 hình và 6 bảng. Giải thích ECS hybrid, bridge, luồng khai thác/nộp, sáu tech, giao dịch nghiên cứu và modifiers; đối chiếu source hiện tại, phân biệt sơ đồ/fixture với evidence đã lưu.
+
+**25/11 — Viết lại giải thích procedural theo FourFrontiers v4:** [Cách hoạt động](Modules/ProceduralGeneration/HowItWorks.md) và [bản có hình](Modules/ProceduralGeneration/IllustratedGuide.md). Giải thích năm vùng, ID/role, quota, BFS/clearance, fallback và New Game/Load Game; dùng evidence v4 đã có. [Word minh họa](../Outputs/Midterm/Giai_thich_Procedural_Generation_Minh_hoa_tile.docx) cũng đã cập nhật v4 và kiểm đủ 12 trang. Chỉ cập nhật tài liệu, không thay gameplay hoặc đo mới.
 
 **24/11 — FourFrontiers FR0–FR7 nghiệm thu:** [implementation, build, số đo và xác nhận người dùng](Modules/ProceduralGeneration/FourFrontiers-Implementation.md). 165/165 tests, 1.000 seed Unity/.NET, 14 lượt Player và 18 check legacy PASS. Cold-process v4 và fallback hữu hạn đã kiểm; giữ giới hạn SL4, không đóng SL5–SL9.
 
@@ -17,6 +23,12 @@
 **24/11 — E10 Release/budget đã kiểm, nghiệm thu cuối PARTIAL:** [Bản Windows, hướng dẫn chạy, hash và raw evidence](Modules/GameExperience/E10-ReleaseHandoff.md). Build0lỗi/0cảnh báo;89/89 regression,18/18 gameplay smoke,15/15 lifecycle.4/4G5 p95≈13,888ms và stress8đèn/32VFX/94quái p95=13,8952ms đạt trên baseline1080p/Ultra, foreground hợp lệ. G3manual/E9balance và manual thẩm mỹ vẫn mở; không coi đây là nghiệm thu toàn bộ E0–E10.
 
 **24/11 — E9 đã triển khai/kiểm Editor:** [Năm đêm chiến thuật, shortlist/matrix/realtime](Modules/GameExperience/E9-TacticalNights.md).89/89regression,16policyledger/trace,normalPlayerLoop5đêmVictory vàPNG. Holdout137/901Economyđềuthua, nghiệmthu cânbằngPARTIAL; không suy tỷlệthắngharness thànhngườichơi hoặc đóngG3/G5/Player. TiếpE10 nếu được yêu cầu.
+
+**29/11 — Viền chọn thay vòng dưới chân, bỏ bụi khai thác cam:** [E5 outline và kiểm chứng](Modules/GameExperience/E5-DepthOcclusion.md) · [E6 feedback](Modules/GameExperience/E6-ActionFeedback.md). Đã kiểm Editor/GPU viền trắng, chọn nhóm, fog, không có selection ring hoặc Gather pulse; giữ flash cây/vàng. Chưa Player/full regression.
+
+**29/11 — Khôi phục flash cây/vàng:** [Nguyên nhân và kiểm chứng](Modules/GameExperience/E6-ActionFeedback.md). Dùng property block trên FootDepth để giữ flash cùng chiều sâu/fog; đã kiểm Editor route, fade, GPU và legacy fallback. Chưa Player/full regression.
+
+**29/11 — E8 bổ sung CHO DÂN ĐI LÀM:** [Cách dùng, implementation và kiểm chứng](Modules/GameExperience/E8-ExpansionCommands.md). Cho dân rời nhà/hủy đường về trong Day, giữ cargo và nối lại việc cũ còn hợp lệ; đã kiểm Editor nút thực, dân đi vào trú, builder, duplicate và guards. Chưa Player/SaveLoad regression cho thay đổi này.
 
 **24/11 — E8 đã triển khai/kiểm Editor:** [Preview logistics, gọi dân và tập kết quân](Modules/GameExperience/E8-ExpansionCommands.md).89/89regression, movement/resume/lifecycle và A/Bkho gần cùng mỏPASS; khoảng cách lưới/cost, không ước tính giây UI. G3manual vẫn mở theo người dùng; chưa Player/perf/naturalE8, không đóng gateE8đầyđủ/G5. Checkpoint dưới là lịch sử.
 
@@ -95,7 +107,7 @@ S0 có [hợp đồng kiến trúc](Modules/Progression/Architecture.md), [cách
 | Procedural Generation | [Kiến trúc](Modules/ProceduralGeneration/Architecture.md) · [Cách chạy](Modules/ProceduralGeneration/Usage.md) · [Kiểm chứng](Modules/ProceduralGeneration/Validation.md) | Core xác định theo seed, scene integration, quét 1.000 seed và phần còn phải kiểm chứng trong Unity |
 | Procedural Generation / S4 | [Regions + preview](Modules/ProceduralGeneration/S4-Regions.md) | StrategicRegions v2, graph ba vùng/hai cửa/landmark, preview không sửa scene; 10/10 tests, 128 seed mỗi preset |
 | Procedural Generation / S5 | [Resources/topology](Modules/ProceduralGeneration/S5-ResourcesTopology.md) · [Log seedcheck](Modules/ProceduralGeneration/S5-SeedCheck-2026-11-12.txt) | Strategic v3, budget vùng/3 vàng landmark/clearance; 17/17 tests,1000 seed mỗi preset không lỗi; gameplay chờ S6 |
-| Game Flow | [Kiến trúc](Modules/GameFlow/Architecture.md) · [Cách chạy](Modules/GameFlow/Usage.md) · [Kiểm chứng](Modules/GameFlow/Validation.md) | MainMenu, vào ProceduralGame, tạm dừng, tùy chọn âm lượng và thoát |
+| Game Flow | [Kiến trúc](Modules/GameFlow/Architecture.md) · [Cách chạy](Modules/GameFlow/Usage.md) · [Kiểm chứng](Modules/GameFlow/Validation.md) | Khởi đầu MainMenu, nhập/random seed trước trận, vào ProceduralGame, tạm dừng, tùy chọn âm lượng và thoát |
 | Procedural Generation / S6a + D3a | [Scene, gateway và wave DI](Modules/ProceduralGeneration/S6-Integration.md) | Strategic scene, ba seed spawn/path/radius checks và legacy bootstrap PASS; S6/D3 tổng thể PARTIAL |
 | Procedural Generation / S6b + D3b | [Kinh tế vùng và resource binding](Modules/ProceduralGeneration/S6b-EconomyResourceDI.md) |3seed worker/nộp/StoragePit/fog-minimap-camera API; cây/mỏ qua DI và lifecycle checks PASS; còn wave/DI để hoàn tất S6/D3 |
 | Procedural Generation / S6c | [Wave và lifecycle](Modules/ProceduralGeneration/S6c-WavesLifecycle.md) · [Raw checks](Modules/ProceduralGeneration/S6c-WaveChecks-2026-11-13.txt) | Sửa trễ wave, approach radius so legacy3seed, retreat và menu reload PASS; S6/D3 vẫn PARTIAL |

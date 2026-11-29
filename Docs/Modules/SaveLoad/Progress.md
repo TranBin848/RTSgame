@@ -4,7 +4,7 @@
 
 **24/11 — FR5:** [Theo dõi cold-process v4 và provenance fallback](../ProceduralGeneration/FourFrontiers-Implementation.md). Schema2; không nâng trạng thái SL5–SL9. Báo cáo SL4 cũ bên dưới là kết quả trước đợt FourFrontiers.
 
-Cập nhật **24/11/2026 — SL4**. Theo [BuildPlan](BuildPlan.md). Đã có capture và bootstrap/hydrate hai lượt cho lát cắt SL4; **chưa có restore toàn trận hoặc Continue UI**.
+Cập nhật **25/11/2026 — SL7–SL9**. Giao diện Save/Load/Continue và autosave đã qua kiểm tra tự động trên Windows Release. Có số đo SL8 và bản build bàn giao cho nghiệm thu người chơi. [Build plan](BuildPlan.md)
 
 | Mốc | Trạng thái | Bằng chứng / phần còn thiếu |
 |---|---|---|
@@ -13,10 +13,12 @@ Cập nhật **24/11/2026 — SL4**. Theo [BuildPlan](BuildPlan.md). Đã có ca
 | SL2 | DONE trong phạm vi Core/storage Editor | Hai slot, generation/temp/backup/checksum, khóa writer, fault injection từng ranh giới commit, file thật. Owner mutation capture/load/newgame xuyên scene còn SL3/SL4/SL7 |
 | SL3 | DONE phạm vi implementation/Editor | Request cuối frame, fence simulation/managed/input, flush damage/completion đúng1lần, DTO detached từ ECS+owners+registry. Fixture cargo/shelter/build/FIFO/research/native quái/đạn, repeat/error, seed0/1/1543 và running capture PASS. [Evidence/giới hạn](SL3-Report.md) |
 | SL4 | DONE phạm vi lát cắt kỹ thuật | MainMenu→LoadGame trước Awake, terrain snapshot, shells/view và remap2lượt; không grant100/nhân resource; pause/camera giữ tới Resume. Editor canonical PASS, Windows process mới0/1/1543 PASS. [SL4 report](SL4-Report.md) |
-| SL5–SL6 | TODO | SL4 preflight từ chối active cargo/work/FIFO/research/projectile/dead actors và ngoài Day1. Tiếp khôi phục gameplay sâu, clock/wave/fog/report, caches/rollback |
-| SL7 | TODO | Menu Save/Load/Continue, thông báo backup/errors, dawn autosave và quit/lifecycle |
-| SL8–SL9 | TODO | Ma trận toàn trận, measurements, Windows Release cold-process và nghiệm thu người chơi |
+| SL5 | DONE phạm vi Editor | Cargo/work/claims, construction/FIFO, research, shelter/resume, corpse, windup và projectile. Canonical recapture và completion sau tải PASS trên map v4. [Báo cáo SL5](SL5-Report.md) |
+| SL6 | DONE phạm vi Editor | Dusk, Night giữa wave, Day 2 giữa lượt, Dawn, fog, báo cáo và worker trú. Rollback khi đang chạy hoặc pause, double failure giữ chặn mô phỏng. [Báo cáo SL6](SL6-Report.md) |
+| SL7 | DONE phạm vi tự động | Nút Save/Load/Continue, backup có thời điểm, Dawn, chặn double-click và hoãn quit. [Báo cáo SL7](SL7-Report.md) |
+| SL8 | PASS phạm vi đã chạy | Hồi quy, canonical ba seed, lỗi file/commit và 10 lượt load có số đo. Chi tiết ca còn mở ghi theo từng nhóm. [Báo cáo SL8](SL8-Report.md) |
+| SL9 | PASS kỹ thuật | Windows Release cold-process qua nút Continue, active gameplay, fallback backup, build/hash và ảnh. Nghiệm thu tự chơi và video còn mở. [Báo cáo SL9](SL9-Report.md) |
 
-Checkpoint tiếp theo là **SL5: worker/cargo → construction/FIFO → research → shelter/resume → combat/projectile**. Giữ SL6–SL9 mở; chưa dựng UI Continue trước khi restore và rollback đạt gate. Cold-process smoke đã kiểm đúng lát cắt SL4, không chứng nhận save/load toàn trận hoặc nghiệm thu SL9.
+Gate tiếp theo là **nghiệm thu người chơi trên Windows**. Kết quả tự động và giới hạn được ghi trong [Validation](Validation.md).
 
 Các file đang thay đổi từ E7–E10 trước phiên này được giữ nguyên; không commit hoặc clean workspace. Không nâng Editor/package/render pipeline.

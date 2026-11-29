@@ -191,8 +191,13 @@ public sealed partial class SwarmGameBridge
         foreach (var pair in m_TrainingViews)
         {
             var building = pair.Value.Building;
-            if (building == null || !Gameplay.TryGetActor(building.DotsEntity, out _, out var body) || body.Health <= 0)
+            if (building == null || !Gameplay.TryGetActor(building.DotsEntity, out _, out var body))
             { m_RemovedTraining.Add(pair.Key); continue; }
+            if (body.Health <= 0)
+            {
+                if (!string.IsNullOrEmpty(pair.Value.UiId)) m_Game.CompleteActionUI(pair.Value.UiId);
+                continue; // Retain the context until the native producer and its queue are removed.
+            }
             var producer = Gameplay.EntityManager.GetComponentData<GameplayProducer>(building.DotsEntity);
             var queue = Gameplay.EntityManager.GetBuffer<TrainingRequest>(building.DotsEntity);
             if (queue.Length > 0 && producer.CurrentRequest == pair.Key) m_Game.UpdateActionUIProgress(pair.Value.UiId, producer.Elapsed / queue[0].Duration);

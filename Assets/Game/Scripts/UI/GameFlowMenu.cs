@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-public sealed class GameFlowMenu : MonoBehaviour
+public sealed partial class GameFlowMenu : MonoBehaviour
 {
     const string VolumeKey = "MasterVolume";
 
@@ -16,6 +16,25 @@ public sealed class GameFlowMenu : MonoBehaviour
     CameraController m_LoadedCamera;
     public void PauseLoaded(CameraController camera)
     { m_LoadedCamera = camera; camera.LockCamera = true; Pause(); }
+
+    internal MatchPauseState CapturePauseState(CameraController camera) => new()
+    {
+        TimeScale = Time.timeScale,
+        SimulationPaused = m_Match.World.GetExistingSystemManaged<RTS.DOTS.SwarmSimulationSystem>().Paused,
+        CameraLocked = camera.LockCamera,
+        PausePanel = m_PausePanel != null && m_PausePanel.activeSelf,
+        OptionsPanel = m_OptionsPanel != null && m_OptionsPanel.activeSelf
+    };
+
+    internal void RestorePauseState(CameraController camera, MatchPauseState pause)
+    {
+        Time.timeScale = pause.TimeScale;
+        m_Match.World.GetExistingSystemManaged<RTS.DOTS.SwarmSimulationSystem>().Paused = pause.SimulationPaused;
+        camera.LockCamera = pause.CameraLocked;
+        m_LoadedCamera = pause.CameraLocked ? camera : null;
+        if (m_PausePanel != null) m_PausePanel.SetActive(pause.PausePanel);
+        if (m_OptionsPanel != null) m_OptionsPanel.SetActive(pause.OptionsPanel);
+    }
     public void InitializeResearchTree(ResearchTreePanel tree) => m_ResearchTree = tree;
     public void InitializeMatch(RTS.DOTS.GameplaySimulationSystem match)
     {
@@ -39,21 +58,24 @@ public sealed class GameFlowMenu : MonoBehaviour
 
     void Update()
     {
-        if (m_Match?.IsMatchOver == true) return;
+        if (m_Match?.IsMatchOver == true || SaveOperationBlocksNavigation) return;
         if (m_ResearchTree != null && m_ResearchTree.BlocksGameplayInput) return;
         if (!Input.GetKeyDown(KeyCode.Escape)) return;
+        if (m_NewGamePanel != null && m_NewGamePanel.activeSelf) { CancelNewGame(); return; }
         if (m_OptionsPanel != null && m_OptionsPanel.activeSelf) Back();
         else if (m_PausePanel != null) { if (m_PausePanel.activeSelf) Resume(); else Pause(); }
     }
 
     void OnGUI()
     {
+        if (MatchLoadBootstrap.IsLoading) return;
         if (ProceduralMapRuntime.HasFailed)
         {
             GUILayout.BeginArea(new Rect((Screen.width-460)/2f,(Screen.height-230)/2f,460,230), GUI.skin.box);
-            GUILayout.Label("Không thể chuẩn bị bản đồ");
-            GUILayout.Label("Trận đấu chưa bắt đầu. Bạn có thể thử lại hoặc trở về menu.");
-            if(GUILayout.Button("Thử lại"))Play();
+            string loadError = MatchLoadBootstrap.HasUnrecoverableFailure ? MatchLoadBootstrap.LastError : null;
+            GUILayout.Label(loadError != null ? "Không thể khôi phục trận đấu" : "Không thể chuẩn bị bản đồ");
+            GUILayout.Label(loadError ?? "Trận đấu chưa bắt đầu. Bạn có thể thử lại hoặc trở về menu.");
+            if(loadError == null && GUILayout.Button("Thử lại"))Play();
             if(GUILayout.Button("Về menu"))ReturnToMenu();
             if(GUILayout.Button("Thoát"))Exit();
             GUILayout.EndArea();
@@ -73,8 +95,9 @@ public sealed class GameFlowMenu : MonoBehaviour
 
     public void Play()
     {
-        Time.timeScale = 1f;
-        SceneManager.LoadScene("ProceduralGame");
+        if (SaveOperationBlocksNavigation) return;
+        s_LoadNotice = null;
+        ChangeScene("ProceduralGame");
     }
 
     public void ClosePausePanels()
@@ -94,7 +117,7 @@ public sealed class GameFlowMenu : MonoBehaviour
     public void Resume()
     {
         if (m_Match?.IsMatchOver == true) return;
-        if (ProceduralMapRuntime.IsCompositionBlocked || MatchLoadBootstrap.IsLoading) return;
+        if (ProceduralMapRuntime.IsCompositionBlocked || SaveOperationBlocksNavigation) return;
         if (m_Match != null) m_Match.World.GetExistingSystemManaged<RTS.DOTS.SwarmSimulationSystem>().Paused = false;
         if (m_LoadedCamera != null) { m_LoadedCamera.LockCamera = false; m_LoadedCamera = null; }
         Time.timeScale = 1f;
@@ -104,7 +127,7 @@ public sealed class GameFlowMenu : MonoBehaviour
 
     public void ShowOptions()
     {
-        if (m_Match?.IsMatchOver == true) return;
+        if (m_Match?.IsMatchOver == true || SaveOperationBlocksNavigation) return;
         if (m_MainPanel != null) m_MainPanel.SetActive(false);
         if (m_PausePanel != null) m_PausePanel.SetActive(false);
         if (m_OptionsPanel != null) m_OptionsPanel.SetActive(true);
@@ -120,8 +143,22 @@ public sealed class GameFlowMenu : MonoBehaviour
 
     public void ReturnToMenu()
     {
+        if (SaveOperationBlocksNavigation) return;
+        s_LoadNotice = null;
+        MatchLoadBootstrap.LeaveFailedMatch();
+        ChangeScene("MainMenu");
+    }
+
+    void ChangeScene(string scene)
+    {
+        m_SceneChangeRequested = true;
         Time.timeScale = 1f;
-        SceneManager.LoadScene("MainMenu");
+        try { SceneManager.LoadScene(scene); }
+        catch (System.Exception error)
+        {
+            m_SceneChangeRequested = false;
+            SetSaveStatus(error.Message);
+        }
     }
 
     public void SetVolume(float value)
@@ -132,6 +169,7 @@ public sealed class GameFlowMenu : MonoBehaviour
 
     public void Exit()
     {
+        if (SaveOperationBlocksNavigation) { s_QuitAfterSave = true; return; }
         Time.timeScale = 1f;
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;

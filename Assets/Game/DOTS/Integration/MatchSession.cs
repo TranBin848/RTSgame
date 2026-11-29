@@ -18,6 +18,10 @@ public sealed class MatchSession : MonoBehaviour
     GameManager m_Game;
     bool m_ResultShown;
     public void ShowLoadedPause(CameraController camera) { m_Menu.PauseLoaded(camera); }
+    internal void InitializeSaveMenu(MatchCaptureService capture, MatchReportService reports, SaveContentCatalog content)
+        => m_Menu.InitializeSaveMenu(capture, reports, content);
+    internal MatchPauseState CapturePauseState(CameraController camera) => m_Menu.CapturePauseState(camera);
+    internal void RestorePauseState(CameraController camera, MatchPauseState pause) => m_Menu.RestorePauseState(camera, pause);
     MatchReportService m_Reports;
     Text m_ResultStatistics;
     public string ResultStatisticsText => m_ResultStatistics != null ? m_ResultStatistics.text : "";

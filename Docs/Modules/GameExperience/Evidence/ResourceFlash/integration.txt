@@ -1,0 +1,4 @@
+PASS tree/gold: worker gather-hit route sets flash, depth refresh preserves shared material and flash; repeated hits/disable reset safely; wallet/tick unchanged.
+PASS GPU FootDepth: pixels=1838, brightness 0.358->1.000; unchanged alpha; fully hidden fog remains invisible.
+PASS natural coroutine fade: tree/gold reset to zero after >0.15 seconds, FootDepth material retained.
+PASS legacy material fallback: SpriteFlash shader still used and original material restored on disable.

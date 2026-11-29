@@ -81,7 +81,7 @@ public class DayNightCycleManager : MonoBehaviour
 
         if (MatchLoadBootstrap.IsLoading)
         {
-            RestoreLoadedDay(MatchLoadBootstrap.Pending.Clock);
+            if (m_HasStarted) UpdateEnvironmentEffects();
             return;
         }
         CurrentDay = Mathf.Max(1, m_StartingDay);
@@ -91,12 +91,10 @@ public class DayNightCycleManager : MonoBehaviour
     }
 
     void Update() => Tick(Time.deltaTime);
-    public void RestoreLoadedDay(RTS.SaveLoad.ClockSaveData state)
+    public void RestoreSavedClock(RTS.SaveLoad.ClockSaveData state)
     {
-        if (state.Day != 1 || state.Phase != (int)DayNightPhase.Day || state.Elapsed >= m_Definition.DayDuration)
-            throw new System.InvalidOperationException("SL4 requires a valid first-day clock.");
         CurrentDay = state.Day; CurrentPhase = (DayNightPhase)state.Phase; m_PhaseTimer = state.Elapsed;
-        CurrentPhaseProgress = Mathf.Clamp01(m_PhaseTimer / m_Definition.DayDuration); m_HasStarted = true;
+        CurrentPhaseProgress = Mathf.Clamp01(m_PhaseTimer / GetCurrentPhaseDuration()); m_HasStarted = true;
         UpdateEnvironmentEffects();
     }
 
@@ -253,11 +251,16 @@ public class DayNightCycleManager : MonoBehaviour
             return 1f;
         }
 
-        return CurrentPhase switch
+        return PhaseDuration(m_Definition, CurrentPhase);
+    }
+
+    public static float PhaseDuration(DayNightCycleDefinition definition, DayNightPhase phase)
+    {
+        return phase switch
         {
-            DayNightPhase.Day => m_Definition.DayDuration,
-            DayNightPhase.Dusk => m_Definition.DuskDuration,
-            _ => m_Definition.NightDuration
+            DayNightPhase.Day => definition.DayDuration,
+            DayNightPhase.Dusk => definition.DuskDuration,
+            _ => definition.NightDuration
         };
     }
 

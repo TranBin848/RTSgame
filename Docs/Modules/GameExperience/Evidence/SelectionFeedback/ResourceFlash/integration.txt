@@ -1,0 +1,2 @@
+PASS tree/gold: worker gather-hit route sets flash, depth refresh preserves shared material and flash; repeated hits/disable reset safely; wallet/tick unchanged.
+PASS GPU FootDepth: pixels=1828, brightness 0.356->1.000; unchanged alpha; fully hidden fog remains invisible.

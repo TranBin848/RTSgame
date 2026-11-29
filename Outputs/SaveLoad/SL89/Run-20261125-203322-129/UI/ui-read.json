@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "pid": 15936,
+  "committedBeforeQuit": 2,
+  "usedBackupGeneration": 1,
+  "continueMs": 914.30040000000008,
+  "backupNotice": true,
+  "canonical": true,
+  "dawnAutosave": 2,
+  "noRepeatedAutosave": true,
+  "inGameLoad": true,
+  "resumed": true,
+  "completions": {
+    "canonical": true,
+    "seed": 1,
+    "mapVersion": 4,
+    "cargoDeposited": 7,
+    "deposited": {
+      "Wood": 7,
+      "Gold": 0,
+      "Meat": 0
+    },
+    "constructionCompletions": 1,
+    "researchCompletions": 1,
+    "trained": [
+      "worker",
+      "warrior"
+    ],
+    "remainingFifo": 1,
+    "suspendedWorkResumed": true,
+    "returningWorkerStayedInPlace": true,
+    "corpseResource": true,
+    "projectileDamage": 9,
+    "windupDamage": 4,
+    "duplicateDebit": false
+  }
+}

@@ -244,4 +244,4 @@ Validator chứng minh những điều kiện cấu trúc đã kiểm, chưa t�
 | Chủ sở hữu dữ liệu ECS | [DOTS Development Guide](../DOTS/DevelopmentGuide.md) |
 | Nguồn nghiên cứu thuật toán | [Research](Research.md) |
 
-Các hình/Word giải thích strategic v3 được giữ làm tư liệu lịch sử; không dùng chúng thay cho bố cục v4. Bản [IllustratedGuide](IllustratedGuide.md) hiện tại ghi rõ hình nào là dữ liệu Core, hình nào là fixture hoặc ảnh gameplay.
+Bản Word minh họa đã được cập nhật ngày 25/11/2026 theo v4. Những hình strategic v3 còn lưu riêng là tư liệu lịch sử; hình nguyên lý tái dùng trong Word được ghi nhãn, không dùng thay cho bố cục v4. Bản [IllustratedGuide](IllustratedGuide.md) hiện tại ghi rõ hình nào là dữ liệu Core, hình nào là fixture hoặc ảnh gameplay.

@@ -1,5 +1,23 @@
 # E5 — chiều sâu, bóng tiếp xúc và che khuất
 
+## Chỉnh độ dày outline trên Material — 29/11/2026
+
+Mở `Assets/Game/ProceduralGeneration/Settings/FootDepth.mat` trong Project, chỉnh **Outline Width (Sprite Pixels)** trong Inspector. `_OutlineWidth` có miền 0–4, mặc định 1; 2/3 cho viền dày hơn, 0 tắt viền. Đơn vị là texel của ảnh sprite, không phải pixel màn hình. Viền chỉ hiện trên đơn vị đang chọn.
+
+`WorldDepthPresentation` dùng material runtime riêng để giữ fog/depth theo scene, nhưng mỗi refresh đọc `_OutlineWidth` từ `EnvironmentPresentationDefinition.FootDepthMaterial`. Vì vậy chỉnh asset FootDepth.mat trong Play cũng có tác dụng ngay; nên chỉnh asset này để lưu cấu hình, không chỉnh material runtime tên `E5 shared foot depth`. Shader nhân khoảng lấy mẫu lân cận với độ dày được clamp 0–4; khi width=0 bỏ qua nhánh outline. Không thay prefab, scene selection hoặc ECS.
+
+**Đã kiểm Editor/GPU:** [harness](../../../Tools/ValidateSelectionFeedback.cs), [log riêng](Evidence/OutlineWidth/integration.txt). Thay width trên material nguồn làm runtime copy nhận giá trị ngay, sau đó khôi phục về 1. Probe worker cho width1=196 và width2=377 pixel viền trắng, width0 không thêm alpha; fog vẫn che toàn bộ. Các số pixel chỉ mô tả fixture camera/sprite, không phải hiệu năng. Kiểm lại chọn/bỏ chọn/chọn nhóm trên7đơn vị/công trình, không có selection ring/Gather dust; Deposit vẫn có phản hồi. Chưa Player/full regression/đo GPU mới.
+
+## Viền chọn thay vòng dưới chân — 29/11/2026
+
+Theo yêu cầu người dùng, **đã bỏ vòng chọn dưới chân và khôi phục viền trắng quanh sprite khi chọn đơn vị/công trình**. Bóng tiếp xúc vẫn giữ để thể hiện chiều sâu; không phải dấu chọn.
+
+Outline cũ trong `Unit.HighLight()` đổi sang material Outline nhưng bị `WorldDepthPresentation` gán lại FootDepth mỗi frame. Bản sửa tích hợp outline vào `FootDepth.shader`: `WorldDepthPresentation` đọc cờ `Unit.isTargeted` cùng `IsSelectable`, ghi `_SelectionOutline` qua property block. Chọn nhóm dùng cùng cờ hiện có; bỏ chọn/dead/pool không giữ viền. Fragment mở rộng alpha theo bốn texel lân cận có alpha ≥0,9, màu trắng, độ dày một texel nguồn; bỏ qua bóng bán trong suốt có sẵn trong ảnh để tránh tạo vòng quanh bóng. Outline đi qua cùng fog, fade và phép kiểm depth của sprite. Không đổi transform, collider, selection input hoặc ECS.
+
+Đã xóa material/mesh/renderer và vòng lặp vẽ selection rings. `SelectionRingCount` chỉ còn trả 0 để các công cụ chụp/kiểm lịch sử vẫn đọc được; các harness liên quan đã cập nhật kỳ vọng và danh sách owned objects. Không thêm asset/prefab hay package.
+
+**Kiểm chứng Editor:** [harness](../../../Tools/ValidateSelectionFeedback.cs), [assert log](Evidence/SelectionFeedback/integration.txt), [ảnh cận cảnh](Evidence/SelectionFeedback/worker-outline-final.png). Trên ProceduralGame Ready/Play paused, gọi đường chọn của GameManager: 7 đơn vị/công trình bật/tắt outline khi chọn/bỏ chọn, chọn nhóm đúng, không có `E5 selection batch`. Probe GPU sprite worker có thêm 191 pixel viền trắng ngoài hình, fog đen vẫn che toàn bộ. Ảnh Game View1920×1080 xác nhận viền trắng, không có vòng quanh chân/bóng. Chưa Player, kiểm độ phân giải khác, full regression hoặc đo chi phí GPU mới; shader chỉ lấy thêm bốn mẫu texture ở sprite đang được chọn. Những mô tả vòng chọn và số đo cũ bên dưới là lịch sử.
+
 Ngày **24/11/2026 — DONE phạm vi implementation và kiểm Editor seed1**. Bám [E5 build plan](BuildPlan.md), tiếp E6. Chưa build/đo Player E5 hoặc nghiệm thu thẩm mỹ bởi người dùng; G3/G5 vẫn mở.
 
 ## Mục tiêu và phạm vi

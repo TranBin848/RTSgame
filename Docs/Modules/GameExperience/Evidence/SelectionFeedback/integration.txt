@@ -1,0 +1,2 @@
+PASS 7 units/structures: select/deselect and group selection update outline on FootDepth. No selection ring renderer. Wood/gold Gather events counted without new pulses; Deposit still emits its pulse.
+PASS GPU worker sprite: 191 white outer-outline pixels; fully hidden fog clips outline.

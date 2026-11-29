@@ -1,0 +1,81 @@
+{
+  "passed": true,
+  "pid": 8560,
+  "seed": 0,
+  "requestedSeed": 0,
+  "faults": {
+    "latest": 2,
+    "recovered": 1,
+    "primaryError": "Invalid save JSON: Unterminated string. Expected delimiter: \". Path 'payload', line 1, position 111732.",
+    "doubleCorruptionRejected": true
+  },
+  "uncommittedTempIgnored": false,
+  "measurements": [
+    {
+      "active": false,
+      "cycle": 1,
+      "focused": true,
+      "readMs": 50.350100000000005,
+      "decodeAndScheduleMs": 55.6711,
+      "hydrateAndSceneMs": 1631.7323000000001,
+      "loadApiMs": 1687.4034000000001,
+      "InitializeMilliseconds": 208.0088,
+      "BindMilliseconds": 119.1868,
+      "SavedMapMilliseconds": 95.632600000000011,
+      "RestoreEntitiesMilliseconds": 44.214600000000004,
+      "RestoreCachesMilliseconds": 26.5656,
+      "entities": 838,
+      "materials": 116,
+      "unityAllocatedBytes": 180323871,
+      "managedUsedBytes": 15613952,
+      "paused": true,
+      "canonical": true,
+      "usedBackup": false
+    },
+    {
+      "active": true,
+      "cycle": 1,
+      "focused": true,
+      "readMs": 55.859500000000004,
+      "decodeAndScheduleMs": 52.0336,
+      "hydrateAndSceneMs": 336.2085,
+      "loadApiMs": 388.2421,
+      "InitializeMilliseconds": 139.4848,
+      "BindMilliseconds": 51.9314,
+      "SavedMapMilliseconds": 71.5724,
+      "RestoreEntitiesMilliseconds": 16.5909,
+      "RestoreCachesMilliseconds": 18.022100000000002,
+      "entities": 843,
+      "materials": 120,
+      "unityAllocatedBytes": 180659697,
+      "managedUsedBytes": 16617472,
+      "paused": true,
+      "canonical": true,
+      "usedBackup": true
+    }
+  ],
+  "completions": {
+    "canonical": true,
+    "seed": 0,
+    "mapVersion": 4,
+    "cargoDeposited": 7,
+    "deposited": {
+      "Wood": 7,
+      "Gold": 0,
+      "Meat": 0
+    },
+    "constructionCompletions": 1,
+    "researchCompletions": 1,
+    "trained": [
+      "worker",
+      "warrior"
+    ],
+    "remainingFifo": 1,
+    "suspendedWorkResumed": true,
+    "returningWorkerStayedInPlace": true,
+    "corpseResource": true,
+    "projectileDamage": 9,
+    "windupDamage": 4,
+    "duplicateDebit": false
+  }
+}

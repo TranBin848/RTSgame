@@ -30,7 +30,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
     public ExpansionCommandService Expansion { get; private set; }
     public ExpansionHud ExpansionView { get; private set; }
     public MatchCaptureService SaveCapture { get; private set; }
-    bool m_FinalizeLoad;
+    bool m_FinalizeLoad, m_RecoverLoad;
     SwarmGameBridge m_Bridge;
     SceneResourceNodeLocator m_Nodes;
     SceneResourceDepotLocator m_Depots;
@@ -60,9 +60,12 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
             {
                 var saved = MatchLoadBootstrap.Pending;
                 m_Game.BeginGameplay(false);
-                m_Bridge.RestoreSL4(saved, Resources.Load<SaveContentCatalog>("ProceduralSaveCatalog"), m_Generator);
-                m_DayNight.RestoreLoadedDay(saved.Clock); m_Waves.RestoreLoadedDay(saved.Wave);
-                m_Fog.RestoreExplored(saved.Map.Explored); m_Camera.RestoreLoadedView(saved.View);
+                m_Bridge.RestoreSnapshot(saved, Resources.Load<SaveContentCatalog>("ProceduralSaveCatalog"), m_Generator);
+                m_Waves.RestoreSavedSchedule(saved.Wave);
+                Reports.RestoreSavedReports(saved.Reports);
+                SaveCapture.LastAutosavedNight = saved.Reports.LastAutosavedNight;
+                m_Fog.RestoreExplored(saved.Map.Explored);
+                m_Camera.RestoreLoadedView(saved.View);
                 Time.timeScale = 0; m_Bridge.Simulation.Paused = true;
                 m_Game.SnapshotFenced = m_DayNight.SnapshotFenced = m_Waves.SnapshotFenced = true;
                 m_Match.ShowLoadedPause(m_Camera);
@@ -70,11 +73,16 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
             }
             else { m_Waves.CaptureProceduralStartingRange(); m_Game.BeginGameplay(); m_Bridge.Simulation.Paused = false; }
             BindMilliseconds = timer.Elapsed.TotalMilliseconds;
-            IsReady = true;
-            ProceduralMapRuntime.CompleteComposition();
-            ReadyRealtime = Time.realtimeSinceStartupAsDouble;
+            if (!m_FinalizeLoad) PublishReady();
         }
         catch (Exception error) { Fail(error); }
+    }
+
+    void PublishReady()
+    {
+        IsReady = true;
+        ProceduralMapRuntime.CompleteComposition();
+        ReadyRealtime = Time.realtimeSinceStartupAsDouble;
     }
 
     void Fail(Exception error)
@@ -82,8 +90,10 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         LastError = error.Message;
         IsReady = false;
         ProceduralMapRuntime.FailComposition(LastError);
-        if (m_Bridge != null && m_Bridge.Simulation != null) m_Bridge.Simulation.Paused = true;
-        if (MatchLoadBootstrap.IsLoading || MatchLoadBootstrap.LastError != null) { MatchLoadBootstrap.Fail(LastError); Time.timeScale = 0; }
+        var world = World.DefaultGameObjectInjectionWorld;
+        if (world != null && world.IsCreated && world.GetExistingSystemManaged<RTS.DOTS.SwarmSimulationSystem>() is { } simulation)
+            simulation.Paused = true;
+        if (MatchLoadBootstrap.IsLoading) { m_RecoverLoad = true; Time.timeScale = 0; }
         Debug.LogError($"Scene composition failed: {LastError}", this);
     }
 
@@ -97,6 +107,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         if (m_ResearchDefinition == null) throw new InvalidOperationException("Economy research definition is required.");
         if(m_MapPresentation==null||m_Minimap==null)throw new InvalidOperationException("Procedural map presentation and minimap references are required.");
         m_DayNight.InitializePresentation(m_EnvironmentPresentation, m_Camera.GetComponent<Camera>());
+        if (MatchLoadBootstrap.IsLoading) m_DayNight.RestoreSavedClock(MatchLoadBootstrap.Pending.Clock);
         var researchData = m_ResearchDefinition.ToCatalog();
         var world = World.DefaultGameObjectInjectionWorld;
         if (world == null || !world.IsCreated)
@@ -129,7 +140,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         m_Minimap.InitializeLandmarks(m_MapPresentation);
         ComposePresentation(m_Game, m_Map, m_Fog, m_DayNight, m_Waves, m_Camera, m_Bridge, m_Generator);
         Reports = new MatchReportService(m_Bridge.Gameplay, m_DayNight, m_Fog);
-        Expansion = new ExpansionCommandService(m_Bridge, m_Game, m_Fog, m_Generator);
+        Expansion = new ExpansionCommandService(m_Bridge, m_Game, m_Fog, m_Generator, m_DayNight);
         m_Match.InitializeReports(Reports);
         NightLighting = m_MapPresentation.gameObject.AddComponent<StructureNightLighting>();
         NightLighting.Initialize(m_Game, m_DayNight, m_Fog, m_Map, m_Camera.GetComponent<Camera>(), m_EnvironmentPresentation, m_Bridge.GetComponent<RTS.DOTS.SwarmInstancedRenderer>());
@@ -153,14 +164,30 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         var saveContent = Resources.Load<SaveContentCatalog>("ProceduralSaveCatalog");
         SaveCapture = gameObject.AddComponent<MatchCaptureService>();
         SaveCapture.Initialize(this, m_Bridge, m_Generator, m_Map, m_Game, m_DayNight, m_Waves, m_Fog, m_Camera, Reports, saveContent);
+        m_Match.InitializeSaveMenu(SaveCapture, Reports, saveContent);
         IsInitialized = true;
     }
+
+    internal MatchPauseState CapturePauseState() => m_Match.CapturePauseState(m_Camera);
+
     void LateUpdate()
     {
+        if (m_RecoverLoad)
+        {
+            m_RecoverLoad = false;
+            MatchLoadBootstrap.Recover(LastError);
+            return;
+        }
         if (!m_FinalizeLoad) return;
         m_FinalizeLoad = false;
-        m_Game.SnapshotFenced = m_DayNight.SnapshotFenced = m_Waves.SnapshotFenced = false;
-        MatchLoadBootstrap.Complete();
+        try
+        {
+            if (MatchLoadBootstrap.IsRestoringCheckpoint) m_Match.RestorePauseState(m_Camera, MatchLoadBootstrap.PreviousPause);
+            m_Game.SnapshotFenced = m_DayNight.SnapshotFenced = m_Waves.SnapshotFenced = false;
+            MatchLoadBootstrap.Complete();
+            PublishReady();
+        }
+        catch (Exception error) { Fail(error); }
     }
 
 

@@ -26,6 +26,17 @@ public sealed class MatchReportService : IDisposable
     public MatchReportSnapshot Total => m_Frozen ? m_Final : new MatchReportSnapshot { Statistics = m_Gameplay.Statistics, ExploredCells = m_Fog.ExploredCellCount };
     public event Action NightClosed;
 
+    public void RestoreSavedReports(RTS.SaveLoad.ReportSaveData state)
+    {
+        m_PreviousPhase = (DayNightPhase)state.PreviousPhase;
+        CompletedNight = state.CompletedNight;
+        m_PreviousDawn = RestoreSnapshot(state.PreviousDawn);
+        LatestNight = RestoreSnapshot(state.LatestNight);
+    }
+
+    static MatchReportSnapshot RestoreSnapshot(RTS.SaveLoad.ReportSnapshotData state)
+        => new() { Statistics = SwarmGameBridge.StatsFromSave(state.Statistics), ExploredCells = state.ExploredCells };
+
     public MatchReportService(GameplaySimulationSystem gameplay, DayNightCycleManager clock, FogOfWarManager fog)
     {
         if (gameplay == null || clock == null || fog == null || !fog.IsInitialized) throw new ArgumentException("Reports require gameplay, clock and initialized fog.");

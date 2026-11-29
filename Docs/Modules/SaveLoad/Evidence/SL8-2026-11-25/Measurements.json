@@ -1,0 +1,228 @@
+[
+  {
+    "active": false,
+    "writeSamples": 5,
+    "loadSamples": 5,
+    "focusedWrites": 5,
+    "focusedReads": 5,
+    "write": {
+      "captureMs": {
+        "p95": 57.446,
+        "max": 57.446,
+        "median": 6.033
+      },
+      "encodeMs": {
+        "p95": 97.647,
+        "max": 97.647,
+        "median": 29.883
+      },
+      "storageWriteMs": {
+        "p95": 143.879,
+        "max": 143.879,
+        "median": 124.498
+      },
+      "flushMs": {
+        "p95": 0.819,
+        "max": 0.819,
+        "median": 0.693
+      },
+      "commitMs": {
+        "p95": 2.037,
+        "max": 2.037,
+        "median": 1.674
+      },
+      "bytes": {
+        "p95": 215448.0,
+        "max": 215448.0,
+        "median": 215448.0
+      }
+    },
+    "load": {
+      "readMs": {
+        "p95": 52.951,
+        "max": 52.951,
+        "median": 47.627
+      },
+      "decodeAndScheduleMs": {
+        "p95": 65.897,
+        "max": 65.897,
+        "median": 55.671
+      },
+      "hydrateAndSceneMs": {
+        "p95": 1644.18,
+        "max": 1644.18,
+        "median": 316.7
+      },
+      "loadApiMs": {
+        "p95": 1710.077,
+        "max": 1710.077,
+        "median": 376.655
+      },
+      "SavedMapMilliseconds": {
+        "p95": 105.161,
+        "max": 105.161,
+        "median": 66.299
+      },
+      "RestoreEntitiesMilliseconds": {
+        "p95": 38.601,
+        "max": 38.601,
+        "median": 9.208
+      },
+      "RestoreCachesMilliseconds": {
+        "p95": 31.91,
+        "max": 31.91,
+        "median": 17.119
+      }
+    },
+    "lifetime": [
+      {
+        "cycle": 1,
+        "entities": 811,
+        "materials": 116,
+        "unityAllocatedBytes": 180326807,
+        "managedUsedBytes": 18255872
+      },
+      {
+        "cycle": 2,
+        "entities": 811,
+        "materials": 116,
+        "unityAllocatedBytes": 180455433,
+        "managedUsedBytes": 20672512
+      },
+      {
+        "cycle": 3,
+        "entities": 811,
+        "materials": 116,
+        "unityAllocatedBytes": 180460209,
+        "managedUsedBytes": 20811776
+      },
+      {
+        "cycle": 4,
+        "entities": 811,
+        "materials": 116,
+        "unityAllocatedBytes": 180999545,
+        "managedUsedBytes": 20893696
+      },
+      {
+        "cycle": 5,
+        "entities": 811,
+        "materials": 116,
+        "unityAllocatedBytes": 181000809,
+        "managedUsedBytes": 20860928
+      }
+    ]
+  },
+  {
+    "active": true,
+    "writeSamples": 5,
+    "loadSamples": 5,
+    "focusedWrites": 5,
+    "focusedReads": 5,
+    "write": {
+      "captureMs": {
+        "p95": 10.619,
+        "max": 10.619,
+        "median": 5.299
+      },
+      "encodeMs": {
+        "p95": 47.212,
+        "max": 47.212,
+        "median": 36.465
+      },
+      "storageWriteMs": {
+        "p95": 156.663,
+        "max": 156.663,
+        "median": 147.879
+      },
+      "flushMs": {
+        "p95": 0.842,
+        "max": 0.842,
+        "median": 0.581
+      },
+      "commitMs": {
+        "p95": 1.351,
+        "max": 1.351,
+        "median": 1.268
+      },
+      "bytes": {
+        "p95": 223488.0,
+        "max": 223488.0,
+        "median": 223488.0
+      }
+    },
+    "load": {
+      "readMs": {
+        "p95": 54.78,
+        "max": 54.78,
+        "median": 49.589
+      },
+      "decodeAndScheduleMs": {
+        "p95": 59.732,
+        "max": 59.732,
+        "median": 59.024
+      },
+      "hydrateAndSceneMs": {
+        "p95": 381.892,
+        "max": 381.892,
+        "median": 315.931
+      },
+      "loadApiMs": {
+        "p95": 441.624,
+        "max": 441.624,
+        "median": 367.768
+      },
+      "SavedMapMilliseconds": {
+        "p95": 77.427,
+        "max": 77.427,
+        "median": 65.541
+      },
+      "RestoreEntitiesMilliseconds": {
+        "p95": 17.234,
+        "max": 17.234,
+        "median": 12.289
+      },
+      "RestoreCachesMilliseconds": {
+        "p95": 24.74,
+        "max": 24.74,
+        "median": 17.811
+      }
+    },
+    "lifetime": [
+      {
+        "cycle": 1,
+        "entities": 816,
+        "materials": 120,
+        "unityAllocatedBytes": 181210401,
+        "managedUsedBytes": 21741568
+      },
+      {
+        "cycle": 2,
+        "entities": 816,
+        "materials": 120,
+        "unityAllocatedBytes": 181209705,
+        "managedUsedBytes": 21950464
+      },
+      {
+        "cycle": 3,
+        "entities": 816,
+        "materials": 120,
+        "unityAllocatedBytes": 181238609,
+        "managedUsedBytes": 21303296
+      },
+      {
+        "cycle": 4,
+        "entities": 816,
+        "materials": 120,
+        "unityAllocatedBytes": 181497941,
+        "managedUsedBytes": 21864448
+      },
+      {
+        "cycle": 5,
+        "entities": 816,
+        "materials": 120,
+        "unityAllocatedBytes": 181507653,
+        "managedUsedBytes": 21786624
+      }
+    ]
+  }
+]

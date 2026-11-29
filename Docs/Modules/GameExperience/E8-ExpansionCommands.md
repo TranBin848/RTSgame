@@ -1,5 +1,23 @@
 # E8 — mở rộng và chuẩn bị phòng thủ
 
+## Bổ sung cho dân đi làm ban ngày — 29/11/2026
+
+**Đã triển khai và kiểm trong Unity Editor:** nút **CHO DÂN ĐI LÀM** dưới nút GỌI DÂN VỀ cho phép người chơi hủy lệnh trú trong cùng ban ngày. Chỉ xử lý worker thuộc registry quân ta đang `ReturningToShelter` hoặc `Sheltered`, còn sống và đang active. Worker đang làm việc bình thường không bị đổi lệnh. Nút bị khóa trong Dusk/Night, pause hoặc trận kết thúc; service cũng kiểm điều kiện khi được gọi trực tiếp.
+
+`ExpansionCommandService` nhận thêm `DayNightCycleManager` từ composition root qua constructor, không tự tìm clock. `CanResumeWorkers` cấp trạng thái cho HUD. `ResumeWorkers()` chụp registry rồi gọi lại `WorkerUnit.LeaveTownHallAtDaybreak()` cho từng dân đủ điều kiện: dân đang đi về được `CancelWork` tại vị trí hiện tại; dân đã trú được `LeaveShelter` theo cửa ra TownHall hiện có. Cả hai nhánh khôi phục công trình đang xây còn hợp lệ hoặc resource đã lưu trong suspended work, giữ cargo và xóa suspended refs sau khi xử lý. Nếu không có việc cũ hợp lệ, dân ra chờ lệnh; không bảo đảm nối lại resource đã mất/hết chỗ. Không sửa trực tiếp transform, không cộng tài nguyên và không thêm logic AI ngoài ECS. Bấm lặp không đổi việc của dân đã ra. Bình minh tự động vẫn dùng đường xử lý cũ.
+
+**Cách chạy:** MainMenu → Chơi → Bắt đầu; ban ngày gọi dân về rồi bấm CHO DÂN ĐI LÀM. Thử cả lúc dân đang đi về và đã ẩn trong nhà. HUD ghi số nhận/từ chối; chỉ đếm dân đang trú/đang về, bỏ qua dân đang làm việc bình thường. Kết quả này không phải cam kết mọi công việc cũ vẫn còn hợp lệ sau khi rời nhà.
+
+**Kiểm chứng:** [harness có assert](../../../Tools/ValidateWorkerResume.cs), [kết quả](Evidence/WorkerResume/integration.txt). Chạy `WorkerResumeValidation.Run()` qua `script-execute` ở fresh ProceduralGame Ready, Play paused trong Editor; fixture tạo node/construction thuần ECS và cargo3, không phải thao tác kinh tế tự nhiên. Đã kiểm:
+
+- Gọi đúng `Button.onClick`: carrier đang về giữ cargo3, resource và vị trí; builder nối lại công trình dở; ví/statistics không đổi; bấm lặp không thay việc.
+- Worker đi bằng native simulation vào nhà sau 38 tick × 0,05 giây, rồi nút mới cho ra với Targetable1 và giữ resource/cargo.
+- Dusk/Night, `Time.timeScale=0`, simulation pause và dân chết không được cho ra; trở về Day có thể dùng lại.
+
+Đã xem [ảnh HUD 1920×1080](Evidence/WorkerResume/hud.png): nút mới nằm dưới GỌI DÂN VỀ, kết quả nằm phía dưới, không đè lên hai nút cũ. Chưa kiểm độ phân giải khác.
+
+Chỉ sửa command orchestration/HUD và wiring DI; không thay save schema, prefab hoặc runtime simulation. Lệnh xử lý tuyến tính theo registry dân và dùng lại command hiện có; **chưa đo CPU/GC/p95**, chưa build Player hoặc hồi quy Save/Load riêng cho thay đổi này. Nguồn kiểm chứng là các class/method nêu trên và harness; kết quả E8 cũ bên dưới vẫn giữ phạm vi lịch sử.
+
 Ngày triển khai/kiểm: **24/11/2026**. **DONE phạm vi implementation/kiểm kỹ thuật Editor; nghiệm thu người chơi G3 vẫn OPEN.** Người dùng xác nhận “Chưa thử, giữ nghiệm thu G3 mở”. Không đóng toàn bộ gate E8/G3 hoặc suy phép đo này thành balance đã nghiệm thu. Theo [BuildPlan E8](BuildPlan.md#e8--mở-rộng-và-chuẩn-bị-phòng-thủ).
 
 ## Mục tiêu và phạm vi

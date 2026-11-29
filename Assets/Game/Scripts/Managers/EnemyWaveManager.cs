@@ -42,12 +42,14 @@ public class EnemyWaveManager : MonoBehaviour
     private float? m_ProceduralStartingRange;
     private float m_SpawnTimer;
     public bool SnapshotFenced { get; set; }
-    public void RestoreLoadedDay(RTS.SaveLoad.WaveSaveData state)
+    public void RestoreSavedSchedule(RTS.SaveLoad.WaveSaveData state)
     {
         m_TownHall = null; m_CurrentTownHallRange = state.CurrentTownHallRange; m_ProceduralStartingRange = state.ProceduralStartingRange;
         m_SpawnTimer = state.SpawnTimer; m_WaveDelayTimer = state.DelayTimer; m_CurrentWaveIndex = state.WaveIndex;
         m_SpawnedInCurrentWave = state.SpawnedInWave; m_StartedWaveCount = state.StartedWaveCount;
         FailedSpawnAttempts = state.FailedSpawnAttempts; FallbackSpawnCount = state.FallbackSpawnCount;
+        UpdateRangeVisual(IsNightWaveActive);
+        OnWaveScheduleChanged.Invoke();
     }
     public RTS.SaveLoad.WaveSaveData CaptureSaveState() => new()
     {
@@ -94,7 +96,7 @@ public class EnemyWaveManager : MonoBehaviour
         m_Generator = generator;
         IsInitialized = true;
         m_DayNightCycleManager.OnPhaseChanged += HandlePhaseChanged;
-        HandlePhaseChanged(m_DayNightCycleManager.CurrentPhase);
+        if (!MatchLoadBootstrap.IsLoading) HandlePhaseChanged(m_DayNightCycleManager.CurrentPhase);
     }
 
     public void CaptureProceduralStartingRange()

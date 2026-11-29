@@ -98,6 +98,18 @@ public class WaveProgressUI : MonoBehaviour
     {
         ClearWaveIcons();
 
+        if (MatchLoadBootstrap.IsLoading && m_WaveManager != null)
+        {
+            SetRevealAmount(m_WaveManager.IsNightWaveActive ? 1f : 0f);
+            if (m_FillImage != null) m_FillImage.fillAmount = m_WaveManager.NightProgress;
+        }
+
+        if (MatchLoadBootstrap.IsLoading && m_WaveManager != null)
+        {
+            SetRevealAmount(m_WaveManager.IsNightWaveActive ? 1f : 0f);
+            if (m_FillImage != null) m_FillImage.fillAmount = m_WaveManager.NightProgress;
+        }
+
         if (m_WaveManager == null || m_WaveIconPrefab == null || m_IconRoot == null)
         {
             m_LastWaveCount = 0;

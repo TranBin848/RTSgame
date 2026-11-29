@@ -80,7 +80,7 @@ public static class GameExperienceE6Validation
         int before = view.GatherCount;
         for (int i = 0; i < 200 && view.GatherCount == before; i++) Tick(b, 1);
         Check(view.GatherCount == before + 1, "gather event missing/duplicated");
-        view.RefreshPresentation(0); Check(view.BadgeCount == 1 && view.ActivePulseCount > 0, "cargo/dust not shown");
+        view.RefreshPresentation(0); Check(view.BadgeCount == 1 && view.ActivePulseCount == 0, "cargo missing or removed gather dust still shown");
         Capture("gather-cargo");
         var workerState = b.Gameplay.EntityManager.GetComponentData<GameplayWorker>(worker.DotsEntity);
         int carried = workerState.Carried; b.Gameplay.TryGetActor(hall.DotsEntity, out _, out var depot);
@@ -204,7 +204,7 @@ public static class GameExperienceE6Validation
         var view = Find<GameSceneCompositionRoot>().ActionFeedback;
         var ids = view.GetComponentsInChildren<Transform>(true).Where(t => t.name == "Action pulse" || t.name == "Cargo or fortification")
             .Select(t => t.gameObject.GetInstanceID()).ToList();
-        foreach (string name in new[] { "m_Material", "m_Texture", "m_Impact", "m_Dust", "m_Ring", "m_Crate", "m_Fortify", "m_Toast" })
+        foreach (string name in new[] { "m_Material", "m_Texture", "m_Impact", "m_Ring", "m_Crate", "m_Fortify", "m_Toast" })
         {
             var obj = (UnityEngine.Object)Field(view, name); ids.Add(obj.GetInstanceID());
             if (obj is Component component) ids.Add(component.gameObject.GetInstanceID());

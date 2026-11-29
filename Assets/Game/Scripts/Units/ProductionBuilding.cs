@@ -15,6 +15,7 @@ public abstract class ProductionBuilding : StructureUnit
     private int m_SpawnSequence;
     public int SaveSpawnSequence => m_SpawnSequence;
     public void RestoreSpawnSequence(int value) { m_SpawnSequence = value; }
+    public abstract bool TryGetTrainingDefinition(ActionSO action, out GameObject prefab, out string message);
     private int m_LastQueuedFrame = -1;
     private GameManager m_ProductionGame;
     private SwarmGameBridge m_ProductionBridge;

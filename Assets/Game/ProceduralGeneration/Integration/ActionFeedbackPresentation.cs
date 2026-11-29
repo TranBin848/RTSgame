@@ -23,7 +23,7 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
     IResearchService m_Research;
     Pulse[] m_Pulses;
     SpriteRenderer[] m_Badges;
-    Sprite m_Impact, m_Dust, m_Ring, m_Crate, m_Fortify;
+    Sprite m_Impact, m_Ring, m_Crate, m_Fortify;
     Texture2D m_Texture;
     Material m_Material;
     TextMeshProUGUI m_Toast;
@@ -81,22 +81,21 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
 
     void BuildSprites()
     {
-        m_Texture = new Texture2D(80, 16, TextureFormat.RGBA32, false) { name = "E6 pixel glyphs (owned)", filterMode = FilterMode.Point };
-        var pixels = new Color[80 * 16];
-        for (int shape = 0; shape < 5; shape++)
+        m_Texture = new Texture2D(64, 16, TextureFormat.RGBA32, false) { name = "E6 pixel glyphs (owned)", filterMode = FilterMode.Point };
+        var pixels = new Color[64 * 16];
+        for (int shape = 0; shape < 4; shape++)
         for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++)
         {
             float dx = x - 7.5f, dy = y - 7.5f, r = Mathf.Sqrt(dx * dx + dy * dy);
             bool on = shape == 0 ? (Mathf.Abs(dx - dy) < 1.1f || Mathf.Abs(dx + dy) < 1.1f) && r < 7
-                : shape == 1 ? (x / 3 + y / 3) % 3 == 0 && r < 6
-                : shape == 2 ? r > 5 && r < 7
-                : shape == 3 ? Mathf.Abs(dx) < 6 && Mathf.Abs(dy) < 6 && (Mathf.Abs(dx) > 4 || Mathf.Abs(dy) > 4 || Mathf.Abs(dx - dy) < 1)
+                : shape == 1 ? r > 5 && r < 7
+                : shape == 2 ? Mathf.Abs(dx) < 6 && Mathf.Abs(dy) < 6 && (Mathf.Abs(dx) > 4 || Mathf.Abs(dy) > 4 || Mathf.Abs(dx - dy) < 1)
                 : Mathf.Abs(dy + Mathf.Abs(dx) - 3) < 1.5f || (Mathf.Abs(dx) > 5 && Mathf.Abs(dy) < 5);
-            pixels[y * 80 + shape * 16 + x] = on ? Color.white : Color.clear;
+            pixels[y * 64 + shape * 16 + x] = on ? Color.white : Color.clear;
         }
         m_Texture.SetPixels(pixels); m_Texture.Apply(false, true);
         Sprite Make(int i) => Sprite.Create(m_Texture, new Rect(i * 16, 0, 16, 16), new Vector2(.5f, .5f), 16);
-        m_Impact = Make(0); m_Dust = Make(1); m_Ring = Make(2); m_Crate = Make(3); m_Fortify = Make(4);
+        m_Impact = Make(0); m_Ring = Make(1); m_Crate = Make(2); m_Fortify = Make(3);
     }
 
     bool Visible(Vector3 position)
@@ -125,7 +124,7 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         switch (value.Kind)
         {
             case GameplayEventKind.Gather:
-                GatherCount++; Emit(position, m_Dust, new Color(.85f, .7f, .43f), .4f, .32f); break;
+                GatherCount++; break;
             case GameplayEventKind.Deposit:
                 DepositCount++; Emit(position, m_Ring, new Color(1, .85f, .2f), .7f, .6f); break;
             case GameplayEventKind.ResearchComplete:
@@ -209,7 +208,7 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         if (m_Pulses != null) foreach (var pulse in m_Pulses) if (pulse.View != null) Destroy(pulse.View.gameObject);
         if (m_Badges != null) foreach (var badge in m_Badges) if (badge != null) Destroy(badge.gameObject);
         if (m_Toast != null) Destroy(m_Toast.gameObject);
-        foreach (var sprite in new[] { m_Impact, m_Dust, m_Ring, m_Crate, m_Fortify }) if (sprite != null) Destroy(sprite);
+        foreach (var sprite in new[] { m_Impact, m_Ring, m_Crate, m_Fortify }) if (sprite != null) Destroy(sprite);
         if (m_Texture != null) Destroy(m_Texture);
         if (m_Material != null) Destroy(m_Material);
     }

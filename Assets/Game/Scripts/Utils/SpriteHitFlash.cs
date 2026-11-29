@@ -10,6 +10,8 @@ public sealed class SpriteHitFlash : MonoBehaviour
     Material m_FlashMaterial;
     Coroutine m_Routine;
     bool m_Flashing;
+    bool m_PropertyFlash;
+    MaterialPropertyBlock m_Properties;
     float m_LastPlayedTime = float.NegativeInfinity;
 
     public bool PlayedRecently => Time.time - m_LastPlayedTime < 0.5f;
@@ -18,6 +20,18 @@ public sealed class SpriteHitFlash : MonoBehaviour
 
     public void Play()
     {
+        if (m_Routine != null) { StopCoroutine(m_Routine); Restore(); }
+        var material = m_Renderer.sharedMaterial;
+        // Keep depth/fog materials in place; their LateUpdate owns the renderer material.
+        m_PropertyFlash = material != null && material.HasProperty("_FlashAmount") && material.HasProperty("_FlashColor");
+        if (m_PropertyFlash)
+        {
+            m_Flashing = true;
+            SetFlashAmount(1f);
+            m_LastPlayedTime = Time.time;
+            m_Routine = StartCoroutine(Fade());
+            return;
+        }
         if (m_FlashMaterial == null)
         {
             var shader = Shader.Find("Custom/SpriteFlash");
@@ -25,7 +39,6 @@ public sealed class SpriteHitFlash : MonoBehaviour
             m_FlashMaterial = new Material(shader);
             m_FlashMaterial.SetColor("_FlashColor", Color.white);
         }
-        if (m_Routine != null) { StopCoroutine(m_Routine); Restore(); }
         m_NormalMaterial = m_Renderer.sharedMaterial;
         m_Flashing = true;
         m_Renderer.sharedMaterial = m_FlashMaterial;
@@ -41,7 +54,7 @@ public sealed class SpriteHitFlash : MonoBehaviour
         {
             yield return null;
             elapsed += Time.deltaTime;
-            m_FlashMaterial.SetFloat("_FlashAmount", Mathf.Clamp01(1f - elapsed / Duration));
+            SetFlashAmount(Mathf.Clamp01(1f - elapsed / Duration));
         }
         Restore();
     }
@@ -59,9 +72,24 @@ public sealed class SpriteHitFlash : MonoBehaviour
 
     void Restore()
     {
-        if (m_Flashing && m_Renderer != null) m_Renderer.sharedMaterial = m_NormalMaterial;
+        if (m_Flashing && m_Renderer != null)
+        {
+            if (m_PropertyFlash) SetFlashAmount(0f);
+            else m_Renderer.sharedMaterial = m_NormalMaterial;
+        }
         m_Flashing = false;
+        m_PropertyFlash = false;
         m_NormalMaterial = null;
         m_Routine = null;
+    }
+
+    void SetFlashAmount(float amount)
+    {
+        if (!m_PropertyFlash) { m_FlashMaterial.SetFloat("_FlashAmount", amount); return; }
+        m_Properties ??= new MaterialPropertyBlock();
+        m_Renderer.GetPropertyBlock(m_Properties);
+        m_Properties.SetColor("_FlashColor", Color.white);
+        m_Properties.SetFloat("_FlashAmount", amount);
+        m_Renderer.SetPropertyBlock(m_Properties);
     }
 }

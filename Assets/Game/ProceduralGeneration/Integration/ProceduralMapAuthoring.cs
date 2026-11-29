@@ -6,6 +6,12 @@ using UnityEngine.Tilemaps;
 [DefaultExecutionOrder(-300)]
 public sealed partial class ProceduralMapAuthoring : MonoBehaviour
 {
+    internal static int? NextMatchSeed { get; set; }
+    int? m_MatchSeed;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetNextMatchSeed() => NextMatchSeed = null;
+
     internal static int? BenchmarkSeedOverride { get; set; }
     internal static MapLayoutPreset? BenchmarkPresetOverride { get; set; }
     internal static bool BenchmarkForceExhaustion { get; set; }
@@ -49,6 +55,7 @@ public sealed partial class ProceduralMapAuthoring : MonoBehaviour
     public double TerrainMilliseconds { get; private set; }
     public double ResourceMilliseconds { get; private set; }
     public double NavigationMilliseconds { get; private set; }
+    public double SavedMapMilliseconds { get; private set; }
 
     public bool TryGetGatewaySpawnPosition(int index, out Vector3 position)
     {
@@ -97,19 +104,23 @@ public sealed partial class ProceduralMapAuthoring : MonoBehaviour
 
     void Awake()
     {
+        m_MatchSeed = NextMatchSeed;
+        NextMatchSeed = null; // Consume once; subsequent direct scene loads use their configured seed.
         BuildStartedRealtime = Time.realtimeSinceStartupAsDouble;
         ProceduralMapRuntime.Begin();
         if (MatchLoadBootstrap.IsLoading)
         {
             try
             {
+                var timer = System.Diagnostics.Stopwatch.StartNew();
                 ApplySavedMap(MatchLoadBootstrap.Pending.Map);
+                SavedMapMilliseconds = timer.Elapsed.TotalMilliseconds;
                 foreach (var root in gameObject.scene.GetRootGameObjects())
                     foreach (var unit in root.GetComponentsInChildren<Unit>(true))
                     { unit.gameObject.SetActive(false); Destroy(unit.gameObject); }
                 ProceduralMapRuntime.Complete();
             }
-            catch (Exception exception) { ProceduralMapRuntime.FailComposition(exception.Message); MatchLoadBootstrap.Fail(exception.Message); enabled = false; }
+            catch (Exception exception) { ProceduralMapRuntime.FailComposition(exception.Message); enabled = false; }
             return;
         }
         if (!TryGenerateAndApply(out string error))
@@ -142,7 +153,7 @@ public sealed partial class ProceduralMapAuthoring : MonoBehaviour
         var generator = new ProceduralMapGenerator();
         var timer = System.Diagnostics.Stopwatch.StartNew();
         var data = m_Settings.ToData();
-        data.Seed = BenchmarkSeedOverride ?? data.Seed;
+        data.Seed = BenchmarkSeedOverride ?? m_MatchSeed ?? data.Seed;
         data.Preset = BenchmarkPresetOverride ?? data.Preset;
         RequestedSeed = data.Seed;
         MapData map = null;

@@ -1,0 +1,4 @@
+Controlled Unity Editor fixture; not a performance or natural play result.
+PASS actual HUD button: returning carrier retains cargo3/resource and position; builder resumes unfinished construction; duplicate harmless; wallet/statistics unchanged.
+PASS native walking reached shelter in 38 ticks; button releases worker, restores targetable/resource/cargo.
+PASS Dusk/Night, Time.timeScale=0, simulation pause and dead worker reject release; Day recovers.

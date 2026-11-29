@@ -306,7 +306,7 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
         {
             Gameplay.ResetGameplay();
             Simulation.ResetSimulation();
-            Simulation.Paused = false;
+            Simulation.Paused = MatchLoadBootstrap.IsLoading;
             foreach (var entity in m_Proxies.Values) Simulation.Remove(entity);
             foreach (var entity in m_Obstacles) Simulation.Remove(entity);
         }

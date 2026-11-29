@@ -17,16 +17,34 @@ public sealed class ExpansionCommandService : IDisposable
     readonly GameManager m_Game;
     readonly FogOfWarManager m_Fog;
     readonly ProceduralMapAuthoring m_Map;
+    readonly DayNightCycleManager m_Clock;
     readonly EntityQuery m_Resources;
     readonly List<Unit> m_Group = new();
     bool m_Disposed;
-    public ExpansionCommandService(SwarmGameBridge bridge, GameManager game, FogOfWarManager fog, ProceduralMapAuthoring map)
+    public ExpansionCommandService(SwarmGameBridge bridge, GameManager game, FogOfWarManager fog, ProceduralMapAuthoring map, DayNightCycleManager clock)
     {
         m_Bridge = bridge; m_Game = game; m_Fog = fog; m_Map = map;
+        m_Clock = clock ?? throw new ArgumentNullException(nameof(clock));
         m_Resources = bridge.Gameplay.EntityManager.CreateEntityQuery(typeof(GameplayResource));
     }
     bool Known(Vector2 p) => m_Fog.IsInitialized && m_Fog.TryGetCellState(m_Fog.FogTilemap.WorldToCell(p), out var state, out _) && state != FogCellState.Unexplored;
     bool Allowed => Time.timeScale > 0 && m_Bridge.IsSceneBound && !m_Bridge.Simulation.Paused && !m_Bridge.Gameplay.IsMatchOver && !ProceduralMapRuntime.IsCompositionBlocked;
+    public bool CanResumeWorkers => Allowed && m_Clock.CurrentPhase == DayNightPhase.Day;
+    public GroupCommandSummary ResumeWorkers()
+    {
+        var result = new GroupCommandSummary(); m_Group.Clear();
+        foreach (var unit in m_Game.GetFriendlyUnits(true)) if (unit is WorkerUnit) m_Group.Add(unit);
+        foreach (WorkerUnit worker in m_Group)
+        {
+            if (worker == null || !worker.IsDotsControlled || (!worker.IsSheltered && !worker.IsReturningToShelter)) continue;
+            if (!CanResumeWorkers || !worker.isActiveAndEnabled
+                || !m_Bridge.Gameplay.TryGetActor(worker.DotsEntity, out _, out var body) || body.Health <= 0)
+            { result.Rejected++; continue; }
+            worker.LeaveTownHallAtDaybreak();
+            result.Accepted++;
+        }
+        return result;
+    }
     public GroupCommandSummary RecallWorkers()
     {
         var result = new GroupCommandSummary(); m_Group.Clear();

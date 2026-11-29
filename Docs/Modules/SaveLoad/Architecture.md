@@ -1,5 +1,11 @@
 # Kiến trúc Save/Load
 
+**25/11 — SL7.** MainMenu và Pause dùng cùng `GameFlowMenu` để điều phối slot. Capture và validate config Unity vẫn ở main thread. Worker chỉ đọc hoặc ghi DTO và Core storage. Gate điều hướng giữ thao tác scene và quit chờ đến khi writer xong. Bình minh enqueue tối đa một autosave và lưu đêm đã ghi trong snapshot. [Giao diện và vòng đời](SL7-Report.md)
+
+**25/11 — SL6.** Root hydrate clock trước khi nối listener, sau đó restore wave, ledger, fog và camera trên actor đã remap. Live load tạo checkpoint ở cùng fence cuối frame với capture bình thường. Bootstrap giữ DTO cùng trạng thái pause qua lần đổi scene và chỉ thử rollback một lần. Root phát Ready sau hydrate, còn nhánh double failure giữ chặn các owner. [Luồng SL6](SL6-Report.md)
+
+**25/11 — SL5.** Importer khôi phục claims, cargo, construction, FIFO, nghiên cứu, shelter và đạn qua cùng bảng SaveId. Phần gameplay tiếp tục qua writer hiện hành. API tải MainMenu hiện hỗ trợ Day 1. Các đoạn mô tả giới hạn idle-work của SL4 là checkpoint lịch sử. [Luồng và kiểm chứng SL5](SL5-Report.md).
+
 **24/11 — FourFrontiers:** [Mở rộng SL4 cho v4](../ProceduralGeneration/FourFrontiers-Implementation.md). Topology5/4/2; kiểm ID/role/connection/gateway và budget trước teardown. Schema2 thêm `RequestedSeed`/`UsedFallback` bắt buộc; schema1 bị từ chối, không migration/xóa save. Phạm vi SL4 giữ nguyên.
 
 Ngày đối chiếu source: **24/11/2026**. Thực hiện theo [BuildPlan SL0–SL9](BuildPlan.md). Trạng thái thực tế nằm ở [Progress](Progress.md); schema và storage không đồng nghĩa đã có Continue toàn trận.
@@ -51,7 +57,7 @@ Map placements giữ reference gốc theo index từ generator, vì cừu có th
 
 Bootstrap LoadGame phải được chọn trước Awake generator/root/clock. Dựng map snapshot, không sinh lại resources từ seed; tạo resources/buildings trước actors/native enemies/projectiles, rồi nối ID ở lượt hai. Hydrate component trực tiếp, không gọi StartResearch/EnqueueTraining/BuildingProcess constructor mua mới. Dựng lại claims/nav/path/cache; hydrate report/clock/fog im lặng; đồng bộ health/attack sequences không popup hoặc reward lịch sử. Load thành công giữ pause. Trước teardown trận cũ, chụp rollback cùng coverage như save; nếu apply lỗi thì khôi phục checkpoint, rollback lỗi giữ simulation bị chặn và hiện đường về menu.
 
-Fence/capture đã kiểm SL3; hydrate hai lượt/paused bootstrap first-day đã kiểm cả process Windows mới ở SL4. Hydrate active gameplay, later clock/wave/report và rollback vẫn là hợp đồng thiết kế SL5/SL6; chỉ đóng từng gate sau thực nghiệm theo BuildPlan.
+Fence và capture thuộc SL3. Hydrate hai lượt và paused bootstrap Day 1 đã kiểm cả process Windows mới ở SL4. Hợp đồng hydrate gameplay đang chạy nằm trong SL5. Clock, wave, fog, báo cáo và rollback dùng cùng importer ở SL6. Xem các ca kiểm và phạm vi nghiệm thu tại [Validation](Validation.md).
 
 ## Cách chạy, kiểm thử và hiệu năng
 

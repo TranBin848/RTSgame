@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "unity": "6000.3.11f1",
+  "version": 4,
+  "seed": 1,
+  "canonical": [
+    "Dusk",
+    "Night",
+    "Dawn",
+    "Day 2 wave delay",
+    "Rollback",
+    "Menu night"
+  ],
+  "rejected": 4,
+  "duskElapsed": 0.73,
+  "nightElapsed": 0.85,
+  "wave": 0,
+  "ordinal": 1,
+  "PrefabSlot": 0,
+  "RequestedGateway": 0,
+  "ActualGateway": 0,
+  "firstDawn": 1,
+  "secondDawn": 2,
+  "fog": "explored gateway stayed explored, unknown gateway stayed hidden",
+  "shelter": "restored, then released at dawn",
+  "rollback": "paused canonical and running timeScale/native/camera restored",
+  "doubleFailure": "Load failed: SL6 injected map apply failure. Rollback failed: SL6 injected rollback apply failure"
+}
