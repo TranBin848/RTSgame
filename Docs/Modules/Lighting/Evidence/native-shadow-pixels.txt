@@ -1,0 +1,2 @@
+Sun: pixels darkened by native ShadowCaster2D=45382, casters=4
+Torch: pixels darkened by native ShadowCaster2D=26878, casters=4

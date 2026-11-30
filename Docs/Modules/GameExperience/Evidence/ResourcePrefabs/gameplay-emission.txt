@@ -1,0 +1,15 @@
+Scene=ProceduralGame nodes=132
+Tree initialized=True material=E5 shared foot depth emission=1 intensity=5 glowMat=Pine Emission
+Tree initialized=True material=E5 shared foot depth emission=1 intensity=5 glowMat=Pine Emission
+Tree initialized=True material=E5 shared foot depth emission=1 intensity=5 glowMat=Pine Emission
+Tree initialized=True material=E5 shared foot depth emission=1 intensity=5 glowMat=Pine Emission
+Tree initialized=True material=E5 shared foot depth emission=1 intensity=5 glowMat=Pine Emission
+Tree initialized=True material=E5 shared foot depth emission=1 intensity=5 glowMat=Pine Emission
+Tree initialized=True material=E5 shared foot depth emission=1 intensity=5 glowMat=Pine Emission
+Tree initialized=True material=E5 shared foot depth emission=1 intensity=5 glowMat=Pine Emission
+GoldStone initialized=True material=E5 shared foot depth emission=1 intensity=5 glowMat=Gold Emission
+Tree initialized=True material=E5 shared foot depth emission=1 intensity=5 glowMat=Pine Emission
+Tree initialized=True material=E5 shared foot depth emission=1 intensity=5 glowMat=Pine Emission
+Tree initialized=True material=E5 shared foot depth emission=1 intensity=5 glowMat=Pine Emission
+PASS all 132 initialized resources retain emission; material intensity edit propagates, material radius expands mesh, gameplay hit flash sets/fades, three shaders compile.
+PASS Edit Mode radius via RefreshPresentation used by Material Inspector.

@@ -1,0 +1,2 @@
+PASS menu worker hits: shake min=-0.02306676, max=0.06128154, flash=True, goldShake=0, tree transform unchanged.
+PASS gameplay Hit route, signed shake -0.02295237/0.06098301, settled to zero, flash fade, glow synchronization, repeated hit, pause, disable reset; resource transform/collider unchanged. Material=E5 shared foot depth

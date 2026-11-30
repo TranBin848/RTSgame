@@ -5,6 +5,8 @@ using UnityEngine;
 public sealed class SpriteHitFlash : MonoBehaviour
 {
     const float Duration = 0.15f;
+    [SerializeField, Min(0), Tooltip("Maximum tilt angle in degrees around the sprite pivot.")] float m_ShakeAmplitude;
+    [SerializeField, Min(.01f)] float m_ShakeDuration = .22f;
     SpriteRenderer m_Renderer;
     Material m_NormalMaterial;
     Material m_FlashMaterial;
@@ -21,6 +23,7 @@ public sealed class SpriteHitFlash : MonoBehaviour
     public void Play()
     {
         if (m_Routine != null) { StopCoroutine(m_Routine); Restore(); }
+        SetShakeOffset(0);
         var material = m_Renderer.sharedMaterial;
         // Keep depth/fog materials in place; their LateUpdate owns the renderer material.
         m_PropertyFlash = material != null && material.HasProperty("_FlashAmount") && material.HasProperty("_FlashColor");
@@ -50,11 +53,14 @@ public sealed class SpriteHitFlash : MonoBehaviour
     IEnumerator Fade()
     {
         float elapsed = 0f;
-        while (elapsed < Duration)
+        float duration = Mathf.Max(Duration, m_ShakeAmplitude > 0 ? m_ShakeDuration : 0);
+        while (elapsed < duration)
         {
             yield return null;
             elapsed += Time.deltaTime;
             SetFlashAmount(Mathf.Clamp01(1f - elapsed / Duration));
+            float phase = Mathf.Clamp01(elapsed / Mathf.Max(.01f, m_ShakeDuration));
+            SetShakeOffset(m_ShakeAmplitude * Mathf.Deg2Rad * Mathf.Sin(phase * Mathf.PI * 2) * (1 - phase));
         }
         Restore();
     }
@@ -77,10 +83,21 @@ public sealed class SpriteHitFlash : MonoBehaviour
             if (m_PropertyFlash) SetFlashAmount(0f);
             else m_Renderer.sharedMaterial = m_NormalMaterial;
         }
+        SetShakeOffset(0);
         m_Flashing = false;
         m_PropertyFlash = false;
         m_NormalMaterial = null;
         m_Routine = null;
+    }
+
+    // Rotate visual vertices around the authored sprite pivot; gameplay geometry stays stationary.
+    void SetShakeOffset(float offset)
+    {
+        if (m_Renderer == null) return;
+        m_Properties ??= new MaterialPropertyBlock();
+        m_Renderer.GetPropertyBlock(m_Properties);
+        m_Properties.SetFloat("_HitShake", offset);
+        m_Renderer.SetPropertyBlock(m_Properties);
     }
 
     void SetFlashAmount(float amount)

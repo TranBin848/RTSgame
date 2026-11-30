@@ -1,0 +1,5 @@
+PASS GPU RTS/Presentation/SpriteEmission: base band shift <= 0.711px; tip band shift >= 13.500px in opposite directions at +/-0.08 radians. Local pivot (0,0) remains invariant.
+PASS GPU RTS/Presentation/FootDepth: base band shift <= 0.711px; tip band shift >= 13.456px in opposite directions at +/-0.08 radians. Local pivot (0,0) remains invariant.
+Tree idle pivots: (96.00, 0.00),(96.00, 0.00),(96.00, 0.00),(96.00, 0.00),(96.00, 0.00),(96.00, 0.00),(96.00, 0.00),(96.00, 0.00)
+PASS menu worker hits: shake min=-0.01242274, max=0.03341095, flash=True, goldShake=0, tree transform unchanged.
+PASS gameplay Hit route, signed shake -0.01164646/0.03258261, settled to zero, flash fade, glow synchronization, repeated hit, pause, disable reset; resource transform/collider unchanged. Material=E5 shared foot depth

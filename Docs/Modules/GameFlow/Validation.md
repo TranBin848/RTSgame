@@ -1,5 +1,9 @@
 # Kiểm chứng Game Flow
 
+**Cập nhật prefab 30/11:** đã thay các Image tài nguyên bằng 12 prefab instance. Kiểm Play ghi đủ 8 frame trên 6 cây và 4 bụi cỏ, đủ 6 frame trên 2 cụm vàng; flash nhận ở cả cây chặt và vàng đào. Kiểm gameplay: 132 resource được khởi tạo và giữ Emission, đổi intensity/radius trên material có tác dụng, flash bật/tắt và ba shader không có lỗi biên dịch. [Chi tiết và giới hạn](../GameExperience/ResourceDecorationPrefabs.md). Đoạn kiểm Image bên dưới là phiên bản trước.
+
+Ngày 30/11, kiểm animation tài nguyên nền MainMenu trong Play Mode trong 2 giây: cả sáu cây đổi qua 8 sprite khác nhau; `Gold seam` và `Small gold seam` đều đổi qua 6 sprite khác nhau. Dữ liệu frame được lấy từ `Tree1Idle`, `GoldStone3` và `GoldStone1`, lưu trên các Image trong scene. Script kiểm tạm đã gỡ sau khi đạt. Chưa kiểm bản Player cho thay đổi animation này.
+
 Ngày 30/11, đã kiểm camera URP trong Edit Mode với material Gold Emission ở cường độ 0 và 4. Ảnh render 960×540 có 2.020 pixel thay đổi độ sáng trên ngưỡng 0,025. Camera có HDR/postprocessing và profile Bloom hoạt động. Material được trả về giá trị ban đầu sau phép kiểm. Material Inspector mới yêu cầu Graphic và các view cập nhật khi thay thuộc tính. Chưa kiểm bản Player cho thay đổi Inspector này.
 
 Đã kiểm bảng seed mở và thu gọn trong cột nút, phục hồi vị trí Continue, từ chối chữ, điền số khi nhấn Random và mở ProceduralGame Ready với seed 1543 qua Enter Game. Đã xem bố cục và glow title Crown Wake ở Game View 1920×1080. Chưa kiểm bản Player hoặc các tỉ lệ khung hình khác cho lần chỉnh này.

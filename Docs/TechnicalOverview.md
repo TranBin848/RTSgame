@@ -1,5 +1,9 @@
 # Tech docs — tổng quan và bàn giao RTSgame2026
 
+**30/11 — bụi cỏ trong map procedural:** rải4prefab animation thành cụm, mục tiêu160; toàn footprint trên cỏ, tránh nước/resource/đường/pad/công trình và ẩn nếu xây chồng. Unity MCP kiểm0/1/1543 đạt, seed1lặp khớp, Core/nav giữ nguyên. Chưa Player/full regression/đo hiệu năng. [Cấu hình và bằng chứng](Modules/ProceduralGeneration/BushDecoration.md).
+
+**30/11 — prefab decoration và Emission dùng chung:** thêm Bush1–Bush4 có Animator; MainMenu dùng prefab cây/vàng gameplay và material Emission theo loại. Đã kiểm animation/flash menu, 132 resource gameplay, chỉnh intensity/radius và shader trong Editor. Chưa Player/full regression/đo hiệu năng. [Thiết kế và cách dùng](Modules/GameExperience/ResourceDecorationPrefabs.md).
+
 **29/11 — Outline Width trên Material:** `FootDepth.mat` cho chỉnh độ dày0–4texel (mặc định1), áp dụng cả khi chỉnh asset trong Play. Đã kiểm live runtime copy và GPU width0/1/2/fog. [Cách chỉnh và kiểm chứng](Modules/GameExperience/E5-DepthOcclusion.md). Chưa Player/full regression.
 
 **29/11 — Viền chọn và tinh gọn hiệu ứng:** khôi phục outline trắng ngay trong FootDepth, bỏ vòng chọn dưới chân và bụi khai thác cam; giữ flash trắng cây/vàng. Đã kiểm Editor chọn/bỏ chọn/chọn nhóm trên7đơn vị/công trình, GPU outline/fog, Gather không tạo pulse, Deposit và flash vẫn chạy. [E5 outline](Modules/GameExperience/E5-DepthOcclusion.md) · [E6 bỏ bụi](Modules/GameExperience/E6-ActionFeedback.md). Chưa Player/full regression/đo GPU mới.

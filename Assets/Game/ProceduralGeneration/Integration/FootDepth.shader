@@ -3,9 +3,15 @@ Shader "RTS/Presentation/FootDepth"
     Properties
     {
         [PerRendererData] _MainTex("Sprite", 2D) = "white" {}
+        [PerRendererData] _HitShake("Hit Shake Angle (Radians)",Float)=0
         [PerRendererData] _FlashColor("Flash Color", Color) = (1,1,1,1)
         [PerRendererData] _FlashAmount("Flash Amount", Range(0,1)) = 0
         [PerRendererData] _SelectionOutline("Selection Outline", Range(0,1)) = 0
+        [Toggle] _EmissionEnabled("Enable Emission",Float)=0
+        [HDR] _EmissionColor("Emission Color",Color)=(1,1,1,1)
+        _EmissionIntensity("Emission Intensity",Range(0,5))=0
+        _EmissionThreshold("Emission Mask Threshold",Range(0,1))=.35
+        [Toggle] _EmissionUseSpriteColor("Use Sprite Color",Float)=1
         _OutlineWidth("Outline Width (Sprite Pixels)", Range(0,4)) = 1
     }
     SubShader
@@ -25,8 +31,10 @@ Shader "RTS/Presentation/FootDepth"
             TEXTURE2D(_DepthFog); SAMPLER(sampler_DepthFog);
             float4 _DepthFogBounds;
             float _DepthFogEnabled, _DepthFootY, _DepthFade, _DepthRoofY, _DepthMobile;
+            half4 _EmissionColor;
+            float _EmissionEnabled,_EmissionIntensity,_EmissionThreshold,_EmissionUseSpriteColor;
             half4 _FlashColor;
-            float _FlashAmount;
+            float _FlashAmount, _HitShake;
             float _SelectionOutline;
             float _OutlineWidth;
             struct Attributes { float3 positionOS : POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -35,6 +43,9 @@ Shader "RTS/Presentation/FootDepth"
             {
                 UNITY_SETUP_INSTANCE_ID(input); SetUpSpriteInstanceProperties();
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
+                float sn, cs; sincos(_HitShake, sn, cs);
+                input.positionOS.xy = float2(cs * input.positionOS.x - sn * input.positionOS.y,
+                    sn * input.positionOS.x + cs * input.positionOS.y);
                 float3 world = TransformObjectToWorld(input.positionOS);
                 world.z = -1 + _DepthFootY * .001;
                 Varyings o; o.positionCS = TransformWorldToHClip(world); o.world = world.xy;
@@ -76,6 +87,8 @@ Shader "RTS/Presentation/FootDepth"
                 int2 p = int2(input.positionCS.xy) & 3;
                 static const float bayer[16] = {0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5};
                 clip(coverage - (bayer[p.y * 4 + p.x] + .5) / 16);
+                half mask=smoothstep(_EmissionThreshold,1,max(color.r,max(color.g,color.b)));
+                color.rgb+=lerp(_EmissionColor.rgb,color.rgb,_EmissionUseSpriteColor)*(_EmissionEnabled*_EmissionIntensity*mask);
                 color.rgb = lerp(color.rgb, _FlashColor.rgb, saturate(_FlashAmount));
                 return color;
             }

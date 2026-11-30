@@ -14,6 +14,8 @@ public sealed class MenuVignetteActor : MonoBehaviour
     [SerializeField] float m_HitTime;
     [SerializeField] float m_ClipDuration;
 
+    [SerializeField] SpriteHitFlash m_SpriteHitTarget;
+    int m_LastHitCycle = int.MinValue;
     Image m_View;
     Vector2 m_Origin;
     Material m_Flash;
@@ -39,6 +41,11 @@ public sealed class MenuVignetteActor : MonoBehaviour
         float time = Time.unscaledTime + m_Offset;
         if (m_Frames.Length > 0)
             m_View.sprite = m_Frames[(int)(time * m_FramesPerSecond) % m_Frames.Length];
+        if (m_SpriteHitTarget != null && m_ClipDuration > 0)
+        {
+            int cycle = Mathf.FloorToInt((time - m_HitTime) / m_ClipDuration);
+            if (cycle != m_LastHitCycle) { m_LastHitCycle = cycle; m_SpriteHitTarget.Play(); }
+        }
         if (m_Flash != null && m_ClipDuration > 0)
         {
             m_Flash.CopyPropertiesFromMaterial(m_OriginalMaterial != null && m_OriginalMaterial.HasProperty(FlashAmount)

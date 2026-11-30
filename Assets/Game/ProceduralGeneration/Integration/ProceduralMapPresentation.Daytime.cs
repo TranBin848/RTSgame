@@ -13,7 +13,6 @@ public sealed partial class ProceduralMapPresentation
     readonly HashSet<SpriteRenderer> m_DaytimeDetails = new();
     readonly HashSet<int> m_DetailCells = new();
     readonly List<AmbientDetail> m_Ambient = new();
-    readonly List<Vector2Int> m_ClusterCenters = new();
     Texture2D m_DetailAtlas;
     DayNightCycleManager m_DetailClock;
     Sprite[] m_DetailSprites;
@@ -65,45 +64,6 @@ public sealed partial class ProceduralMapPresentation
             m_DetailCells.Add(m_Map.Index(cell.x, cell.y));
         }
         var random = new DeterministicRandom(m_Map.Seed ^ m_PresentationSeed, 0x45344445);
-        for (int region = 0; region < m_Map.Layout.Regions.Length; region++)
-        {
-            var area = m_Map.Layout.Regions[region];
-            int wanted = region == 0 ? 5 : m_Map.GeneratorVersion==4 ? 8 : 16, clusters = 0, radius = area.Radius + 13;
-            for (int attempt = 0; attempt < 1200 && clusters < wanted && DaytimeDetailCount < DaytimeDetailBudget - AmbientBudget; attempt++)
-            {
-                int x = area.X + random.NextInt(-radius, radius + 1), y = area.Y + random.NextInt(-radius, radius + 1);
-                if (!CanPlaceDetail(x, y) || m_Map.Layout.RegionIds[m_Map.Index(x, y)] != region) continue;
-                var center = new Vector2Int(x, y);
-                if (m_ClusterCenters.Exists(c => (c - center).sqrMagnitude < 25)) continue;
-                m_ClusterCenters.Add(center); clusters++;
-                int count = random.NextInt(3, 7);
-                for (int member = 0, tries = 0; member < count && tries < 24 && DaytimeDetailCount < DaytimeDetailBudget - AmbientBudget; tries++)
-                {
-                    int px = x + random.NextInt(-2, 3), py = y + random.NextInt(-2, 3);
-                    if (!CanPlaceDetail(px, py) || m_Map.Layout.RegionIds[m_Map.Index(px, py)] != region) continue;
-                    int kind = random.NextInt(0, 100);
-                    Sprite sprite; string name;
-                    if (m_Map.Layout.Regions[region].Role == RegionRole.GoldFrontier)
-                    {
-                        sprite = kind < 60 ? m_DetailSprites[2] : kind < 85 ? m_DetailSprites[3] : rock;
-                        name = kind < 60 ? "Dry earth" : "Frontier pebbles";
-                    }
-                    else
-                    {
-                        sprite = kind < 45 ? m_DetailSprites[0] : kind < 85 ? m_DetailSprites[1] : m_Map.Layout.Regions[region].Role == RegionRole.Economy ? bush : m_DetailSprites[0];
-                        name = kind < 45 ? "Meadow grass" : kind < 85 ? "Meadow flowers" : "Grove shrubs";
-                    }
-                    var renderer = AddDetail(sprite, px, py, "E4 " + name);
-                    float scale = sprite == bush ? .65f : random.NextFloat() * .35f + .85f;
-                    renderer.transform.localScale = Vector3.one * scale; renderer.flipX = random.NextInt(0, 2) == 0;
-                    renderer.sortingOrder = sprite == bush || sprite == rock ? 12 : 11;
-                    member++;
-                    if (m_Map.Layout.Regions[region].Role == RegionRole.Economy && sprite == m_DetailSprites[1] && m_Ambient.Count < 4
-                        && !m_Ambient.Exists(a => (a.Home - renderer.transform.position).sqrMagnitude < 36))
-                        AddAmbient(m_DetailSprites[5], px, py, true, random.NextFloat() * 6.28f);
-                }
-            }
-        }
         // Inland water near a shore, never the foam edge or any protected gameplay cell.
         for (int attempt = 0; attempt < 5000 && m_Ambient.Count < AmbientBudget && DaytimeDetailCount < DaytimeDetailBudget; attempt++)
         {
@@ -111,19 +71,6 @@ public sealed partial class ProceduralMapPresentation
             if (!CanPlaceRipple(x, y)) continue;
             AddAmbient(m_DetailSprites[4], x, y, false, random.NextFloat() * 6.28f);
         }
-    }
-
-    bool CanPlaceDetail(int x, int y)
-    {
-        if (!CanDecorate(x, y) || m_DetailCells.Contains(m_Map.Index(x, y))) return false;
-        for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++)
-        {
-            int px = x + dx, py = y + dy;
-            if (!m_Map.IsGrass(px, py)) return false;
-            int i = m_Map.Index(px, py);
-            if (m_Map.Reserved[i] != 0 || m_Map.Layout.Routes[i] != 0) return false;
-        }
-        return true;
     }
 
     bool CanPlaceRipple(int x, int y)
@@ -168,7 +115,7 @@ public sealed partial class ProceduralMapPresentation
         foreach (var a in m_Ambient) a.Visible = IsFootprintKnown(a.Home, true);
     }
 
-    void LateUpdate() => UpdateAmbient(Time.time);
+    void LateUpdate() { UpdateAmbient(Time.time); UpdateBushVisibility(); }
 
     void UpdateAmbient(float time)
     {

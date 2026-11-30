@@ -1,0 +1,3 @@
+PASS Sun: finite sprite silhouette changes 2834 pixels at640x360; all four feet anchored.
+PASS Torch: finite sprite silhouette changes 3863 pixels at640x360; all four feet anchored.
+PASS sunlight reverses with direction; torch reverses with lamp position; finite point projection; current sprite UV follows animation; hidden renderer hides its shadow; source transforms unchanged; native wall casters off.

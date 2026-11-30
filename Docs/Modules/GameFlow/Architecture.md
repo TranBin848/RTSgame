@@ -1,6 +1,6 @@
-# Kiến trúc Game Flow
+#MainMenu dùng 12 prefab instance trong root `Menu Resource Prefabs`: 6 cây từ `Tree.prefab`, 2 cụm vàng từ `GoldStone3/GoldStone1.prefab` và 4 bụi cỏ `Bush1–Bush4.prefab`. SpriteRenderer và Animator của prefab chạy trực tiếp; cây/vàng không còn lấy frame qua Image riêng. Instance menu tắt resource behavior, collider và fog behavior bằng override; prefab gameplay vẫn giữ nguyên các chức năng đó. Hai worker vẫn dùng Image, nhưng gửi nhịp hit qua `MenuVignetteActor.m_SpriteHitTarget` đến `SpriteHitFlash` trên prefab.
 
-Sáu cây nền menu dùng 8 frame của clip `Tree1Idle` trong prefab cây, phát ở 10 fps qua `MenuVignetteActor`. Mỗi cây có offset khác nhau để tán cây chuyển động lệch nhịp. Các Image đổi sprite theo frame, giữ material Emission và phần mesh radius hiện có.
+Material `Assets/World-Glow/Materials/Pine Emission.mat` và `Gold Emission.mat` được dùng chung bởi menu và gameplay. Bụi cỏ là decoration thuần SpriteRenderer + Animator, cũng được rải sau sinh map gameplay bởi ProceduralMapPresentation. Xem [prefab, glow và kiểm chứng](../GameExperience/ResourceDecorationPrefabs.md).
 
 Nền Tilemap của MainMenu được giảm RGB tint còn 73% mức trước đó trên cỏ, nước và bọt bờ sông để tăng tương phản với Emission của vật thể và ánh đuốc Hall. Đã xem kết quả trong Game View ở Edit Mode.
 

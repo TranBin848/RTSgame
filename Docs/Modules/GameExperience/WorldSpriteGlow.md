@@ -1,5 +1,7 @@
 # Glow cho sprite trong thế giới game
 
+**30/11 — chế độ material:** cây/vàng dùng `Emission Material` làm nguồn màu, intensity, threshold và radius. Inspector ẩn các trường fallback khi có material để tránh chỉnh nhầm. `SpriteGlow` cập nhật cả Edit Mode. Shader `SpriteEmission` tăng màu HDR trên thân sprite; quad mở rộng tạo phần lan bên ngoài. Radius trên material tính bằng sprite pixel, đổi sang local world bằng `radius / pixelsPerUnit`. Thông số và renderer của menu/gameplay dùng chung prefab. [Cách dùng và kiểm chứng](ResourceDecorationPrefabs.md). Cách chỉnh trực tiếp trên component bên dưới chỉ áp dụng khi không gán Emission Material.
+
 `SpriteGlow` tạo vùng sáng tỏa quanh vật thể 2D. Chọn **Sprite Color** để lấy màu từng pixel từ ảnh và tint của SpriteRenderer, hoặc **Custom Color** để đặt màu HDR trong Inspector. **Intensity** chỉnh độ mạnh. **Radius** chỉnh độ lan theo đơn vị local của sprite.
 
 ## Cách gắn

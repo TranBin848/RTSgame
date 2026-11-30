@@ -187,6 +187,17 @@ public sealed class WorldDepthPresentation : MonoBehaviour
             if (fade) FadedOccluders++;
             r.sharedMaterial = m_BodyMaterial; r.sortingOrder = 25;
             r.GetPropertyBlock(b.Properties);
+            // Preserve prefab emission while this renderer uses the shared depth material.
+            var emission = b.Glow != null ? b.Glow.EmissionMaterial : b.OriginalMaterial;
+            bool emits = emission != null && emission.HasProperty("_EmissionEnabled");
+            b.Properties.SetFloat("_EmissionEnabled", emits ? emission.GetFloat("_EmissionEnabled") : 0);
+            if (emits)
+            {
+                b.Properties.SetColor("_EmissionColor", emission.GetColor("_EmissionColor"));
+                b.Properties.SetFloat("_EmissionIntensity", emission.GetFloat("_EmissionIntensity"));
+                b.Properties.SetFloat("_EmissionThreshold", emission.GetFloat("_EmissionThreshold"));
+                b.Properties.SetFloat("_EmissionUseSpriteColor", emission.GetFloat("_EmissionUseSpriteColor"));
+            }
             b.Properties.SetFloat("_DepthFootY", foot.y); b.Properties.SetFloat("_DepthRoofY", roof);
             b.Properties.SetFloat("_DepthFade", fade ? 1 : 0);
             b.Properties.SetFloat("_SelectionOutline", b.Unit != null && b.Unit.IsSelectable && b.Unit.isTargeted ? 1 : 0);

@@ -1,5 +1,7 @@
 # S7 — nhận diện vùng, landmark và khám phá
 
+**Cập nhật30/11:** thêm [Bush Decoration](BushDecoration.md) dùng prefab/Animator sau sinh map, budget160 riêng. Budget45 và mô tả không Animator ở dưới là decor S7 cũ; không phải tổng toàn bộ presentation hiện tại.
+
 Ngày **16/11/2026 — DONE trong phạm vi build plan**. Code, Unity checks, ảnh cùng seed/camera ngày–đêm và xác nhận người dùng đã có. [Progress](../Progression/Progress.md) là checkpoint tiếp S8; D4/S9 còn lại, không coi toàn project đã hoàn tất.
 
 ## Mục tiêu và phạm vi

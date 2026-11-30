@@ -16,6 +16,8 @@ GameObject:
   - component: {fileID: -6573922550911448909}
   - component: {fileID: 5761271585580206695}
   - component: {fileID: 814252999808315660}
+  - component: {fileID: 5664483104765430698}
+  - component: {fileID: 7070646330763339754}
   m_Layer: 8
   m_Name: GoldStone2
   m_TagString: Resource
@@ -64,7 +66,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  - {fileID: 2100000, guid: b07940daec800e6468c836d00d1ccf90, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -248,3 +250,32 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SaveDefinitionTag
   m_DefinitionId: goldstone2
+--- !u!114 &5664483104765430698
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7420879337359334982}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb6e952cfdfb6894c90dbc0cdd08f6e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RTS.WorldGlow.SpriteGlow
+  m_ColorMode: 0
+  m_Color: {r: 1, g: 0.65, b: 0.25, a: 1}
+  m_Intensity: 0.9
+  m_Radius: 0.28
+  m_EmissionMaterial: {fileID: 2100000, guid: b07940daec800e6468c836d00d1ccf90, type: 2}
+--- !u!114 &7070646330763339754
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7420879337359334982}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01bee519a7fd0ca4395d4b2466510113, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpriteHitFlash

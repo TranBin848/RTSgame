@@ -16,6 +16,8 @@ GameObject:
   - component: {fileID: 3765281661786680202}
   - component: {fileID: 1315028073946485424}
   - component: {fileID: 7310093298271009705}
+  - component: {fileID: 7329058554553184352}
+  - component: {fileID: 3356739788620229850}
   m_Layer: 7
   m_Name: Tree
   m_TagString: Resource
@@ -64,7 +66,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  - {fileID: 2100000, guid: b4b10e03c5e6f354a8d09b07714e2cbf, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -249,3 +251,34 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SaveDefinitionTag
   m_DefinitionId: tree
+--- !u!114 &7329058554553184352
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9033367934460242905}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb6e952cfdfb6894c90dbc0cdd08f6e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RTS.WorldGlow.SpriteGlow
+  m_ColorMode: 0
+  m_Color: {r: 1, g: 0.65, b: 0.25, a: 1}
+  m_Intensity: 0.9
+  m_Radius: 0.28
+  m_EmissionMaterial: {fileID: 2100000, guid: b4b10e03c5e6f354a8d09b07714e2cbf, type: 2}
+--- !u!114 &3356739788620229850
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9033367934460242905}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01bee519a7fd0ca4395d4b2466510113, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpriteHitFlash
+  m_ShakeAmplitude: 2.5
+  m_ShakeDuration: 0.22

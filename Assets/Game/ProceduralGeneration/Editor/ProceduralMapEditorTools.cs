@@ -140,6 +140,8 @@ public static class ProceduralMapEditorTools
         var data=new SerializedObject(presentation);
         const string art="Assets/Game/Images/Tiny Swords/";
         data.FindProperty("m_BushTexture").objectReferenceValue=AssetDatabase.LoadAssetAtPath<Texture2D>(art+"Terrain/Decorations/Bushes/Bushe1.png");
+        var bushes = data.FindProperty("m_BushPrefabs"); bushes.arraySize = 4;
+        for (int i = 0; i < 4; i++) bushes.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Prefabs/Decorations/Bush{i + 1}.prefab");
         data.FindProperty("m_RockTexture").objectReferenceValue=AssetDatabase.LoadAssetAtPath<Texture2D>(art+"Terrain/Decorations/Rocks/Rock1.png");
         data.FindProperty("m_WatchpostTexture").objectReferenceValue=AssetDatabase.LoadAssetAtPath<Texture2D>(art+"Buildings/Black Buildings/Tower.png");
         data.FindProperty("m_WorldMaterial").objectReferenceValue=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/TerrainObjects/Tree.prefab").GetComponent<SpriteRenderer>().sharedMaterial;

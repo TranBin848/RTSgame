@@ -121,6 +121,7 @@ public sealed partial class ProceduralMapPresentation : MonoBehaviour
     {
         foreach (var renderer in m_Decor)
         {
+            if (m_BushFootprints.ContainsKey(renderer)) continue;
             var position=renderer.transform.position;
             bool explored=m_Fog.IsInitialized&&(m_Fog.IsDisabled||m_Fog.IsWorldPositionExplored(position));
             renderer.enabled=explored&&(!m_DaytimeDetails.Contains(renderer)||IsFootprintKnown(position,false));
@@ -130,6 +131,7 @@ public sealed partial class ProceduralMapPresentation : MonoBehaviour
             renderer.color=new Color(1,1,1,alpha);
         }
         RefreshAmbientVisibility();
+        RefreshBushVisibility();
     }
     public bool IsSiteDiscovered(int region)
     {

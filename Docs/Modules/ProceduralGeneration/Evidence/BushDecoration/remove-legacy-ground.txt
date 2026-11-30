@@ -1,0 +1,1 @@
+PASS seed=1, legacy land/flower/butterfly dots=0, animated Bush prefabs=160, retained water ripples=12, gameplay Ready.

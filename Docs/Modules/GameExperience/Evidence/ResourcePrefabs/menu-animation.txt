@@ -1,0 +1,13 @@
+Far pine frames=8
+River pine frames=8
+Woodcutting pine frames=8
+Pine by the bank frames=8
+Gold seam frames=6
+Small gold seam frames=6
+Foreground pine frames=8
+Bank foreground pine frames=8
+Bush1 frames=8
+Bush2 frames=8
+Bush3 frames=8
+Bush4 frames=8
+Flashed: Gold seam,Woodcutting pine

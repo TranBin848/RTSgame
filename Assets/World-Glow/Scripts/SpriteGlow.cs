@@ -3,7 +3,7 @@ using UnityEngine.Rendering;
 
 namespace RTS.WorldGlow
 {
-    [DefaultExecutionOrder(175)]
+    [ExecuteAlways, DefaultExecutionOrder(175)]
     [DisallowMultipleComponent, RequireComponent(typeof(SpriteRenderer))]
     public sealed class SpriteGlow : MonoBehaviour
     {
@@ -14,6 +14,10 @@ namespace RTS.WorldGlow
         [SerializeField, Min(0)] float m_Intensity = .9f;
         [SerializeField, Min(0)] float m_Radius = .28f;
 
+        [SerializeField] Material m_EmissionMaterial;
+        public Material EmissionMaterial => m_EmissionMaterial;
+        static void Release(Object value) { if (Application.isPlaying) Destroy(value); else DestroyImmediate(value); }
+
         static Material s_Material;
         static int s_Users;
         bool m_HasMaterial;
@@ -21,6 +25,7 @@ namespace RTS.WorldGlow
         MeshRenderer m_View;
         Mesh m_Mesh;
         MaterialPropertyBlock m_Block;
+        MaterialPropertyBlock m_SourceProperties;
         readonly Vector3[] m_Vertices = new Vector3[4];
         Sprite m_Sprite;
         float m_BuiltRadius;
@@ -62,6 +67,7 @@ namespace RTS.WorldGlow
             m_View.shadowCastingMode = ShadowCastingMode.Off;
             m_View.receiveShadows = false;
             m_Block = new MaterialPropertyBlock();
+            m_SourceProperties = new MaterialPropertyBlock();
             m_Sprite = null;
             m_View.enabled = false;
         }
@@ -83,9 +89,19 @@ namespace RTS.WorldGlow
             m_Fog = null;
         }
 
-        void LateUpdate()
+        void LateUpdate() => RefreshPresentation();
+
+        public void RefreshPresentation()
         {
             if (m_View == null) return;
+            var material = m_EmissionMaterial;
+            if (material != null && material.HasProperty("_EmissionEnabled"))
+            {
+                m_Intensity = material.GetFloat("_EmissionEnabled") * material.GetFloat("_EmissionIntensity");
+                m_Radius = m_Source.sprite == null ? 0 : material.GetFloat("_EmissionRadius") / m_Source.sprite.pixelsPerUnit;
+                m_Color = material.GetColor("_EmissionColor");
+                m_ColorMode = material.GetFloat("_EmissionUseSpriteColor") > .5f ? GlowColorMode.SpriteColor : GlowColorMode.CustomColor;
+            }
             var sprite = m_Source.sprite;
             if (!m_Source.enabled || m_Source.forceRenderingOff || m_Source.color.a <= 0 ||
                 !m_Visible || sprite == null || m_Source.drawMode != SpriteDrawMode.Simple || m_Intensity <= 0 || m_Radius <= 0)
@@ -111,11 +127,14 @@ namespace RTS.WorldGlow
             m_Block.SetColor("_GlowColor", m_Color);
             m_Block.SetFloat("_UseCustomColor", m_ColorMode == GlowColorMode.CustomColor ? 1 : 0);
             m_Block.SetFloat("_Intensity", m_Intensity);
+            m_Block.SetFloat("_EmissionThreshold", material != null ? material.GetFloat("_EmissionThreshold") : 0);
             m_Block.SetVector("_FogBounds", m_FogBounds);
             m_Block.SetTexture("_FogTex", m_Fog != null ? m_Fog : Texture2D.blackTexture);
             m_Block.SetFloat("_MaskFog", m_MaskFog ? 1 : 0);
             m_Block.SetFloat("_UseDepth", m_UseDepth ? 1 : 0);
             m_Block.SetFloat("_FootY", m_Foot.y);
+            m_Source.GetPropertyBlock(m_SourceProperties);
+            m_Block.SetFloat("_HitShake", m_SourceProperties.GetFloat("_HitShake"));
             m_View.SetPropertyBlock(m_Block);
         }
 
@@ -151,16 +170,16 @@ namespace RTS.WorldGlow
             if (m_View != null)
             {
                 m_View.enabled = false;
-                Destroy(m_View.gameObject);
+                Release(m_View.gameObject);
             }
-            if (m_Mesh != null) Destroy(m_Mesh);
+            if (m_Mesh != null) Release(m_Mesh);
             m_View = null;
             m_Mesh = null;
             if (!m_HasMaterial) return;
             m_HasMaterial = false;
             if (--s_Users == 0)
             {
-                Destroy(s_Material);
+                Release(s_Material);
                 s_Material = null;
             }
         }

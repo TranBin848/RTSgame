@@ -20,13 +20,16 @@ Shader "RTS/Presentation/WorldSpriteGlow"
             float4 _SpriteUV, _FogBounds;
             float2 _RadiusUV;
             half4 _GlowColor, _SpriteTint;
-            float _UseCustomColor, _Intensity, _MaskFog, _UseDepth, _FootY;
+            float _UseCustomColor, _Intensity, _MaskFog, _UseDepth, _FootY, _EmissionThreshold, _HitShake;
             struct Attributes { float3 position : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings { float4 position : SV_POSITION; float2 uv : TEXCOORD0; float2 world : TEXCOORD1; };
 
             Varyings Vert(Attributes input)
             {
                 Varyings output;
+                float sn, cs; sincos(_HitShake, sn, cs);
+                input.position.xy = float2(cs * input.position.x - sn * input.position.y,
+                    sn * input.position.x + cs * input.position.y);
                 float3 world = TransformObjectToWorld(input.position);
                 if (_UseDepth > .5) world.z = -1 + _FootY * .001 - .00008;
                 output.position = TransformWorldToHClip(world);
@@ -41,7 +44,7 @@ Shader "RTS/Presentation/WorldSpriteGlow"
                 float2 textureUV = _SpriteUV.xy + saturate(uv) * _SpriteUV.zw;
                 half4 texel = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, textureUV);
                 half3 tint = lerp(texel.rgb * _SpriteTint.rgb, _GlowColor.rgb, _UseCustomColor);
-                return tint * texel.a * inside;
+                return tint * texel.a * inside * smoothstep(_EmissionThreshold, 1, max(texel.r, max(texel.g, texel.b)));
             }
 
             half4 Frag(Varyings input) : SV_Target

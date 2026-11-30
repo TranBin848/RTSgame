@@ -72,6 +72,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
                 m_FinalizeLoad = true;
             }
             else { m_Waves.CaptureProceduralStartingRange(); m_Game.BeginGameplay(); m_Bridge.Simulation.Paused = false; }
+            m_MapPresentation.InitializeBushDecor(m_Game);
             BindMilliseconds = timer.Elapsed.TotalMilliseconds;
             if (!m_FinalizeLoad) PublishReady();
         }

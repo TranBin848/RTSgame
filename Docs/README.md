@@ -1,4 +1,12 @@
-# Tài liệu kỹ thuật RTSgame2026
+#**30/11 — prefab decoration và Emission dùng chung:** thêm Bush1–Bush4 có Animator; MainMenu dùng prefab cây/vàng gameplay và material Emission theo loại. Đã kiểm animation/flash menu, 132 resource gameplay, chỉnh intensity/radius và shader trong Editor. Chưa Player/full regression/đo hiệu năng. [Thiết kế và cách dùng](Modules/GameExperience/ResourceDecorationPrefabs.md).
+
+**30/11 — bóng in hình sprite L1:** LightingLab đã đổi sang silhouette hữu hạn, bám gốc và theo hướng nắng/vị trí đuốc. Đã kiểm GPU/anchor/frame; chưa tích hợp gameplay, fog hoặc Player/performance. [Cấu hình và giới hạn](Modules/Lighting/ProjectedSilhouette.md).
+
+**30/11 — thử bóng realtime L0:** LightingLab có cả nguồn nắng và đuốc, Sprite-Lit/ShadowCaster2D native. Đã kiểm GPU bật/tắt caster, có ảnh; chưa tích hợp gameplay và chưa đạt bóng mặt đất hữu hạn theo chiều cao. [Cảnh thử và giới hạn](Modules/Lighting/Architecture.md).
+
+**30/11 — bụi cỏ trong map procedural:** rải4prefab animation thành cụm, mục tiêu160; toàn footprint trên cỏ, tránh nước/resource/đường/pad/công trình và ẩn nếu xây chồng. Unity MCP kiểm0/1/1543 đạt, seed1lặp khớp, Core/nav giữ nguyên. Chưa Player/full regression/đo hiệu năng. [Cấu hình và bằng chứng](Modules/ProceduralGeneration/BushDecoration.md).
+
+ Tài liệu kỹ thuật RTSgame2026
 
 **25/11 — Save/Load SL7–SL9.** Có nút Save/Load/Continue, autosave bình minh và bản Windows x64 qua kiểm kỹ thuật cold-process. [Giao diện](Modules/SaveLoad/SL7-Report.md) · [Ma trận và số đo](Modules/SaveLoad/SL8-Report.md) · [Bàn giao Windows](Modules/SaveLoad/SL9-Report.md)
 

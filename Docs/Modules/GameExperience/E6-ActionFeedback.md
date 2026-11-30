@@ -1,5 +1,15 @@
 # E6 — phản hồi hành động và nghiên cứu
 
+## Rung nhẹ khi cây bị chặt — 30/11/2026
+
+Tree.prefab bật Shake Amplitude=2,5 độ và Shake Duration=0,22 giây trên SpriteHitFlash. Mỗi Play/Hit bắt đầu lại một chu kỳ góc nghiêng sin giảm biên độ về 0, đồng thời flash trắng vẫn kết thúc sau 0,15 giây. Vàng giữ amplitude=0. Chỉnh hai trường này trên SpriteHitFlash trong prefab cây để áp dụng cho cả menu và gameplay.
+
+Góc _HitShake (radian) nằm trong MaterialPropertyBlock. SpriteEmission, FootDepth và WorldSpriteGlow xoay vertex XY quanh local (0,0), chính là pivot sprite: x′=cos(a)x−sin(a)y; y′=sin(a)x+cos(a)y. Vì vậy pivot tại gốc giữ nguyên, phần ngọn nghiêng; không còn dịch ngang cả cây. SpriteGlow chuyển cùng góc sang quad glow. Không đổi Transform, collider, vị trí Entity hoặc navigation; hoạt ảnh sprite gốc vẫn chạy. Dùng Time.deltaTime nên pause dừng rung; hit lặp khởi động lại; disable/pool reset offset và flash về0.
+
+Đã kiểm qua Unity MCP: menu worker chặt tự nhiên có offset âm/dương và flash, vàng không rung; gameplay ResourceNodeBase.Hit trên material E5 giữ transform/collider, glow đồng bộ, hit lặp/pause/disable và settle về0 đều đạt. Ba shader biên dịch không lỗi. [Log kiểm chứng](Evidence/TreeHitShake/validation.txt). Chưa kiểm Player/full regression hoặc đo GPU mới; vertex dùng sincos và ma trận xoay 2D và property block được cập nhật trong coroutine hit đang có.
+
+**Sửa theo phản hồi giữ gốc:** đã xác nhận pivot của cả8frame Tree1Idle=(96,0). [Probe GPU](../../../Tools/ValidateTreePivotShake.cs) chạy với sprite thanh đứng pivot đáy, hai shader thật SpriteEmission/FootDepth: góc±0,08rad làm ngọn dịch ngược hướng≥13,45px trong khi dải sát gốc chỉ dịch≤0,711px (vùng dải có chiều cao>0; chính pivot(0,0) bất biến theo phép xoay). Đây là fixture256×256, không phải số đo trên ảnh menu. Đã kiểm lại menu hit và gameplay Hit, glow/pause/disable/reset; transform/collider giữ nguyên. [Log sửa pivot](Evidence/TreeHitShake/pivot-rotation.txt). Bằng chứng dịch ngang ở validation.txt bên trên là phiên bản trước, không chứng nhận cơ chế xoay hiện tại.
+
 ## Bỏ bụi khai thác màu cam — 29/11/2026
 
 Theo yêu cầu người dùng, `ActionFeedbackPresentation` **không còn phát bụi màu cam khi nhận Gather**. Vẫn tăng `GatherCount` cho chẩn đoán; event và giao dịch ECS giữ nguyên. Đã xóa sprite bụi khỏi atlas/lifecycle; atlas còn bốn glyph impact, nộp kho/research, cargo và Fortify. Flash trắng của cây/vàng vẫn chạy từ animation hit, độc lập với event Gather. Giữ phản hồi impact chiến đấu, nộp kho, research và cargo badge.
