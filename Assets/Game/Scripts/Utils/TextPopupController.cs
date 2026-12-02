@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
+using UnityEngine.TextCore.LowLevel;
 
 public class TextPopupController : MonoBehaviour
 {
@@ -9,6 +11,26 @@ public class TextPopupController : MonoBehaviour
     [SerializeField, Min(1)] private int m_MaxVisible = 64;
     private readonly List<TextPopup> m_Active = new();
     private readonly Stack<TextPopup> m_Free = new();
+    private TMP_FontAsset m_ExtendedFont;
+
+    internal TMP_FontAsset GetExtendedFont(Font sourceFont, TMP_FontAsset template, Material outline)
+    {
+        if (m_ExtendedFont != null) return m_ExtendedFont;
+        // Keep the existing bitmap atlas intact. Extra glyphs are rasterized from the same font.
+        m_ExtendedFont = TMP_FontAsset.CreateFontAsset(sourceFont, Mathf.RoundToInt(template.faceInfo.pointSize),
+            6, GlyphRenderMode.RASTER_HINTED, 1024, 1024);
+        if (m_ExtendedFont != null) m_ExtendedFont.material.shader = outline.shader;
+        return m_ExtendedFont;
+    }
+
+    private void OnDestroy()
+    {
+        if (m_ExtendedFont == null) return;
+        foreach (var texture in m_ExtendedFont.atlasTextures)
+            if (texture != null) Destroy(texture);
+        Destroy(m_ExtendedFont.material);
+        Destroy(m_ExtendedFont);
+    }
 
     public void Spam(string text, Color color, Vector3 position)
     {
@@ -17,7 +39,7 @@ public class TextPopupController : MonoBehaviour
     }
 
     public void ShowAmount(int amount, Color color, Vector3 position, Vector3 sourcePosition,
-        bool selected, Camera camera, FogOfWarManager fog, bool gather = false)
+        bool selected, Camera camera, FogOfWarManager fog, bool showPlus = false, float sizeScale = 1f)
     {
         if (camera == null) return;
         var point = camera.WorldToViewportPoint(position);
@@ -28,7 +50,7 @@ public class TextPopupController : MonoBehaviour
 
         var priority = selected ? Priority.Selected : Priority.Normal;
         var popup = Acquire(priority);
-        if (popup != null) popup.Show(this, priority, gather ? "+" + amount : amount.ToString(), color, position, gather);
+        if (popup != null) popup.Show(this, priority, showPlus ? "+" + amount : amount.ToString(), color, position, sizeScale);
     }
 
     private TextPopup Acquire(Priority priority)

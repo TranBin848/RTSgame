@@ -383,7 +383,7 @@ public class WorkerUnit : HumanoidUnit
             return;
         }
 
-        m_GameManager.ShowAmountPopup(amount, profile.DeliveryPopupColor, GetTopPosition(), transform.position, this);
+        m_GameManager.ShowDepositPopup(carryType, amount, deliveryPoint, this, profile.DeliveryPopupColor, GetTopPosition());
         m_ResourceWallet?.AddResource(carryType, amount);
         SetCarriedAmount(carryType, 0);
 

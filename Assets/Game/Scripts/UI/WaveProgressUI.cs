@@ -21,8 +21,10 @@ public class WaveProgressUI : MonoBehaviour
 
     [SerializeField] TMP_Text m_CountdownLabel;
     [SerializeField] Image m_ThreatIcon;
-    [SerializeField] RectTransform m_DuskDivider;
-    [SerializeField] RectTransform m_NightDivider;
+    [SerializeField] Image m_PhaseTrack;
+    Material m_PhaseMaterial;
+    static readonly int ProgressProperty = Shader.PropertyToID("_Progress");
+
     // In MultiTypePixel-RegularSC the other digits advance 106 units at a 151-unit point size.
     const string TabularOne = "<mspace=0.702em>1</mspace>";
     readonly StringBuilder m_CountdownText = new(128);
@@ -30,7 +32,7 @@ public class WaveProgressUI : MonoBehaviour
     bool CompactStyle => m_CountdownLabel != null && m_ThreatIcon != null;
     DayNightCycleManager m_Clock;
     public bool ShowsCycleClock => CompactStyle && m_Clock != null && m_Clock.Definition != null
-        && m_Clock.Presentation != null && m_DuskDivider != null && m_NightDivider != null;
+        && m_Clock.Presentation != null && m_PhaseTrack != null;
 
     private readonly List<WaveProgressIconUI> m_WaveIcons = new();
     private int m_LastWaveCount = -1;
@@ -60,7 +62,7 @@ public class WaveProgressUI : MonoBehaviour
         }
         m_WaveManager = waves;
         m_Clock = clock;
-        ConfigureCycleDividers();
+        ConfigurePhaseTrack();
         m_WaveManager.OnWaveScheduleChanged += RebuildWaveIcons;
         m_WaveManager.OnWaveStarted += HandleWaveStarted;
         RebuildWaveIcons();
@@ -69,6 +71,7 @@ public class WaveProgressUI : MonoBehaviour
 
     void OnDestroy()
     {
+        if (m_PhaseMaterial != null) Destroy(m_PhaseMaterial);
         if (m_WaveManager != null)
         {
             m_WaveManager.OnWaveScheduleChanged -= RebuildWaveIcons;
@@ -101,9 +104,7 @@ public class WaveProgressUI : MonoBehaviour
             float seconds = hasUpcomingWave ? m_WaveManager.SecondsUntilNextWave : 0f;
             if (showsClock)
             {
-                SetFillProgress(m_Clock.CycleNormalizedProgress);
-                if (m_FillImage != null)
-                    m_FillImage.color = m_Clock.Presentation.EvaluateClockFill(m_Clock.CurrentPhase, m_Clock.CurrentPhaseProgress);
+                m_PhaseMaterial.SetFloat(ProgressProperty, m_Clock.CycleNormalizedProgress);
             }
             else
             {
@@ -121,23 +122,24 @@ public class WaveProgressUI : MonoBehaviour
         RefreshIconPopStates();
     }
 
-    void ConfigureCycleDividers()
+    void ConfigurePhaseTrack()
     {
-        bool show = ShowsCycleClock;
-        if (m_DuskDivider != null) m_DuskDivider.gameObject.SetActive(show);
-        if (m_NightDivider != null) m_NightDivider.gameObject.SetActive(show);
-        if (!show) return;
+        if (m_PhaseTrack == null) return;
+        m_PhaseTrack.enabled = ShowsCycleClock;
+        if (!ShowsCycleClock) return;
 
         var timing = m_Clock.Definition;
-        PositionDivider(m_DuskDivider, timing.DayDuration / timing.TotalDuration);
-        PositionDivider(m_NightDivider, (timing.DayDuration + timing.DuskDuration) / timing.TotalDuration);
+        var palette = m_Clock.Presentation;
+        m_PhaseMaterial = new Material(m_PhaseTrack.material);
+        m_PhaseMaterial.SetColor("_Day", palette.ClockDay);
+        m_PhaseMaterial.SetColor("_Dusk", palette.ClockDusk);
+        m_PhaseMaterial.SetColor("_Night", palette.ClockNight);
+        m_PhaseMaterial.SetFloat("_DuskStart", timing.DayDuration / timing.TotalDuration);
+        m_PhaseMaterial.SetFloat("_NightStart", (timing.DayDuration + timing.DuskDuration) / timing.TotalDuration);
+        m_PhaseMaterial.SetFloat(ProgressProperty, m_Clock.CycleNormalizedProgress);
+        m_PhaseTrack.material = m_PhaseMaterial;
+        m_FillImage.enabled = false;
     }
-
-    static void PositionDivider(RectTransform divider, float position)
-    {
-        divider.anchorMin = divider.anchorMax = new Vector2(position, 0.5f);
-    }
-
     void RefreshCountdown(int centiseconds)
     {
         if (centiseconds == m_LastCentiseconds) return;

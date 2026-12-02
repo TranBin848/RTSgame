@@ -259,11 +259,11 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         m_ResourcesDataUI.UpdateResourcesData(m_Gold, m_Wood, m_Meat);
     }
 
-    public void RefreshDotsWallet(RTS.DOTS.PlayerWallet wallet)
+    public void RefreshDotsWallet(RTS.DOTS.PlayerWallet wallet, bool resetPresentation = false)
     {
-        if (wallet.Gold == m_Gold && wallet.Wood == m_Wood && wallet.Meat == m_Meat) return;
+        if (!resetPresentation && wallet.Gold == m_Gold && wallet.Wood == m_Wood && wallet.Meat == m_Meat) return;
         m_Gold = wallet.Gold; m_Wood = wallet.Wood; m_Meat = wallet.Meat;
-        m_ResourcesDataUI?.UpdateResourcesData(m_Gold, m_Wood, m_Meat);
+        m_ResourcesDataUI?.UpdateResourcesData(m_Gold, m_Wood, m_Meat, resetPresentation);
     }
 
     public void AddResource(ResourceType resourceType, int amount)
@@ -287,10 +287,18 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         m_TextPopupController.Spam(text, color, position);
     }
 
-    public void ShowAmountPopup(int amount, Color color, Vector3 position, Vector3 sourcePosition, Unit source)
+    public void ShowDepositPopup(ResourceType type, int amount, Vector3 storagePosition, Unit worker,
+        Color color, Vector3 fallbackPosition)
+    {
+        if (m_ResourcesDataUI != null && m_ResourcesDataUI.PlayDeposit(type, amount, storagePosition, ViewCamera)) return;
+        ShowAmountPopup(amount, color, fallbackPosition, worker != null ? worker.transform.position : storagePosition, worker);
+    }
+
+    public void ShowAmountPopup(int amount, Color color, Vector3 position, Vector3 sourcePosition, Unit source,
+        float sizeScale = 1f)
     {
         m_TextPopupController.ShowAmount(amount, color, position, sourcePosition,
-            source != null && source.isTargeted, ViewCamera, m_FogOfWarManager);
+            source != null && source.isTargeted, ViewCamera, m_FogOfWarManager, sizeScale: sizeScale);
     }
 
     public void ShowGatherPopup(int amount, ResourceType resource, Vector3 position, Unit worker)
@@ -307,7 +315,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         // Use the worker's visible cell for this feedback. The number still rises from the resource.
         var visiblePosition = worker != null ? worker.transform.position : position;
         m_TextPopupController.ShowAmount(amount, color, position + Vector3.up * 0.50f, visiblePosition,
-            worker != null && worker.isTargeted, ViewCamera, m_FogOfWarManager, gather: true);
+            worker != null && worker.isTargeted, ViewCamera, m_FogOfWarManager, showPlus: true);
     }
 
     public string EnqueueActionUI(ActionSO action)

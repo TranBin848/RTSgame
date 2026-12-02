@@ -159,7 +159,7 @@ public sealed partial class SwarmGameBridge
         SynchronizeResourceClaims();
         Physics2D.SyncTransforms(); m_Map.ReinitializePathfinding(); RefreshNavigation(); UpdateGoal();
         Simulation.FinishSnapshotImport(saved.NextSaveId, saved.SwarmTicks, saved.TotalSpawned, saved.TotalHits);
-        m_Game.RefreshDotsWallet(Gameplay.Wallet);
+        m_Game.RefreshDotsWallet(Gameplay.Wallet, resetPresentation: true);
         m_Game.RestoreLoadedSelection(saved.View.Selection.Select(id => ViewFor(E(id))));
         RestoreCachesMilliseconds = timer.Elapsed.TotalMilliseconds;
     }

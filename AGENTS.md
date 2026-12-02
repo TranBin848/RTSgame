@@ -1,6 +1,7 @@
 # Quy ước làm việc trong dự án khóa luận RTSgame2026
 
 - Đây là dự án Unity RTS phục vụ khóa luận tốt nghiệp. Các thay đổi cần có thể giải thích và kiểm chứng được.
+- Dùng Unity MCP mặc định cho công việc trong Unity. Kiểm tra kết nối với Editor của dự án và dùng MCP trừ khi người dùng yêu cầu bỏ qua trong lượt đó.
 - Khi bắt đầu phát triển tiếp, đọc `Docs/TechnicalOverview.md`. Trước khi sửa thực thể, AI, spawner hoặc tích hợp module mới với DOTS, đọc thêm `Docs/Modules/DOTS/DevelopmentGuide.md` và tài liệu Architecture liên quan.
 - Mỗi module lớn mới hoặc thay đổi kiến trúc lớn phải có tài liệu riêng trong `Docs/Modules/<Module>/` và được liên kết từ `Docs/README.md`.
 - Tài liệu phải mô tả mục tiêu, phạm vi, dữ liệu, luồng xử lý, thuật toán, tích hợp, cách chạy, kiểm thử, đo hiệu năng, giới hạn và nguồn tham khảo.

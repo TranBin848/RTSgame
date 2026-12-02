@@ -1,5 +1,19 @@
 # E6 — phản hồi hành động và nghiên cứu
 
+## HUD tài nguyên và hiệu ứng nộp kho — 02/12/2026
+
+Trong ProceduralGame, `ResourceHud.prefab` thay cụm Resources dưới HUD. VerticalLayoutGroup xếp ba hàng Gold, Wood, Meat. Mỗi hàng dùng sprite viền trắng có quầng sáng nhẹ và lớp nền xám bán trong suốt bên trong viền. Icon hiện có nằm trong vòng tròn. Số dư dùng MultiTypePixel-RegularSC, với sắc vàng ấm, nâu gỗ sáng hoặc đỏ san hô theo icon. Chữ bay khi nộp kho lấy màu từ ô đích.
+
+Bridge chuyển sự kiện Deposit cùng tọa độ depot và số lượng vào `ResourcesDataUI`. HUD quy đổi tọa độ depot sang Canvas, hiện `+số lượng` và bay theo cung 0,55 giây tới ô tương ứng. Nếu depot ngoài màn hình, điểm bắt đầu nằm ở mép khung nhìn. Số dư hiển thị giữ phần đang bay, sau đó đếm lên trong 0,38 giây khi chữ tới đích. Ví gameplay cập nhật ngay để phục vụ lệnh mua, xây và huấn luyện. HUD gộp các hàng đang đếm với số dư thật và khôi phục tức thì khi load checkpoint. Pool HUD có tối đa 24 chữ bay, các cảnh chưa gắn prefab mới tiếp tục dùng popup tại vị trí nộp.
+
+Đã kiểm qua Unity MCP trong Play Mode ở ProceduralGame. Ba lượt nộp ECS vào Town Hall tăng mỗi loại từ 100 lên 119. Trong lúc chữ bay, ví đã ghi 119 còn giao diện giữ 100. Sau khi chữ đến, từng ô có số trung gian rồi chốt 119. Game View 1920×1080 đã xác nhận ba hàng hiển thị bên dưới cụm nút góc trái. Chưa kiểm riêng kho khác, nộp đồng thời hoặc đo hiệu năng.
+
+## Kiểu chữ nổi dùng chung — 02/12/2026
+
+`TextPopup.prefab` gắn trực tiếp atlas MultiTypePixel-RegularSC và material viền đen 5 texel. Chữ khai thác, sát thương, nộp kho, thông báo huấn luyện và xây dựng cùng dùng một chuyển động bật nghiêng 0,65 giây. Nội dung, màu và vị trí vẫn lấy từ caller. Khung chữ rộng hơn để thông báo dài có thể xuống dòng.
+
+Atlas gốc chứa chữ số và ký tự Latin cơ bản. Khi thông báo cần ký tự ngoài atlas, controller tạo một atlas bitmap động dùng chung trong scene từ chính file MultiTypePixel-RegularSC.otf, ví dụ cho dấu trong “Thiếu gỗ hoặc vàng”. Controller giải phóng atlas động khi scene đóng.
+
 ## Chữ nổi trên tài nguyên — 02/12/2026
 
 Mỗi nhịp khai thác thành công hiển thị `+số lượng` theo lượng thực tế thêm vào túi, có tính hệ số nghiên cứu và giới hạn sức chứa. Khung chạm rìu, cuốc hoặc dao gọi `TriggerGatherImpact`. Bridge gọi `GameplaySimulationSystem.TryGatherAtImpact` để xác nhận người làm, mục tiêu, khoảng cách và trạng thái, rồi hiện số tại tài nguyên trong cùng callback. Cừu chỉ cho thịt sau khi bị hạ. Worker legacy cũng cộng trực tiếp ở callback của khung chạm.
@@ -14,7 +28,7 @@ Kiểm tra trong ProceduralGame bằng cách giao dân chặt cây, đào vàng 
 
 ## Chữ nổi trong giao tranh — 02/12/2026
 
-`TextPopupController` quản lý pool theo scene. Chỉnh **Max Visible** trong Inspector của controller ở scene cần dùng, mặc định 64. Pool tạo thêm popup theo nhu cầu. Khi hiệu ứng hết 0,9 giây, controller tắt popup và giữ để dùng lại. Mỗi lượt hiển thị đặt lại vị trí, nội dung, màu, cỡ chữ, hướng trôi và thời gian. Prefab dùng Canvas world-space và TMP, đã bỏ GraphicRaycaster và tắt Raycast Target.
+`TextPopupController` quản lý pool theo scene. Chỉnh **Max Visible** trong Inspector của controller ở scene cần dùng, mặc định 64. Pool tạo thêm popup theo nhu cầu. Khi hiệu ứng hết, controller tắt popup và giữ để dùng lại. Mỗi lượt hiển thị đặt lại vị trí, nội dung, màu, cỡ chữ, hướng trôi và thời gian. Prefab dùng Canvas world-space và TMP, đã bỏ GraphicRaycaster và tắt Raycast Target.
 
 Sát thương và số tài nguyên nộp kho đi qua `GameManager.ShowAmountPopup`. Controller kiểm tra vị trí chữ trong viewport và độ sâu của camera, rồi kiểm tra ô fog ở vị trí đơn vị phát sự kiện. Khi fog bật, chỉ ô Visible được phát số. Các kiểm tra chạy lúc nhận sự kiện, trước khi lấy popup và chuyển số sang chuỗi. Chữ đã phát chạy đến hết hiệu ứng dù camera hay tầm nhìn thay đổi. Thông báo lệnh và huấn luyện dùng `ShowTextPopup` tại vị trí thế giới do caller cung cấp.
 

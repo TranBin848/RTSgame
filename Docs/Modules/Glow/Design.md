@@ -19,7 +19,7 @@ Mục tiêu là nhìn ra tín hiệu đợt quái trên HUD và nhận ra mỏ v
 
 ## Luồng vẽ và chi phí
 
-`WaveProgressUI` hiển thị thời gian đến đợt quái kế tiếp dạng `21.86`, hoặc `--.--` khi hết đợt sắp tới. Bộ đếm chỉ dùng `mspace` cho số `1` để ký tự này chiếm cùng độ rộng với các số còn lại trong font MultiTypePixel-RegularSC. HUD đọc wave manager và đồng hồ trong `LateUpdate`, rồi glow đọc màu fill trong cùng khung hình.
+`WaveProgressUI` hiển thị thời gian đến đợt quái kế tiếp dạng `21.86`, hoặc `--.--` khi hết đợt sắp tới. Bộ đếm chỉ dùng `mspace` cho số `1` để ký tự này chiếm cùng độ rộng với các số còn lại trong font MultiTypePixel-RegularSC. HUD đọc wave manager và đồng hồ trong `LateUpdate`. Trong ProceduralGame, shader `WavePhaseTrack` tô nền pha xám và phần đã trôi qua theo cùng một dải vàng, cam, tím. Hai vùng chuyển màu dùng smoothstep quanh mốc tính từ thời lượng pha. Fill sáng dần theo chiều dài thanh khi đồng hồ tiến lên. Đã kiểm Game View 1920×1080 trong Play Mode và đối chiếu vị trí, kích thước countdown và icon quái.
 
 Trong `ProceduralGame`, thanh fill hiển thị `DayNightCycleManager.CycleNormalizedProgress`. Hai vạch chia theo `DayDuration / TotalDuration` và `(DayDuration + DuskDuration) / TotalDuration`. Với cấu hình 60/30/45 giây, vạch nằm ở khoảng 44,4% và 66,7%. Khi sang ngày mới, fill quay lại đầu thanh. Pause và tải checkpoint dùng tiến độ của đồng hồ gameplay. Đồng hồ tròn ẩn khi panel tích hợp hoạt động, còn cảnh báo hoàng hôn vẫn gắn vào Canvas. HUD ở `SampleScene` dùng đường hiển thị legacy.
 
