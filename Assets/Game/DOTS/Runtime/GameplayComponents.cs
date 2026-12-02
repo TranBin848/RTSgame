@@ -84,6 +84,7 @@ namespace RTS.DOTS
     {
         public GameplayEventKind Kind;
         public Entity Entity;
+        public Entity ResourceNode;
         public int RequestId, Amount, ResourceType;
         public float2 Position;
     }

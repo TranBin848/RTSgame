@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Wave Ember
   m_EditorClassIdentifier: Assembly-CSharp::RTS.UIGlow.UIGlowPreset
   Color: {r: 1, g: 0.32, b: 0.025, a: 1}
-  Intensity: 1
-  ImagePadding: 8
+  Intensity: 0.171
+  ImagePadding: 6
   UseSourceShape: 1
   GlowSprite: {fileID: 0}
   Rhythm: {fileID: 0}
-  TextSpread: 0.15
-  TextSoftness: 0.35
+  TextSpread: 1
+  TextSoftness: 0

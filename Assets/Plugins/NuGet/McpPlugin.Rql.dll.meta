@@ -1,11 +1,12 @@
 fileFormatVersion: 2
-guid: 1dd398d7848c6504fb947b1dd99cb3fc
+guid: 170b177bfc962164188732298484cf9a
 PluginImporter:
   externalObjects: {}
   serializedVersion: 3
   iconMap: {}
   executionOrder: {}
-  defineConstraints: []
+  defineConstraints:
+  - UNITY_EDITOR || UNITY_MCP_RUNTIME
   isPreloaded: 0
   isOverridable: 0
   isExplicitlyReferenced: 0

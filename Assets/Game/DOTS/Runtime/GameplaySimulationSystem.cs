@@ -28,6 +28,7 @@ namespace RTS.DOTS
         public int ActorCount => m_Actors.CalculateEntityCount();
         public long TickCount { get; private set; }
         public int PathBudget { get; set; } = 16;
+        public bool GatherOnImpact { get; set; }
         public PlayerWallet Wallet => EntityManager.GetComponentData<PlayerWallet>(WalletEntity);
 
         protected override void OnCreate()
@@ -144,6 +145,56 @@ namespace RTS.DOTS
             if (!deliverPreviousCargo) worker.ResourceType = resource.Type;
             worker.Phase = deliverPreviousCargo ? WorkPhase.Depositing : WorkPhase.Gathering;
             EntityManager.SetComponentData(entity, worker); return true;
+        }
+
+        public bool TryGatherAtImpact(Entity entity, int resourceType, out GameplayEvent gather)
+        {
+            gather = default;
+            if (!GatherOnImpact || !IsConfigured || IsMatchOver || SnapshotFenced || m_Combat == null || m_Combat.Paused
+                || !TryGetWorker(entity, out var worker) || worker.Phase != WorkPhase.Gathering
+                || worker.ResourceType != resourceType || !TryGetResource(worker.Node, out var node) || node.Type != resourceType
+                || !TryGetActor(entity, out var actor, out var body) || body.Health <= 0)
+                return false;
+
+            bool hasBody = EntityManager.HasComponent<CombatBody>(worker.Node);
+            var targetBody = hasBody ? EntityManager.GetComponentData<CombatBody>(worker.Node) : default;
+            var point = hasBody ? targetBody.Position : node.Position;
+            if ((node.RequiresKill != 0 && hasBody && targetBody.Health > 0) || !IsGatherInRange(body, node, point))
+                return false;
+
+            foreach (var profile in EntityManager.GetBuffer<GatheringProfileData>(entity))
+            {
+                if (profile.ResourceType != resourceType || actor.State != profile.State || actor.Task != profile.Task) continue;
+                float woodMultiplier = Research.Unlocked != 0 ? m_ResearchDefinition.WoodMultiplier : 1;
+                gather = CollectResource(entity, ref worker, ref actor, profile, point, woodMultiplier, CargoMultiplier);
+                EntityManager.SetComponentData(entity, worker);
+                EntityManager.SetComponentData(entity, actor);
+                if (gather.Amount <= 0) return false;
+                m_Events.Enqueue(gather);
+                return true;
+            }
+            return false;
+        }
+
+        internal static bool IsGatherInRange(CombatBody body, GameplayResource node, float2 point)
+            => math.distance(body.Position, point) - body.Radius - node.Radius <= 0.08f;
+
+        internal static GameplayEvent CollectResource(Entity entity, ref GameplayWorker worker, ref GameplayActor actor,
+            GatheringProfileData profile, float2 point, float woodMultiplier, float cargoMultiplier)
+        {
+            int amount = EffectiveGatherAmount(profile.Amount, profile.ResourceType == 0 ? woodMultiplier : 1);
+            int capacity = EffectiveGatherAmount(profile.Capacity, cargoMultiplier);
+            int previous = worker.Carried;
+            worker.Carried = math.min(capacity, previous + amount);
+            if (worker.Carried >= capacity)
+            {
+                worker.Phase = WorkPhase.Depositing;
+                worker.Timer = 0f;
+                actor.Task = GameplayTask.ReturnResource;
+                actor.State = GameplayState.Idle;
+            }
+            return new GameplayEvent { Kind = GameplayEventKind.Gather, Entity = entity, ResourceNode = worker.Node,
+                Amount = worker.Carried - previous, Position = point, ResourceType = worker.ResourceType };
         }
         public void SetDestination(Entity entity, float2 destination, bool playerCommand = false)
         { RequireSnapshotMutable();
@@ -264,7 +315,8 @@ namespace RTS.DOTS
                 Wallets = GetComponentLookup<PlayerWallet>(), DepotData = GetComponentLookup<GameplayDepot>(true),
                 Profiles = GetBufferLookup<GatheringProfileData>(true), Requests = GetBufferLookup<TrainingRequest>(),
                 Events = m_Events, Wallet = WalletEntity, DeltaTime = dt, Walkable = m_Walkable, Origin = m_Origin, CellSize = m_CellSize, Size = m_Size,
-                WoodMultiplier = Research.Unlocked != 0 ? m_ResearchDefinition.WoodMultiplier : 1, CargoMultiplier = CargoMultiplier
+                WoodMultiplier = Research.Unlocked != 0 ? m_ResearchDefinition.WoodMultiplier : 1, CargoMultiplier = CargoMultiplier,
+                GatherOnImpact = GatherOnImpact
             }.Schedule(Dependency);
             Dependency.Complete();
 

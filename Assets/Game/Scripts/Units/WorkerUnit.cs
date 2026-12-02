@@ -17,7 +17,6 @@ public class WorkerUnit : HumanoidUnit
     private IResourceDepot m_AssignedDepot;
     private WorkerUnitDefinition.GatheringProfile m_ActiveProfile;
     private bool m_HasActiveProfile;
-    private float m_GatherTimer;
     private TownHall m_ShelterTownHall;
     private bool m_IsReturningToShelter;
     private bool m_IsSheltered;
@@ -55,7 +54,8 @@ public class WorkerUnit : HumanoidUnit
         for (int type = 0; type < 3; type++)
             if (m_Definition != null && m_Definition.TryGetProfile((ResourceType)type, out var p) && !string.IsNullOrEmpty(p.GatherAnimationBool))
             {
-                bool gathering = worker.Phase == WorkPhase.Gathering && CurrentState == p.GatherState && worker.ResourceType == type;
+                bool gathering = worker.ResourceType == type
+                    && worker.Phase == WorkPhase.Gathering && CurrentState == p.GatherState;
                 bool attackingTarget = CurrentState == UnitState.Attacking && p.GatherAnimationBool == m_AttackAnimatorBool;
                 m_Animator.SetBool(p.GatherAnimationBool, gathering || attackingTarget);
             }
@@ -78,7 +78,7 @@ public class WorkerUnit : HumanoidUnit
     {
         if (IsSceneInitialized) CancelActiveWork();
         m_CarriedResources.Clear(); m_AssignedResourceNode = null; m_AssignedDepot = null;
-        m_ActiveProfile = default; m_HasActiveProfile = false; m_GatherTimer = 0;
+        m_ActiveProfile = default; m_HasActiveProfile = false;
         m_ShelterTownHall = null; m_IsReturningToShelter = false; m_IsSheltered = false;
         m_ResumeResource = m_ResumeConstruction = Entity.Null;
         base.OnReturnedToPool();
@@ -115,7 +115,7 @@ public class WorkerUnit : HumanoidUnit
 
         if (m_HasActiveProfile && CurrentState == m_ActiveProfile.GatherState && GetCarriedAmount(m_ActiveProfile.ResourceType) < m_ActiveProfile.CarryCapacity)
         {
-            ProcessGathering();
+            SetGatherAnimationActive(true);
         }
 
         HandleResourcePlay();
@@ -270,7 +270,6 @@ public class WorkerUnit : HumanoidUnit
         m_ActiveProfile = profile;
         m_HasActiveProfile = true;
         m_AssignedDepot = null;
-        ResetGatherTimers();
 
         if (resourceNode is Unit resourceUnit && resourceUnit.CurrentState != UnitState.Dead)
         {
@@ -319,7 +318,6 @@ public class WorkerUnit : HumanoidUnit
                 }
             }
 
-            // Ensure task and state are set so ProcessGathering() runs
             SetTask(m_ActiveProfile.GatherTask);
             SetState(m_ActiveProfile.GatherState);
         }
@@ -392,7 +390,6 @@ public class WorkerUnit : HumanoidUnit
         if (m_AssignedResourceNode != null)
         {
             m_AssignedDepot = null;
-            ResetGatherTimers();
             MoveTo(m_AssignedResourceNode.GetInteractionPoint(transform.position));
             SetTask(profile.GatherTask);
             return;
@@ -406,29 +403,7 @@ public class WorkerUnit : HumanoidUnit
         }
     }
 
-    void ProcessGathering()
-    {
-        SetGatherAnimationActive(true);
-        m_GatherTimer += Time.deltaTime;
-
-        if (m_GatherTimer < m_ActiveProfile.GatherTickTime)
-        {
-            return;
-        }
-
-        m_GatherTimer = 0f;
-        int updatedAmount = Mathf.Min(
-            GetCarriedAmount(m_ActiveProfile.ResourceType) + m_ActiveProfile.ResourcePerTick,
-            m_ActiveProfile.CarryCapacity);
-        SetCarriedAmount(m_ActiveProfile.ResourceType, updatedAmount);
-
-        if (updatedAmount >= m_ActiveProfile.CarryCapacity)
-        {
-            HandleGatheringFinished();
-        }
-    }
-
-    // Được gọi bởi Unity Animation Event khi hoạt ảnh chặt cây/đào vàng vung rìu/cuốc trúng cây/đá
+    // Visual-only hook used by the resource flash validation.
     public void TriggerGatherHit()
     {
         if (IsDotsControlled)
@@ -440,6 +415,27 @@ public class WorkerUnit : HumanoidUnit
         {
             m_AssignedResourceNode.Hit();
         }
+    }
+
+    // Called on the contact frame of the chop, mine and knife clips.
+    public void TriggerGatherImpact(int resourceType)
+    {
+        if (IsDotsControlled)
+        {
+            m_Bridge.ApplyGatherImpact(this, resourceType);
+            return;
+        }
+        if (!IsSceneInitialized || Time.timeScale <= 0f || ProceduralMapRuntime.IsCompositionBlocked
+            || !m_HasActiveProfile || CurrentState != m_ActiveProfile.GatherState
+            || (int)m_ActiveProfile.ResourceType != resourceType
+            || m_AssignedResourceNode is not Component node || node == null) return;
+
+        int previous = GetCarriedAmount(m_ActiveProfile.ResourceType);
+        int updated = Mathf.Min(previous + m_ActiveProfile.ResourcePerTick, m_ActiveProfile.CarryCapacity);
+        SetCarriedAmount(m_ActiveProfile.ResourceType, updated);
+        m_AssignedResourceNode.Hit();
+        m_GameManager.ShowGatherPopup(updated - previous, m_ActiveProfile.ResourceType, node.transform.position, this);
+        if (updated >= m_ActiveProfile.CarryCapacity) HandleGatheringFinished();
     }
 
     void HandleGatheringFinished()
@@ -536,11 +532,6 @@ public class WorkerUnit : HumanoidUnit
         m_CarriedResources[resourceType] = amount;
     }
 
-    void ResetGatherTimers()
-    {
-        m_GatherTimer = 0f;
-    }
-
     void SetGatherAnimationActive(bool isActive)
     {
         if (!string.IsNullOrWhiteSpace(m_ActiveProfile.GatherAnimationBool))
@@ -599,7 +590,6 @@ public class WorkerUnit : HumanoidUnit
         m_Animator.SetBool("isBuilding", false);
         SetAttackAnimationActive(false);
         SetGatherAnimationActive(false);
-        ResetGatherTimers();
         ReleaseAssignedResourceNode();
         m_AssignedDepot = null;
         CleanUpTarget();

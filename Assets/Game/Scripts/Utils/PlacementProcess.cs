@@ -14,10 +14,11 @@ public class PlacementProcess
     private readonly FogOfWarManager m_Fog;
     private readonly int m_Radius;
     private readonly Tile[,] m_MarkerTiles = new Tile[2, 3];
-    private readonly Tile[] m_FootprintTiles = new Tile[2];
     private Dictionary<Vector3Int, Tile> m_Visible;
     private Dictionary<Vector3Int, Tile> m_Next;
     private SpriteRenderer m_Ghost;
+    private SpriteRenderer m_Footprint;
+    private Texture2D m_FootprintTexture;
     private Texture2D m_MarkerTexture;
     private Sprite m_MarkerSprite;
     private Vector3Int m_Anchor;
@@ -53,6 +54,7 @@ public class PlacementProcess
         m_VisualPosition = m_Anchor;
         outline.transform.position = m_VisualPosition;
         CreateTiles();
+        CreateFootprint();
         RefreshGrid();
     }
 
@@ -114,8 +116,15 @@ public class PlacementProcess
         m_Next.Clear();
         if (m_Ghost != null) Object.Destroy(m_Ghost.gameObject);
         m_Ghost = null;
+        if (m_Footprint != null)
+        {
+            Object.Destroy(m_Footprint.sprite);
+            Object.Destroy(m_Footprint.gameObject);
+            m_Footprint = null;
+        }
+        Object.Destroy(m_FootprintTexture);
+        m_FootprintTexture = null;
         foreach (var tile in m_MarkerTiles) Object.Destroy(tile);
-        foreach (var tile in m_FootprintTiles) Object.Destroy(tile);
         Object.Destroy(m_MarkerSprite);
         Object.Destroy(m_MarkerTexture);
         m_MarkerTexture = null;
@@ -147,16 +156,38 @@ public class PlacementProcess
         m_MarkerTexture.Apply(false, true);
         m_MarkerSprite = Sprite.Create(m_MarkerTexture, new Rect(0, 0, pixels, pixels),
             new Vector2(0.5f, 0.5f), pixels);
-        var footprintSprite = Resources.Load<Sprite>("Images/PlaceholderTileSprite");
-
         for (int state = 0; state < 2; state++)
         {
             var color = state == 0 ? OpenColor : BlockedColor;
-            m_FootprintTiles[state] = CreateTile(footprintSprite, color, 0.5f);
             m_MarkerTiles[state, 0] = CreateTile(m_MarkerSprite, color, 0.8f);
             m_MarkerTiles[state, 1] = CreateTile(m_MarkerSprite, color, 0.48f);
             m_MarkerTiles[state, 2] = CreateTile(m_MarkerSprite, color, 0.22f);
         }
+    }
+
+    private void CreateFootprint()
+    {
+        var size = BuildAction.BuildingSize;
+        if (size.x <= 0 || size.y <= 0) return;
+
+        const int pixelsPerCell = 32;
+        const int lineWidth = 2;
+        int width = size.x * pixelsPerCell;
+        int height = size.y * pixelsPerCell;
+        var texels = new Color32[width * height];
+        for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+            if (x < lineWidth || x >= width - lineWidth || y < lineWidth || y >= height - lineWidth)
+                texels[x + y * width] = Color.white;
+
+        m_FootprintTexture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+            { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+        m_FootprintTexture.SetPixels32(texels);
+        m_FootprintTexture.Apply(false, true);
+        m_Footprint = new GameObject("PlacementFootprint").AddComponent<SpriteRenderer>();
+        m_Footprint.sortingOrder = m_Ghost.sortingOrder - 1;
+        m_Footprint.sprite = Sprite.Create(m_FootprintTexture, new Rect(0, 0, width, height),
+            Vector2.zero, pixelsPerCell, 0, SpriteMeshType.FullRect);
     }
 
     private static Tile CreateTile(Sprite sprite, Color color, float alpha)
@@ -184,7 +215,7 @@ public class PlacementProcess
         for (int x = -m_Radius; x <= m_Radius; x++)
         {
             var cell = center + new Vector3Int(x, y, 0);
-            if (!IsFootprint(cell) && IsExplored(cell))
+            if (IsExplored(cell))
             {
                 int edge = m_Radius - Mathf.Max(Mathf.Abs(x), Mathf.Abs(y));
                 m_Next.Add(cell, m_MarkerTiles[m_Map.CanPlaceTiles(cell) ? 0 : 1, Mathf.Max(0, 2 - edge)]);
@@ -195,10 +226,8 @@ public class PlacementProcess
         for (int x = 0; x < size.x; x++)
         {
             var cell = min + new Vector3Int(x, y, 0);
-            bool open = m_Map.CanPlaceTiles(cell);
-            valid &= open;
-            if (IsExplored(cell)) m_Next.Add(cell, m_FootprintTiles[open ? 0 : 1]);
-            else knownFootprint = false;
+            valid &= m_Map.CanPlaceTiles(cell);
+            knownFootprint &= IsExplored(cell);
         }
 
         foreach (var cell in m_Visible.Keys)
@@ -209,12 +238,19 @@ public class PlacementProcess
         (m_Visible, m_Next) = (m_Next, m_Visible);
 
         PreviewAreaValid = valid;
-        var tint = !knownFootprint ? Color.white : valid ? new Color(0.86f, 0.94f, 1f) : new Color(1f, 0.55f, 0.50f);
-        tint.a = 0.73f;
+        if (m_Footprint != null)
+        {
+            var origin = tilemap.CellToWorld(min);
+            var extent = tilemap.CellToWorld(min + new Vector3Int(size.x, size.y, 0)) - origin;
+            m_Footprint.transform.position = origin;
+            m_Footprint.transform.localScale = new Vector3(extent.x / size.x, extent.y / size.y, 1f);
+            m_Footprint.enabled = knownFootprint;
+        }
+
+        var tint = !knownFootprint ? Color.white : valid ? new Color(0.61f, 1f, 0.43f) : BlockedColor;
+        tint.a = 0.80f;
         m_Ghost.color = tint;
 
         bool IsExplored(Vector3Int cell) => m_Fog == null || m_Fog.IsWorldPositionExplored(tilemap.GetCellCenterWorld(cell));
-        bool IsFootprint(Vector3Int cell) =>
-            cell.x >= min.x && cell.x < min.x + size.x && cell.y >= min.y && cell.y < min.y + size.y;
     }
 }

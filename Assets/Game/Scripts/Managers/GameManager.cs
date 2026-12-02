@@ -293,6 +293,23 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
             source != null && source.isTargeted, ViewCamera, m_FogOfWarManager);
     }
 
+    public void ShowGatherPopup(int amount, ResourceType resource, Vector3 position, Unit worker)
+    {
+        if (amount <= 0) return;
+        Color color;
+        switch (resource)
+        {
+            case ResourceType.Wood: color = new Color32(185, 224, 132, 255); break;
+            case ResourceType.Gold: color = new Color32(255, 210, 100, 255); break;
+            case ResourceType.Meat: color = new Color32(255, 151, 142, 255); break;
+            default: return;
+        }
+        // Use the worker's visible cell for this feedback. The number still rises from the resource.
+        var visiblePosition = worker != null ? worker.transform.position : position;
+        m_TextPopupController.ShowAmount(amount, color, position + Vector3.up * 0.50f, visiblePosition,
+            worker != null && worker.isTargeted, ViewCamera, m_FogOfWarManager, gather: true);
+    }
+
     public string EnqueueActionUI(ActionSO action)
     {
         if (m_ActionQueuePanel == null || action == null)

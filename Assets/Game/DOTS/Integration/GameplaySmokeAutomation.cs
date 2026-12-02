@@ -69,7 +69,7 @@ public sealed class GameplaySmokeAutomation : MonoBehaviour
         if (tree != null)
         {
             var profiles = m_Bridge.Gameplay.EntityManager.GetBuffer<GatheringProfileData>(worker.DotsEntity);
-            for (int i = 0; i < profiles.Length; i++) { var p = profiles[i]; p.TickTime = 0.03f; p.Amount = 2; p.Capacity = 4; profiles[i] = p; }
+            for (int i = 0; i < profiles.Length; i++) { var p = profiles[i]; p.Amount = 2; p.Capacity = 4; profiles[i] = p; }
             int woodBefore = m_Bridge.GetComponent<GameManager>().Wood;
             Record("worker_claims_scene_tree", worker.TryAssignResourceNode(tree));
             TeleportNear(worker, tree.DotsCenter, tree.InteractionRadius + 0.25f);

@@ -86,6 +86,7 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
             throw new System.InvalidOperationException("Another gameplay bridge already owns the scene simulation.");
         Simulation = world.GetOrCreateSystemManaged<SwarmSimulationSystem>();
         Gameplay = world.GetOrCreateSystemManaged<GameplaySimulationSystem>();
+        Gameplay.GatherOnImpact = true;
         m_Game = game;
         m_Map = map;
         m_Fog = fog;

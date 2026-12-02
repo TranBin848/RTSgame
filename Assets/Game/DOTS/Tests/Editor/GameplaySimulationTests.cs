@@ -28,7 +28,7 @@ namespace RTS.DOTS.Tests
             for (int i = 0; i < count; i++)
             { m_Time += 1.0 / 60; m_World.SetTime(new TimeData(m_Time, 1f / 60)); m_Gameplay.Update(); m_Combat.Update(); }
         }
-        Entity Actor(GameplayKind kind, float2 position, float speed = 4)
+        Entity Actor(GameplayKind kind, float2 position, float speed = 4, int woodCapacity = 4)
         {
             Entity entity = m_Combat.CreateActorBody(100 + kind.GetHashCode(), position, 0.2f, 100, kind == GameplayKind.Sheep ? 2 : 0);
             m_Gameplay.AttachActor(entity, new GameplayActor { Kind = kind, Speed = speed, Range = 1, Detection = 6,
@@ -37,7 +37,7 @@ namespace RTS.DOTS.Tests
                 FleeDistance = 2, Projectile = new ProjectileParameters { Speed = 20, VisualScale = 1 } });
             if (kind == GameplayKind.Worker)
                 m_Gameplay.AttachWorker(entity, new[] {
-                    new GatheringProfileData { ResourceType = 0, Amount = 2, Capacity = 4, TickTime = 0.05f, State = GameplayState.Chopping, Task = GameplayTask.Chop },
+                    new GatheringProfileData { ResourceType = 0, Amount = 2, Capacity = woodCapacity, TickTime = 0.05f, State = GameplayState.Chopping, Task = GameplayTask.Chop },
                     new GatheringProfileData { ResourceType = 1, Amount = 2, Capacity = 4, TickTime = 0.05f, State = GameplayState.Mining, Task = GameplayTask.Mine },
                     new GatheringProfileData { ResourceType = 2, Amount = 2, Capacity = 4, TickTime = 0.05f, State = GameplayState.Collecting, Task = GameplayTask.Collect }
                 });
@@ -52,7 +52,7 @@ namespace RTS.DOTS.Tests
 
         [Test] public void FeedbackGatherAndDepositEventsFollowAuthoritativeTransactionsOnce()
         {
-            var worker = Actor(GameplayKind.Worker, new float2(10));
+            var worker = Actor(GameplayKind.Worker, new float2(10), woodCapacity: 3);
             var node = Resource(new float2(10.4f, 10));
             var hall = Building(new float2(10, 10.4f));
             Assert.That(m_Gameplay.AssignResource(worker, node), Is.True);
@@ -60,10 +60,16 @@ namespace RTS.DOTS.Tests
             int gathers = 0, deposits = 0, income = 0;
             while (m_Gameplay.TryTakeEvent(out var evt))
             {
-                if (evt.Kind == GameplayEventKind.Gather) { gathers++; Assert.That(evt.Position, Is.EqualTo(new float2(10.4f, 10))); }
+                if (evt.Kind == GameplayEventKind.Gather)
+                {
+                    gathers++;
+                    Assert.That(evt.ResourceNode, Is.EqualTo(node));
+                    Assert.That(evt.Position, Is.EqualTo(new float2(10.4f, 10)));
+                    Assert.That(evt.Amount, Is.EqualTo(gathers % 2 == 1 ? 2 : 1));
+                }
                 if (evt.Kind == GameplayEventKind.Deposit) { deposits++; income += evt.Amount; Assert.That(evt.Position, Is.EqualTo(new float2(10, 10.4f))); }
             }
-            Assert.That(gathers, Is.GreaterThan(0)); Assert.That(deposits, Is.GreaterThan(0));
+            Assert.That(gathers, Is.GreaterThanOrEqualTo(2)); Assert.That(deposits, Is.GreaterThan(0));
             Assert.That(m_Gameplay.Wallet.Wood, Is.EqualTo(income));
             Assert.That(m_Gameplay.Statistics.Deposited.Wood, Is.EqualTo(income));
             Assert.That(m_Gameplay.TryTakeEvent(out _), Is.False);
@@ -84,6 +90,41 @@ namespace RTS.DOTS.Tests
             m_Gameplay.StartResearch(GameplaySimulationSystem.EconomyToolsId, hall);
             var body = EM.GetComponentData<CombatBody>(hall); body.Health = 0; EM.SetComponentData(hall, body);
             Tick(90); Assert.That(m_Gameplay.TryTakeEvent(out _), Is.False); Assert.That(m_Gameplay.Research.UnlockMask, Is.Zero);
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void GatherOnImpactOnlyCreditsMatchingContacts(int resourceType)
+        {
+            m_Gameplay.GatherOnImpact = true;
+            var worker = Actor(GameplayKind.Worker, new float2(10));
+            var node = Resource(new float2(10.4f, 10), resourceType);
+            Assert.That(m_Gameplay.AssignResource(worker, node), Is.True);
+            Tick(60);
+            Assert.That(m_Gameplay.TryTakeEvent(out _), Is.False);
+            Assert.That(m_Gameplay.TryGetWorker(worker, out var data), Is.True);
+            Assert.That(data.Carried, Is.Zero);
+
+            Assert.That(m_Gameplay.TryGatherAtImpact(worker, (resourceType + 1) % 3, out _), Is.False);
+            m_Combat.Paused = true;
+            Assert.That(m_Gameplay.TryGatherAtImpact(worker, resourceType, out _), Is.False);
+            m_Combat.Paused = false;
+
+            for (int hit = 0; hit < 2; hit++)
+            {
+                Assert.That(m_Gameplay.TryGatherAtImpact(worker, resourceType, out var gather), Is.True);
+                Assert.That(gather.Amount, Is.EqualTo(2));
+                Assert.That(gather.ResourceNode, Is.EqualTo(node));
+                Assert.That(m_Gameplay.TryTakeEvent(out var published), Is.True);
+                Assert.That(published.Kind, Is.EqualTo(GameplayEventKind.Gather));
+                Assert.That(published.Amount, Is.EqualTo(gather.Amount));
+            }
+            Assert.That(m_Gameplay.TryGatherAtImpact(worker, resourceType, out _), Is.False);
+            Assert.That(m_Gameplay.TryTakeEvent(out _), Is.False);
+            Assert.That(m_Gameplay.TryGetWorker(worker, out data), Is.True);
+            Assert.That(data.Carried, Is.EqualTo(4));
+            Assert.That(data.Phase, Is.EqualTo(WorkPhase.Depositing));
         }
 
         [Test] public void FeedbackImpactsFollowHitsWithoutAddingDamageAndResetClearsThem()

@@ -27,6 +27,7 @@ namespace RTS.DOTS
         public float DeltaTime;
         public float WoodMultiplier;
         public float CargoMultiplier;
+        public bool GatherOnImpact;
         [ReadOnly] public NativeArray<byte> Walkable;
         public float2 Origin;
         public float CellSize;
@@ -119,21 +120,20 @@ namespace RTS.DOTS
                         else
                         {
                             actor.Target = Entity.Null;
-                            float distance = math.max(0, math.distance(body.Position, point) - body.Radius - node.Radius);
-                            if (distance <= 0.08f)
+                            if (GameplaySimulationSystem.IsGatherInRange(body, node, point))
                             {
                                 actor.Moving = 0; actor.State = profile.State; actor.Task = profile.Task;
                                 actor.Facing = math.normalizesafe(point - body.Position, actor.Facing);
-                                worker.Timer += DeltaTime;
-                                if (worker.Timer >= math.max(0.01f, profile.TickTime))
+                                if (!GatherOnImpact)
                                 {
-                                    worker.Timer -= math.max(0.01f, profile.TickTime);
-                                    int amount = GameplaySimulationSystem.EffectiveGatherAmount(profile.Amount, profile.ResourceType == 0 ? WoodMultiplier : 1);
-                                    int capacity = GameplaySimulationSystem.EffectiveGatherAmount(profile.Capacity, CargoMultiplier);
-                                    worker.Carried = math.min(capacity, worker.Carried + amount);
-                                    Events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.Gather, Entity = entity, Position = node.Position, ResourceType = worker.ResourceType });
-                                    if (worker.Carried >= capacity)
-                                    { worker.Phase = WorkPhase.Depositing; actor.Task = GameplayTask.ReturnResource; actor.State = GameplayState.Idle; worker.Timer = 0; }
+                                    float interval = math.max(0.01f, profile.TickTime);
+                                    worker.Timer += DeltaTime;
+                                    if (worker.Timer >= interval)
+                                    {
+                                        worker.Timer -= interval;
+                                        Events.Enqueue(GameplaySimulationSystem.CollectResource(entity, ref worker, ref actor,
+                                            profile, point, WoodMultiplier, CargoMultiplier));
+                                    }
                                 }
                             }
                             else Approach(ref actor, point + math.normalizesafe(body.Position - point, new float2(1, 0)) * node.Radius);

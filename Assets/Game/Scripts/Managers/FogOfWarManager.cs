@@ -385,6 +385,17 @@ public class FogOfWarManager : MonoBehaviour
         return true;
     }
 
+    public bool IsWorldPositionVisible(Vector3 worldPosition)
+    {
+        if (m_FogOfWarDisabled) return true;
+        if (!m_IsInitialized || m_TilemapManager == null || m_TilemapManager.PathfindingTilemap == null)
+            return false;
+
+        var cell = m_TilemapManager.PathfindingTilemap.WorldToCell(worldPosition);
+        cell.z = 0;
+        return TryGetCellState(cell, out var state, out _) && state == FogCellState.Visible;
+    }
+
     public bool IsWorldPositionExplored(Vector3 worldPosition)
     {
         if (m_FogOfWarDisabled)

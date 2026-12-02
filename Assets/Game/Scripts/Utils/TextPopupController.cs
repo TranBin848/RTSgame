@@ -17,20 +17,18 @@ public class TextPopupController : MonoBehaviour
     }
 
     public void ShowAmount(int amount, Color color, Vector3 position, Vector3 sourcePosition,
-        bool selected, Camera camera, FogOfWarManager fog)
+        bool selected, Camera camera, FogOfWarManager fog, bool gather = false)
     {
         if (camera == null) return;
         var point = camera.WorldToViewportPoint(position);
         if (point.z < camera.nearClipPlane || point.z > camera.farClipPlane ||
             point.x < 0f || point.x > 1f || point.y < 0f || point.y > 1f) return;
 
-        if (fog != null && !fog.IsDisabled &&
-            (fog.FogTilemap == null || !fog.TryGetCellState(fog.FogTilemap.WorldToCell(sourcePosition),
-                out var state, out _) || state != FogCellState.Visible)) return;
+        if (fog != null && !fog.IsWorldPositionVisible(sourcePosition)) return;
 
         var priority = selected ? Priority.Selected : Priority.Normal;
         var popup = Acquire(priority);
-        if (popup != null) popup.Show(this, priority, amount.ToString(), color, position);
+        if (popup != null) popup.Show(this, priority, gather ? "+" + amount : amount.ToString(), color, position, gather);
     }
 
     private TextPopup Acquire(Priority priority)

@@ -126,8 +126,23 @@ public sealed partial class SwarmGameBridge
     {
         if (Gameplay == null || !Gameplay.TryGetWorker(worker.DotsEntity, out var data)
             || data.Phase != WorkPhase.Gathering || data.Node == Entity.Null) return;
+        FlashResource(data.Node);
+    }
+
+    public void ApplyGatherImpact(WorkerUnit worker, int resourceType)
+    {
+        if (ProceduralMapRuntime.IsCompositionBlocked || Time.timeScale <= 0f ||
+            !Gameplay.TryGatherAtImpact(worker.DotsEntity, resourceType, out var gather)) return;
+
+        FlashResource(gather.ResourceNode);
+        m_Game.ShowGatherPopup(gather.Amount, (ResourceType)gather.ResourceType,
+            new Vector3(gather.Position.x, gather.Position.y), worker);
+    }
+
+    private void FlashResource(Entity node)
+    {
         foreach (var pair in m_ResourceEntities)
-            if (pair.Value == data.Node && pair.Key != null && pair.Key is IResourceNode visual) { visual.Hit(); break; }
+            if (pair.Value == node && pair.Key != null && pair.Key is IResourceNode visual) { visual.Hit(); break; }
     }
     public bool TryResourceClaimState(IResourceNode node, out GameplayResource resource)
     { resource = default; return Gameplay != null && Gameplay.TryGetResource(ResourceEntity(node), out resource); }

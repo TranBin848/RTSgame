@@ -1,5 +1,17 @@
 # E6 — phản hồi hành động và nghiên cứu
 
+## Chữ nổi trên tài nguyên — 02/12/2026
+
+Mỗi nhịp khai thác thành công hiển thị `+số lượng` theo lượng thực tế thêm vào túi, có tính hệ số nghiên cứu và giới hạn sức chứa. Khung chạm rìu, cuốc hoặc dao gọi `TriggerGatherImpact`. Bridge gọi `GameplaySimulationSystem.TryGatherAtImpact` để xác nhận người làm, mục tiêu, khoảng cách và trạng thái, rồi hiện số tại tài nguyên trong cùng callback. Cừu chỉ cho thịt sau khi bị hạ. Worker legacy cũng cộng trực tiếp ở callback của khung chạm.
+
+Kiểu chữ khai thác dùng atlas bitmap MultiTypePixel-RegularSC hiện có và material `GatherPopupOutline` để tạo viền đen. Nếu shader viền không được hỗ trợ hoặc material trỏ sai atlas, popup dùng material gốc của font. Gỗ dùng xanh lá dịu, vàng dùng vàng mật ong, thịt dùng đỏ san hô. Mỗi popup chọn một hướng trái hoặc phải và hệ số cỡ chữ từ 0,85 đến 1,15. Chữ phóng nhẹ, bay lên theo đường cong giảm tốc rồi mờ dần. Hiệu ứng dùng chung pool, lọc theo viewport, giới hạn và ưu tiên kể cả trong trận đông.
+
+Sau phản hồi chữ chặt cây không thấy, kiểm tra fog theo ô của dân đang thao tác trên lưới pathfinding, cùng lưới dùng để cập nhật tầm nhìn. Popup vẫn bật từ tài nguyên, cao hơn tâm 0,5 đơn vị, với cỡ chữ cơ sở tăng 25%. Shader viền vẽ chữ phía trước geometry của bản đồ.
+
+Nhịp lấy tài nguyên theo tốc độ gốc của clip: 0,6 giây/cú với rìu và cuốc, 0,4 giây/cú với dao khi đang thu hoạch liên tục. Bridge bật `GatherOnImpact` cho trận có worker Animator chạy cả khi ngoài camera. Hệ thống ECS độc lập vẫn có chế độ tính theo `GatherTickTime` để mô phỏng khi chạy thiếu presentation. Hai chế độ dùng chung phép tính lượng thêm và chuyển sang nộp kho, rồi phát event `Gather` cho consumer. Hiệu ứng bật kéo dài 0,65 giây, nghiêng ngẫu nhiên 12–21 độ theo hướng bật, có nảy cỡ chữ và hạ nhẹ cuối cung. Viền dùng bán kính 5 texel trên atlas.
+
+Kiểm tra trong ProceduralGame bằng cách giao dân chặt cây, đào vàng và lấy thịt cừu. Đối chiếu số với lượng trong túi sau mỗi nhịp, gồm nhịp cuối khi túi gần đầy. Ba assembly C# biên dịch thành công bằng Roslyn của Unity. Unity batch thoát trước khi chạy EditMode, nên hình ảnh và hiệu năng trong trận vẫn chờ kiểm chứng.
+
 ## Chữ nổi trong giao tranh — 02/12/2026
 
 `TextPopupController` quản lý pool theo scene. Chỉnh **Max Visible** trong Inspector của controller ở scene cần dùng, mặc định 64. Pool tạo thêm popup theo nhu cầu. Khi hiệu ứng hết 0,9 giây, controller tắt popup và giữ để dùng lại. Mỗi lượt hiển thị đặt lại vị trí, nội dung, màu, cỡ chữ, hướng trôi và thời gian. Prefab dùng Canvas world-space và TMP, đã bỏ GraphicRaycaster và tắt Raycast Target.
