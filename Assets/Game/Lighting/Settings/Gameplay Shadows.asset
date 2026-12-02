@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c664fcb8e689f94eb4b056a00e03e81, type: 3}
+  m_Name: Gameplay Shadows
+  m_EditorClassIdentifier: Assembly-CSharp::GameplayShadowSettings
+  Enabled: 1
+  ShadowMaterial: {fileID: 2100000, guid: 0d48cac7210465143ba663661350c37f, type: 2}
+  MorningAngle: 300
+  EveningAngle: 335
+  NoonLength: 0.75
+  HorizonLength: 0.85
+  DuskLength: 1.1
+  DawnFraction: 0.2
+  TorchRadius: 6
+  TorchHeight: 7
+  TorchShadowsPerCaster: 2
+  TorchOpacity: 0.85
+  ShadowColor: {r: 0.025, g: 0.045, b: 0.015, a: 0.3}
+  AlphaCutoff: 0.75
+  MaxCasters: 1024
+  MaximumLength: 8

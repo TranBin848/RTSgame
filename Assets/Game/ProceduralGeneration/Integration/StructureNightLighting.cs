@@ -32,6 +32,19 @@ public sealed class StructureNightLighting : MonoBehaviour
     Sprite m_GlowSprite, m_CoreSprite;
     float m_NextRegistryRefresh;
     public bool IsInitialized => m_Game != null;
+    public float LocalLightRadius { get; set; } = 2.5f;
+    // x/y = actual source, z = radius, w = normalized night strength including flicker.
+    public void CopyShadowLights(List<Vector4> output)
+    {
+        output.Clear();
+        if (!isActiveAndEnabled) return;
+        foreach (var emitter in m_Emitters)
+            if (emitter.Light != null && emitter.Light.enabled && emitter.Light.gameObject.activeInHierarchy)
+            {
+                var position = emitter.Light.transform.position;
+                output.Add(new Vector4(position.x, position.y, emitter.Light.pointLightOuterRadius, Mathf.Clamp01(emitter.Light.intensity / .45f)));
+            }
+    }
     public int RegisteredEmitters => m_Emitters.Count;
     public int ActiveLocalLights { get; private set; }
     public int ActiveGlowGroups { get; private set; }
@@ -112,7 +125,7 @@ public sealed class StructureNightLighting : MonoBehaviour
             bool visible = strength > .001f && Alive(emitter.Owner) && emitter.Owner.SpriteRenderer != null
                 && emitter.Owner.SpriteRenderer.enabled && emitter.Owner.SpriteRenderer.color.a > .01f;
             var position = emitter.Owner != null ? emitter.Owner.transform.position : Vector3.zero;
-            visible &= Mathf.Abs(position.x - center.x) <= halfWidth + 3 && Mathf.Abs(position.y - center.y) <= halfHeight + 3;
+            visible &= Mathf.Abs(position.x - center.x) <= halfWidth + Mathf.Max(3, LocalLightRadius) && Mathf.Abs(position.y - center.y) <= halfHeight + Mathf.Max(3, LocalLightRadius);
             if (visible && !m_Fog.IsDisabled)
                 visible = m_Fog.IsInitialized && m_Fog.TryGetCellState(m_Fog.FogTilemap.WorldToCell(position), out var state, out _)
                     && state == FogCellState.Visible;
@@ -128,6 +141,7 @@ public sealed class StructureNightLighting : MonoBehaviour
                 var tint = m_Definition.WarmEmissive * (1.8f * flicker);
                 tint.a = strength; glow.color = tint;
             }
+            emitter.Light.pointLightOuterRadius = Mathf.Clamp(LocalLightRadius, 1, 12);
             emitter.Light.color = m_Definition.WarmEmissive;
             emitter.Light.intensity = .45f * strength * flicker;
             emitter.Light.enabled = ActiveLocalLights < m_Definition.LocalLightBudget;

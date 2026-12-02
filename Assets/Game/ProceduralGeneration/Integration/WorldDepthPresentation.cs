@@ -44,6 +44,35 @@ public sealed class WorldDepthPresentation : MonoBehaviour
     MeshRenderer m_ShadowView;
     float m_NextScan;
     public bool IsInitialized => m_Game != null;
+    public bool ContactShadowsEnabled { get; set; } = true;
+    readonly Dictionary<Sprite, RTS.DOTS.SpriteShadowFrame> m_ShadowFrames = new();
+    MaterialPropertyBlock m_ShadowProperties;
+    public void CollectShadowSprites(List<RTS.DOTS.SpriteShadowFrame> output)
+    {
+        foreach (var body in m_Bodies)
+        {
+            var r = body.Renderer;
+            if (r == null || !r.enabled || r.forceRenderingOff || !r.gameObject.activeInHierarchy || r.sprite == null || r.color.a <= .01f
+                || body.Unit != null && body.Unit.CurrentState == UnitState.Dead) continue;
+            var sprite = r.sprite;
+            if (sprite.packed && (sprite.packingMode != SpritePackingMode.Rectangle || sprite.packingRotation != SpritePackingRotation.None)) continue;
+            if (!m_ShadowFrames.TryGetValue(sprite, out var frame))
+            {
+                var rect = sprite.textureRect;
+                frame = new RTS.DOTS.SpriteShadowFrame {
+                    Texture = sprite.texture, Min = (sprite.textureRectOffset - sprite.pivot) / sprite.pixelsPerUnit,
+                    Size = rect.size / sprite.pixelsPerUnit,
+                    UV = new Vector4(rect.x / sprite.texture.width, rect.y / sprite.texture.height, rect.width / sprite.texture.width, rect.height / sprite.texture.height)
+                };
+                m_ShadowFrames.Add(sprite, frame);
+            }
+            var foot = body.Resource is Tree ? r.transform.position : Ground(r, body.GroundCollider);
+            frame.Foot = r.transform.InverseTransformPoint(foot); frame.LocalToWorld = r.transform.localToWorldMatrix;
+            frame.Flip = new Vector2(r.flipX ? -1 : 1, r.flipY ? -1 : 1); frame.Opacity = r.color.a;
+            r.GetPropertyBlock(m_ShadowProperties); frame.Shake = m_ShadowProperties.GetFloat("_HitShake");
+            output.Add(frame);
+        }
+    }
     public int RegisteredBodies => m_Bodies.Count;
     public int FadedOccluders { get; private set; }
     public int ContactCount { get; private set; }
@@ -67,6 +96,7 @@ public sealed class WorldDepthPresentation : MonoBehaviour
         }
         m_Game = game; m_Clock = clock; m_Fog = fog; m_Camera = camera; m_Native = native;
         m_Draw = new MaterialPropertyBlock();
+        m_ShadowProperties = new MaterialPropertyBlock();
         m_ResourceRoot = resourceRoot; m_Definition = definition; m_Scenery = scenery;
         m_BodyMaterial = new Material(definition.FootDepthMaterial) { name = "E5 shared foot depth" };
         m_ShadowMaterial = new Material(definition.ContactShadowMaterial) { name = "E5 shared contacts", enableInstancing = true };
@@ -202,6 +232,7 @@ public sealed class WorldDepthPresentation : MonoBehaviour
             b.Properties.SetFloat("_DepthFade", fade ? 1 : 0);
             b.Properties.SetFloat("_SelectionOutline", b.Unit != null && b.Unit.IsSelectable && b.Unit.isTargeted ? 1 : 0);
             b.Properties.SetFloat("_DepthMobile", b.Unit != null && !b.Unit.IsBuilding ? 1 : 0); r.SetPropertyBlock(b.Properties);
+            if (!ContactShadowsEnabled) continue;
             if (!r.enabled || r.color.a < .9f || !Visible(foot) || b.Unit != null && b.Unit.CurrentState == UnitState.Dead) continue;
             float vertical = m_Camera.orthographicSize + 4, horizontal = vertical * m_Camera.aspect;
             if (Mathf.Abs(foot.x - m_Camera.transform.position.x) > horizontal || Mathf.Abs(foot.y - m_Camera.transform.position.y) > vertical) continue;

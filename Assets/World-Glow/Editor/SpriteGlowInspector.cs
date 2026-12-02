@@ -12,6 +12,7 @@ public sealed class SpriteGlowInspector : Editor
             foreach (var name in new[] { "m_ColorMode", "m_Color", "m_Intensity", "m_Radius" })
                 EditorGUILayout.PropertyField(serializedObject.FindProperty(name));
         else EditorGUILayout.HelpBox("Chỉnh màu, intensity và radius trên Emission Material. Các prefab dùng chung material sẽ nhận cùng thông số.", MessageType.Info);
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("m_Rhythm"));
         serializedObject.ApplyModifiedProperties();
     }
 }

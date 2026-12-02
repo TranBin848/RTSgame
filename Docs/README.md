@@ -1,5 +1,7 @@
 #**30/11 — prefab decoration và Emission dùng chung:** thêm Bush1–Bush4 có Animator; MainMenu dùng prefab cây/vàng gameplay và material Emission theo loại. Đã kiểm animation/flash menu, 132 resource gameplay, chỉnh intensity/radius và shader trong Editor. Chưa Player/full regression/đo hiệu năng. [Thiết kế và cách dùng](Modules/GameExperience/ResourceDecorationPrefabs.md).
 
+**30/11 — bóng silhouette đã vào gameplay:** nắng theo clock, bóng theo đèn công trình, batch cả sprite và enemy ECS; tắt ellipse cũ, mask đất/fog từng pixel, giữ flash/nghiêng/outline. Kiểm0/1/1543 và83/83DOTS đạt; CPU chỉ đo riêng8+1caster trong Editor, chưa Player/full-save-load/crowd GPU. [Cấu hình và bằng chứng](Modules/Lighting/GameplayIntegration.md).
+
 **30/11 — bóng in hình sprite L1:** LightingLab đã đổi sang silhouette hữu hạn, bám gốc và theo hướng nắng/vị trí đuốc. Đã kiểm GPU/anchor/frame; chưa tích hợp gameplay, fog hoặc Player/performance. [Cấu hình và giới hạn](Modules/Lighting/ProjectedSilhouette.md).
 
 **30/11 — thử bóng realtime L0:** LightingLab có cả nguồn nắng và đuốc, Sprite-Lit/ShadowCaster2D native. Đã kiểm GPU bật/tắt caster, có ảnh; chưa tích hợp gameplay và chưa đạt bóng mặt đất hữu hạn theo chiều cao. [Cảnh thử và giới hạn](Modules/Lighting/Architecture.md).
@@ -85,6 +87,8 @@ Các tài liệu này phục vụ phát triển tiếp dự án, bàn giao và g
 **S8:** [Luồng trận, DI và báo cáo kiểm thử](Modules/MatchFlow/Architecture.md) — mục tiêu5đêm, game-over/restart, số liệu scripted/manual tách riêng.
 
 ## Tài liệu module
+
+- [Glow cho HUD và sprite](Modules/Glow/Design.md) — cách tạo preset, phân cấp thị giác và kiểm thử.
 
 [D4 Validation và ngoại lệ DI17/11](Modules/DependencyInjection/D4-Validation.md) là trạng thái mới nhất; S8 đã được người dùng xác nhận checklist, S9 đang build/đo. Giữ các ghi chú draft bên dưới như lịch sử.
 

@@ -73,6 +73,34 @@ public class EnemyWaveManager : MonoBehaviour
     public int StartedWaveCount => m_StartedWaveCount;
     public int CurrentWaveCount => m_Definition != null ? WaveCountForDay(GetCurrentDay()) : 0;
 
+    // Read-only HUD estimates from the actual spawn/delay state; spawning logic remains authoritative.
+    int UpcomingWaveIndex => m_StartedWaveCount > m_CurrentWaveIndex ? m_CurrentWaveIndex + 1 : m_CurrentWaveIndex;
+    public bool HasUpcomingWave => m_Definition != null && (!IsNightWaveActive || UpcomingWaveIndex < CurrentWaveCount);
+    public float SecondsUntilNextWave
+    {
+        get
+        {
+            if (m_Definition == null || m_DayNightCycleManager?.Definition == null) return 0;
+            var clock = m_DayNightCycleManager;
+            if (clock.CurrentPhase == DayNightPhase.Day) return Mathf.Max(0, clock.Definition.DayDuration - clock.SavePhaseElapsed) + clock.Definition.DuskDuration;
+            if (clock.CurrentPhase == DayNightPhase.Dusk) return Mathf.Max(0, clock.Definition.DuskDuration - clock.SavePhaseElapsed);
+            if (!HasUpcomingWave) return 0;
+            if (m_StartedWaveCount <= m_CurrentWaveIndex) return Mathf.Max(0, m_WaveDelayTimer) + Mathf.Max(0, m_SpawnTimer);
+            int remaining = Mathf.Max(0, EnemyCountForWave(GetCurrentDay(), m_CurrentWaveIndex) - m_SpawnedInCurrentWave);
+            return DelayForDay(GetCurrentDay()) + (remaining > 0 ? Mathf.Max(0, m_SpawnTimer) + (remaining - 1) * SpawnIntervalForDay(GetCurrentDay()) : 0);
+        }
+    }
+    public float NextWaveCountdownWindow
+    {
+        get
+        {
+            if (m_DayNightCycleManager?.Definition == null || m_Definition == null) return 1;
+            if (!IsNightWaveActive) return m_DayNightCycleManager.Definition.DayDuration + m_DayNightCycleManager.Definition.DuskDuration;
+            int next = UpcomingWaveIndex;
+            return next > 0 && next < CurrentWaveCount ? Mathf.Max(.01f, GetWaveStartTime(GetCurrentDay(), next) - GetWaveStartTime(GetCurrentDay(), next - 1)) : 1;
+        }
+    }
+
     void Awake()
     {
         EnsureRangeRenderer();

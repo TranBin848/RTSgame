@@ -1,5 +1,7 @@
 # Tech docs — tổng quan và bàn giao RTSgame2026
 
+**30/11 — bóng silhouette đã vào gameplay:** nắng theo clock, bóng theo đèn công trình, batch cả sprite và enemy ECS; tắt ellipse cũ, mask đất/fog từng pixel, giữ flash/nghiêng/outline. Kiểm0/1/1543 và83/83DOTS đạt; CPU chỉ đo riêng8+1caster trong Editor, chưa Player/full-save-load/crowd GPU. [Cấu hình và bằng chứng](Modules/Lighting/GameplayIntegration.md).
+
 **30/11 — bụi cỏ trong map procedural:** rải4prefab animation thành cụm, mục tiêu160; toàn footprint trên cỏ, tránh nước/resource/đường/pad/công trình và ẩn nếu xây chồng. Unity MCP kiểm0/1/1543 đạt, seed1lặp khớp, Core/nav giữ nguyên. Chưa Player/full regression/đo hiệu năng. [Cấu hình và bằng chứng](Modules/ProceduralGeneration/BushDecoration.md).
 
 **30/11 — prefab decoration và Emission dùng chung:** thêm Bush1–Bush4 có Animator; MainMenu dùng prefab cây/vàng gameplay và material Emission theo loại. Đã kiểm animation/flash menu, 132 resource gameplay, chỉnh intensity/radius và shader trong Editor. Chưa Player/full regression/đo hiệu năng. [Thiết kế và cách dùng](Modules/GameExperience/ResourceDecorationPrefabs.md).

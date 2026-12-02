@@ -1,5 +1,7 @@
 # E5 — chiều sâu, bóng tiếp xúc và che khuất
 
+**30/11 — thay contacts bằng silhouette trong ProceduralGame:** [L2 gameplay lighting](../Lighting/GameplayIntegration.md) giữ depth/outline/fog E5, tắt vẽ ellipse ở cả Mono/native và gom bóng hình sprite theo texture. Legacy scene không có controller giữ behavior cũ.
+
 ## Chỉnh độ dày outline trên Material — 29/11/2026
 
 Mở `Assets/Game/ProceduralGeneration/Settings/FootDepth.mat` trong Project, chỉnh **Outline Width (Sprite Pixels)** trong Inspector. `_OutlineWidth` có miền 0–4, mặc định 1; 2/3 cho viền dày hơn, 0 tắt viền. Đơn vị là texel của ảnh sprite, không phải pixel màn hình. Viền chỉ hiện trên đơn vị đang chọn.

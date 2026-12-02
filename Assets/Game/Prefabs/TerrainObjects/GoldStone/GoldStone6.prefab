@@ -266,6 +266,7 @@ MonoBehaviour:
   m_Color: {r: 1, g: 0.65, b: 0.25, a: 1}
   m_Intensity: 0.9
   m_Radius: 0.28
+  m_Rhythm: {fileID: 11400000, guid: c983276518644e509523803cb6a7c301, type: 2}
   m_EmissionMaterial: {fileID: 2100000, guid: b07940daec800e6468c836d00d1ccf90, type: 2}
 --- !u!114 &786118462346787485
 MonoBehaviour:

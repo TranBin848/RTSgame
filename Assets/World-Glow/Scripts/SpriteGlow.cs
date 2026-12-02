@@ -15,12 +15,14 @@ namespace RTS.WorldGlow
         [SerializeField, Min(0)] float m_Radius = .28f;
 
         [SerializeField] Material m_EmissionMaterial;
+        [SerializeField] RTS.Glow.GlowRhythm m_Rhythm;
         public Material EmissionMaterial => m_EmissionMaterial;
         static void Release(Object value) { if (Application.isPlaying) Destroy(value); else DestroyImmediate(value); }
 
         static Material s_Material;
         static int s_Users;
         bool m_HasMaterial;
+        bool m_ShaderUnavailable;
         SpriteRenderer m_Source;
         MeshRenderer m_View;
         Mesh m_Mesh;
@@ -40,12 +42,18 @@ namespace RTS.WorldGlow
         void OnEnable()
         {
             m_Source = GetComponent<SpriteRenderer>();
+            m_ShaderUnavailable = false;
+        }
+
+        void CreateView()
+        {
             if (s_Material == null)
             {
                 var shader = Resources.Load<Shader>("WorldSpriteGlow");
                 if (shader == null || !shader.isSupported)
                 {
                     Debug.LogWarning("World Sprite Glow shader is unavailable.", this);
+                    m_ShaderUnavailable = true;
                     return;
                 }
                 s_Material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
@@ -93,7 +101,7 @@ namespace RTS.WorldGlow
 
         public void RefreshPresentation()
         {
-            if (m_View == null) return;
+            if (m_Source == null || !isActiveAndEnabled) return;
             var material = m_EmissionMaterial;
             if (material != null && material.HasProperty("_EmissionEnabled"))
             {
@@ -106,10 +114,12 @@ namespace RTS.WorldGlow
             if (!m_Source.enabled || m_Source.forceRenderingOff || m_Source.color.a <= 0 ||
                 !m_Visible || sprite == null || m_Source.drawMode != SpriteDrawMode.Simple || m_Intensity <= 0 || m_Radius <= 0)
             {
-                m_View.enabled = false;
+                if (m_View != null) m_View.enabled = false;
                 return;
             }
 
+            if (m_View == null && !m_ShaderUnavailable) CreateView();
+            if (m_View == null) return;
             if (m_Sprite != sprite || m_BuiltRadius != m_Radius ||
                 m_FlipX != m_Source.flipX || m_FlipY != m_Source.flipY)
                 Rebuild(sprite);
@@ -126,7 +136,7 @@ namespace RTS.WorldGlow
             m_Block.SetColor("_SpriteTint", m_Source.color);
             m_Block.SetColor("_GlowColor", m_Color);
             m_Block.SetFloat("_UseCustomColor", m_ColorMode == GlowColorMode.CustomColor ? 1 : 0);
-            m_Block.SetFloat("_Intensity", m_Intensity);
+            m_Block.SetFloat("_Intensity", m_Intensity * (m_Rhythm != null ? m_Rhythm.Strength : 1f));
             m_Block.SetFloat("_EmissionThreshold", material != null ? material.GetFloat("_EmissionThreshold") : 0);
             m_Block.SetVector("_FogBounds", m_FogBounds);
             m_Block.SetTexture("_FogTex", m_Fog != null ? m_Fog : Texture2D.blackTexture);

@@ -33,6 +33,16 @@ public class DayNightClockUI : MonoBehaviour
         UpdateClockVisuals();
     }
 
+    public void HideDial()
+    {
+        var group = GetComponent<CanvasGroup>();
+        if (group == null) group = gameObject.AddComponent<CanvasGroup>();
+        group.alpha = 0f;
+        group.blocksRaycasts = false;
+        group.interactable = false;
+        enabled = false;
+    }
+
     void ConfigureSlices()
     {
         if (m_DayNightCycleManager == null || m_DayNightCycleManager.Definition == null)

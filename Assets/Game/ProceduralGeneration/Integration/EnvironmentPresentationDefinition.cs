@@ -24,25 +24,45 @@ public sealed class EnvironmentPresentationDefinition : ScriptableObject
     public Palette Night = new() { Filter = new Color(.68f, .76f, 1), Intensity = .72f, Vignette = .22f };
     [Tooltip("Blend to the next palette during the final fraction of each phase; uses the gameplay clock.")]
     [Range(.05f, 1)] public float TransitionFraction = .2f;
+    [Header("HUD clock fill")]
+    public Color ClockDay = new(1f, .94f, .66f);
+    public Color ClockDusk = new(1f, .64f, .47f);
+    public Color ClockNight = new(.59f, .50f, .95f);
     [Header("Night lighting and VFX budgets")]
     public Material NightGlowMaterial;
     [Header("E5 depth and contact presentation")]
     public Material FootDepthMaterial;
     public Material ContactShadowMaterial;
+    public GameplayShadowSettings SilhouetteShadows;
     public Color WarmEmissive = new(1, .64f, .28f);
     [Range(0, 8)] public int LocalLightBudget = 8;
     [Range(0, 128)] public int TransientVfxBudget = 32;
 
     public Palette Evaluate(DayNightPhase phase, float progress)
     {
-        progress = float.IsFinite(progress) ? Mathf.Clamp01(progress) : 0;
-        float t = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1 - TransitionFraction, 1, progress));
+        float t = PhaseBlend(progress);
         return phase switch
         {
             DayNightPhase.Day => Palette.Lerp(Day, Dusk, t),
             DayNightPhase.Dusk => Palette.Lerp(Dusk, Night, t),
             _ => Palette.Lerp(Night, Day, t)
         };
+    }
+
+    public Color EvaluateClockFill(DayNightPhase phase, float progress)
+    {
+        return phase switch
+        {
+            DayNightPhase.Day => Color.Lerp(ClockDay, ClockDusk, PhaseBlend(progress)),
+            DayNightPhase.Dusk => Color.Lerp(ClockDusk, ClockNight, PhaseBlend(progress)),
+            _ => ClockNight
+        };
+    }
+
+    float PhaseBlend(float progress)
+    {
+        progress = float.IsFinite(progress) ? Mathf.Clamp01(progress) : 0f;
+        return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1f - TransitionFraction, 1f, progress));
     }
 
     public void Validate()

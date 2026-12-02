@@ -1,5 +1,7 @@
 # Kiến trúc DOTS cho AI quái vật, đạn và mô phỏng Swarm
 
+**30/11 — xuất frame bóng theo tùy chọn:** SwarmInstancedRenderer có snapshot presentation SpriteShadowFrame cho tối đa1023enemy gần camera; controller ở Lighting gom mesh/đèn/fog ngoài RTS.DOTS. Không thêm MonoBehaviour gameplay vào runtime assembly hoặc đổi jobs/state. Contact flag mặc định giữ legacy. [Thiết kế và83test](../Lighting/GameplayIntegration.md).
+
 **24/11 — E9 wave integration:** [plan và kiểm chứng](../GameExperience/E9-TacticalNights.md). TacticalNightPlan ởIntegration,rootcấpcho EnemyWaveManager; chọnprefab/gateway bằnghashseed/index và dùngbridgeSpawnEnemy hiệncó. Không sửa AI,job,componentlayout,damage hoặc prefabstats native. Spawn record làdiagnostic sau thànhcông,khôngđổi quota khi fail/retry; dawnretreat cũgiữ.89/89+16matrix+realtimeEditorPASSphạmvitechnical; holdoutEconomythua/balance/manual/Playercònmở.
 
 **24/11 — E7 combat counters:** [hợp đồng ledger](../GameExperience/E7-DawnReports.md). ApplyDamage chuyển target/body trước hit và tổng damage batch sang GameplaySimulationSystem.RecordCombatStatistics trước khi ghi HP. Chỉ quân ta còn HP dương; TownHall damage cap ở HP trước batch, death chỉ một lần cho Worker/Soldier/Archer, không đếm building/sheep/pool despawn. Không đổi damage/target/cooldown, không phụ thuộc presentation impact cap256; RTS.DOTS tiếp tục độc lập với lớp gameplay MonoBehaviour.

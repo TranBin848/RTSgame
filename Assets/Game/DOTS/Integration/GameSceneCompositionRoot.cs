@@ -23,6 +23,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
     public IResearchService Research { get; private set; }
     public StructureNightLighting NightLighting { get; private set; }
     public DuskWarningPresentation DuskWarning { get; private set; }
+    public GameplaySilhouetteShadows SilhouetteShadows { get; private set; }
     public WorldDepthPresentation DepthPresentation { get; private set; }
     public ActionFeedbackPresentation ActionFeedback { get; private set; }
     public MatchReportService Reports { get; private set; }
@@ -95,7 +96,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         if (world != null && world.IsCreated && world.GetExistingSystemManaged<RTS.DOTS.SwarmSimulationSystem>() is { } simulation)
             simulation.Paused = true;
         if (MatchLoadBootstrap.IsLoading) { m_RecoverLoad = true; Time.timeScale = 0; }
-        Debug.LogError($"Scene composition failed: {LastError}", this);
+        Debug.LogError($"Scene composition failed: {error}", this);
     }
 
     public void Initialize()
@@ -147,18 +148,28 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         NightLighting.Initialize(m_Game, m_DayNight, m_Fog, m_Map, m_Camera.GetComponent<Camera>(), m_EnvironmentPresentation, m_Bridge.GetComponent<RTS.DOTS.SwarmInstancedRenderer>());
         DepthPresentation = m_MapPresentation.gameObject.AddComponent<WorldDepthPresentation>();
         DepthPresentation.Initialize(m_Game, m_DayNight, m_Fog, m_Camera.GetComponent<Camera>(), m_EnvironmentPresentation, m_Bridge.GetComponent<RTS.DOTS.SwarmInstancedRenderer>(), m_Generator.GeneratedResourceRoot, m_MapPresentation.Decorations);
+        SilhouetteShadows = m_MapPresentation.gameObject.AddComponent<GameplaySilhouetteShadows>();
+        SilhouetteShadows.Initialize(m_EnvironmentPresentation.SilhouetteShadows, DepthPresentation, NightLighting,
+            m_Bridge.GetComponent<RTS.DOTS.SwarmInstancedRenderer>(), m_DayNight, m_Fog, m_Camera.GetComponent<Camera>(), m_Map, m_Generator);
         foreach (var sceneRoot in gameObject.scene.GetRootGameObjects())
         {
             var clockUi = sceneRoot.GetComponentInChildren<DayNightClockUI>(true);
             if (clockUi == null) continue;
+            var hud = clockUi.GetComponentInParent<Canvas>();
+            foreach (var panel in hud.GetComponentsInChildren<WaveProgressUI>(true))
+            {
+                if (!panel.isActiveAndEnabled || !panel.ShowsCycleClock) continue;
+                clockUi.HideDial();
+                break;
+            }
             DuskWarning = clockUi.gameObject.AddComponent<DuskWarningPresentation>();
-            DuskWarning.Initialize(m_DayNight, m_Waves, m_Generator, m_Fog, m_Camera.GetComponent<Camera>(), clockUi.GetComponentInParent<Canvas>());
+            DuskWarning.Initialize(m_DayNight, m_Waves, m_Generator, m_Fog, m_Camera.GetComponent<Camera>(), hud);
             ActionFeedback = m_MapPresentation.gameObject.AddComponent<ActionFeedbackPresentation>();
-            ActionFeedback.Initialize(m_Bridge, m_Game, m_Fog, m_Camera.GetComponent<Camera>(), Research, m_EnvironmentPresentation, clockUi.GetComponentInParent<Canvas>(), m_Bridge.GetComponent<RTS.DOTS.SwarmInstancedRenderer>());
+            ActionFeedback.Initialize(m_Bridge, m_Game, m_Fog, m_Camera.GetComponent<Camera>(), Research, m_EnvironmentPresentation, hud, m_Bridge.GetComponent<RTS.DOTS.SwarmInstancedRenderer>());
             DawnReport = m_MapPresentation.gameObject.AddComponent<DawnReportPresentation>();
-            DawnReport.Initialize(Reports, clockUi.GetComponentInParent<Canvas>());
+            DawnReport.Initialize(Reports, hud);
             ExpansionView = m_MapPresentation.gameObject.AddComponent<ExpansionHud>();
-            ExpansionView.Initialize(Expansion, m_Game, m_Camera.GetComponent<Camera>(), clockUi.GetComponentInParent<Canvas>());
+            ExpansionView.Initialize(Expansion, m_Game, m_Camera.GetComponent<Camera>(), hud);
             break;
         }
         if (DuskWarning == null) throw new InvalidOperationException("Procedural HUD requires a day/night clock for dusk warnings.");
@@ -210,7 +221,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
                 {
                     case DayCounterUI ui: ui.Initialize(day); break;
                     case DayNightClockUI ui: ui.Initialize(day); break;
-                    case WaveProgressUI ui: ui.Initialize(waves); break;
+                    case WaveProgressUI ui: ui.Initialize(waves, day); break;
                     case SelectedUnitsInfoPanelUI ui: ui.Initialize(game); break;
                     case ResourceRequirementsDisplay ui: ui.Initialize(game); break;
                     case IdleWorkerPanelUI ui: ui.Initialize(game, camera); break;

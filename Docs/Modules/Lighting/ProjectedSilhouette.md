@@ -1,5 +1,7 @@
 # Bóng silhouette hữu hạn bám gốc — bản thử L1
 
+**Cập nhật L2:** đã [tích hợp bóng vào ProceduralGame](GameplayIntegration.md) cho nắng/đuốc, sprite và enemy ECS, có fog/ground mask và thay contacts cũ. Nội dung bản thử bên dưới giữ làm lịch sử riêng; các dòng “chưa tích hợp gameplay” bên dưới là trạng thái trước L2.
+
 ## Mục tiêu và phạm vi
 
 Theo ảnh tham chiếu Crown Siege người dùng gửi30/11: bóng có hình cây/nhà, nghiêng trên mặt đất và bám chân; không phải vùng che sáng dài tới mép đèn của bản native2D L0. LightingLab đã đổi sang bóng chiếu silhouette của sprite. Đây là mô hình2.5D dùng hình alpha và chiều cao giả lập, không suy ra kỹ thuật nội bộ của Crown Siege từ ảnh. Chưa gắn vào gameplay/MainMenu, chưa thay contact shadow E5 hoặc native ECS renderer.

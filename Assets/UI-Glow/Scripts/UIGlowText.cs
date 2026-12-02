@@ -27,7 +27,7 @@ namespace RTS.UIGlow
         Color PresetColor => m_Preset != null ? m_Preset.Color : Color.white;
 
         Vector3 Settings => m_Preset != null
-            ? new Vector3(Mathf.Clamp01(m_Preset.Intensity * m_IntensityMultiplier), m_Preset.TextSpread, m_Preset.TextSoftness)
+            ? new Vector3(Mathf.Clamp01(m_Preset.CurrentIntensity * m_IntensityMultiplier), m_Preset.TextSpread, m_Preset.TextSoftness)
             : Vector3.zero;
 
 #if !UNITY_EDITOR

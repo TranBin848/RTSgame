@@ -1,0 +1,21 @@
+PASS seed=1: Day mono=8, native=1, silhouettes=9, batches=6; both old contact counts=0.
+PASS Dusk lengthens/fades; Night sun=0, torch=5, actual lights=1.
+PASS GPU960x540: Day=1009 darkened pixels, Night=720; black fog=0, black ground=0.
+PASS resource hit flash + tilt exported; resource transforms/nav/Core terrain and resource placements unchanged.
+PASS seed=1543: Day mono=8, native=1, silhouettes=9, batches=5; both old contact counts=0.
+PASS Dusk lengthens/fades; Night sun=0, torch=5, actual lights=1.
+PASS GPU960x540: Day=1285 darkened pixels, Night=720; black fog=0, black ground=0.
+PASS resource transforms/nav/Core terrain and resource placements unchanged; hit flash/tilt=checked.
+PASS seed=0: Day mono=6, native=1, silhouettes=7, batches=5; both old contact counts=0.
+PASS Dusk lengthens/fades; Night sun=0, torch=5, actual lights=1.
+PASS GPU960x540: Day=1188 darkened pixels, Night=726; black fog=0, black ground=0.
+PASS resource transforms/nav/Core terrain and resource placements unchanged; hit flash/tilt=skipped: no tree in current vision; checked seed1.
+PASS seed=1: Day mono=8, native=1, silhouettes=9, batches=7; both old contact counts=0.
+PASS Dusk lengthens/fades; Night sun=0, torch=5, actual lights=1.
+PASS GPU960x540: Day=1716 darkened pixels, Night=725; black fog=0, black ground=0.
+PASS resource transforms/nav/Core terrain and resource placements unchanged; hit flash/tilt=checked.
+PASS config off hides batches and keeps ellipses off. Isolated paused Editor refresh,40samples, mono=8, native=1, batches=7: median=0.0829ms,p95=0.1028ms,thread allocated total=0B. Not a frame/FPS benchmark.
+PASS seed=1543: Day mono=8, native=1, silhouettes=9, batches=5; both old contact counts=0.
+PASS Dusk lengthens/fades; Night sun=0, torch=5, actual lights=1.
+PASS GPU960x540: Day=1969 darkened pixels, Night=720; black fog=0, black ground=0.
+PASS resource transforms/nav/Core terrain and resource placements unchanged; hit flash/tilt=checked.

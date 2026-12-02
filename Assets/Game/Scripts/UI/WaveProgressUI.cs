@@ -1,7 +1,11 @@
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
+// Read the updated clocks in LateUpdate, before the glow components sample the fill.
+[DefaultExecutionOrder(-1)]
 public class WaveProgressUI : MonoBehaviour
 {
     [SerializeField] private EnemyWaveManager m_WaveManager;
@@ -14,6 +18,19 @@ public class WaveProgressUI : MonoBehaviour
     [SerializeField] private float m_RevealDuration = 0.35f;
     [SerializeField] private float m_HideDuration = 0.2f;
     [SerializeField] private float m_IconHorizontalPadding = 8f;
+
+    [SerializeField] TMP_Text m_CountdownLabel;
+    [SerializeField] Image m_ThreatIcon;
+    [SerializeField] RectTransform m_DuskDivider;
+    [SerializeField] RectTransform m_NightDivider;
+    // In MultiTypePixel-RegularSC the other digits advance 106 units at a 151-unit point size.
+    const string TabularOne = "<mspace=0.702em>1</mspace>";
+    readonly StringBuilder m_CountdownText = new(128);
+    int m_LastCentiseconds = int.MinValue;
+    bool CompactStyle => m_CountdownLabel != null && m_ThreatIcon != null;
+    DayNightCycleManager m_Clock;
+    public bool ShowsCycleClock => CompactStyle && m_Clock != null && m_Clock.Definition != null
+        && m_Clock.Presentation != null && m_DuskDivider != null && m_NightDivider != null;
 
     private readonly List<WaveProgressIconUI> m_WaveIcons = new();
     private int m_LastWaveCount = -1;
@@ -31,15 +48,19 @@ public class WaveProgressUI : MonoBehaviour
     }
 
     bool m_IsInitialized;
-    public void Initialize(EnemyWaveManager waves)
+    public void Initialize(EnemyWaveManager waves) => Initialize(waves, m_Clock);
+
+    public void Initialize(EnemyWaveManager waves, DayNightCycleManager clock)
     {
         if (waves == null) throw new System.ArgumentException("Presentation dependencies are required.");
         if (m_IsInitialized)
         {
-            if (m_WaveManager != waves) throw new System.InvalidOperationException("Presentation already initialized with different dependencies.");
+            if (m_WaveManager != waves || m_Clock != clock) throw new System.InvalidOperationException("Presentation already initialized with different dependencies.");
             return;
         }
         m_WaveManager = waves;
+        m_Clock = clock;
+        ConfigureCycleDividers();
         m_WaveManager.OnWaveScheduleChanged += RebuildWaveIcons;
         m_WaveManager.OnWaveStarted += HandleWaveStarted;
         RebuildWaveIcons();
@@ -55,7 +76,7 @@ public class WaveProgressUI : MonoBehaviour
         }
     }
 
-    void Update()
+    void LateUpdate()
     {
         if (m_WaveManager == null)
         {
@@ -63,22 +84,86 @@ public class WaveProgressUI : MonoBehaviour
             return;
         }
 
-        bool shouldShow = m_WaveManager.IsNightWaveActive;
+        bool showsClock = ShowsCycleClock;
+        bool shouldShow = CompactStyle ? showsClock || m_WaveManager.CurrentWaveCount > 0 : m_WaveManager.IsNightWaveActive;
         float duration = shouldShow ? m_RevealDuration : m_HideDuration;
         float targetReveal = shouldShow ? 1f : 0f;
         SetRevealAmount(Mathf.MoveTowards(m_RevealAmount, targetReveal, Time.deltaTime / Mathf.Max(0.0001f, duration)));
-
-        if (m_FillImage != null)
-        {
-            m_FillImage.fillAmount = shouldShow ? m_WaveManager.NightProgress : 0f;
-        }
 
         if (shouldShow && m_LastWaveCount != m_WaveManager.CurrentWaveCount)
         {
             RebuildWaveIcons();
         }
 
+        if (CompactStyle)
+        {
+            bool hasUpcomingWave = m_WaveManager.HasUpcomingWave;
+            float seconds = hasUpcomingWave ? m_WaveManager.SecondsUntilNextWave : 0f;
+            if (showsClock)
+            {
+                SetFillProgress(m_Clock.CycleNormalizedProgress);
+                if (m_FillImage != null)
+                    m_FillImage.color = m_Clock.Presentation.EvaluateClockFill(m_Clock.CurrentPhase, m_Clock.CurrentPhaseProgress);
+            }
+            else
+            {
+                SetFillProgress(hasUpcomingWave
+                    ? 1f - Mathf.Clamp01(seconds / Mathf.Max(0.01f, m_WaveManager.NextWaveCountdownWindow))
+                    : 1f);
+            }
+
+            int centiseconds = hasUpcomingWave ? Mathf.Clamp(Mathf.CeilToInt(seconds * 100f), 0, 99999) : -1;
+            RefreshCountdown(centiseconds);
+            return;
+        }
+
+        if (m_FillImage != null) m_FillImage.fillAmount = shouldShow ? m_WaveManager.NightProgress : 0f;
         RefreshIconPopStates();
+    }
+
+    void ConfigureCycleDividers()
+    {
+        bool show = ShowsCycleClock;
+        if (m_DuskDivider != null) m_DuskDivider.gameObject.SetActive(show);
+        if (m_NightDivider != null) m_NightDivider.gameObject.SetActive(show);
+        if (!show) return;
+
+        var timing = m_Clock.Definition;
+        PositionDivider(m_DuskDivider, timing.DayDuration / timing.TotalDuration);
+        PositionDivider(m_NightDivider, (timing.DayDuration + timing.DuskDuration) / timing.TotalDuration);
+    }
+
+    static void PositionDivider(RectTransform divider, float position)
+    {
+        divider.anchorMin = divider.anchorMax = new Vector2(position, 0.5f);
+    }
+
+    void RefreshCountdown(int centiseconds)
+    {
+        if (centiseconds == m_LastCentiseconds) return;
+        m_LastCentiseconds = centiseconds;
+        if (centiseconds < 0)
+        {
+            m_CountdownLabel.SetText("--.--");
+            return;
+        }
+
+        m_CountdownText.Clear();
+        if (centiseconds >= 10000) AppendCountdownDigit(centiseconds / 10000);
+        AppendCountdownDigit(centiseconds / 1000 % 10);
+        AppendCountdownDigit(centiseconds / 100 % 10);
+        m_CountdownText.Append('.');
+        AppendCountdownDigit(centiseconds / 10 % 10);
+        AppendCountdownDigit(centiseconds % 10);
+        m_CountdownLabel.SetText(m_CountdownText);
+    }
+
+    void AppendCountdownDigit(int digit)
+    {
+        if (digit == 1)
+            m_CountdownText.Append(TabularOne);
+        else
+            m_CountdownText.Append((char)('0' + digit));
     }
 
     void ConfigureFillImage()
@@ -88,15 +173,44 @@ public class WaveProgressUI : MonoBehaviour
             return;
         }
 
+        if (CompactStyle && m_FillImage.type == Image.Type.Sliced)
+        {
+            SetFillProgress(0f);
+            return;
+        }
+
         m_FillImage.type = Image.Type.Filled;
         m_FillImage.fillMethod = Image.FillMethod.Horizontal;
         m_FillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
         m_FillImage.fillAmount = 0f;
     }
 
+    void SetFillProgress(float progress)
+    {
+        if (m_FillImage == null) return;
+        if (m_FillImage.type != Image.Type.Sliced)
+        {
+            m_FillImage.fillAmount = progress;
+            return;
+        }
+
+        // Size the sliced sprite within its full-width parent so the moving end keeps its rounded cap.
+        RectTransform fill = m_FillImage.rectTransform;
+        Vector2 anchor = fill.anchorMax;
+        anchor.x = progress;
+        fill.anchorMax = anchor;
+        m_FillImage.enabled = progress > 0.001f;
+    }
+
     void RebuildWaveIcons()
     {
         ClearWaveIcons();
+        if (CompactStyle)
+        {
+            m_LastWaveCount = m_WaveManager != null ? m_WaveManager.CurrentWaveCount : 0;
+            if (MatchLoadBootstrap.IsLoading) SetRevealAmount(1);
+            return;
+        }
 
         if (MatchLoadBootstrap.IsLoading && m_WaveManager != null)
         {
@@ -188,7 +302,7 @@ public class WaveProgressUI : MonoBehaviour
         if (m_RevealRoot != null)
         {
             Vector3 scale = m_RevealRoot.localScale;
-            scale.x = m_RevealAmount;
+            scale.x = CompactStyle ? 1 : m_RevealAmount;
             scale.y = 1f;
             scale.z = 1f;
             m_RevealRoot.localScale = scale;
@@ -197,8 +311,8 @@ public class WaveProgressUI : MonoBehaviour
         if (m_CanvasGroup != null)
         {
             m_CanvasGroup.alpha = m_RevealAmount;
-            m_CanvasGroup.blocksRaycasts = m_RevealAmount > 0.99f;
-            m_CanvasGroup.interactable = m_RevealAmount > 0.99f;
+            m_CanvasGroup.blocksRaycasts = !CompactStyle && m_RevealAmount > 0.99f;
+            m_CanvasGroup.interactable = !CompactStyle && m_RevealAmount > 0.99f;
         }
     }
 }

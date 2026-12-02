@@ -1,5 +1,7 @@
 # Ánh sáng và bóng realtime — cảnh thử L0
 
+**Cập nhật L2:** đã [tích hợp bóng vào ProceduralGame](GameplayIntegration.md) cho nắng/đuốc, sprite và enemy ECS, có fog/ground mask và thay contacts cũ. Nội dung bản thử bên dưới giữ làm lịch sử riêng; các dòng “chưa tích hợp gameplay” bên dưới là trạng thái trước L2.
+
 **Cập nhật L1 theo ảnh tham chiếu:** LightingLab hiện dùng [bóng silhouette hữu hạn bám gốc](ProjectedSilhouette.md) cho cả nắng và đuốc. ShadowCaster2D native trong lab đã tắt. Nội dung L0 dưới đây giữ làm kết quả thử trước đó, không mô tả cách vẽ đang bật. Chưa tích hợp gameplay.
 
 ## Mục tiêu và trạng thái

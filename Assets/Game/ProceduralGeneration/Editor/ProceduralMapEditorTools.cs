@@ -159,9 +159,31 @@ public static class ProceduralMapEditorTools
         refs.FindProperty("m_EnvironmentPresentation").objectReferenceValue = palette;
         ConfigureNightLighting(palette);
         ConfigureDepthMaterials(palette);
+        ConfigureSilhouetteShadows(palette);
         refs.FindProperty("m_Minimap").objectReferenceValue=Object.FindFirstObjectByType<MinimapFogUI>();
         refs.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(presentation);EditorUtility.SetDirty(root);
+    }
+
+    public static void ConfigureSilhouetteShadows(EnvironmentPresentationDefinition palette)
+    {
+        const string folder = "Assets/Game/Lighting/Settings";
+        System.IO.Directory.CreateDirectory(folder); AssetDatabase.Refresh();
+        var material = AssetDatabase.LoadAssetAtPath<Material>(folder + "/Gameplay Silhouette Shadow.mat");
+        if (material == null)
+        {
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Game/Lighting/Shaders/GameplaySilhouetteShadow.shader");
+            if (shader == null) throw new System.InvalidOperationException("Missing gameplay silhouette shader.");
+            material = new Material(shader); AssetDatabase.CreateAsset(material, folder + "/Gameplay Silhouette Shadow.mat");
+        }
+        if (palette.SilhouetteShadows == null)
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<GameplayShadowSettings>(folder + "/Gameplay Shadows.asset");
+            if (settings == null) { settings = ScriptableObject.CreateInstance<GameplayShadowSettings>(); AssetDatabase.CreateAsset(settings, folder + "/Gameplay Shadows.asset"); }
+            palette.SilhouetteShadows = settings;
+        }
+        if (palette.SilhouetteShadows.ShadowMaterial == null) { palette.SilhouetteShadows.ShadowMaterial = material; EditorUtility.SetDirty(palette.SilhouetteShadows); }
+        EditorUtility.SetDirty(palette);
     }
 
     public static void ConfigureDepthMaterials(EnvironmentPresentationDefinition palette)

@@ -24,6 +24,10 @@ namespace RTS.DOTS
         readonly Vector3[] m_ContactVertices = new Vector3[4092];
         readonly Vector2[] m_ContactUvs = new Vector2[4092];
         readonly int[] m_ContactIndices = new int[6138];
+        public bool ContactShadowsEnabled { get; set; } = true;
+        public bool EmitShadowSprites { get; set; }
+        readonly List<SpriteShadowFrame> m_ShadowSprites = new(1023);
+        public IReadOnlyList<SpriteShadowFrame> ShadowSprites => m_ShadowSprites;
         public float ContactStretch { get; set; } = 1;
         public int ContactInstances { get; private set; }
         public bool HasDepthPresentation => m_ContactMaterial != null;
@@ -125,6 +129,7 @@ namespace RTS.DOTS
         }
         void LateUpdate()
         {
+            m_ShadowSprites.Clear();
             VisibleInstances = 0; DrawCalls = 0; ContactInstances = 0; m_Contact.Count = 0;
             if(m_ContactView!=null)m_ContactView.enabled=false;
             if (!DrawEntities || Simulation == null || Simulation.World == null || !Simulation.World.IsCreated || m_Shader == null || !SystemInfo.supportsInstancing) return;
@@ -146,7 +151,7 @@ namespace RTS.DOTS
                 if (batch.Count == 1023) Flush(batch);
                 float scale = (visual?.Scale ?? 1) * (item.VisualScale > 0 ? item.VisualScale : 1);
                 float footY=item.Position.y+(visual?.FootOffset??0)*scale;
-                if (HasDepthPresentation && item.Projectile == 0 && item.State != SwarmState.Dead && ContactInstances<1023)
+                if (ContactShadowsEnabled && HasDepthPresentation && item.Projectile == 0 && item.State != SwarmState.Dead && ContactInstances<1023)
                 {
                     float width = Mathf.Clamp(frame.Size.x * scale * .55f, .35f, 1.5f);
                     int s = m_Contact.Count++;
@@ -157,6 +162,13 @@ namespace RTS.DOTS
                 bool rotate = visual != null && visual.RotateWithVelocity;
                 float angle = item.Spinning != 0 ? item.Age * 720 : rotate ? math.degrees(math.atan2(item.Direction.y, item.Direction.x)) : 0;
                 float flip = !rotate && item.Direction.x < 0 ? -1 : 1;
+                if (EmitShadowSprites && sprite != null && item.Projectile == 0 && item.State != SwarmState.Dead && m_ShadowSprites.Count < 1023)
+                    m_ShadowSprites.Add(new SpriteShadowFrame
+                    {
+                        Texture = frame.Texture, UV = frame.UV, Min = frame.Center - frame.Size * .5f, Size = frame.Size,
+                        Foot = new Vector2(0, visual?.FootOffset ?? 0), Flip = Vector2.one, HeightOffset = item.Height, Opacity = 1,
+                        LocalToWorld = Matrix4x4.TRS(new Vector3(item.Position.x, item.Position.y, 0), Quaternion.identity, new Vector3(scale * flip, scale, 1))
+                    });
                 Vector3 position = new(item.Position.x + frame.Center.x * flip * scale, item.Position.y + item.Height + frame.Center.y * scale,
                     -1f + (HasDepthPresentation&&item.Projectile==0?footY:item.Position.y) * 0.001f - (item.Projectile != 0 ? 0.1f : 0));
                 int n = batch.Count++;
