@@ -164,7 +164,6 @@ public sealed class FourFrontiersPlayerSmoke : MonoBehaviour
             var point=map.Layout.Landmark;
             var location=tiles.WalkableTilemap.CellToWorld(author.OriginCell+new Vector3Int(point.X,point.Y,0));
             var placement=new PlacementProcess(depot,tiles,location);placement.ShowPlacementOutline();
-            typeof(PlacementProcess).GetMethod("HighLightTiles",Private).Invoke(placement,new object[]{location});
             Check(placement.TryFinalizePlacement(out var accepted),"Landmark depot placement rejected.");
             Check((bool)typeof(GameManager).GetMethod("TryDeductResources",Private).Invoke(game,new object[]{depot.GoldCost,depot.WoodCost}),"Depot cost rejected.");
             var process=new BuildingProcess(depot,accepted,worker,game,bridge);placement.CleanUp();

@@ -22,6 +22,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
     [SerializeField] private Transform m_GoldStoneContainer;
     [SerializeField] private Transform m_SheepContainer;
     private PlacementProcess m_PlacementProcess;
+    [SerializeField, Range(2, 8)] private int m_PlacementGridRadius = 5;
     private int m_Gold = 0;
     private int m_Wood = 0;
     private int m_Meat = 0;
@@ -117,6 +118,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
     public void RestoreLoadedSelection(IEnumerable<Unit> units) { SetSelectedUnits(new List<Unit>(units)); }
     void OnDestroy()
     {
+        m_PlacementProcess?.CleanUp();
         if (m_DayNightCycleManager != null)
         {
             m_DayNightCycleManager.OnPhaseChanged -= HandleDayNightPhaseChanged;
@@ -147,23 +149,26 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
             ToggleHUD();
         }
 
-        if (m_PlacementProcess != null)
+        if (m_PlacementProcess != null) return;
+        HandleSelectionCancelInput();
+        UpdateSelectionInput();
+    }
+
+    void LateUpdate()
+    {
+        if (m_PlacementProcess == null || SnapshotFenced || IsMatchOver
+            || (m_Composition != null && !m_Composition.IsReady) || ResearchTree?.BlocksGameplayInput == true)
+            return;
+
+        if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
         {
-            m_PlacementProcess.Update(ViewCamera);
-            if (GameUtils.TryGetShortClickPosition(ref m_PlacementTouchStart, out Vector2 inputPosition))
-            {
-                TryPlaceCurrentBuild(inputPosition);
-            }
-            else if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
-            {
-                CancelBuildProcess();
-            }
+            CancelBuildProcess();
+            return;
         }
-        else
-        {
-            HandleSelectionCancelInput();
-            UpdateSelectionInput();
-        }
+
+        m_PlacementProcess.Update(ViewCamera);
+        if (GameUtils.TryGetShortClickPosition(ref m_PlacementTouchStart, out Vector2 inputPosition))
+            TryPlaceCurrentBuild(inputPosition);
     }
 
     private void ToggleHUD()
@@ -280,6 +285,12 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
     public void ShowTextPopup(string text, Color color, Vector3 position)
     {
         m_TextPopupController.Spam(text, color, position);
+    }
+
+    public void ShowAmountPopup(int amount, Color color, Vector3 position, Vector3 sourcePosition, Unit source)
+    {
+        m_TextPopupController.ShowAmount(amount, color, position, sourcePosition,
+            source != null && source.isTargeted, ViewCamera, m_FogOfWarManager);
     }
 
     public string EnqueueActionUI(ActionSO action)
@@ -400,7 +411,8 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         }
         var tilemapManager = m_Map;
         Vector3 startPosition = ActiveUnit != null ? ActiveUnit.transform.position + Vector3.right : Vector3.zero;
-        m_PlacementProcess = new PlacementProcess(buildAction, tilemapManager, startPosition);
+        m_PlacementProcess = new PlacementProcess(buildAction, tilemapManager, startPosition,
+            m_FogOfWarManager, m_PlacementGridRadius);
         m_PlacementProcess.ShowPlacementOutline();
     }
     void DetectClick(Vector2 inputPosition)
@@ -988,7 +1000,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         if (ActiveUnit is not WorkerUnit worker || worker.CurrentState == UnitState.Dead) return;
         if (m_Bridge != null && !m_Bridge.Gameplay.TryGetWorker(worker.DotsEntity, out _)) return;
 
-        if (!m_PlacementProcess.TryFinalizePlacement(out Vector3 buildPosition))
+        if (!m_PlacementProcess.TryGetPlacementPosition(out Vector3 buildPosition))
         {
             m_PlacementProcess.Shake();
             return;
@@ -997,9 +1009,11 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         if (!TryDeductResources(m_PlacementProcess.GoldCost, m_PlacementProcess.WoodCost))
         {
             m_PlacementProcess.Shake();
+            ShowTextPopup("Thiếu gỗ hoặc vàng", Color.red, buildPosition);
             return;
         }
 
+        m_PlacementProcess.CleanUp();
         new BuildingProcess(
             m_PlacementProcess.BuildAction,
             buildPosition,

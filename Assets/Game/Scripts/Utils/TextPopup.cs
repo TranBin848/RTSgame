@@ -11,15 +11,27 @@ public class TextPopup : MonoBehaviour
     [SerializeField] private AnimationCurve m_AlphaCurve;
     private float elapsedTime = 0f;
     private int m_RandomXDirection = 1;
-    void Start()
+    private TextPopupController m_Owner;
+    private float m_InitialFontSize;
+    internal TextPopupController.Priority DisplayPriority { get; private set; }
+
+    void Awake()
     {
-        m_RandomXDirection = Random.Range(-1, 2);
+        m_InitialFontSize = m_Text.fontSize;
     }
 
-    public void SetText(string text, Color color)
+    internal void Show(TextPopupController owner, TextPopupController.Priority priority,
+        string text, Color color, Vector3 position)
     {
+        m_Owner = owner;
+        DisplayPriority = priority;
+        elapsedTime = 0f;
+        m_RandomXDirection = Random.Range(-1, 2);
+        transform.position = position;
+        m_Text.fontSize = m_InitialFontSize;
         m_Text.text = text;
         m_Text.color = color;
+        gameObject.SetActive(true);
     }
     private void Update()
     {
@@ -27,7 +39,7 @@ public class TextPopup : MonoBehaviour
         var normalizedTime = elapsedTime / m_Duration;
         if (normalizedTime >= 1f)
         {
-            Destroy(gameObject);
+            m_Owner.Release(this);
             return;
         }
         var alpha = m_AlphaCurve.Evaluate(normalizedTime);

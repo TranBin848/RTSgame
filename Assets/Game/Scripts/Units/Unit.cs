@@ -159,7 +159,7 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
                 if (m_FlashCoroutine != null) StopCoroutine(m_FlashCoroutine);
                 m_FlashCoroutine = StartCoroutine(FlashEffect(m_DamageFlashColor, 1, 0.2f));
             }
-            m_GameManager?.ShowTextPopup((previousHealth - m_CurrentHealth).ToString(), Color.red, GetTopPosition());
+            m_GameManager?.ShowAmountPopup(previousHealth - m_CurrentHealth, Color.red, GetTopPosition(), transform.position, this);
         }
         m_ApplyingDotsSnapshot = false;
     }
@@ -523,7 +523,7 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
             SetTarget(damager);
         }
 
-        m_GameManager.ShowTextPopup(dmg.ToString(), Color.red, GetTopPosition());
+        m_GameManager.ShowAmountPopup(dmg, Color.red, GetTopPosition(), transform.position, this);
 
         if (m_FlashCoroutine != null)
         {

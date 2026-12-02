@@ -1,150 +1,220 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+
 public class PlacementProcess
 {
-    private GameObject m_PlacementOutline;
-    private BuildActionSo m_BuildAction;
-    private Vector3Int[] m_HighlightPositions;
-    private Sprite m_PlaceholderTileSprite;
-    private TilemapManager m_TilemapManager;
-    private Vector3 m_InitialPlacementPosition;
-    private float m_ShakeTime;
-    private readonly float m_ShakeDuration = 0.15f;
-    private readonly float m_ShakeMagnitude = 0.15f;
-    private Color m_HightlightColor = new Color(1f, 1f, 1f, 0.5f);
-    private Color m_BlockColor = new Color(1f, 0f, 0f, 0.8f);
+    private const float RefreshInterval = 0.12f;
+    private const float SlideTime = 0.05f;
+    private const float ShakeDuration = 0.15f;
+    private static readonly Color OpenColor = new Color(0.60f, 0.83f, 1f);
+    private static readonly Color BlockedColor = new Color(1f, 0.43f, 0.35f);
 
-    public BuildActionSo BuildAction => m_BuildAction;
-    public Vector3 PreviewPosition => m_InitialPlacementPosition;
-    public bool PreviewAreaValid => m_HighlightPositions != null && m_HighlightPositions.Length > 0 && isPlacementAreaValid();
+    private readonly TilemapManager m_Map;
+    private readonly FogOfWarManager m_Fog;
+    private readonly int m_Radius;
+    private readonly Tile[,] m_MarkerTiles = new Tile[2, 3];
+    private readonly Tile[] m_FootprintTiles = new Tile[2];
+    private Dictionary<Vector3Int, Tile> m_Visible;
+    private Dictionary<Vector3Int, Tile> m_Next;
+    private SpriteRenderer m_Ghost;
+    private Texture2D m_MarkerTexture;
+    private Sprite m_MarkerSprite;
+    private Vector3Int m_Anchor;
+    private Vector3 m_VisualPosition, m_VisualVelocity;
+    private float m_NextRefresh, m_ShakeTime;
+
+    public BuildActionSo BuildAction { get; }
+    public Vector3 PreviewPosition => m_Anchor;
+    public bool PreviewAreaValid { get; private set; }
     public int GoldCost => BuildAction.GoldCost;
     public int WoodCost => BuildAction.WoodCost;
 
-    public PlacementProcess(BuildActionSo buildAction, TilemapManager tilemapManager, Vector3 initialPlacementPosition)
+    public PlacementProcess(BuildActionSo buildAction, TilemapManager map, Vector3 initialPosition,
+        FogOfWarManager fog = null, int radius = 5)
     {
-        m_PlaceholderTileSprite = Resources.Load<Sprite>("Images/PlaceholderTileSprite");
-        m_BuildAction = buildAction;
-        m_TilemapManager = tilemapManager;
-        m_InitialPlacementPosition = initialPlacementPosition;
+        BuildAction = buildAction;
+        m_Map = map;
+        m_Fog = fog;
+        m_Radius = Mathf.Clamp(radius, 2, 8);
+        m_Anchor = SnapToGrid(initialPosition);
+        int diameter = m_Radius * 2 + 1;
+        int capacity = diameter * diameter + buildAction.BuildingSize.x * buildAction.BuildingSize.y;
+        m_Visible = new Dictionary<Vector3Int, Tile>(capacity);
+        m_Next = new Dictionary<Vector3Int, Tile>(capacity);
     }
-    public void Update(Camera camera)
-    {
-        if (m_PlacementOutline == null)
-        {
-            return;
-        }
 
-        if (GameUtils.iSPointOverUIElelement())
-        {
-            return;
-        }
-
-        if (GameUtils.TryGetPointerWorldPosition(camera, out Vector3 worldPosition))
-        {
-            m_InitialPlacementPosition = SnapToGrid(worldPosition);
-            m_PlacementOutline.transform.position = m_InitialPlacementPosition;
-        }
-
-        if (m_ShakeTime > 0f)
-        {
-            m_ShakeTime -= Time.deltaTime;
-            Vector2 shakeOffset = Random.insideUnitCircle * m_ShakeMagnitude * (m_ShakeTime / m_ShakeDuration);
-            m_PlacementOutline.transform.position = m_InitialPlacementPosition + (Vector3)shakeOffset;
-        }
-
-        HighLightTiles(m_PlacementOutline.transform.position);
-    }
     public void ShowPlacementOutline()
     {
-        m_PlacementOutline = new GameObject("PlacementOutline");
-        m_PlacementOutline.transform.position = SnapToGrid(m_InitialPlacementPosition);
-        var spriteRenderer = m_PlacementOutline.AddComponent<SpriteRenderer>();
-        spriteRenderer.sortingOrder = 999;
-        spriteRenderer.color = new Color(1f, 1f, 1f, 0.7f);
-        spriteRenderer.sprite = m_BuildAction.PlacementSprite;
+        var outline = new GameObject("PlacementOutline");
+        m_Ghost = outline.AddComponent<SpriteRenderer>();
+        m_Ghost.sortingOrder = 999;
+        m_Ghost.sprite = BuildAction.PlacementSprite;
+        m_VisualPosition = m_Anchor;
+        outline.transform.position = m_VisualPosition;
+        CreateTiles();
+        RefreshGrid();
     }
-    public void CleanUp()
+
+    public void Update(Camera camera)
     {
-        if (m_PlacementOutline != null)
+        if (m_Ghost == null || GameUtils.iSPointOverUIElelement()
+            || !GameUtils.IsScreenPositionInBounds(GameUtils.InputPosition))
+            return;
+
+        if (!GameUtils.TryGetPointerWorldPosition(camera, out var worldPosition)) return;
+        var next = SnapToGrid(worldPosition);
+        if (next != m_Anchor || Time.unscaledTime >= m_NextRefresh)
         {
-            GameObject.Destroy(m_PlacementOutline);
+            m_Anchor = next;
+            RefreshGrid();
         }
-        ClearHighlight();
+
+        float dt = Time.unscaledDeltaTime;
+        m_VisualPosition = Vector3.SmoothDamp(m_VisualPosition, PreviewPosition,
+            ref m_VisualVelocity, SlideTime, Mathf.Infinity, dt);
+        // Keep the picture close to the selected cell even during rapid cursor or camera motion.
+        m_VisualPosition = PreviewPosition + Vector3.ClampMagnitude(m_VisualPosition - PreviewPosition, 0.5f);
+        m_ShakeTime = Mathf.Max(0, m_ShakeTime - dt);
+        float shake = Mathf.Sin(m_ShakeTime * 110f) * (0.12f * m_ShakeTime / ShakeDuration);
+        m_Ghost.transform.position = m_VisualPosition + Vector3.right * shake;
     }
+
+    public bool TryGetPlacementPosition(out Vector3 placementPosition)
+    {
+        placementPosition = PreviewPosition;
+        var min = m_Anchor + BuildAction.OriginalOffset;
+        var size = BuildAction.BuildingSize;
+        if (size.x <= 0 || size.y <= 0) return false;
+        for (int y = 0; y < size.y; y++)
+        for (int x = 0; x < size.x; x++)
+            if (!m_Map.CanPlaceTiles(min + new Vector3Int(x, y, 0))) return false;
+        return true;
+    }
+
     public bool TryFinalizePlacement(out Vector3 placementPosition)
     {
-        if (isPlacementAreaValid())
-        {
-            ClearHighlight();
-            placementPosition = m_InitialPlacementPosition;
-            GameObject.Destroy(m_PlacementOutline);
-            return true;
-        }
-        Debug.Log("Invalid Placement Area");
-        placementPosition = Vector3Int.zero;
-        return false;
+        if (!TryGetPlacementPosition(out placementPosition)) return false;
+        CleanUp();
+        return true;
     }
 
     public void Shake()
     {
-        m_ShakeTime = m_ShakeDuration;
+        m_ShakeTime = ShakeDuration;
+        m_NextRefresh = 0f;
     }
 
-    bool isPlacementAreaValid()
+    public void CleanUp()
     {
-        foreach (var tilePosition in m_HighlightPositions)
+        if (m_MarkerTexture == null) return;
+        foreach (var cell in m_Visible.Keys)
+            if (m_Map != null) m_Map.SetTileOverlay(cell, null);
+        m_Visible.Clear();
+        m_Next.Clear();
+        if (m_Ghost != null) Object.Destroy(m_Ghost.gameObject);
+        m_Ghost = null;
+        foreach (var tile in m_MarkerTiles) Object.Destroy(tile);
+        foreach (var tile in m_FootprintTiles) Object.Destroy(tile);
+        Object.Destroy(m_MarkerSprite);
+        Object.Destroy(m_MarkerTexture);
+        m_MarkerTexture = null;
+    }
+
+    private static Vector3Int SnapToGrid(Vector3 position) =>
+        new Vector3Int(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.y), 0);
+
+    private void CreateTiles()
+    {
+        const int pixels = 16;
+        m_MarkerTexture = new Texture2D(pixels, pixels, TextureFormat.RGBA32, false)
+            { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+        var texels = new Color32[pixels * pixels];
+        var outline = new Color32(0, 0, 0, 180);
+        for (int y = 5; y <= 10; y++)
+        for (int x = 5; x <= 10; x++)
         {
-            if (!m_TilemapManager.CanPlaceTiles(tilePosition)) return false;
+            if (x != 7 && x != 8 && y != 7 && y != 8) continue;
+            texels[x - 1 + y * pixels] = outline;
+            texels[x + 1 + y * pixels] = outline;
+            texels[x + (y - 1) * pixels] = outline;
+            texels[x + (y + 1) * pixels] = outline;
         }
+        for (int y = 5; y <= 10; y++)
+        for (int x = 5; x <= 10; x++)
+            if (x == 7 || x == 8 || y == 7 || y == 8) texels[x + y * pixels] = Color.white;
+        m_MarkerTexture.SetPixels32(texels);
+        m_MarkerTexture.Apply(false, true);
+        m_MarkerSprite = Sprite.Create(m_MarkerTexture, new Rect(0, 0, pixels, pixels),
+            new Vector2(0.5f, 0.5f), pixels);
+        var footprintSprite = Resources.Load<Sprite>("Images/PlaceholderTileSprite");
 
-        return true;
-    }
-    Vector3 SnapToGrid(Vector3 worldPosition)
-    {
-        return new Vector3(Mathf.Round(worldPosition.x), Mathf.Round(worldPosition.y), 0f);
-    }
-
-    void HighLightTiles(Vector3 outlinePosition)
-    {
-        Vector3Int buildingSize = m_BuildAction.BuildingSize;
-        Vector3 pivotPosition = outlinePosition + new Vector3(m_BuildAction.OriginalOffset.x, m_BuildAction.OriginalOffset.y, 0);
-
-        ClearHighlight();
-        m_HighlightPositions = new Vector3Int[buildingSize.x * buildingSize.y];
-
-        for (int x = 0; x < buildingSize.x; x++)
+        for (int state = 0; state < 2; state++)
         {
-            for (int y = 0; y < buildingSize.y; y++)
+            var color = state == 0 ? OpenColor : BlockedColor;
+            m_FootprintTiles[state] = CreateTile(footprintSprite, color, 0.5f);
+            m_MarkerTiles[state, 0] = CreateTile(m_MarkerSprite, color, 0.8f);
+            m_MarkerTiles[state, 1] = CreateTile(m_MarkerSprite, color, 0.48f);
+            m_MarkerTiles[state, 2] = CreateTile(m_MarkerSprite, color, 0.22f);
+        }
+    }
+
+    private static Tile CreateTile(Sprite sprite, Color color, float alpha)
+    {
+        var tile = ScriptableObject.CreateInstance<Tile>();
+        tile.sprite = sprite;
+        color.a = alpha;
+        tile.color = color;
+        tile.colliderType = Tile.ColliderType.None;
+        return tile;
+    }
+
+    private void RefreshGrid()
+    {
+        m_NextRefresh = Time.unscaledTime + RefreshInterval;
+        var min = m_Anchor + BuildAction.OriginalOffset;
+        var size = BuildAction.BuildingSize;
+        var center = min + new Vector3Int(size.x / 2, size.y / 2, 0);
+        var tilemap = m_Map.WalkableTilemap;
+        bool knownFootprint = true;
+        bool valid = size.x > 0 && size.y > 0;
+        m_Next.Clear();
+
+        for (int y = -m_Radius; y <= m_Radius; y++)
+        for (int x = -m_Radius; x <= m_Radius; x++)
+        {
+            var cell = center + new Vector3Int(x, y, 0);
+            if (!IsFootprint(cell) && IsExplored(cell))
             {
-                m_HighlightPositions[x + y * buildingSize.x] = new Vector3Int(
-                    Mathf.RoundToInt(pivotPosition.x) + x,
-                    Mathf.RoundToInt(pivotPosition.y) + y,
-                    0
-                    );
+                int edge = m_Radius - Mathf.Max(Mathf.Abs(x), Mathf.Abs(y));
+                m_Next.Add(cell, m_MarkerTiles[m_Map.CanPlaceTiles(cell) ? 0 : 1, Mathf.Max(0, 2 - edge)]);
             }
         }
-        foreach (var pos in m_HighlightPositions)
-        {
-            var tile = ScriptableObject.CreateInstance<Tile>();
-            tile.sprite = m_PlaceholderTileSprite;
-            if (m_TilemapManager.CanPlaceTiles(pos))
-            {
-                tile.color = m_HightlightColor;
-            }
-            else
-            {
-                tile.color = m_BlockColor;
-            }
-            m_TilemapManager.SetTileOverlay(pos, tile);
-        }
-    }
-    void ClearHighlight()
-    {
-        if (m_HighlightPositions == null) return;
-        foreach (var pos in m_HighlightPositions)
-        {
-            m_TilemapManager.SetTileOverlay(pos, null);
-        }
-    }
 
+        for (int y = 0; y < size.y; y++)
+        for (int x = 0; x < size.x; x++)
+        {
+            var cell = min + new Vector3Int(x, y, 0);
+            bool open = m_Map.CanPlaceTiles(cell);
+            valid &= open;
+            if (IsExplored(cell)) m_Next.Add(cell, m_FootprintTiles[open ? 0 : 1]);
+            else knownFootprint = false;
+        }
+
+        foreach (var cell in m_Visible.Keys)
+            if (!m_Next.ContainsKey(cell)) m_Map.SetTileOverlay(cell, null);
+        foreach (var pair in m_Next)
+            if (!m_Visible.TryGetValue(pair.Key, out var previous) || previous != pair.Value)
+                m_Map.SetTileOverlay(pair.Key, pair.Value);
+        (m_Visible, m_Next) = (m_Next, m_Visible);
+
+        PreviewAreaValid = valid;
+        var tint = !knownFootprint ? Color.white : valid ? new Color(0.86f, 0.94f, 1f) : new Color(1f, 0.55f, 0.50f);
+        tint.a = 0.73f;
+        m_Ghost.color = tint;
+
+        bool IsExplored(Vector3Int cell) => m_Fog == null || m_Fog.IsWorldPositionExplored(tilemap.GetCellCenterWorld(cell));
+        bool IsFootprint(Vector3Int cell) =>
+            cell.x >= min.x && cell.x < min.x + size.x && cell.y >= min.y && cell.y < min.y + size.y;
+    }
 }

@@ -185,7 +185,9 @@ public sealed partial class SwarmGameBridge
             else if (evt.Kind == GameplayEventKind.Deposit && Gameplay.TryGetActor(evt.Entity, out _, out var body))
             {
                 using var sample = DepositPopupMarker.Auto();
-                m_Game.ShowTextPopup(evt.Amount.ToString(), Color.yellow, new Vector3(body.Position.x, body.Position.y + 0.5f));
+                m_UnitsById.TryGetValue(body.ExternalId, out var worker);
+                var position = new Vector3(body.Position.x, body.Position.y);
+                m_Game.ShowAmountPopup(evt.Amount, Color.yellow, position + Vector3.up * 0.5f, position, worker);
             }
         }
         foreach (var pair in m_TrainingViews)

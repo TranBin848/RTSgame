@@ -18,7 +18,7 @@ public class TilemapManager : MonoBehaviour
     public Tilemap[] UnreachableTilemaps => m_UnreachableTilemaps;
     private Pathfinding m_Pathfinding;
     private bool m_IsShuttingDown;
-    private int? m_BuildingLayerMask;
+    private int? m_BuildingLayerMask, m_PlacementLayerMask;
     private readonly List<Collider2D> m_NavigationOverlaps = new();
     public int NavigationVersion { get; private set; }
 
@@ -148,18 +148,11 @@ public class TilemapManager : MonoBehaviour
         }
 
         Vector3 tileSize = m_WalkableTilemap.cellSize;
-        int unitLayerMask = LayerMask.GetMask("Unit", "GoldStone", "Tree");
-        Collider2D[] colliders = Physics2D.OverlapBoxAll(
+        int unitLayerMask = m_PlacementLayerMask ??= LayerMask.GetMask("Unit", "GoldStone", "Tree");
+        return Physics2D.OverlapBox(
             new Vector2(tilePosition.x + tileSize.x / 2, tilePosition.y + tileSize.y / 2),
             tileSize * 0.9f,
-            0f, unitLayerMask
-            );
-
-        foreach (var col in colliders)
-        {
-            if (col != null) return true;
-        }
-        return false;
+            0f, unitLayerMask) != null;
     }
     public void SetTileOverlay(Vector3Int tilePosition, Tile tile)
     {

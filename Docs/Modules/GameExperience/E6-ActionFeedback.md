@@ -1,5 +1,17 @@
 # E6 — phản hồi hành động và nghiên cứu
 
+## Chữ nổi trong giao tranh — 02/12/2026
+
+`TextPopupController` quản lý pool theo scene. Chỉnh **Max Visible** trong Inspector của controller ở scene cần dùng, mặc định 64. Pool tạo thêm popup theo nhu cầu. Khi hiệu ứng hết 0,9 giây, controller tắt popup và giữ để dùng lại. Mỗi lượt hiển thị đặt lại vị trí, nội dung, màu, cỡ chữ, hướng trôi và thời gian. Prefab dùng Canvas world-space và TMP, đã bỏ GraphicRaycaster và tắt Raycast Target.
+
+Sát thương và số tài nguyên nộp kho đi qua `GameManager.ShowAmountPopup`. Controller kiểm tra vị trí chữ trong viewport và độ sâu của camera, rồi kiểm tra ô fog ở vị trí đơn vị phát sự kiện. Khi fog bật, chỉ ô Visible được phát số. Các kiểm tra chạy lúc nhận sự kiện, trước khi lấy popup và chuyển số sang chuỗi. Chữ đã phát chạy đến hết hiệu ứng dù camera hay tầm nhìn thay đổi. Thông báo lệnh và huấn luyện dùng `ShowTextPopup` tại vị trí thế giới do caller cung cấp.
+
+Khi đủ chỗ, mỗi sự kiện hợp lệ hiện một popup. Khi đầy, số thông thường bị bỏ qua. Số của đơn vị đang chọn có thể thay số thông thường. Thông báo lệnh được ưu tiên cao nhất. Trong nhóm có ưu tiên thấp nhất đủ điều kiện, controller lấy lại popup cũ nhất. Khi toàn bộ là thông báo lệnh, lệnh mới thay lệnh cũ nhất.
+
+Đã biên dịch Assembly-CSharp bằng Roslyn của Unity và chạy kiểm tra logic C# độc lập với camera, fog, TMP mô phỏng. Đợt 1.000 yêu cầu số liên tiếp tạo tối đa 64 instance trong fixture. Kiểm tra lọc, ưu tiên, hết hạn và reset khi tái sử dụng đạt. Chưa có số đo CPU, GPU hoặc GC trong trận thực.
+
+Để kiểm trong Play Mode, mở ProceduralGame, đặt Max Visible = 2 trước khi Play. Cho nhiều đơn vị nhận sát thương đồng thời, chọn một đơn vị rồi ra lệnh huấn luyện. Quan sát thứ tự thay chữ và số con đang active của controller. Để đo hiệu năng, so sánh cùng camera và chuỗi sự kiện trên Development Build, ghi số chữ đồng thời, frame time p95, GC Alloc/frame và batches.
+
 ## Rung nhẹ khi cây bị chặt — 30/11/2026
 
 Tree.prefab bật Shake Amplitude=2,5 độ và Shake Duration=0,22 giây trên SpriteHitFlash. Mỗi Play/Hit bắt đầu lại một chu kỳ góc nghiêng sin giảm biên độ về 0, đồng thời flash trắng vẫn kết thúc sau 0,15 giây. Vàng giữ amplitude=0. Chỉnh hai trường này trên SpriteHitFlash trong prefab cây để áp dụng cho cả menu và gameplay.

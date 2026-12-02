@@ -1,5 +1,7 @@
 using UnityEngine;
 
+// Placement samples the pointer in GameManager.LateUpdate after camera motion.
+[DefaultExecutionOrder(-10)]
 public class CameraController : MonoBehaviour
 {
     [Header("Movement Settings")]
