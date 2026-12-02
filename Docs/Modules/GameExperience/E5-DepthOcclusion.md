@@ -145,3 +145,8 @@ Không sửa AI/combat/economy, không nâng Unity/UPM/render pipeline và khôn
 - [DOTS Architecture](../DOTS/Architecture.md), [DevelopmentGuide](../DOTS/DevelopmentGuide.md), [Manual DI](../DependencyInjection/Architecture.md).
 - Source: WorldDepthPresentation, FootDepth/ContactShadow/NightGlow shaders, StructureNightLighting, GameSceneCompositionRoot, ProceduralMapAuthoring; SwarmInstancedRenderer, SwarmVisualLibrary và SwarmSprite.shader trong RTS.DOTS.
 - Đối chiếu sampler/SpriteRenderer instancing bằng Core2D.hlsl của URP cài trong Library/PackageCache; thử trực tiếp bằng GPU probes, không dựa vào giả định chỉ đổi renderQueue.
+
+### Mép fog trong gameplay
+
+`FogOfWarManager` ghi hai mask vào texture: ô đang thấy và ô đã biết. Shader `SoftFog` lấy một mẫu bilinear từ bốn ô kề nhau. Shader dịch tọa độ lấy mẫu tối đa 0,215 ô theo từng trục và thay đổi độ bo bằng các hàm sin theo tọa độ bản đồ. Nhờ đó cạnh và góc bớt đều nhau, với hình dạng ổn định khi camera di chuyển. Sau đó shader dùng smoothstep hẹp quanh ngưỡng 0,5 để nét biên vẫn rõ khi zoom. Phần trong mỗi vùng dùng màu cấu hình tương ứng. Bản đồ khám phá, điều kiện nhìn thấy đơn vị và dữ liệu minimap vẫn đọc trạng thái từng ô. Đã xem mép fog quanh Town Hall trong Play Mode của ProceduralGame ở 1920×1080.
+Vùng nhìn bán kính 3 ô có bốn ô đầu mút nhô ra theo các trục. Khi một ô chỉ nối với một hàng đế rộng ba ô, `FogOfWarManager` hạ trọng số hiển thị của ô đó để rút ngắn chỗ nhô. Trọng số này chỉ dùng khi dựng texture fog.

@@ -8,7 +8,7 @@ Cho người chơi biết sắp hết thời gian chuẩn bị bằng chuông, c
 
 ## Dữ liệu và tích hợp
 
-`GameSceneCompositionRoot` tạo một `DuskWarningPresentation` trên object clock HUD, truyền trực tiếp `DayNightCycleManager`, `EnemyWaveManager`, `ProceduralMapAuthoring`, `FogOfWarManager`, world camera và overlay Canvas. Consumer không tìm manager, không dùng singleton; chỉ ProceduralGame root tạo nên SampleScene giữ HUD cũ.
+`GameSceneCompositionRoot` tạo một `DuskWarningPresentation` trên Canvas HUD chứa minimap. HUD có thể bỏ dial `DayNightClockUI`. Root truyền trực tiếp `DayNightCycleManager`, `EnemyWaveManager`, `ProceduralMapAuthoring`, `FogOfWarManager`, world camera và overlay Canvas. Consumer không tìm manager, không dùng singleton; chỉ ProceduralGame root tạo nên SampleScene giữ HUD cũ.
 
 Nguồn dữ liệu:
 

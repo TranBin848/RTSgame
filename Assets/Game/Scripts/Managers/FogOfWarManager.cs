@@ -23,6 +23,9 @@ public class FogOfWarManager : MonoBehaviour
     private bool[,] m_Explored;
     private int[,] m_VisibilityCounts;
     private float[,] m_VisibilityStrengths;
+    private Texture2D m_FogColors;
+    private Color32[] m_FogPixels;
+    private Material m_FogMaterial;
     private float m_NextRefreshTime;
     private bool m_IsInitialized;
     private bool m_HasStarted;
@@ -143,7 +146,49 @@ public class FogOfWarManager : MonoBehaviour
             m_FogTilemap.SetColor(position, m_Definition.UnexploredColor);
         }
 
+        InitializeSoftFog();
         m_IsInitialized = true;
+    }
+
+    void InitializeSoftFog()
+    {
+        var renderer = m_FogTilemap.GetComponent<TilemapRenderer>();
+        var shader = Resources.Load<Shader>("SoftFog");
+        if (renderer == null || shader == null || !shader.isSupported) return;
+
+        Vector2 origin = m_FogTilemap.CellToWorld(m_Bounds.min);
+        Vector2 size = (Vector2)m_FogTilemap.CellToWorld(m_Bounds.max) - origin;
+        if (size.x <= 0 || size.y <= 0) return;
+
+        m_FogColors = new Texture2D(m_Bounds.size.x, m_Bounds.size.y, TextureFormat.RGBA32, false, true)
+        {
+            name = "Fog cell colors",
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        m_FogPixels = new Color32[m_Bounds.size.x * m_Bounds.size.y];
+        // R = currently visible, G = known (explored or currently visible).
+        System.Array.Fill(m_FogPixels, new Color32(0, 0, 0, 255));
+        UploadFogColors();
+        m_FogMaterial = new Material(shader);
+        m_FogMaterial.SetColor("_Unknown", m_Definition.UnexploredColor);
+        m_FogMaterial.SetColor("_Known", m_Definition.ExploredColor);
+        m_FogMaterial.SetColor("_Visible", m_Definition.VisibleColor);
+        m_FogMaterial.SetTexture("_FogColors", m_FogColors);
+        m_FogMaterial.SetVector("_FogArea", new Vector4(origin.x, origin.y, size.x, size.y));
+        renderer.sharedMaterial = m_FogMaterial;
+    }
+
+    void UploadFogColors()
+    {
+        m_FogColors.SetPixels32(m_FogPixels);
+        m_FogColors.Apply(false);
+    }
+
+    void OnDestroy()
+    {
+        if (m_FogMaterial != null) Destroy(m_FogMaterial);
+        if (m_FogColors != null) Destroy(m_FogColors);
     }
 
     void RefreshFog()
@@ -240,6 +285,15 @@ public class FogOfWarManager : MonoBehaviour
             int fogX = cellPosition.x - m_Bounds.xMin;
             int fogY = cellPosition.y - m_Bounds.yMin;
 
+            if (m_FogColors != null)
+            {
+                byte visible = FogRenderCoverage(fogX, fogY, false);
+                byte known = FogRenderCoverage(fogX, fogY, true);
+                m_FogPixels[fogY * m_Bounds.size.x + fogX] = new Color32(
+                    visible, System.Math.Max(visible, known), 0, 255);
+                continue;
+            }
+
             Color color = m_Definition.UnexploredColor;
             if (m_VisibilityCounts[fogX, fogY] > 0)
             {
@@ -253,7 +307,39 @@ public class FogOfWarManager : MonoBehaviour
             m_FogTilemap.SetColor(cellPosition, color);
         }
 
+        if (m_FogColors != null) UploadFogColors();
         ApplyAffectableVisibility();
+    }
+
+    byte FogRenderCoverage(int x, int y, bool includeExplored)
+    {
+        if (!InFogRenderMask(x, y, includeExplored)) return 0;
+
+        bool left = InFogRenderMask(x - 1, y, includeExplored);
+        bool right = InFogRenderMask(x + 1, y, includeExplored);
+        bool down = InFogRenderMask(x, y - 1, includeExplored);
+        bool up = InFogRenderMask(x, y + 1, includeExplored);
+
+        // Tuck a one-cell bump into its wide base without shortening a narrow corridor.
+        if (!up && !down && left != right)
+        {
+            int baseX = left ? x - 1 : x + 1;
+            if (InFogRenderMask(baseX, y - 1, includeExplored) && InFogRenderMask(baseX, y + 1, includeExplored))
+                return 110;
+        }
+        if (!left && !right && up != down)
+        {
+            int baseY = down ? y - 1 : y + 1;
+            if (InFogRenderMask(x - 1, baseY, includeExplored) && InFogRenderMask(x + 1, baseY, includeExplored))
+                return 110;
+        }
+        return byte.MaxValue;
+    }
+
+    bool InFogRenderMask(int x, int y, bool includeExplored)
+    {
+        return (uint)x < (uint)m_Bounds.size.x && (uint)y < (uint)m_Bounds.size.y
+            && (m_VisibilityCounts[x, y] > 0 || (includeExplored && m_Explored[x, y]));
     }
 
     bool TryGetFogIndices(Vector3Int cellPosition, out int fogX, out int fogY)
