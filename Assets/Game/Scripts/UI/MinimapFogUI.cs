@@ -6,6 +6,7 @@ using UnityEngine.EventSystems;
 public class MinimapFogUI : MonoBehaviour, IPointerDownHandler, IDragHandler
 {
     [SerializeField] private FogOfWarManager m_FogOfWarManager;
+    [SerializeField] private bool m_SmoothMap;
     [SerializeField] private MinimapSettingsDefinition m_Settings;
     [SerializeField] private RawImage m_MinimapImage;
     [SerializeField] private RectTransform m_CameraViewportRect;
@@ -76,7 +77,7 @@ public class MinimapFogUI : MonoBehaviour, IPointerDownHandler, IDragHandler
 
         if (m_MinimapTexture != null) Destroy(m_MinimapTexture);
         m_MinimapTexture = new Texture2D(bounds.size.x, bounds.size.y, TextureFormat.RGBA32, false);
-        m_MinimapTexture.filterMode = FilterMode.Point;
+        m_MinimapTexture.filterMode = m_SmoothMap ? FilterMode.Bilinear : FilterMode.Point;
         m_MinimapTexture.wrapMode = TextureWrapMode.Clamp;
 
         if (m_MinimapImage != null)

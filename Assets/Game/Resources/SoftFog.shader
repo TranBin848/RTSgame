@@ -57,7 +57,11 @@ Shader "RTS/World/Soft Fog"
                 float2 edge = max(.018, fwidth(coverage) * .5);
                 float2 region = smoothstep(.5 - edge, .5 + edge, coverage);
                 // Nested masks keep a visible-to-unknown edge free of a spurious explored band.
-                return _Unknown * (1 - region.g) + _Known * (region.g - region.r) + _Visible * region.r;
+                half4 fog = _Unknown * (1 - region.g) + _Known * (region.g - region.r) + _Visible * region.r;
+
+                // Let the black fog feather slightly onto the revealed side.
+                float rim = 1 - smoothstep(.49, .65, coverage.g);
+                return lerp(fog, _Unknown, rim);
             }
             ENDHLSL
         }
