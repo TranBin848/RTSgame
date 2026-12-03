@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "SpawnArcherAction", menuName = "Game/Actions/SpawnArcher")]
-public class SpawnArcherActionSO : ActionSO, IResourceCostAction
+public class SpawnArcherActionSO : ActionSO, IResourceCostAction, IProductionAction
 {
     [SerializeField] private int m_GoldCost = 0;
     [SerializeField] private int m_WoodCost = 0;
@@ -21,7 +21,11 @@ public class SpawnArcherActionSO : ActionSO, IResourceCostAction
             return;
         }
 
-        var active = manager.ActiveUnit;
+        ExecuteAt(manager, manager.ActiveUnit);
+    }
+
+    public void ExecuteAt(GameManager manager, Unit active)
+    {
         if (active == null)
         {
             manager.ShowTextPopup("No active archery range selected.", Color.red, Vector3.zero);
@@ -48,6 +52,6 @@ public class SpawnArcherActionSO : ActionSO, IResourceCostAction
 
         if (!archeryRange.EnqueueArcherSpawn(this)) return;
         manager.AddResources(-m_GoldCost, -m_WoodCost, -m_MeatCost);
-        manager.ShowTextPopup("Archer queued", Color.green, archeryRange.transform.position);
+        manager.ShowTextPopup("Archer queued", Color.green, archeryRange.transform.position, .65f);
     }
 }

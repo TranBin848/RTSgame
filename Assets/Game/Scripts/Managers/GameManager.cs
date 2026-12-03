@@ -8,8 +8,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
     static readonly ProfilerMarker ActionQueueCompleteMarker = new("RTS.ActionQueueComplete");
     [Header("UI")]
     [SerializeField] private PointToClick m_PointToClickPrefab;
-    [SerializeField] private ActionBar m_ActionBar;
-    [SerializeField] private ActionQueuePanel m_ActionQueuePanel;
+    [SerializeField] private SharedActionBar m_SharedActionBar;
     [SerializeField] private TextPopupController m_TextPopupController;
     [SerializeField] private ResourcesDataUI m_ResourcesDataUI;
     [SerializeField] private DayNightCycleManager m_DayNightCycleManager;
@@ -61,6 +60,15 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
     private List<Unit> m_PlayerUnits = new();
     private List<Unit> m_EnemyUnits = new();
     private List<StructureUnit> m_PlayerStructures = new();
+    sealed class CommandProgress
+    {
+        public ActionSO Action;
+        public Unit Owner;
+        public float Progress;
+    }
+    readonly Dictionary<string, CommandProgress> m_CommandProgress = new();
+    readonly List<string> m_RemovedCommands = new();
+    int m_NextCommandId;
     private readonly List<Unit> m_SelectedUnits = new();
     private CameraController m_CameraController;
     private IResourceNodeLocator m_ResourceNodeLocator;
@@ -104,12 +112,15 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         BeginGameplay();
     }
 
+    internal bool CanUseSharedBar => IsInitialized && !SnapshotFenced && !IsMatchOver && Time.timeScale > 0
+        && (m_Composition == null || m_Composition.IsReady) && ResearchTree?.BlocksGameplayInput != true;
+
     public void BeginGameplay(bool grantStartingResources = true)
     {
         if (m_HasStartedGameplay) return;
         if (m_Composition != null && (!IsInitialized || m_Bridge == null || !m_Bridge.IsSceneBound))
             throw new System.InvalidOperationException("Gameplay must begin after scene dependencies and actors are bound.");
-        ClearActionBarUI();
+        m_SharedActionBar?.Bind(this);
         if (grantStartingResources) AddResources(100, 100, 100);
         if (m_DayNightCycleManager != null)
             m_DayNightCycleManager.OnPhaseChanged += HandleDayNightPhaseChanged;
@@ -216,6 +227,10 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
     public void UnregisterUnit(Unit unit)
     {
         m_Bridge?.Unregister(unit);
+        foreach (var entry in m_CommandProgress)
+            if (entry.Value.Owner == unit) m_RemovedCommands.Add(entry.Key);
+        foreach (string id in m_RemovedCommands) m_CommandProgress.Remove(id);
+        m_RemovedCommands.Clear();
         if (unit.IsPlayer)
         {
             if (m_PlacementProcess != null)
@@ -224,7 +239,6 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
             }
             if (ActiveUnit == unit)
             {
-                ClearActionBarUI();
                 DeselectUnit(unit);
                 ActiveUnit = null;
             }
@@ -282,10 +296,26 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         }
     }
 
-    public void ShowTextPopup(string text, Color color, Vector3 position)
+    public void ShowTextPopup(string text, Color color, Vector3 position, float sizeScale = 1f)
     {
-        m_TextPopupController.Spam(text, color, position);
+        m_TextPopupController.Spam(text, color, position, sizeScale);
     }
+
+    internal bool TryResolveProductionExit(Vector3 requested, out Vector3 position)
+    {
+        position = requested;
+        return m_Map != null && m_Map.TryResolveWalkableDestination(requested, out position);
+    }
+
+    internal bool IsProductionExitFree(Vector3 position, Unit spawned)
+    {
+        foreach (var unit in m_PlayerUnits)
+            if (unit != null && unit != spawned && unit.isActiveAndEnabled && unit.CurrentState != UnitState.Dead
+                && (unit.transform.position - position).sqrMagnitude < 1.44f) return false;
+        return true;
+    }
+
+    internal void PrepareSpawnPresentation(Unit unit) => m_Composition?.DepthPresentation?.RegisterSpawnedUnit(unit);
 
     public void ShowDepositPopup(ResourceType type, int amount, Vector3 storagePosition, Unit worker,
         Color color, Vector3 fallbackPosition)
@@ -318,35 +348,49 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
             worker != null && worker.isTargeted, ViewCamera, m_FogOfWarManager, showPlus: true);
     }
 
-    public string EnqueueActionUI(ActionSO action)
+    public string EnqueueActionUI(ActionSO action, Unit owner = null)
     {
-        if (m_ActionQueuePanel == null || action == null)
-        {
-            return string.Empty;
-        }
-
-        return m_ActionQueuePanel.Enqueue(action);
+        if (action == null) return string.Empty;
+        string id = $"command_{m_NextCommandId++}";
+        m_CommandProgress.Add(id, new CommandProgress { Action = action, Owner = owner });
+        return id;
     }
 
     public void UpdateActionUIProgress(string queueId, float normalizedProgress)
     {
-        if (m_ActionQueuePanel == null)
-        {
-            return;
-        }
-
-        m_ActionQueuePanel.SetProgress(queueId, normalizedProgress);
+        if (queueId != null && m_CommandProgress.TryGetValue(queueId, out var entry))
+            entry.Progress = Mathf.Clamp01(normalizedProgress);
     }
 
     public void CompleteActionUI(string queueId)
     {
-        if (m_ActionQueuePanel == null)
-        {
-            return;
-        }
-
         using var sample = ActionQueueCompleteMarker.Auto();
-        m_ActionQueuePanel.Complete(queueId);
+        if (queueId != null) m_CommandProgress.Remove(queueId);
+    }
+
+    public bool TryGetCommandProgress(ActionSO action, out float progress)
+    {
+        bool found = false;
+        progress = 0;
+        foreach (var entry in m_CommandProgress.Values)
+        {
+            if (entry.Action != action || entry.Owner == null || !entry.Owner.isActiveAndEnabled
+                || entry.Owner.CurrentState == UnitState.Dead) continue;
+            found = true;
+            progress = Mathf.Max(progress, entry.Progress);
+        }
+        return found;
+    }
+
+    public bool IsConstructionBusy(BuildActionSo action)
+    {
+        if (action == null) return false;
+        foreach (var structure in m_PlayerStructures)
+            if (structure != null && structure.isActiveAndEnabled && structure.CurrentState != UnitState.Dead
+                && structure.ConstructionAction != null
+                && structure.ConstructionAction.StructureUnitPrefab == action.StructureUnitPrefab)
+                return true;
+        return false;
     }
     public Unit FindClosetUnit(Vector3 originPosition, float maxDistance, bool isPlayer)
     {
@@ -424,12 +468,18 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
     }
 
     public bool CanBuild(BuildActionSo action) => !IsMatchOver && action != null && action.StructureUnitPrefab != null
+        && !IsConstructionBusy(action)
         && (m_Bridge == null || m_Bridge.CanUsePrefab(action.StructureUnitPrefab.gameObject));
     public bool CanTrainArchers => !IsMatchOver && (m_Bridge == null || m_Bridge.Gameplay.CanUseArchery);
     public void StartBuildProcess(BuildActionSo buildAction)
     {
         if (IsMatchOver || (m_Composition != null && !m_Composition.IsReady)) return;
-        if (!CanBuild(buildAction)) { ShowTextPopup("Research required", Color.red, Vector3.zero); return; }
+        if (!CanBuild(buildAction))
+        {
+            ShowTextPopup(IsConstructionBusy(buildAction) ? "Đang xây công trình loại này" : "Research required",
+                Color.red, ActiveUnit != null ? ActiveUnit.transform.position : Vector3.zero);
+            return;
+        }
         if (m_PlacementProcess != null)
         {
             return;
@@ -498,10 +548,6 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         }
     }
 
-    public void FocusActionUI(int idx)
-    {
-        m_ActionBar.FocusAction(idx);
-    }
     bool TryGetClickedResourceNode(RaycastHit2D hit, out IResourceNode resourceNode)
     {
         resourceNode = null;
@@ -645,23 +691,6 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
     {
         Instantiate(m_PointToClickPrefab, worldPoint, Quaternion.identity);
     }
-    void ShowUnitAction(Unit unit)
-    {
-        ClearActionBarUI();
-        if (unit.Actions.Length == 0)
-        {
-            return;
-        }
-        m_ActionBar.Show();
-        foreach (var action in unit.Actions)
-        {
-            ActionSO capturedAction = action;
-            m_ActionBar.RegisterAction(action.Icon, action,
-                () => ExecuteUnitAction(capturedAction));
-        }
-
-        m_ActionBar.FocusAction(0);
-    }
 
     void UpdateSelectionInput()
     {
@@ -759,7 +788,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
 
     void SetSelectedUnits(List<Unit> units)
     {
-        DeselectAllUnits(false);
+        DeselectAllUnits();
 
         foreach (var unit in units)
         {
@@ -776,11 +805,10 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         }
 
         ActiveUnit = m_SelectedUnits.Count > 0 ? m_SelectedUnits[0] : null;
-        RefreshActionBarForSelection();
         NotifySelectionChanged();
     }
 
-    void DeselectAllUnits(bool clearActionBar = true)
+    void DeselectAllUnits()
     {
         foreach (var unit in m_SelectedUnits)
         {
@@ -789,11 +817,6 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
 
         m_SelectedUnits.Clear();
         ActiveUnit = null;
-
-        if (clearActionBar)
-        {
-            ClearActionBarUI();
-        }
 
         NotifySelectionChanged();
     }
@@ -808,20 +831,9 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         unit.Deselect();
         m_SelectedUnits.Remove(unit);
         ActiveUnit = m_SelectedUnits.Count > 0 ? m_SelectedUnits[0] : null;
-        RefreshActionBarForSelection();
         NotifySelectionChanged();
     }
 
-    void RefreshActionBarForSelection()
-    {
-        if (m_SelectedUnits.Count == 1 && ActiveUnit != null)
-        {
-            ShowUnitAction(ActiveUnit);
-            return;
-        }
-
-        ClearActionBarUI();
-    }
 
     void NotifySelectionChanged()
     {
@@ -982,21 +994,6 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
             : new Color(0.2f, 1f, 0.2f, 0.9f);
     }
 
-    void ExecuteUnitAction(ActionSO action)
-    {
-        if (m_PlacementProcess != null)
-        {
-            CancelBuildProcess();
-        }
-        action.Excute(this);
-    }
-    void ClearActionBarUI()
-    {
-        m_ActionBar.ClearActions();
-        m_ActionBar.Hide();
-        m_ActionBar.HideRequirements();
-    }
-
     public PlacementProcess CurrentPlacement => m_PlacementProcess;
     public void CancelBuildProcess()
     {
@@ -1006,7 +1003,6 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         }
         m_PlacementProcess.CleanUp();
         m_PlacementProcess = null;
-        m_ActionBar.HideRequirements();
         Debug.Log("Build Process Canceled");
     }
 
@@ -1048,7 +1044,6 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         );
 
         m_PlacementProcess = null;
-        m_ActionBar.HideRequirements();
     }
     bool TryDeductResources(int goldCost, int woodCost)
     {

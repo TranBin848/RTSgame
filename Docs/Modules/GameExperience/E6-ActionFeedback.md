@@ -1,5 +1,7 @@
 # E6 — phản hồi hành động và nghiên cứu
 
+**03/12/2026 — thông báo huấn luyện và cửa Town Hall:** queued/spawned của ba loại quân dùng sizeScale 0,65. Worker có chuyển động hiển thị từ cửa trước tới vị trí navigation hợp lệ; Town Hall punch scale/lắc nhẹ khi sinh thành công. Shader FootDepth và silhouette cùng nhận dữ liệu presentation, collider/native state của nhà giữ nguyên. [Implementation, thông số và kiểm chứng](../SharedActionBar/README.md#worker-bước-ra-cửa-town-hall-03122026).
+
 ## HUD tài nguyên và hiệu ứng nộp kho — 02/12/2026
 
 Trong ProceduralGame, `ResourceHud.prefab` thay cụm Resources dưới HUD. VerticalLayoutGroup xếp ba hàng Gold, Wood, Meat. Mỗi hàng dùng sprite viền trắng có quầng sáng nhẹ và lớp nền xám bán trong suốt bên trong viền. Icon hiện có nằm trong vòng tròn. Số dư dùng MultiTypePixel-RegularSC, với sắc vàng ấm, nâu gỗ sáng hoặc đỏ san hô theo icon. Chữ bay khi nộp kho lấy màu từ ô đích.

@@ -8,3 +8,7 @@ public abstract class ActionSO : ScriptableObject
     public abstract void Excute(GameManager gameManager);
 
 }
+public interface IProductionAction
+{
+    void ExecuteAt(GameManager manager, Unit producer);
+}

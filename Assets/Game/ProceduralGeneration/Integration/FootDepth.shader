@@ -4,6 +4,10 @@ Shader "RTS/Presentation/FootDepth"
     {
         [PerRendererData] _MainTex("Sprite", 2D) = "white" {}
         [PerRendererData] _HitShake("Hit Shake Angle (Radians)",Float)=0
+        [PerRendererData] _ProductionScale("Production Punch Scale",Float)=1
+        [PerRendererData] _ProductionTilt("Production Tilt (Radians)",Float)=0
+        [PerRendererData] _ProductionPivotY("Production Foot Pivot",Float)=0
+        [PerRendererData] _SpawnExitOffset("Spawn Exit Offset",Vector)=(0,0,0,0)
         [PerRendererData] _FlashColor("Flash Color", Color) = (1,1,1,1)
         [PerRendererData] _FlashAmount("Flash Amount", Range(0,1)) = 0
         [PerRendererData] _SelectionOutline("Selection Outline", Range(0,1)) = 0
@@ -35,6 +39,8 @@ Shader "RTS/Presentation/FootDepth"
             float _EmissionEnabled,_EmissionIntensity,_EmissionThreshold,_EmissionUseSpriteColor;
             half4 _FlashColor;
             float _FlashAmount, _HitShake;
+            float _ProductionScale, _ProductionTilt, _ProductionPivotY;
+            float4 _SpawnExitOffset;
             float _SelectionOutline;
             float _OutlineWidth;
             struct Attributes { float3 positionOS : POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -43,10 +49,16 @@ Shader "RTS/Presentation/FootDepth"
             {
                 UNITY_SETUP_INSTANCE_ID(input); SetUpSpriteInstanceProperties();
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
+                float2 production = input.positionOS.xy - float2(0, _ProductionPivotY);
+                production *= _ProductionScale;
+                float ps, pc; sincos(_ProductionTilt, ps, pc);
+                input.positionOS.xy = float2(pc * production.x - ps * production.y,
+                    ps * production.x + pc * production.y) + float2(0, _ProductionPivotY);
                 float sn, cs; sincos(_HitShake, sn, cs);
                 input.positionOS.xy = float2(cs * input.positionOS.x - sn * input.positionOS.y,
                     sn * input.positionOS.x + cs * input.positionOS.y);
                 float3 world = TransformObjectToWorld(input.positionOS);
+                world.xy += _SpawnExitOffset.xy;
                 world.z = -1 + _DepthFootY * .001;
                 Varyings o; o.positionCS = TransformWorldToHClip(world); o.world = world.xy;
                 float3 anchor=TransformObjectToWorld(float3(0,0,0)); anchor.z=world.z;

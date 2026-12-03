@@ -26,7 +26,7 @@ public class BuildingProcess
         m_Bridge = bridge;
         m_ProgressTimer = state.Elapsed;
         m_isMiddle = state.Middle != 0;
-        m_QueueUiId = game.EnqueueActionUI(action);
+        m_QueueUiId = game.EnqueueActionUI(action, structure);
         structure.SpriteRenderer.sprite = m_isMiddle ? action.MiddleSprite : action.FoundationSprite;
         structure.RegisterBuildingProcess(this);
         UpdateDotsPresentation();
@@ -62,7 +62,7 @@ public class BuildingProcess
             m_Structure = view.GetComponent<StructureUnit>();
         }
         else m_Structure = GameObject.Instantiate(m_BuildAction.StructureUnitPrefab);
-        m_QueueUiId = m_GameManager.EnqueueActionUI(m_BuildAction);
+        m_QueueUiId = m_GameManager.EnqueueActionUI(m_BuildAction, m_Structure);
         m_Structure.SpriteRenderer.sprite = m_BuildAction.FoundationSprite;
         m_Structure.transform.position = placementPosition;
         m_Structure.RegisterBuildingProcess(this);

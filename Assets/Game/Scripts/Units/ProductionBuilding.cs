@@ -13,6 +13,8 @@ public abstract class ProductionBuilding : StructureUnit
     private ProductionRequest m_CurrentSpawn;
     private float m_CurrentSpawnTimer;
     private int m_SpawnSequence;
+    readonly System.Collections.Generic.Dictionary<Unit, Vector3> m_ExitDestinations = new();
+    readonly System.Collections.Generic.List<Unit> m_ReleasedExits = new();
     public int SaveSpawnSequence => m_SpawnSequence;
     public void RestoreSpawnSequence(int value) { m_SpawnSequence = value; }
     public abstract bool TryGetTrainingDefinition(ActionSO action, out GameObject prefab, out string message);
@@ -46,6 +48,8 @@ public abstract class ProductionBuilding : StructureUnit
             foreach (var request in m_SpawnQueue) m_ProductionGame.CompleteActionUI(request.QueueUiId);
         }
         m_SpawnQueue.Clear(); m_CurrentSpawn = null; m_CurrentSpawnTimer = 0;
+        m_ExitDestinations.Clear();
+        m_ReleasedExits.Clear();
         m_LastQueuedFrame = -1; m_SpawnSequence = 0;
         m_ProductionGame = null; m_ProductionBridge = null; IsProductionInitialized = false;
     }
@@ -77,7 +81,7 @@ public abstract class ProductionBuilding : StructureUnit
         }
         else
         {
-            string queueUiId = m_ProductionGame.EnqueueActionUI(action);
+            string queueUiId = m_ProductionGame.EnqueueActionUI(action, this);
             m_SpawnQueue.Enqueue(new ProductionRequest(unitPrefab, trainDuration, queueUiId, completionMessage));
         }
         m_LastQueuedFrame = Time.frameCount;
@@ -130,7 +134,7 @@ public abstract class ProductionBuilding : StructureUnit
 
         if (!string.IsNullOrWhiteSpace(m_CurrentSpawn.CompletionMessage))
         {
-            m_ProductionGame?.ShowTextPopup(m_CurrentSpawn.CompletionMessage, Color.green, transform.position);
+            m_ProductionGame?.ShowTextPopup(m_CurrentSpawn.CompletionMessage, Color.green, transform.position, .65f);
         }
 
         m_CurrentSpawn = null;
@@ -152,29 +156,81 @@ public abstract class ProductionBuilding : StructureUnit
 
     private void SpawnUnit(GameObject unitPrefab)
     {
-        Vector3 spawnOrigin = m_SpawnPoint != null ? m_SpawnPoint.position : (transform.position + Vector3.right);
+        Vector3 spawnOrigin = GetSpawnOrigin();
         Vector3 spawnOffset = GetSpawnOffset();
         Vector3 spawnPos = spawnOrigin + spawnOffset;
+        if (UsesDoorExit)
+        {
+            m_ProductionGame.TryResolveProductionExit(GetSpawnExitDestination(), out spawnPos);
+        }
         var go = m_ProductionBridge != null ? m_ProductionBridge.SpawnGameplay(unitPrefab, spawnPos, Quaternion.identity)
             : Instantiate(unitPrefab, spawnPos, Quaternion.identity);
         if (go == null) return;
+        Vector3 doorDestination = spawnPos;
+        if (UsesDoorExit && go.TryGetComponent<Unit>(out var spawnedUnit))
+            doorDestination = ChooseDoorDestination(spawnedUnit, spawnPos);
+        OnUnitSpawned();
+        if (UsesDoorExit)
+        {
+            m_ProductionGame.PrepareSpawnPresentation(go.GetComponent<Unit>());
+            var exit = go.GetComponent<ProductionSpawnExit>();
+            if (exit == null) exit = go.AddComponent<ProductionSpawnExit>();
+            exit.Play(spawnOrigin);
+        }
 
         if (m_ProductionBridge != null && go.TryGetComponent<Unit>(out var unit))
         {
             Vector3 direction = spawnOffset.sqrMagnitude > 0.0001f ? spawnOffset.normalized : GetDefaultSpawnDirection();
-            m_ProductionBridge.MoveActor(unit, spawnOrigin + direction * Mathf.Max(0f, m_SpawnExitDistance), false);
+            m_ProductionBridge.MoveActor(unit, UsesDoorExit ? doorDestination
+                : spawnOrigin + direction * Mathf.Max(0f, m_SpawnExitDistance), false);
             return;
         }
         AIPawn aiPawn = go.GetComponent<AIPawn>();
         if (aiPawn != null)
         {
             Vector3 exitDirection = spawnOffset.sqrMagnitude > 0.0001f ? spawnOffset.normalized : GetDefaultSpawnDirection();
-            Vector3 exitDestination = spawnOrigin + (exitDirection * Mathf.Max(0f, m_SpawnExitDistance));
+            Vector3 exitDestination = UsesDoorExit ? doorDestination
+                : spawnOrigin + (exitDirection * Mathf.Max(0f, m_SpawnExitDistance));
             aiPawn.SetDestination(exitDestination);
         }
     }
 
     public void SpawnDotsView(GameObject prefab) { if (IsProductionInitialized) SpawnUnit(prefab); }
+
+    protected virtual void OnUnitSpawned() { }
+    protected virtual bool UsesDoorExit => false;
+
+    Vector3 ChooseDoorDestination(Unit unit, Vector3 fallback)
+    {
+        foreach (var entry in m_ExitDestinations)
+            if (entry.Key == null || !entry.Key.isActiveAndEnabled || entry.Key.CurrentState == UnitState.Dead
+                || (entry.Key.CurrentState != UnitState.Moving
+                    && Vector3.Distance(entry.Key.transform.position, entry.Value) > 1.5f))
+                m_ReleasedExits.Add(entry.Key);
+        foreach (var released in m_ReleasedExits) m_ExitDestinations.Remove(released);
+        m_ReleasedExits.Clear();
+
+        // Sample the open half around the doorway, with a different phase for each birth.
+        int sequence = m_SpawnSequence++;
+        Vector3 forward = GetDefaultSpawnDirection();
+        Vector3 side = new(-forward.y, forward.x, 0);
+        for (int i = 0; i < 40; i++)
+        {
+            float phase = Mathf.Repeat((sequence * 17 + i) * .61803399f, 1);
+            float angle = Mathf.Lerp(-85, 85, phase) * Mathf.Deg2Rad;
+            float radius = 3.5f + Mathf.Repeat((sequence * 13 + i) * .41421356f, 1) * 3;
+            Vector3 requested = transform.position + (forward * Mathf.Cos(angle) + side * Mathf.Sin(angle)) * radius;
+            if (!m_ProductionGame.TryResolveProductionExit(requested, out var candidate)
+                || !m_ProductionGame.IsProductionExitFree(candidate, unit)) continue;
+            bool reserved = false;
+            foreach (var destination in m_ExitDestinations.Values)
+                if ((destination - candidate).sqrMagnitude < 1.44f) { reserved = true; break; }
+            if (reserved) continue;
+            m_ExitDestinations[unit] = candidate;
+            return candidate;
+        }
+        return fallback;
+    }
 
     private Vector3 GetSpawnOffset()
     {

@@ -122,7 +122,7 @@ public sealed partial class SwarmGameBridge
                             || content.DefinitionFor(authored) != request.PrefabId)
                             throw new InvalidOperationException("Restored producer differs from its catalog training definition.");
                         var prefab = content.ResolvePrefab(request.PrefabId);
-                        var uiId = body.Health > 0 ? m_Game.EnqueueActionUI(action) : null;
+                        var uiId = body.Health > 0 ? m_Game.EnqueueActionUI(action, producer) : null;
                         m_TrainingViews.Add(request.RequestId, new TrainingView { Building = producer, Prefab = prefab, Action = action, UiId = uiId, Message = message });
                         if (uiId != null && item.Producer.CurrentRequest == request.RequestId)
                             m_Game.UpdateActionUIProgress(uiId, item.Producer.Elapsed / request.Duration);

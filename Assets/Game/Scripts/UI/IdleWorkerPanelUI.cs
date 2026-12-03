@@ -10,6 +10,10 @@ public class IdleWorkerPanelUI : MonoBehaviour
     [SerializeField] private Image m_IconImage;
     [SerializeField] private TextMeshProUGUI m_CountText;
     [SerializeField] private float m_RefreshInterval = 0.25f;
+    [SerializeField] private RectTransform m_WorkerButton;
+    [SerializeField] private RectTransform[] m_SleepLetters;
+    Vector3[] m_LetterPositions;
+    float m_PressTime = 1;
 
     private GameManager m_GameManager;
     private CameraController m_CameraController;
@@ -35,6 +39,11 @@ public class IdleWorkerPanelUI : MonoBehaviour
     public void Initialize(GameManager game, CameraController camera)
     {
         if (game == null || camera == null) throw new System.ArgumentException("Presentation dependencies are required.");
+        if (m_WorkerButton == null)
+        {
+            gameObject.SetActive(false);
+            return;
+        }
         if (m_IsInitialized)
         {
             if (m_GameManager != game || m_CameraController != camera) throw new System.InvalidOperationException("Presentation already initialized with different dependencies.");
@@ -57,9 +66,36 @@ public class IdleWorkerPanelUI : MonoBehaviour
 
     void Update()
     {
+        if (m_WorkerButton != null)
+        {
+            var rect = (RectTransform)transform;
+            var position = rect.parent.InverseTransformPoint(m_WorkerButton.position);
+            rect.anchoredPosition = new Vector2(position.x - m_WorkerButton.rect.width * .5f - 42, position.y);
+            m_PressTime = Mathf.Min(1, m_PressTime + Time.unscaledDeltaTime / .28f);
+            float press = Mathf.Sin(m_PressTime * Mathf.PI);
+            m_ContentRoot.transform.localScale = Vector3.one * (1 - press * .12f);
+            AnimateSleepLetters();
+        }
         if (m_IsInitialized && Time.time >= m_NextRefreshTime)
         {
             RefreshIdleWorkers();
+        }
+    }
+
+    void AnimateSleepLetters()
+    {
+        if (m_SleepLetters == null) return;
+        if (m_LetterPositions == null)
+        {
+            m_LetterPositions = new Vector3[m_SleepLetters.Length];
+            for (int i = 0; i < m_SleepLetters.Length; i++) m_LetterPositions[i] = m_SleepLetters[i].localPosition;
+        }
+        for (int i = 0; i < m_SleepLetters.Length; i++)
+        {
+            float phase = Time.unscaledTime * 2 + i * 1.7f;
+            var letter = m_SleepLetters[i];
+            letter.localPosition = m_LetterPositions[i] + new Vector3(Mathf.Sin(phase * .6f) * 2, Mathf.Sin(phase) * 3, 0);
+            letter.localScale = Vector3.one * (.9f + Mathf.Sin(phase + .5f) * .15f);
         }
     }
 
@@ -109,6 +145,8 @@ public class IdleWorkerPanelUI : MonoBehaviour
 
     void FocusNextIdleWorker()
     {
+        if (m_GameManager == null || !m_GameManager.CanUseSharedBar) return;
+        m_PressTime = 0;
         RefreshIdleWorkers();
         if (m_CachedIdleWorkers.Count == 0)
         {

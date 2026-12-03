@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca0b2974d7ff70f44935c36aeb558719, type: 3}
+  m_Name: BuildArcheryRangeAction
+  m_EditorClassIdentifier: Assembly-CSharp::BuildActionSo
+  Icon: {fileID: 1854185523, guid: 201701c534b5e4144a99cbfa05dccd9e, type: 3}
+  ActionName: Build ArcheryRange
+  Guid: 6c4e7e94-6ea6-43e9-9d53-165f233a60fe
+  m_StructureUnitPrefab: {fileID: -2902776402685046962, guid: 836899fb4b6f3e94c93038c8aa2b9563, type: 3}
+  m_ConstructionTime: 10
+  m_PlacementSprite: {fileID: 1854185523, guid: 201701c534b5e4144a99cbfa05dccd9e, type: 3}
+  m_FoundationSprite: {fileID: 21300000, guid: bc4bb691fcf543941b512358178bedda, type: 3}
+  m_MiddleSprite: {fileID: 21300000, guid: bc4bb691fcf543941b512358178bedda, type: 3}
+  m_CompleteSprite: {fileID: 1854185523, guid: 201701c534b5e4144a99cbfa05dccd9e, type: 3}
+  m_BuildingSize: {x: 3, y: 3, z: 0}
+  m_OriginalOffset: {x: -1, y: -1, z: 0}
+  m_GoldCost: 100
+  m_WoodCost: 100

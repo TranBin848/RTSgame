@@ -42,10 +42,10 @@ public sealed class MatchSession : MonoBehaviour
         m_MenuButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -310);
     }
 
-    public void Initialize(GameplaySimulationSystem gameplay, DayNightCycleManager day, GameManager game)
+    public void Initialize(GameplaySimulationSystem gameplay, DayNightCycleManager day, GameManager game, bool showObjective = true)
     {
         if (gameplay == null || day == null || game == null || m_Menu == null || m_ResultPanel == null
-            || m_ResultLabel == null || m_ObjectiveLabel == null || m_ReplayButton == null || m_MenuButton == null)
+            || m_ResultLabel == null || (showObjective && m_ObjectiveLabel == null) || m_ReplayButton == null || m_MenuButton == null)
             throw new InvalidOperationException("Match session requires its gameplay, clock, menu and result UI references.");
         if (m_Gameplay != null)
         {
@@ -60,7 +60,11 @@ public sealed class MatchSession : MonoBehaviour
         m_ResultPanel.SetActive(false);
         m_ReplayButton.onClick.AddListener(m_Menu.Play);
         m_MenuButton.onClick.AddListener(m_Menu.ReturnToMenu);
-        m_ObjectiveLabel.text = $"OBJECTIVE: Protect your TownHall through {m_SurvivalNights} nights";
+        if (m_ObjectiveLabel != null)
+        {
+            m_ObjectiveLabel.text = $"OBJECTIVE: Protect your TownHall through {m_SurvivalNights} nights";
+            m_ObjectiveLabel.gameObject.SetActive(showObjective);
+        }
     }
 
     void LateUpdate()

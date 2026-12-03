@@ -146,3 +146,5 @@ Không ghi tính năng dự kiến thành tính năng đã có. Mỗi kết qu�
 
 Khi thêm module hoặc đổi ranh giới kiến trúc, cập nhật trang tổng quan và đường dẫn trong danh mục này cùng tài liệu module. Giữ artifact lịch sử rõ ngày; chỉ ghi test/benchmark mới khi đã thực thi và có bằng chứng.
 
+
+- [Thanh lệnh chung và phím tắt](Modules/SharedActionBar/README.md)

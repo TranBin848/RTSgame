@@ -14,7 +14,7 @@ public sealed class ExpansionHud : MonoBehaviour
     float m_NextRefresh;
     public string PreviewText => m_Preview != null ? m_Preview.text : "";
     public string ResultText => m_Result != null ? m_Result.text : "";
-    public void Initialize(ExpansionCommandService service, GameManager game, Camera camera, Canvas canvas)
+    public void Initialize(ExpansionCommandService service, GameManager game, Camera camera, Canvas canvas, bool showHud = true)
     {
         if (service == null || game == null || camera == null || canvas == null) throw new ArgumentException("Expansion HUD requires its scene context.");
         if (m_Service != null) { if (m_Service != service) throw new InvalidOperationException("Expansion HUD already bound."); return; }
@@ -32,6 +32,7 @@ public sealed class ExpansionHud : MonoBehaviour
         m_Preview.rectTransform.SetParent(panel, false); m_Preview.rectTransform.anchoredPosition = Vector2.zero;
         panel.gameObject.SetActive(false);
         Refresh();
+        m_Root.SetActive(showHud);
     }
     RectTransform Rect(string name, Transform parent, Vector2 size, Vector2 pos)
     {
@@ -58,7 +59,7 @@ public sealed class ExpansionHud : MonoBehaviour
             : "Chỉ cho dân đi làm vào ban ngày khi trận đang chạy.";
     }
     public void Rally() => m_Result.text = "Quanh tâm ±2 ô · " + m_Service.RallyArmy(m_Camera.transform.position);
-    void Update() { if (m_Service != null && Time.unscaledTime >= m_NextRefresh) { m_NextRefresh = Time.unscaledTime + .35f; Refresh(); } }
+    void Update() { if (m_Root != null && m_Root.activeInHierarchy && Time.unscaledTime >= m_NextRefresh) { m_NextRefresh = Time.unscaledTime + .35f; Refresh(); } }
     public void Refresh()
     {
         if (m_Service == null) return;

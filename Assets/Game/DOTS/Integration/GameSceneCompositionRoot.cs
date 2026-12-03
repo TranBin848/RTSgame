@@ -20,6 +20,11 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
     [SerializeField] EnvironmentPresentationDefinition m_EnvironmentPresentation;
     [SerializeField] MinimapFogUI m_Minimap;
     [SerializeField] MatchSession m_Match;
+    [Header("HUD visibility")]
+    [SerializeField] bool m_ShowResearchButton;
+    [SerializeField] bool m_ShowReportButton;
+    [SerializeField] bool m_ShowExpansionHud;
+    [SerializeField] bool m_ShowObjective;
     public IResearchService Research { get; private set; }
     public StructureNightLighting NightLighting { get; private set; }
     public DuskWarningPresentation DuskWarning { get; private set; }
@@ -120,11 +125,11 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         m_Bridge.Simulation.Paused = true;
         m_Bridge.Gameplay.ConfigureResearchCatalog(researchData);
         if (m_Match == null) throw new InvalidOperationException("Match session is required.");
-        m_Match.Initialize(m_Bridge.Gameplay, m_DayNight, m_Game);
+        m_Match.Initialize(m_Bridge.Gameplay, m_DayNight, m_Game, showObjective: m_ShowObjective);
         Research = new ResearchService(m_Bridge);
         if (m_ResearchTree != null)
         {
-            m_ResearchTree.Initialize(Research, m_Game, m_Camera);
+            m_ResearchTree.Initialize(Research, m_Game, m_Camera, showLauncher: m_ShowResearchButton);
             m_Game.InitializeResearchTree(m_ResearchTree);
         }
         else if (m_ResearchPanel != null)
@@ -163,9 +168,9 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         ActionFeedback = m_MapPresentation.gameObject.AddComponent<ActionFeedbackPresentation>();
         ActionFeedback.Initialize(m_Bridge, m_Game, m_Fog, m_Camera.GetComponent<Camera>(), Research, m_EnvironmentPresentation, hud, m_Bridge.GetComponent<RTS.DOTS.SwarmInstancedRenderer>());
         DawnReport = m_MapPresentation.gameObject.AddComponent<DawnReportPresentation>();
-        DawnReport.Initialize(Reports, hud);
+        DawnReport.Initialize(Reports, hud, showLauncher: m_ShowReportButton);
         ExpansionView = m_MapPresentation.gameObject.AddComponent<ExpansionHud>();
-        ExpansionView.Initialize(Expansion, m_Game, m_Camera.GetComponent<Camera>(), hud);
+        ExpansionView.Initialize(Expansion, m_Game, m_Camera.GetComponent<Camera>(), hud, showHud: m_ShowExpansionHud);
         var saveContent = Resources.Load<SaveContentCatalog>("ProceduralSaveCatalog");
         SaveCapture = gameObject.AddComponent<MatchCaptureService>();
         SaveCapture.Initialize(this, m_Bridge, m_Generator, m_Map, m_Game, m_DayNight, m_Waves, m_Fog, m_Camera, Reports, saveContent);

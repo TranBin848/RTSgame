@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "BuildAction", menuName = "Game/Actions/BuildAction")]
-public class BuildActionSo : ActionSO
+public class BuildActionSo : ActionSO, IResourceCostAction
 {
     [SerializeField] private StructureUnit m_StructureUnitPrefab;
     [SerializeField] private float m_ConstructionTime;
@@ -23,6 +23,7 @@ public class BuildActionSo : ActionSO
     public Vector3Int OriginalOffset => m_OriginalOffset;
     public int GoldCost => m_GoldCost;
     public int WoodCost => m_WoodCost;
+    public int MeatCost => 0;
     public override void Excute(GameManager manager)
     {
         manager.StartBuildProcess(this);

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "SpawnVillagerAction", menuName = "Game/Actions/SpawnVillager")]
-public class SpawnVillagerActionSO : ActionSO, IResourceCostAction
+public class SpawnVillagerActionSO : ActionSO, IResourceCostAction, IProductionAction
 {
     [SerializeField] private int m_MeatCost = 0;
     [SerializeField] private float m_TrainDuration = 8f;
@@ -19,7 +19,11 @@ public class SpawnVillagerActionSO : ActionSO, IResourceCostAction
             return;
         }
 
-        var active = manager.ActiveUnit;
+        ExecuteAt(manager, manager.ActiveUnit);
+    }
+
+    public void ExecuteAt(GameManager manager, Unit active)
+    {
         if (active == null)
         {
             manager.ShowTextPopup("No active town hall selected.", Color.red, Vector3.zero);
@@ -37,7 +41,7 @@ public class SpawnVillagerActionSO : ActionSO, IResourceCostAction
 
             if (!townHall.EnqueueVillagerSpawn(this)) return;
             manager.AddResources(0, 0, -m_MeatCost);
-            manager.ShowTextPopup("Villager queued", Color.green, townHall.transform.position);
+            manager.ShowTextPopup("Villager queued", Color.green, townHall.transform.position, .65f);
         }
         else
         {

@@ -12,6 +12,8 @@ Không có tiếp tục trận sau game-over, save/load, offline, prestige, thê
 
 ## 2. Dữ liệu và ranh giới DI
 
+Sửa ngày 03/12/2026: Objective là tham chiếu bắt buộc khi showObjective được bật. Khi HUD ẩn Objective, MatchSession cho phép thiếu nhãn này và chỉ cập nhật nhãn nếu có. Điều này tránh chặn khởi tạo trận khi nhãn Objective bị gỡ khỏi scene. Đã kiểm MainMenu → Play qua callback và Play trực tiếp scene hiện tại có objectiveMissing=true trong Unity. Cả hai có ProceduralGame IsReady=true, LastError=null và ba Worker. Chưa kiểm Player cho sửa lỗi này.
+
 | Thành phần | Trách nhiệm và lifetime |
 |---|---|
 | `GameplayMatch.cs` trong `RTS.DOTS` | `MatchOutcome` Running/Victory/Defeat; `SurvivalNights`; evaluate TownHall từ ECS, kết quả chỉ chuyển một lần |

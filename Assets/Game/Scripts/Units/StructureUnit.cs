@@ -30,6 +30,7 @@ public class StructureUnit : Unit, IResourceDepot
         UpdateWalkability();
     }
     public bool isUnderConstruction => m_BuildingProcess != null;
+    public BuildActionSo ConstructionAction => m_BuildingProcess?.SaveAction;
 
     void Update()
     {

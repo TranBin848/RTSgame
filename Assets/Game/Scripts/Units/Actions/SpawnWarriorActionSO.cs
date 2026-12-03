@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "SpawnWarriorAction", menuName = "Game/Actions/SpawnWarrior")]
-public class SpawnWarriorActionSO : ActionSO, IResourceCostAction
+public class SpawnWarriorActionSO : ActionSO, IResourceCostAction, IProductionAction
 {
     [SerializeField] private int m_GoldCost = 0;
     [SerializeField] private int m_WoodCost = 0;
@@ -21,7 +21,11 @@ public class SpawnWarriorActionSO : ActionSO, IResourceCostAction
             return;
         }
 
-        var active = manager.ActiveUnit;
+        ExecuteAt(manager, manager.ActiveUnit);
+    }
+
+    public void ExecuteAt(GameManager manager, Unit active)
+    {
         if (active == null)
         {
             manager.ShowTextPopup("No active barrack selected.", Color.red, Vector3.zero);
@@ -43,6 +47,6 @@ public class SpawnWarriorActionSO : ActionSO, IResourceCostAction
 
         if (!barrack.EnqueueWarriorSpawn(this)) return;
         manager.AddResources(-m_GoldCost, -m_WoodCost, -m_MeatCost);
-        manager.ShowTextPopup("Warrior queued", Color.green, barrack.transform.position);
+        manager.ShowTextPopup("Warrior queued", Color.green, barrack.transform.position, .65f);
     }
 }

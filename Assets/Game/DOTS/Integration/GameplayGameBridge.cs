@@ -187,7 +187,7 @@ public sealed partial class SwarmGameBridge
                 if (request.Building != null && request.Building.CurrentState != UnitState.Dead)
                 {
                     request.Building.SpawnDotsView(request.Prefab);
-                    if (!string.IsNullOrWhiteSpace(request.Message)) m_Game.ShowTextPopup(request.Message, Color.green, request.Building.transform.position);
+                    if (!string.IsNullOrWhiteSpace(request.Message)) m_Game.ShowTextPopup(request.Message, Color.green, request.Building.transform.position, .65f);
                 }
                 m_Game.CompleteActionUI(request.UiId);
             }
@@ -247,7 +247,7 @@ public sealed partial class SwarmGameBridge
             || Simulation.Paused || !CanUsePrefab(prefab)) return false;
         int id = m_NextRequestId++;
         if (!Gameplay.EnqueueTraining(building.DotsEntity, id, duration)) return false;
-        m_TrainingViews[id] = new TrainingView { Building = building, Prefab = prefab, Action = action, UiId = m_Game.EnqueueActionUI(action), Message = message };
+        m_TrainingViews[id] = new TrainingView { Building = building, Prefab = prefab, Action = action, UiId = m_Game.EnqueueActionUI(action, building), Message = message };
         return true;
     }
     public void BeginConstruction(StructureUnit structure, BuildingProcess process, float duration)

@@ -6,7 +6,7 @@ using UnityEngine.UI;
 public sealed class DawnReportPresentation : MonoBehaviour
 {
     MatchReportService m_Reports;
-    GameObject m_Root, m_Panel, m_Banner;
+    GameObject m_Root, m_Panel, m_Banner, m_Launcher;
     TextMeshProUGUI m_Title, m_Body, m_Dawn;
     AudioSource m_Audio;
     AudioClip m_Chime;
@@ -16,7 +16,7 @@ public sealed class DawnReportPresentation : MonoBehaviour
     public string DisplayedText => m_Body != null ? m_Body.text : "";
     public bool IsInitialized => m_Reports != null;
 
-    public void Initialize(MatchReportService reports, Canvas canvas)
+    public void Initialize(MatchReportService reports, Canvas canvas, bool showLauncher = true)
     {
         if (reports == null || canvas == null) throw new ArgumentException("Dawn report requires match reports and HUD.");
         if (IsInitialized)
@@ -30,6 +30,8 @@ public sealed class DawnReportPresentation : MonoBehaviour
         var launcher = Rect("Reopen report", m_Root.transform, new Vector2(260, 46), new Vector2(156, -112));
         launcher.anchorMin = launcher.anchorMax = new Vector2(0, 1);
         Button(launcher, "TỔNG KẾT", OpenLatest);
+        m_Launcher = launcher.gameObject;
+        m_Launcher.SetActive(showLauncher);
         var panel = Rect("Report panel", m_Root.transform, new Vector2(760, 540), new Vector2(406, -416));
         panel.anchorMin = panel.anchorMax = new Vector2(0, 1);
         m_Panel = panel.gameObject; panel.gameObject.AddComponent<Image>().color = new Color(.025f, .045f, .065f, .97f);
@@ -55,7 +57,8 @@ public sealed class DawnReportPresentation : MonoBehaviour
     void OnNightClosed()
     {
         DawnSignalCount++; m_BannerRemaining = 5;
-        m_Dawn.text = $"BÌNH MINH · Đêm {m_Reports.CompletedNight} đã kết thúc\nMở TỔNG KẾT để xem kết quả";
+        m_Dawn.text = $"BÌNH MINH · Đêm {m_Reports.CompletedNight} đã kết thúc";
+        if (m_Launcher.activeSelf) m_Dawn.text += "\nMở TỔNG KẾT để xem kết quả";
         m_Banner.SetActive(true); if (isActiveAndEnabled && Time.timeScale > 0) m_Audio.Play();
         if (IsOpen) OpenLatest();
     }

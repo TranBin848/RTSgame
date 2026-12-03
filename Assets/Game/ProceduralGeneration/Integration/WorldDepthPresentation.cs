@@ -70,6 +70,19 @@ public sealed class WorldDepthPresentation : MonoBehaviour
             frame.Foot = r.transform.InverseTransformPoint(foot); frame.LocalToWorld = r.transform.localToWorldMatrix;
             frame.Flip = new Vector2(r.flipX ? -1 : 1, r.flipY ? -1 : 1); frame.Opacity = r.color.a;
             r.GetPropertyBlock(m_ShadowProperties); frame.Shake = m_ShadowProperties.GetFloat("_HitShake");
+            Vector4 exitOffset = m_ShadowProperties.GetVector("_SpawnExitOffset");
+            frame.LocalToWorld = Matrix4x4.Translate(new Vector3(exitOffset.x, exitOffset.y, 0)) * frame.LocalToWorld;
+            float productionScale = m_ShadowProperties.GetFloat("_ProductionScale");
+            float productionTilt = m_ShadowProperties.GetFloat("_ProductionTilt");
+            if (productionScale > 0 && (productionScale != 1 || productionTilt != 0))
+            {
+                var pivot = new Vector3(0, m_ShadowProperties.GetFloat("_ProductionPivotY"));
+                frame.LocalToWorld *= Matrix4x4.Rotate(Quaternion.Euler(0, 0, frame.Shake * Mathf.Rad2Deg))
+                    * Matrix4x4.Translate(pivot)
+                    * Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0, 0, productionTilt * Mathf.Rad2Deg), Vector3.one * productionScale)
+                    * Matrix4x4.Translate(-pivot);
+                frame.Shake = 0;
+            }
             output.Add(frame);
         }
     }
@@ -197,6 +210,13 @@ public sealed class WorldDepthPresentation : MonoBehaviour
     }
 
     void LateUpdate() => RefreshPresentation();
+    public void RegisterSpawnedUnit(Unit unit)
+    {
+        if (unit == null) return;
+        Add(unit.SpriteRenderer, unit, null);
+        RefreshPresentation();
+    }
+
     public void RefreshPresentation()
     {
         if (!IsInitialized) return;

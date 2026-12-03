@@ -32,10 +32,10 @@ public class TextPopupController : MonoBehaviour
         Destroy(m_ExtendedFont);
     }
 
-    public void Spam(string text, Color color, Vector3 position)
+    public void Spam(string text, Color color, Vector3 position, float sizeScale = 1f)
     {
         var popup = Acquire(Priority.Command);
-        if (popup != null) popup.Show(this, Priority.Command, text, color, position);
+        if (popup != null) popup.Show(this, Priority.Command, text, color, position, sizeScale);
     }
 
     public void ShowAmount(int amount, Color color, Vector3 position, Vector3 sourcePosition,

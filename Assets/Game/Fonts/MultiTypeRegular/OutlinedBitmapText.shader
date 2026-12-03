@@ -6,6 +6,7 @@ Properties {
 	_FaceColor	        ("Text Color", Color) = (1,1,1,1)
 
 	_Padding            ("Outline Width (atlas pixels)", Range(0, 5)) = 5
+	_GlowTint           ("Glyph Glow", Color) = (1,0.3,0.12,0)
 	_VertexOffsetX	    ("Vertex OffsetX", float) = 0
 	_VertexOffsetY	    ("Vertex OffsetY", float) = 0
 	_MaskSoftnessX	    ("Mask SoftnessX", float) = 0
@@ -80,6 +81,7 @@ SubShader{
 		uniform	sampler2D 	_FaceTex;
 		uniform float4		_FaceTex_ST;
 		uniform	fixed4		_FaceColor;
+		uniform fixed4 _GlowTint;
 
 		uniform float		_VertexOffsetX;
 		uniform float		_VertexOffsetY;
@@ -128,18 +130,34 @@ SubShader{
 			float2 uv = IN.texcoord0;
 			float2 stepUV = _Padding * _MainTex_TexelSize.xy;
 			half face = tex2D(_MainTex, uv).a;
-			half coverage = face;
-			// Expand the silhouette by sampling the eight neighboring directions.
-			[unroll] for (int y = -1; y <= 1; y++)
+			fixed3 faceRgb = tex2D(_FaceTex, IN.texcoord1).rgb * IN.color.rgb;
+			fixed4 color;
+			if (_GlowTint.a > 0)
 			{
-				[unroll] for (int x = -1; x <= 1; x++)
+				// Average the glyph coverage so the light fades instead of tracing its edge.
+				half blur = 0;
+				[unroll] for (int y = -2; y <= 2; y++)
 				{
-					if (x != 0 || y != 0)
+					[unroll] for (int x = -2; x <= 2; x++)
+					{
+						half weight = (3 - abs(x)) * (3 - abs(y));
+						blur += weight * tex2D(_MainTex, uv + float2(x, y) * stepUV * .8).a;
+					}
+				}
+				half glow = saturate(blur / 54) * _GlowTint.a * (1 - face);
+				half alpha = face + glow;
+				color = fixed4((faceRgb * face + _GlowTint.rgb * glow) / max(alpha, .001), IN.color.a * alpha);
+			}
+			else
+			{
+				half coverage = face;
+				[unroll] for (int y = -1; y <= 1; y++)
+				{
+					[unroll] for (int x = -1; x <= 1; x++)
 						coverage = max(coverage, tex2D(_MainTex, uv + float2(x, y) * stepUV).a);
 				}
+				color = fixed4(faceRgb * (face / max(coverage, .001)), IN.color.a * coverage);
 			}
-			fixed3 faceRgb = tex2D(_FaceTex, IN.texcoord1).rgb * IN.color.rgb;
-			fixed4 color = fixed4(faceRgb * (face / max(coverage, 0.001)), IN.color.a * coverage);
 
 			// Alternative implementation to UnityGet2DClipping with support for softness.
 			#if UNITY_UI_CLIP_RECT

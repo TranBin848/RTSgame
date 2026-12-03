@@ -43,7 +43,7 @@ public sealed class ResearchTreePanel : MonoBehaviour
         public Button Button;
     }
 
-    public void Initialize(IResearchService research, GameManager game, CameraController camera)
+    public void Initialize(IResearchService research, GameManager game, CameraController camera, bool showLauncher = true)
     {
         if (research == null || game == null || camera == null) throw new ArgumentException("Research tree requires its scene research, game and camera.");
         if (m_Research != null)
@@ -54,6 +54,7 @@ public sealed class ResearchTreePanel : MonoBehaviour
         m_Research = research; m_Game = game; m_Camera = camera;
         m_Font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         BuildView();
+        m_Launcher.gameObject.SetActive(showLauncher);
         Select(m_Nodes[0]);
         m_Overlay.SetActive(false);
     }

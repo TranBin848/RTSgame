@@ -305,15 +305,6 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
     {
         m_CurrentStance = stance.UnitStance;
         if (IsDotsControlled) m_Bridge.Gameplay.SetStance(DotsEntity, m_CurrentStance == UnitStance.Offensive);
-
-        for (int i = 0; i < m_Actions.Length; i++)
-        {
-            if (m_Actions[i] == stance)
-            {
-                m_GameManager.FocusActionUI(i);
-                return;
-            }
-        }
     }
     public void MoveTo(Vector3 destination, DestinationSource source = DestinationSource.CodeTriggered)
     {
@@ -329,15 +320,6 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
     {
         HighLight();
         isTargeted = true;
-
-        for (int i = 0; i < m_Actions.Length; i++)
-        {
-            if (m_Actions[i] is UnitStanceActionSO stanceAction && stanceAction.UnitStance == m_CurrentStance)
-            {
-                m_GameManager.FocusActionUI(i);
-                return;
-            }
-        }
     }
     public void Deselect()
     {
