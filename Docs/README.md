@@ -148,3 +148,5 @@ Khi thêm module hoặc đổi ranh giới kiến trúc, cập nhật trang tổ
 
 
 - [Thanh lệnh chung và phím tắt](Modules/SharedActionBar/README.md)
+**04/12 — [Cây công nghệ sinh tồn](Modules/Progression/SurvivalResearch.md)** gồm 15 công nghệ, ba hướng kết hợp, cơ chế hậu cần và cách chơi thử.
+

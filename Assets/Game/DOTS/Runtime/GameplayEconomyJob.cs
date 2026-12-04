@@ -19,7 +19,9 @@ namespace RTS.DOTS
         public ComponentLookup<GameplayConstruction> Construction;
         public ComponentLookup<GameplayProducer> Producers;
         public ComponentLookup<PlayerWallet> Wallets;
-        [ReadOnly] public ComponentLookup<GameplayDepot> DepotData;
+        public int Day, Phase;
+        public bool LateShift, Supplies, Meals;
+        public ComponentLookup<GameplayDepot> DepotData;
         [ReadOnly] public BufferLookup<GatheringProfileData> Profiles;
         public BufferLookup<TrainingRequest> Requests;
         public NativeQueue<GameplayEvent> Events;
@@ -93,6 +95,32 @@ namespace RTS.DOTS
                             var depotBody = Bodies[worker.Depot];
                             if (Distance(body, depotBody) <= 0.55f)
                             {
+                                int delivered = worker.Carried;
+                                if (Supplies || Meals)
+                                {
+                                    var depot = DepotData[worker.Depot];
+                                    if (depot.TownHall == 0 && delivered > 0)
+                                    {
+                                        if (Supplies)
+                                        {
+                                            int stock = math.min(120, depot.Crates * 40 + depot.Stored + delivered);
+                                            depot.Crates = stock / 40;
+                                            depot.Stored = stock % 40;
+                                        }
+                                        if (Meals && worker.ResourceType == 2)
+                                        {
+                                            if (depot.SupplyDay != Day)
+                                            { depot.SupplyDay = Day; depot.Rations = 0; depot.RationsUsed = 0; }
+                                            if (depot.Rations + depot.RationsUsed < 3) depot.Rations++;
+                                        }
+                                        DepotData[worker.Depot] = depot;
+                                    }
+                                }
+                                if (LateShift && Phase == 1 && actor.LastBonusDay != Day && delivered > 0)
+                                {
+                                    actor.LastBonusDay = Day;
+                                    worker.Carried = GameplaySimulationSystem.EffectiveGatherAmount(delivered, 1.25f);
+                                }
                                 var wallet = Wallets[Wallet]; wallet.Add(worker.ResourceType, worker.Carried); Wallets[Wallet] = wallet;
                                 Events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.Deposit, Entity = entity, Amount = worker.Carried, ResourceType = worker.ResourceType, Position = depotBody.Position });
                                 worker.Carried = 0; worker.Timer = 0; worker.Depot = Entity.Null;

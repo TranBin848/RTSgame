@@ -70,7 +70,7 @@ public sealed partial class SwarmGameBridge
             State = (GameplayState)unit.CurrentState, Task = (GameplayTask)unit.CurrentTask,
             Speed = unit.IsBuilding ? 0 : settings.Speed, Range = settings.AttackRange,
             Detection = settings.DetectionRange, Interval = settings.AttackInterval, Delay = settings.AttackDelay,
-            Damage = settings.Damage, Offensive = 1, ThinkTimer = (entity.Index % 11) * 0.02f
+            MaxHealth = unit.MaxHealth, Damage = settings.Damage, Offensive = 1, ThinkTimer = (entity.Index % 11) * 0.02f
         };
         Projectile projectile = unit is RangerUnit ranger ? ranger.DotsProjectilePrefab : unit is TowerUnit tower ? tower.DotsProjectilePrefab : null;
         actor.Projectile = projectile != null ? ProjectileSettings(projectile) : EnemySpawnSettings.Default.Projectile;

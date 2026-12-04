@@ -57,6 +57,7 @@ namespace RTS.DOTS
 
     public struct ProjectileRequest
     {
+        public byte SupplyArrow;
         public Entity Owner, Target;
         public float2 Position, Aim;
         public int Damage, Faction, VisualId;

@@ -68,6 +68,9 @@ namespace RTS.SaveLoad
                 if (obj.Actor is { } a)
                 {
                     Require(a.Kind >= 0 && a.Kind <= 5 && a.State >= 0 && a.State <= 7 && a.Task >= 0 && a.Task <= 6
+                        && a.AmmoShots >= 0 && a.AmmoShots <= 3 && a.LastBonusDay >= 0
+                        && a.HoldSeconds >= 0 && a.HoldSeconds <= 2 && a.QuietSeconds >= 0 && a.QuietSeconds <= 5
+                        && a.MarkSeconds >= 0 && a.MarkSeconds <= 4 && a.BeaconCooldown >= 0 && a.BeaconCooldown <= 8
                         && a.Speed >= 0 && a.Range >= 0 && a.Detection >= 0 && a.Interval > 0 && a.Delay >= 0
                         && a.Windup >= -1 && a.Damage >= 0 && a.RandomSeed >= 0 && obj.MaxHealth > 0 && a.MinIdle >= 0 && a.MaxIdle >= a.MinIdle
                         && a.MinGraze >= 0 && a.MaxGraze >= a.MinGraze && a.FleeDistance >= 0 && a.FleeJitter >= 0, "Invalid actor state.");
@@ -90,7 +93,10 @@ namespace RTS.SaveLoad
                 }
                 if (obj.Resource is { } r)
                     Require(r.Type >= 0 && r.Type <= 2 && r.Radius >= 0 && r.Capacity > 0 && r.Claims >= 0 && r.Claims <= r.Capacity, "Invalid resource/claims.");
-                if (obj.Depot is { } depot) Require(depot.ResourceMask >= 0 && depot.ResourceMask <= 7, "Invalid depot mask.");
+                if (obj.Depot is { } depot) Require(depot.ResourceMask >= 0 && depot.ResourceMask <= 7
+                    && depot.Stored >= 0 && depot.Stored < 40 && depot.Crates >= 0 && depot.Crates <= 3
+                    && depot.Rations >= 0 && depot.Rations <= 3 && depot.RationsUsed >= 0 && depot.RationsUsed <= 3 - depot.Rations
+                    && depot.SupplyDay >= 0 && depot.LastRepairDay >= 0 && depot.LastMealDay >= 0, "Invalid depot stock.");
                 if (obj.Construction is { } c)
                 {
                     Require(c.Duration >= 0 && c.Elapsed >= 0 && c.Elapsed <= c.Duration + (c.Finished ? .051f : 0) && c.RequiredTechnology >= 0
@@ -167,7 +173,7 @@ namespace RTS.SaveLoad
         static void Amounts(ResourceAmounts value)
         { Require(value.Wood >= 0 && value.Gold >= 0 && value.Meat >= 0, "Negative resource totals."); }
         static void Stats(StatisticsSaveData s)
-        { Amounts(s.Deposited); Amounts(s.Spent); Amounts(s.Granted); Require(s.UnitsLost >= 0 && s.ResearchCompleted >= 0 && s.TownHallDamage >= 0, "Invalid statistics."); }
+        { Amounts(s.Deposited); Amounts(s.Spent); Amounts(s.Granted); Require(s.IssuedCrates >= 0 && s.SupplyArrows >= 0 && s.UnitsLost >= 0 && s.ResearchCompleted >= 0 && s.TownHallDamage >= 0, "Invalid statistics."); }
         static void Map(MapSaveData map)
         {
             Require(map != null && map.Width >= 32 && map.Height >= 32 && map.Width <= MaxDimension && map.Height <= MaxDimension

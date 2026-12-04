@@ -1,5 +1,11 @@
 # E7 — bình minh và tổng kết đêm/trận
 
+## Đồng bộ cảnh báo bình minh với thanh lệnh
+
+DawnReportPresentation nhận SharedActionBar từ composition root và đặt Dawn signal bên trên hàng lệnh, cùng WarningHeight với cảnh báo Dusk/Night. Dòng DAWN HAS ARRIVED dùng MultiTypePixel-RegularSC lấy từ nút Worker, cỡ 28, màu vàng và không có Graphic nền. PhaseWarningTextMotion dùng chung cho Dawn, Dusk và Night, tạo sóng từng ký tự và punch khi nội dung cập nhật. Dawn hiển thị 5 giây theo thời gian game rồi tự ẩn; vị trí cập nhật khi chọn/bỏ chọn Worker. Khi reports frozen, banner cũng tắt dù được parent sang thanh lệnh.
+
+Đã kiểm Unity MCP trong ProceduralGame qua đồng hồ Night→Day và sự kiện report, DawnSignalCount=1, nội dung đúng, font/cỡ đúng, không nền, vertex có chuyển động. Sau chạy thêm thời gian game, banner tự ẩn. Ảnh Screenshots/SharedActionBarPreview/dawn-warning.png. Chưa kiểm Player cho lượt UI này.
+
 Ngày triển khai: **24/11/2026**. Theo [BuildPlan E7](BuildPlan.md#e7--bình-minh-và-tổng-kết). Các kết quả nghiệm thu được cập nhật ở phần kiểm chứng bên dưới; không suy số đo Editor thành đạt budget Player/G5.
 
 **DONE phạm vi implementation và nghiệm thu kỹ thuật Editor:** 86/86 EditMode, ledger fixture/lifecycle và một lượt camera cố định thắng đủ5đêm bằng clock thật. Nghiệm thu thẩm mỹ/nghe bởi người chơi, video liên tục và benchmark Windows Player đợt A vẫn chưa thực hiện; không gọi toàn bộ gate đợt A đã đóng.

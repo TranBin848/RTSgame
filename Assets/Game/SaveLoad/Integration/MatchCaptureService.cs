@@ -174,7 +174,7 @@ public sealed class MatchCaptureService : MonoBehaviour
     }
     static ResourceAmounts Amounts(ResourceTotals x) => new() { Wood = x.Wood, Gold = x.Gold, Meat = x.Meat };
     static StatisticsSaveData Stats(MatchStatistics x) => new() { Deposited = Amounts(x.Deposited), Spent = Amounts(x.Spent), Granted = Amounts(x.Granted),
-        UnitsLost = x.UnitsLost, ResearchCompleted = x.ResearchCompleted, TownHallDamage = x.TownHallDamage };
+        UnitsLost = x.UnitsLost, ResearchCompleted = x.ResearchCompleted, IssuedCrates = x.IssuedCrates, SupplyArrows = x.SupplyArrows, TownHallDamage = x.TownHallDamage };
     static ReportSnapshotData Report(MatchReportSnapshot x) => new() { Statistics = Stats(x.Statistics), ExploredCells = x.ExploredCells };
     void OnDisable()
     {

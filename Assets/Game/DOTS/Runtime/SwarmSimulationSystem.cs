@@ -326,8 +326,15 @@ namespace RTS.DOTS
             foreach (var entry in m_DamageTotals)
             {
                 if (!TryGetBody(entry.Key, out var body)) continue;
-                gameplay?.RecordCombatStatistics(entry.Key, body, entry.Value);
-                body.Health -= entry.Value;
+                int amount = entry.Value;
+                if (EntityManager.HasComponent<GameplayActor>(entry.Key))
+                {
+                    var defender = EntityManager.GetComponentData<GameplayActor>(entry.Key);
+                    if (defender.Kind == GameplayKind.Soldier && defender.HoldSeconds >= 2 && defender.State == GameplayState.Attacking && defender.Moving == 0)
+                        amount = (int)math.round(amount * .8f);
+                }
+                gameplay?.RecordCombatStatistics(entry.Key, body, amount);
+                body.Health -= amount;
                 EntityManager.SetComponentData(entry.Key, body);
                 m_DamageSources.TryGetValue(entry.Key, out var source);
                 if (EntityManager.HasComponent<GameplayActor>(entry.Key))

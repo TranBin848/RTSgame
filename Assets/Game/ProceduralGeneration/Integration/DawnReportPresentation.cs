@@ -11,17 +11,20 @@ public sealed class DawnReportPresentation : MonoBehaviour
     AudioSource m_Audio;
     AudioClip m_Chime;
     float m_BannerRemaining;
+    SharedActionBar m_ActionBar;
+    PhaseWarningTextMotion m_DawnMotion;
     public bool IsOpen => m_Panel != null && m_Panel.activeInHierarchy;
     public int DawnSignalCount { get; private set; }
     public string DisplayedText => m_Body != null ? m_Body.text : "";
     public bool IsInitialized => m_Reports != null;
 
-    public void Initialize(MatchReportService reports, Canvas canvas, bool showLauncher = true)
+    public void Initialize(MatchReportService reports, Canvas canvas, bool showLauncher = true, SharedActionBar actionBar = null)
     {
         if (reports == null || canvas == null) throw new ArgumentException("Dawn report requires match reports and HUD.");
         if (IsInitialized)
         { if (m_Reports != reports) throw new InvalidOperationException("Report view belongs to another match."); return; }
         m_Reports = reports;
+        m_ActionBar = actionBar;
         m_Root = Rect("Dawn and reports", canvas.transform, Vector2.zero, Vector2.zero).gameObject;
         var rootRect = (RectTransform)m_Root.transform; rootRect.anchorMin = Vector2.zero; rootRect.anchorMax = Vector2.one;
         rootRect.offsetMin = rootRect.offsetMax = Vector2.zero;
@@ -44,11 +47,15 @@ public sealed class DawnReportPresentation : MonoBehaviour
         Button(Rect("Match total", panel, new Vector2(210, 40), new Vector2(0, 162)), "TỔNG TRẬN", OpenTotal);
         Button(Rect("Close report", panel, new Vector2(130, 40), new Vector2(260, 162)), "ĐÓNG", Close);
         m_Panel.SetActive(false);
-        var banner = Rect("Dawn signal", m_Root.transform, new Vector2(650, 72), new Vector2(0, -145));
-        banner.anchorMin = banner.anchorMax = new Vector2(.5f, 1);
+        var banner = Rect("Dawn signal", m_ActionBar != null ? m_ActionBar.transform : m_Root.transform,
+            new Vector2(390, 52), new Vector2(0, m_ActionBar != null ? m_ActionBar.WarningHeight : 180));
+        banner.anchorMin = banner.anchorMax = new Vector2(.5f, .5f);
         m_Banner = banner.gameObject;
-        var backdrop = m_Banner.AddComponent<Image>(); backdrop.color = new Color(.12f, .10f, .035f, .94f); backdrop.raycastTarget = false;
-        m_Dawn = Label(banner, "Dawn message", new Vector2(620, 64), Vector2.zero, 24); m_Dawn.color = new Color(1, .87f, .48f);
+        m_Dawn = Label(banner, "Dawn message", new Vector2(390, 52), Vector2.zero, 28);
+        if (m_ActionBar != null) m_Dawn.font = m_ActionBar.LabelFont;
+        m_Dawn.verticalAlignment = VerticalAlignmentOptions.Geometry;
+        m_Dawn.color = new Color(1, .8f, .38f);
+        m_DawnMotion = m_Dawn.gameObject.AddComponent<PhaseWarningTextMotion>();
         m_Banner.SetActive(false);
         m_Chime = Chime(); m_Audio = m_Root.AddComponent<AudioSource>();
         m_Audio.playOnAwake = false; m_Audio.spatialBlend = 0; m_Audio.volume = .2f; m_Audio.clip = m_Chime;
@@ -57,8 +64,8 @@ public sealed class DawnReportPresentation : MonoBehaviour
     void OnNightClosed()
     {
         DawnSignalCount++; m_BannerRemaining = 5;
-        m_Dawn.text = $"BÌNH MINH · Đêm {m_Reports.CompletedNight} đã kết thúc";
-        if (m_Launcher.activeSelf) m_Dawn.text += "\nMở TỔNG KẾT để xem kết quả";
+        m_Dawn.text = "DAWN HAS ARRIVED";
+        m_DawnMotion.Play();
         m_Banner.SetActive(true); if (isActiveAndEnabled && Time.timeScale > 0) m_Audio.Play();
         if (IsOpen) OpenLatest();
     }
@@ -78,8 +85,10 @@ public sealed class DawnReportPresentation : MonoBehaviour
     public void Close() { if (m_Panel != null) m_Panel.SetActive(false); }
     void LateUpdate()
     {
-        if (IsInitialized && m_Reports.IsFrozen) { m_Root.SetActive(false); if (m_Audio.isPlaying) m_Audio.Stop(); return; }
+        if (IsInitialized && m_Reports.IsFrozen) { m_Root.SetActive(false); m_Banner.SetActive(false); if (m_Audio.isPlaying) m_Audio.Stop(); return; }
         if (!IsInitialized || m_BannerRemaining <= 0) return;
+        if (m_ActionBar != null)
+            ((RectTransform)m_Banner.transform).anchoredPosition = new Vector2(0, m_ActionBar.WarningHeight);
         m_BannerRemaining = Mathf.Max(0, m_BannerRemaining - Time.deltaTime);
         if (m_BannerRemaining == 0) m_Banner.SetActive(false);
     }
@@ -115,6 +124,7 @@ public sealed class DawnReportPresentation : MonoBehaviour
     {
         if (m_Reports != null) m_Reports.NightClosed -= OnNightClosed;
         if (m_Root != null) Destroy(m_Root);
+        if (m_Banner != null) Destroy(m_Banner);
         if (m_Chime != null) Destroy(m_Chime);
     }
 }

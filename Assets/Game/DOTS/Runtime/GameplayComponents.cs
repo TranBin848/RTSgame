@@ -19,7 +19,9 @@ namespace RTS.DOTS
         public float Speed, Range, Detection, Interval, Delay, Cooldown, Windup, ThinkTimer, RepathTimer;
         public float MinIdle, MaxIdle, MinGraze, MaxGraze, GrazeTimer, FleeDistance, FleeJitter;
         public int Damage, AttackSequence, DamageSequence;
-        public int RandomSeed;
+        public float HoldSeconds, QuietSeconds, MarkSeconds, BeaconCooldown;
+        public int AmmoShots, LastBonusDay;
+        public int MaxHealth, RandomSeed;
         public byte Moving, PathDirty, Offensive, SuppressAcquire, Grazing;
         public ProjectileParameters Projectile;
     }
@@ -52,7 +54,7 @@ namespace RTS.DOTS
         public byte RequiresKill;
     }
 
-    public struct GameplayDepot : IComponentData { public int ResourceMask; public byte TownHall; }
+    public struct GameplayDepot : IComponentData { public int Stored, Crates, Rations, SupplyDay, RationsUsed, LastRepairDay, LastMealDay; public int ResourceMask; public byte TownHall; }
 
     public struct GameplayConstruction : IComponentData
     {
@@ -79,7 +81,7 @@ namespace RTS.DOTS
         }
     }
 
-    public enum GameplayEventKind : byte { Deposit, TrainComplete, ConstructionMiddle, ConstructionComplete, Gather, ResearchComplete }
+    public enum GameplayEventKind : byte { Deposit, TrainComplete, ConstructionMiddle, ConstructionComplete, Gather, ResearchComplete, BeaconMark }
     public struct GameplayEvent
     {
         public GameplayEventKind Kind;

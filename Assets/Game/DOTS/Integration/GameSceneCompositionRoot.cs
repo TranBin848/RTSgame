@@ -164,11 +164,13 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
             clockUi.HideDial();
 
         DuskWarning = hud.gameObject.AddComponent<DuskWarningPresentation>();
-        DuskWarning.Initialize(m_DayNight, m_Waves, m_Generator, m_Fog, m_Camera.GetComponent<Camera>(), hud);
+        DuskWarning.Initialize(m_DayNight, m_Waves, m_Generator, m_Fog, m_Camera.GetComponent<Camera>(), hud,
+            hud.GetComponentInChildren<SharedActionBar>(true));
         ActionFeedback = m_MapPresentation.gameObject.AddComponent<ActionFeedbackPresentation>();
         ActionFeedback.Initialize(m_Bridge, m_Game, m_Fog, m_Camera.GetComponent<Camera>(), Research, m_EnvironmentPresentation, hud, m_Bridge.GetComponent<RTS.DOTS.SwarmInstancedRenderer>());
         DawnReport = m_MapPresentation.gameObject.AddComponent<DawnReportPresentation>();
-        DawnReport.Initialize(Reports, hud, showLauncher: m_ShowReportButton);
+        DawnReport.Initialize(Reports, hud, showLauncher: m_ShowReportButton,
+            actionBar: hud.GetComponentInChildren<SharedActionBar>(true));
         ExpansionView = m_MapPresentation.gameObject.AddComponent<ExpansionHud>();
         ExpansionView.Initialize(Expansion, m_Game, m_Camera.GetComponent<Camera>(), hud, showHud: m_ShowExpansionHud);
         var saveContent = Resources.Load<SaveContentCatalog>("ProceduralSaveCatalog");

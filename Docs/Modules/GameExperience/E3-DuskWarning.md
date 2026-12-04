@@ -1,5 +1,15 @@
 # E3 — hoàng hôn và báo nguy hiểm
 
+## Cảnh báo cạnh Shared Action Bar
+
+Cỡ chữ được tăng tiếp lên 28 theo yêu cầu. Đã kiểm countdown với clock chạy timeScale=1 trong ProceduralGame, lấy mẫu NIGHT IN 6s → 5s → 4s → 3s.
+
+Điều chỉnh sau duyệt: countdown dùng số tự nhiên như 6s và 16s, cỡ chữ 25 thay cho 21 và bỏ Graphic nền panel. Mỗi ký tự dao động dọc biên độ 2,3 đơn vị với pha lệch nhau. Khi nội dung countdown thay đổi, cả dòng punch nhẹ trong 0,32 giây. Mesh chữ được ForceMeshUpdate trước mỗi lần áp sóng để tránh cộng dồn offset; chuyển động dùng unscaledDeltaTime. Đã kiểm định dạng hai trường hợp, nền không có Graphic và lấy mẫu chuyển động trong ProceduralGame.
+
+Theo yêu cầu giao diện mới, banner chuyển xuống trên SharedActionBar, dùng font lấy từ nhãn Worker. Một dòng ngắn hiển thị DUSK IN …s ở 10 giây cuối Day, NIGHT IN …s trong Dusk, NIGHT HAS FALLEN trong Night. Bỏ nội dung chi tiết wave trong banner. Khi hàng công trình hiện, banner tự nâng lên theo WarningHeight để tránh các nút. Chuông và dấu hướng gateway đã khám phá vẫn dùng luồng hiện có. Countdown lấy duration trừ SavePhaseElapsed để tránh sai số phép đổi từ progress.
+
+Đã kiểm Unity MCP các trạng thái Day, Day cuối, Dusk cuối, Night và ảnh Game View trên ProceduralGame; IsReady=true, font pixel và vị trí trên hàng xây đã được xem. Chưa kiểm Player cho lượt đổi UI này. Các mô tả bố cục banner cũ bên dưới là lịch sử.
+
 Ngày **23/11/2026**. **E3 DONE phạm vi implementation và kiểm Editor**. Bằng chứng kiểm Editor và capture tự nhiên ở [Evidence/E3](Evidence/E3/). Người dùng đã [xác nhận nghe được chuông](Evidence/E3/AudioAcceptance.md) và yêu cầu tiếp E4. Không đổi lịch Day60/Dusk30/Night45, luật wave, kinh tế, fog hoặc map. Chưa đo Player E3.
 
 ## Mục tiêu và phạm vi

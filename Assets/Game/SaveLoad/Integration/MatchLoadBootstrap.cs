@@ -66,9 +66,12 @@ public static class MatchLoadBootstrap
         var claims = save.Objects.Where(x => x.Worker?.Node > 0).GroupBy(x => x.Worker.Node).ToDictionary(x => x.Key, x => x.Count());
         var unlocked = save.Player.UnlockedTechnologyIds.ToHashSet(StringComparer.Ordinal);
         var techs = content.Research.ToCatalog();
+        if (techs.Count(t => t.Combined && (unlocked.Contains(t.Id) || save.Player.ActiveTechnologyId == t.Id)) > 1)
+            throw new SaveValidationException("Multiple combined technologies.");
         foreach (var tech in techs)
             if ((unlocked.Contains(tech.Id) || save.Player.ActiveTechnologyId == tech.Id)
-                && !string.IsNullOrEmpty(tech.Prerequisite) && !unlocked.Contains(tech.Prerequisite))
+                && ((!string.IsNullOrEmpty(tech.Prerequisite) && !unlocked.Contains(tech.Prerequisite))
+                    || (tech.Combined && !unlocked.Contains(tech.SecondPrerequisite))))
                 throw new SaveValidationException("Missing research prerequisite.");
         if (save.Player.ActiveTechnologyId != null)
         {
@@ -157,7 +160,7 @@ public static class MatchLoadBootstrap
     static bool Within(ResourceAmounts a, ResourceAmounts b) => a.Wood <= b.Wood && a.Gold <= b.Gold && a.Meat <= b.Meat;
     static bool Within(StatisticsSaveData a, StatisticsSaveData b) => Within(a.Deposited, b.Deposited)
         && Within(a.Spent, b.Spent) && Within(a.Granted, b.Granted) && a.UnitsLost <= b.UnitsLost
-        && a.ResearchCompleted <= b.ResearchCompleted && a.TownHallDamage <= b.TownHallDamage;
+        && a.SupplyArrows <= b.SupplyArrows && a.IssuedCrates <= b.IssuedCrates && a.ResearchCompleted <= b.ResearchCompleted && a.TownHallDamage <= b.TownHallDamage;
 
     public static void LoadFromMenu(byte[] encoded, SaveContentCatalog content)
         => BeginMenuLoad(() => new SaveCodec(content.BuildRuntimeCatalog()).Decode(encoded), content);

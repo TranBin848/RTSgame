@@ -17,6 +17,7 @@ public sealed class SharedCommandButton : MonoBehaviour, IPointerEnterHandler, I
     [SerializeField, Min(0)] float m_GlowPadding = 8;
     [SerializeField, Range(0, 1)] float m_GlowIntensity = .4f;
     [SerializeField] Image m_ProgressFill;
+    [SerializeField] CanvasGroup m_RevealGroup;
 
     SharedActionBar m_Bar;
     CommandPlate m_Plate;
@@ -26,6 +27,7 @@ public sealed class SharedCommandButton : MonoBehaviour, IPointerEnterHandler, I
     Vector3 m_BaseScale;
     float m_Blend, m_StatePulse, m_ClickPulse;
     bool m_Hovered, m_Rejected;
+    float m_RevealTime = .28f;
 
     public ActionSO Action => m_Action;
     public KeyCode Key => m_Key;
@@ -72,6 +74,13 @@ public sealed class SharedCommandButton : MonoBehaviour, IPointerEnterHandler, I
         m_ClickPulse = 1;
     }
 
+    internal void ReplayReveal(float delay)
+    {
+        m_RevealTime = -delay;
+        if (m_RevealGroup != null) m_RevealGroup.alpha = 0;
+        transform.localScale = m_BaseScale * .85f;
+    }
+
     internal void SetProgress(bool active, float progress)
     {
         if (m_ProgressFill == null) return;
@@ -83,6 +92,9 @@ public sealed class SharedCommandButton : MonoBehaviour, IPointerEnterHandler, I
     {
         if (m_Plate == null) return;
         float dt = Time.unscaledDeltaTime;
+        m_RevealTime = Mathf.Min(.28f, m_RevealTime + dt);
+        float reveal = Mathf.SmoothStep(0, 1, Mathf.Clamp01(m_RevealTime / .28f));
+        if (m_RevealGroup != null) m_RevealGroup.alpha = reveal;
         m_Blend = Mathf.MoveTowards(m_Blend, m_Affordable == true ? 1 : 0, dt / .22f);
         m_StatePulse = Mathf.MoveTowards(m_StatePulse, 0, dt / .45f);
         m_ClickPulse = Mathf.MoveTowards(m_ClickPulse, 0, dt / .3f);
@@ -102,7 +114,8 @@ public sealed class SharedCommandButton : MonoBehaviour, IPointerEnterHandler, I
             m_Plate.SetVerticesDirty();
         }
         if (m_NameLabel != null) m_NameLabel.color = Color.Lerp(m_NameColor, Color.black, m_Blend);
-        transform.localScale = m_BaseScale * (1 + pulse * .045f + (m_Hovered ? .025f : 0) - click * .085f);
+        transform.localScale = m_BaseScale * (Mathf.Lerp(.85f, 1, reveal)
+            + pulse * .045f + (m_Hovered ? .025f : 0) - click * .085f);
     }
 
     void OnDisable()

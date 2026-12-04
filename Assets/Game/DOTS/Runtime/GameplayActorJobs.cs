@@ -142,7 +142,10 @@ namespace RTS.DOTS
     [BurstCompile]
     public partial struct GameplayActorJob : IJobEntity
     {
+        public NativeQueue<GameplayEvent>.ParallelWriter Events;
         public float TowerMultiplier;
+        public bool Road, Hold, Volley, Beacon;
+        [ReadOnly] public NativeArray<Entity> MarkedTargets;
         [ReadOnly] public NativeParallelHashMap<Entity, TargetSnapshot> Targets;
         [ReadOnly] public NativeParallelMultiHashMap<int2, TargetSnapshot> Grid;
         [ReadOnly] public ComponentLookup<GameplayResource> Resources;
@@ -157,6 +160,9 @@ namespace RTS.DOTS
         void Execute(Entity entity, ref GameplayActor actor, ref CombatBody body, DynamicBuffer<GameplayWaypoint> path)
         {
             body.PreviousPosition = body.Position;
+            if (actor.Kind == GameplayKind.Archer && Volley) actor.QuietSeconds = math.min(5, actor.QuietSeconds + DeltaTime);
+            if (actor.Kind == GameplayKind.Soldier && Hold)
+                actor.HoldSeconds = actor.State == GameplayState.Attacking && actor.Moving == 0 ? math.min(2, actor.HoldSeconds + DeltaTime) : 0;
             if (body.Health <= 0)
             { actor.State = GameplayState.Dead; actor.Moving = 0; actor.Target = Entity.Null; actor.Grazing = 0; body.Targetable = 0; path.Clear(); return; }
             if (body.Targetable == 0) return; // Sheltered workers retain ECS data but cannot act or be hit.
@@ -213,7 +219,7 @@ namespace RTS.DOTS
                     if (length > 0.001f && length < preferred) separation += delta / length * (preferred - length);
                 } while (Grid.TryGetNextValue(out n, ref iterator));
             }
-            float2 next = SwarmMath.MoveOnGrid(body.Position, math.normalizesafe(direction + separation) * math.min(distance, actor.Speed * DeltaTime), body.Radius, Origin, CellSize, Size, Walkable);
+            float2 next = SwarmMath.MoveOnGrid(body.Position, math.normalizesafe(direction + separation) * math.min(distance, actor.Speed * (Road && actor.Kind == GameplayKind.Worker && actor.Task == GameplayTask.ReturnResource ? 1.2f : 1f) * DeltaTime), body.Radius, Origin, CellSize, Size, Walkable);
             actor.RepathTimer = math.distancesq(next, body.Position) < 0.000001f ? actor.RepathTimer + DeltaTime : 0;
             if (actor.RepathTimer > 1) { actor.PathDirty = 1; actor.RepathTimer = 0; }
             actor.Facing = math.normalizesafe(next - body.Position, actor.Facing); body.Position = next; actor.State = GameplayState.Moving;
@@ -223,6 +229,19 @@ namespace RTS.DOTS
         {
             if (Construction.HasComponent(entity) && Construction[entity].Active != 0) return;
             actor.Cooldown = math.max(0, actor.Cooldown - DeltaTime); actor.ThinkTimer -= DeltaTime;
+            Entity previousTarget = actor.Target;
+            bool marked = false;
+            if (actor.Kind == GameplayKind.Archer && actor.SuppressAcquire == 0 && actor.Offensive != 0)
+            {
+                float best = float.MaxValue;
+                foreach (var candidate in MarkedTargets)
+                    if (Targets.TryGetValue(candidate, out var sight))
+                    {
+                        float d = GameplayMath.DistanceToBody(body.Position, sight.Body);
+                        if (d <= actor.Range && d < best)
+                        { actor.Target = candidate; best = d; marked = true; }
+                    }
+            }
             bool targetValid = Targets.TryGetValue(actor.Target, out var target) && target.Body.Faction != body.Faction;
             bool fighter = actor.Kind == GameplayKind.Soldier || actor.Kind == GameplayKind.Archer || actor.Kind == GameplayKind.Tower;
             if (!targetValid)
@@ -247,6 +266,16 @@ namespace RTS.DOTS
                     }
                 }
             }
+            if (actor.Kind == GameplayKind.Tower && Beacon)
+            {
+                actor.BeaconCooldown = math.max(0, actor.BeaconCooldown - DeltaTime);
+                actor.MarkSeconds = previousTarget == actor.Target ? math.max(0, actor.MarkSeconds - DeltaTime) : 0;
+                if (targetValid && actor.BeaconCooldown <= 0 && GameplayMath.DistanceToBody(body.Position, target.Body) <= actor.Range)
+                {
+                    actor.MarkSeconds = 4; actor.BeaconCooldown = 8;
+                    Events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.BeaconMark, Entity = actor.Target, Position = target.Body.Position });
+                }
+            }
             if (!targetValid) return;
             float distance = GameplayMath.DistanceToBody(body.Position, target.Body);
             bool inRange = distance <= actor.Range;
@@ -262,10 +291,20 @@ namespace RTS.DOTS
                         {
                             var p = actor.Projectile; float2 offset = actor.ProjectileOffset;
                             offset.x = math.abs(offset.x) * (target.Body.Position.x < body.Position.x ? -1 : 1);
-                            Shots.Enqueue(new ProjectileRequest { Owner = entity, Target = actor.Target, Position = body.Position + offset,
-                                Aim = target.Body.Position, Damage = GameplaySimulationSystem.EffectiveGatherAmount(actor.Damage, actor.Kind == GameplayKind.Tower ? TowerMultiplier : 1), Faction = body.Faction, VisualId = 2,
+                            bool opening = actor.Kind == GameplayKind.Archer && Volley && actor.QuietSeconds >= 5;
+                            var shot = new ProjectileRequest { Owner = entity, Target = actor.Target, Position = body.Position + offset,
+                                Aim = target.Body.Position, Damage = GameplaySimulationSystem.EffectiveGatherAmount(actor.Damage, actor.Kind == GameplayKind.Tower ? TowerMultiplier : opening && marked ? 1.25f : 1), Faction = body.Faction, VisualId = 2,
                                 Speed = p.Speed, Arc = p.Arc, ArcHeight = p.ArcHeight, Spinning = p.Spinning, VisualScale = p.VisualScale,
-                                MinDuration = p.MinDuration, MaxDuration = p.MaxDuration, DurationFactor = p.DurationFactor });
+                                MinDuration = p.MinDuration, MaxDuration = p.MaxDuration, DurationFactor = p.DurationFactor };
+                            Shots.Enqueue(shot);
+                            if (opening || actor.AmmoShots > 0)
+                            {
+                                shot.Position.y += 0.14f;
+                                shot.SupplyArrow = (byte)(actor.AmmoShots > 0 ? 1 : 0);
+                                Shots.Enqueue(shot);
+                                if (actor.AmmoShots > 0) actor.AmmoShots--;
+                            }
+                            actor.QuietSeconds = 0;
                         }
                         else Damage.Enqueue(new DamageEvent { Target = actor.Target, Source = entity, Amount = actor.Damage });
                     }

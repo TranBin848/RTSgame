@@ -1,5 +1,6 @@
 using System;
 using Unity.Entities;
+using Unity.Collections;
 using Unity.Mathematics;
 
 namespace RTS.DOTS
@@ -8,7 +9,8 @@ namespace RTS.DOTS
     [Serializable]
     public struct ResearchDefinition
     {
-        public string Id, Prerequisite;
+        public string Id, Prerequisite, SecondPrerequisite;
+        public bool Combined => !string.IsNullOrEmpty(SecondPrerequisite);
         public int Wood, Gold, Meat;
         public float Duration, WoodMultiplier;
         public float CargoMultiplier, TrainingMultiplier, TowerMultiplier;
@@ -69,8 +71,8 @@ namespace RTS.DOTS
         }
         public static void ValidateResearchCatalog(ResearchDefinition[] definitions)
         {
-            if (definitions == null || definitions.Length == 0 || definitions.Length > 6)
-                throw new ArgumentException("Research catalog must contain 1 to 6 supported technologies.");
+            if (definitions == null || definitions.Length == 0 || definitions.Length > 32)
+                throw new ArgumentException("Research catalog must contain 1 to 32 supported technologies.");
             var ids = new System.Collections.Generic.Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var definition in definitions)
             {
@@ -82,23 +84,37 @@ namespace RTS.DOTS
             if (!ids.ContainsKey(EconomyToolsId)) throw new ArgumentException("Catalog requires economy_tools.");
             for (int i = 0; i < definitions.Length; i++)
             {
-                var prerequisite = definitions[i].Prerequisite;
-                int traversed = 0;
-                while (!string.IsNullOrEmpty(prerequisite))
+                Visit(i, 0);
+            }
+            void Visit(int index, uint path)
+            {
+                uint bit = 1u << index;
+                if ((path & bit) != 0) throw new ArgumentException("Cyclic research prerequisites.");
+                foreach (var parent in new[] { definitions[index].Prerequisite, definitions[index].SecondPrerequisite })
                 {
-                    if (!ids.TryGetValue(prerequisite, out var parent)) throw new ArgumentException("Missing prerequisite.");
-                    if (++traversed > definitions.Length) throw new ArgumentException("Cyclic research prerequisites.");
-                    prerequisite = definitions[parent].Prerequisite;
+                    if (string.IsNullOrEmpty(parent)) continue;
+                    if (!ids.TryGetValue(parent, out int next)) throw new ArgumentException("Missing prerequisite.");
+                    Visit(next, path | bit);
                 }
             }
         }
         static bool IsSupportedTechnology(string id) => id == EconomyToolsId || id == "economy_cargo" || id == "military_archery"
-            || id == "military_training" || id == "expansion_tower" || id == "expansion_fortify";
+            || id == "military_training" || id == "expansion_tower" || id == "expansion_fortify"
+            || id == "economy_road"
+            || id == "economy_dusk"
+            || id == "military_hold"
+            || id == "military_volley"
+            || id == "expansion_beacon"
+            || id == "expansion_supply"
+            || id == "combo_ammo"
+            || id == "combo_focus"
+            || id == "combo_rations";
         int FindTechnology(string id)
         {
             if (m_ResearchCatalog != null) for (int i = 0; i < m_ResearchCatalog.Length; i++) if (m_ResearchCatalog[i].Id == id) return i;
             return -1;
         }
+        public bool HasTechnology(string id) => m_ResearchConfigured && FindTechnology(id) >= 0;
         public ResearchDefinition GetResearchDefinition(string id)
         {
             int index = FindTechnology(id);
@@ -124,6 +140,7 @@ namespace RTS.DOTS
             if (IsTechnologyUnlocked(id)) return ResearchResult.AlreadyUnlocked;
             var wallet = Wallet; var cost = m_ResearchCatalog[technology];
             if (!string.IsNullOrEmpty(cost.Prerequisite) && !IsTechnologyUnlocked(cost.Prerequisite)) return ResearchResult.MissingPrerequisite;
+            if (cost.Combined && (!IsTechnologyUnlocked(cost.SecondPrerequisite) || HasCombinedTechnology())) return ResearchResult.MissingPrerequisite;
             if (wallet.Wood < cost.Wood || wallet.Gold < cost.Gold || wallet.Meat < cost.Meat)
                 return ResearchResult.InsufficientResources;
             wallet.Wood -= cost.Wood; wallet.Gold -= cost.Gold; wallet.Meat -= cost.Meat;
@@ -132,6 +149,12 @@ namespace RTS.DOTS
             state.TownHall = townHall; state.Active = 1; state.Elapsed = 0; state.Technology = technology;
             EntityManager.SetComponentData(WalletEntity, state);
             return ResearchResult.Started;
+        }
+        bool HasCombinedTechnology()
+        {
+            foreach (var tech in m_ResearchCatalog)
+                if (tech.Combined && IsTechnologyUnlocked(tech.Id)) return true;
+            return false;
         }
         bool CanResearch(Entity hall)
         {
@@ -164,6 +187,80 @@ namespace RTS.DOTS
             }
             EntityManager.SetComponentData(WalletEntity, state);
         }
+        public bool TryReadDepot(Entity entity, out GameplayDepot depot)
+        {
+            depot = default;
+            if (!EntityManager.Exists(entity) || !EntityManager.HasComponent<GameplayDepot>(entity)) return false;
+            depot = EntityManager.GetComponentData<GameplayDepot>(entity);
+            return depot.TownHall == 0 && depot.ResourceMask != 0 && UsableBuilding(entity);
+        }
+
+        bool UsableBuilding(Entity entity) =>
+            EntityManager.GetComponentData<GameplayConstruction>(entity).Active == 0 &&
+            EntityManager.GetComponentData<CombatBody>(entity).Health > 0 &&
+            EntityManager.GetComponentData<CombatBody>(entity).Faction == 0;
+
+        public bool IssueArrows(Entity depotEntity)
+        {
+            if (SnapshotFenced || IsMatchOver || m_Combat == null || m_Combat.Paused || !IsTechnologyUnlocked("combo_ammo")
+                || !TryReadDepot(depotEntity, out var depot) || depot.Crates == 0) return false;
+            using var buildings = m_Buildings.ToEntityArray(Allocator.Temp);
+            Entity best = Entity.Null;
+            float bestDistance = float.MaxValue;
+            var origin = EntityManager.GetComponentData<CombatBody>(depotEntity).Position;
+            foreach (var entity in buildings)
+            {
+                var actor = EntityManager.GetComponentData<GameplayActor>(entity);
+                if (actor.Kind != GameplayKind.Tower || actor.AmmoShots != 0 || !UsableBuilding(entity)) continue;
+                float d = math.distancesq(origin, EntityManager.GetComponentData<CombatBody>(entity).Position);
+                if (d <= 36 && d < bestDistance) { best = entity; bestDistance = d; }
+            }
+            if (best == Entity.Null) return false;
+            var tower = EntityManager.GetComponentData<GameplayActor>(best);
+            tower.AmmoShots = 3; depot.Crates--;
+            var stats = Statistics; stats.IssuedCrates++; EntityManager.SetComponentData(WalletEntity, stats);
+            EntityManager.SetComponentData(best, tower);
+            EntityManager.SetComponentData(depotEntity, depot);
+            return true;
+        }
+
+        void ServiceDepots(NativeArray<Entity> depots, NativeArray<Entity> actors)
+        {
+            if (ResearchPhase == 2) return;
+            foreach (var entity in depots)
+            {
+                if (!TryReadDepot(entity, out var depot)) continue;
+                bool dawn = ResearchPhase == 0;
+                if (dawn ? depot.LastRepairDay == ResearchDay : depot.LastMealDay == ResearchDay) continue;
+                if (dawn) depot.LastRepairDay = ResearchDay; else depot.LastMealDay = ResearchDay;
+                int stock = dawn ? depot.Crates : depot.SupplyDay == ResearchDay ? depot.Rations : 0;
+                var origin = EntityManager.GetComponentData<CombatBody>(entity).Position;
+                while (stock > 0)
+                {
+                    Entity best = Entity.Null;
+                    float bestDistance = float.MaxValue;
+                    foreach (var ally in actors)
+                    {
+                        var actor = EntityManager.GetComponentData<GameplayActor>(ally);
+                        bool building = actor.Kind == GameplayKind.Tower || actor.Kind == GameplayKind.Building;
+                        if (dawn ? !building || !UsableBuilding(ally) : actor.Kind != GameplayKind.Soldier) continue;
+                        var body = EntityManager.GetComponentData<CombatBody>(ally);
+                        if (body.Faction != 0 || body.Health <= 0 || body.Health >= actor.MaxHealth) continue;
+                        float d = math.distancesq(origin, body.Position);
+                        if (d <= 36 && d < bestDistance) { best = ally; bestDistance = d; }
+                    }
+                    if (best == Entity.Null) break;
+                    var target = EntityManager.GetComponentData<CombatBody>(best);
+                    int max = EntityManager.GetComponentData<GameplayActor>(best).MaxHealth;
+                    target.Health = math.min(max, target.Health + math.ceil(max * (dawn ? .1f : .2f)));
+                    EntityManager.SetComponentData(best, target);
+                    stock--;
+                    if (dawn) depot.Crates--; else { depot.Rations--; depot.RationsUsed++; }
+                }
+                EntityManager.SetComponentData(entity, depot);
+            }
+        }
+
         public static int EffectiveGatherAmount(int amount, float multiplier)
             => amount <= 0 ? 0 : math.max(1, (int)math.floor(amount * multiplier + 0.5f));
     }

@@ -18,6 +18,23 @@ namespace RTS.UIGlow
         Graphic m_Source;
         Selectable m_Selectable;
         bool m_Hovered, m_Selected;
+        float m_PaddingMultiplier = 1;
+        Sprite m_SlicedGlowSprite;
+        float m_SlicedGlowInset;
+        bool m_UseSourceShape;
+
+        public void Configure(UIGlowPreset normal, UIGlowPreset focus, bool followImageColor = false,
+            float paddingMultiplier = 1, Sprite slicedGlowSprite = null, float slicedGlowInset = 0, bool useSourceShape = false)
+        {
+            m_Preset = normal;
+            m_FocusPreset = focus;
+            m_FollowImageColor = followImageColor;
+            m_PaddingMultiplier = paddingMultiplier;
+            m_SlicedGlowSprite = slicedGlowSprite;
+            m_SlicedGlowInset = slicedGlowInset;
+            m_UseSourceShape = useSourceShape;
+            if (isActiveAndEnabled) SyncGlow();
+        }
         readonly List<UIVertex> m_SourceVertices = new();
         readonly List<UIVertex> m_GlowVertices = new();
         float m_SourceRadius;
@@ -58,8 +75,9 @@ namespace RTS.UIGlow
             float disabled = m_Selectable != null && !m_Selectable.IsInteractable() ? .42f : 1;
             if (preset != null) color.a *= Mathf.Clamp01(preset.CurrentIntensity * m_IntensityMultiplier * disabled);
 
-            bool useSource = preset != null && preset.UseSourceShape;
-            float radius = useSource ? preset.ImagePadding : 0;
+            bool useSource = preset != null && (m_UseSourceShape || preset.UseSourceShape);
+            float padding = preset != null ? Mathf.Max(0, preset.ImagePadding - m_SlicedGlowInset) * m_PaddingMultiplier : 0;
+            float radius = useSource ? padding : 0;
             Color sourceColor = useSource ? color : Color.clear;
             if (m_SourceRadius != radius || m_SourceColor != sourceColor)
             {
@@ -112,14 +130,16 @@ namespace RTS.UIGlow
                 visibleSize.y = height;
                 if (image.fillAmount <= .001f) { m_View.enabled = false; return; }
             }
-            var size = visibleSize + Vector2.one * (2 * preset.ImagePadding);
+            var size = visibleSize + Vector2.one * (2 * padding);
             rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, size.x);
             rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, size.y);
             rect.localPosition = m_Target.localPosition + m_Target.localRotation * Vector3.Scale(
-                fillOffset + (Vector2.one - 2 * m_Target.pivot) * -preset.ImagePadding, m_Target.localScale);
+                fillOffset + (Vector2.one - 2 * m_Target.pivot) * -padding, m_Target.localScale);
 
-            m_View.sprite = preset.GlowSprite;
-            m_View.type = preset.GlowSprite.border.sqrMagnitude > 0 ? Image.Type.Sliced : Image.Type.Simple;
+            var glowSprite = m_SlicedGlowSprite != null ? m_SlicedGlowSprite : preset.GlowSprite;
+            m_View.sprite = glowSprite;
+            m_View.type = glowSprite.border.sqrMagnitude > 0 ? Image.Type.Sliced : Image.Type.Simple;
+            m_View.pixelsPerUnitMultiplier = m_SlicedGlowSprite != null ? 1 / m_PaddingMultiplier : 1;
             m_View.color = color;
         }
 

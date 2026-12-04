@@ -92,6 +92,8 @@ namespace RTS.SaveLoad
         public SaveVector Destination, Facing, ProjectileOffset;
         public float Speed, Range, Detection, Interval, Delay, Cooldown, Windup, ThinkTimer, RepathTimer;
         public float MinIdle, MaxIdle, MinGraze, MaxGraze, GrazeTimer, FleeDistance, FleeJitter;
+        public float HoldSeconds, QuietSeconds, MarkSeconds, BeaconCooldown;
+        public int AmmoShots, LastBonusDay;
         public int Damage, AttackSequence, DamageSequence, RandomSeed;
         public bool Moving, Offensive, SuppressAcquire, Grazing;
         public ProjectileParametersData Projectile;
@@ -115,7 +117,7 @@ namespace RTS.SaveLoad
         public int Type, Claims, Capacity;
         public bool RequiresKill;
     }
-    [Serializable] public sealed class DepotSaveData { public int ResourceMask; public bool TownHall; }
+    [Serializable] public sealed class DepotSaveData { public int Stored, Crates, Rations, SupplyDay, RationsUsed, LastRepairDay, LastMealDay; public int ResourceMask; public bool TownHall; }
     [Serializable] public sealed class ConstructionSaveData
     {
         public long Worker;
@@ -165,7 +167,7 @@ namespace RTS.SaveLoad
     [Serializable] public struct StatisticsSaveData
     {
         public ResourceAmounts Deposited, Spent, Granted;
-        public int UnitsLost, ResearchCompleted;
+        public int UnitsLost, ResearchCompleted, SupplyArrows, IssuedCrates;
         public float TownHallDamage;
     }
     [Serializable] public struct ReportSnapshotData { public StatisticsSaveData Statistics; public int ExploredCells; }

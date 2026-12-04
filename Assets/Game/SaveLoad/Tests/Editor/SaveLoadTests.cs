@@ -95,6 +95,12 @@ namespace RTS.SaveLoad.Tests
             var value = Fixture();
             value.Objects[3].Id = 9007199254740993L; value.NextSaveId = long.MaxValue - 1;
             value.Player.Statistics.Deposited.Gold = 9007199254740993L;
+            value.Objects[0].Depot.Stored = 19;
+            value.Objects[0].Depot.Crates = 2;
+            value.Objects[0].Depot.LastRepairDay = 1;
+            value.Objects[1].Actor.LastBonusDay = 1;
+            value.Player.Statistics.IssuedCrates = 1;
+            value.Player.Statistics.SupplyArrows = 2;
             var decoded = m_Codec.Decode(m_Codec.Encode(value));
             Assert.That(JsonConvert.SerializeObject(decoded), Is.EqualTo(JsonConvert.SerializeObject(value)));
         }

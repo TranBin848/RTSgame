@@ -50,6 +50,99 @@ namespace RTS.DOTS.Tests
         Entity Enemy(float2 position)
         { var settings = EnemySpawnSettings.Default; settings.Speed = 0; settings.Damage = 0; return m_Combat.SpawnEnemy(position, settings); }
 
+        [Test] public void DepotRouteCreditsCargoOnceAndSpendsOnlyOnReadyNearbyTower()
+        {
+            var hall = Building(new float2(20));
+            var depot = Actor(GameplayKind.Building, new float2(5), 0);
+            m_Gameplay.AttachBuilding(depot, 7, false, false);
+            var tower = Actor(GameplayKind.Tower, new float2(8, 5), 0);
+            m_Gameplay.AttachBuilding(tower, 0, false, false);
+            ResearchDefinition Tech(string id, string first = null, string second = null) =>
+                new ResearchDefinition { Id = id, Prerequisite = first, SecondPrerequisite = second, Duration = .01f, WoodMultiplier = 1 };
+            m_Gameplay.ConfigureResearchCatalog(new[] {
+                Tech("economy_tools"), Tech("economy_cargo", "economy_tools"), Tech("expansion_tower"),
+                Tech("expansion_supply", "expansion_tower"), Tech("combo_ammo", "economy_cargo", "expansion_supply"),
+                Tech("combo_focus", "expansion_supply", "economy_cargo"), Tech("economy_dusk", "economy_tools") });
+            void Buy(string id)
+            {
+                Assert.That(m_Gameplay.StartResearch(id, hall), Is.EqualTo(ResearchResult.Started)); Tick();
+            }
+            Buy("economy_tools"); Buy("economy_cargo");
+            Assert.That(m_Gameplay.StartResearch("combo_ammo", hall), Is.EqualTo(ResearchResult.MissingPrerequisite));
+            Buy("expansion_tower"); Buy("expansion_supply"); Buy("combo_ammo"); Buy("economy_dusk");
+            Assert.That(m_Gameplay.StartResearch("combo_focus", hall), Is.EqualTo(ResearchResult.MissingPrerequisite));
+            m_Gameplay.ResearchPhase = 1;
+            var worker = Actor(GameplayKind.Worker, new float2(5));
+            void Deposit()
+            {
+                EM.SetComponentData(worker, new GameplayWorker { Depot = depot, Phase = WorkPhase.Depositing, Carried = 40 });
+                Tick();
+            }
+            Deposit(); Deposit();
+            Assert.That(m_Gameplay.Wallet.Wood, Is.EqualTo(90));
+            Assert.That(EM.GetComponentData<GameplayDepot>(depot).Crates, Is.EqualTo(2));
+            Assert.That(m_Gameplay.IssueArrows(depot), Is.True);
+            Assert.That(m_Gameplay.IssueArrows(depot), Is.False);
+            Assert.That(EM.GetComponentData<GameplayDepot>(depot).Crates, Is.EqualTo(1));
+            Assert.That(EM.GetComponentData<GameplayActor>(tower).AmmoShots, Is.EqualTo(3));
+            Enemy(new float2(8.5f, 5)); Tick(90);
+            Assert.That(m_Gameplay.Statistics.IssuedCrates, Is.EqualTo(1));
+            Assert.That(m_Gameplay.Statistics.SupplyArrows, Is.EqualTo(3));
+        }
+
+        [Test] public void DuskRationsAndDawnRepairsAreConsumedOncePerPhase()
+        {
+            var hall = Building(new float2(20));
+            var depot = Actor(GameplayKind.Building, new float2(5), 0);
+            m_Gameplay.AttachBuilding(depot, 7, false, false);
+            var soldier = Actor(GameplayKind.Soldier, new float2(6, 5));
+            foreach (var entity in new[] { depot, soldier })
+            {
+                var actor = EM.GetComponentData<GameplayActor>(entity); actor.MaxHealth = 100; EM.SetComponentData(entity, actor);
+                var body = EM.GetComponentData<CombatBody>(entity); body.Health = 50; EM.SetComponentData(entity, body);
+            }
+            m_Gameplay.ConfigureResearchCatalog(new[] {
+                new ResearchDefinition { Id = "economy_tools", Duration = .01f, WoodMultiplier = 1 },
+                new ResearchDefinition { Id = "combo_rations", Duration = .01f, WoodMultiplier = 1 },
+                new ResearchDefinition { Id = "expansion_supply", Duration = .01f, WoodMultiplier = 1 } });
+            foreach (var id in new[] { "combo_rations", "expansion_supply" })
+            { Assert.That(m_Gameplay.StartResearch(id, hall), Is.EqualTo(ResearchResult.Started)); Tick(); }
+            var worker = Actor(GameplayKind.Worker, new float2(5));
+            EM.SetComponentData(worker, new GameplayWorker { Depot = depot, ResourceType = 2, Phase = WorkPhase.Depositing, Carried = 40 });
+            Tick(); m_Gameplay.ResearchPhase = 1; Tick(2);
+            Assert.That(EM.GetComponentData<CombatBody>(soldier).Health, Is.EqualTo(70));
+            m_Gameplay.ResearchDay++; m_Gameplay.ResearchPhase = 0; Tick(2);
+            Assert.That(EM.GetComponentData<CombatBody>(depot).Health, Is.EqualTo(60));
+            Assert.That(EM.GetComponentData<GameplayDepot>(depot).Crates, Is.Zero);
+        }
+
+        [Test] public void MarkedEnemyDrawsOpeningVolleyAndStationarySoldierAbsorbsDamage()
+        {
+            var hall = Building(new float2(20));
+            var ids = new[] { "economy_tools", "military_volley", "expansion_beacon", "military_hold", "combo_focus" };
+            m_Gameplay.ConfigureResearchCatalog(System.Array.ConvertAll(ids, id => new ResearchDefinition {
+                Id = id, Duration = .01f, WoodMultiplier = 1,
+                Prerequisite = id == "combo_focus" ? "military_volley" : null,
+                SecondPrerequisite = id == "combo_focus" ? "expansion_beacon" : null }));
+            foreach (var id in ids) { Assert.That(m_Gameplay.StartResearch(id, hall), Is.EqualTo(ResearchResult.Started)); Tick(); }
+            var archer = Actor(GameplayKind.Archer, new float2(5, 5), 0);
+            var tower = Actor(GameplayKind.Tower, new float2(7, 5), 0);
+            m_Gameplay.AttachBuilding(tower, 0, false, false);
+            var bow = EM.GetComponentData<GameplayActor>(archer); bow.Range = 4; bow.Interval = 10; bow.Delay = .25f;
+            EM.SetComponentData(archer, bow);
+            var sentry = EM.GetComponentData<GameplayActor>(tower); sentry.Damage = 0; EM.SetComponentData(tower, sentry);
+            Tick(310);
+            var decoy = Enemy(new float2(4, 5)); var marked = Enemy(new float2(7.5f, 5));
+            Tick(95);
+            Assert.That(EM.GetComponentData<GameplayActor>(archer).Target, Is.EqualTo(marked));
+            Assert.That(EM.GetComponentData<CombatBody>(marked).Health, Is.EqualTo(74));
+            Assert.That(EM.GetComponentData<CombatBody>(decoy).Health, Is.EqualTo(100));
+            var guard = Actor(GameplayKind.Soldier, new float2(4.5f, 5), 0);
+            var soldier = EM.GetComponentData<GameplayActor>(guard); soldier.Damage = 0; EM.SetComponentData(guard, soldier);
+            Tick(145); m_Combat.QueueDamage(guard, 20); Tick();
+            Assert.That(EM.GetComponentData<CombatBody>(guard).Health, Is.EqualTo(84));
+        }
+
         [Test] public void FeedbackGatherAndDepositEventsFollowAuthoritativeTransactionsOnce()
         {
             var worker = Actor(GameplayKind.Worker, new float2(10), woodCapacity: 3);

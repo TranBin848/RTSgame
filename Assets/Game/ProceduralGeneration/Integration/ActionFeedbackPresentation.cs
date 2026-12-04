@@ -127,6 +127,8 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
                 GatherCount++; break;
             case GameplayEventKind.Deposit:
                 DepositCount++; Emit(position, m_Ring, new Color(1, .85f, .2f), .7f, .6f); break;
+            case GameplayEventKind.BeaconMark:
+                Emit(position, m_Ring, new Color(1, .38f, .08f), .9f, .8f); break;
             case GameplayEventKind.ResearchComplete:
                 ResearchCount++;
                 var id = m_Bridge.Gameplay.GetTechnologyId(value.RequestId);
@@ -143,7 +145,7 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         "military_training" => "RESEARCH COMPLETE · Faster training for new orders",
         "expansion_tower" => "UNLOCKED · Outposts / defensive towers",
         "expansion_fortify" => "RESEARCH COMPLETE · Fortified tower shots",
-        _ => "RESEARCH COMPLETE"
+        _ => "RESEARCH COMPLETE · " + ResearchTreePanel.Title(id)
     };
 
     void LateUpdate() => RefreshPresentation(Time.deltaTime);

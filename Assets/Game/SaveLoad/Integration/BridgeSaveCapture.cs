@@ -65,7 +65,8 @@ public sealed partial class SwarmGameBridge
                 Speed = a.Speed, Range = a.Range, Detection = a.Detection, Interval = a.Interval, Delay = a.Delay,
                 Cooldown = a.Cooldown, Windup = a.Windup, ThinkTimer = a.ThinkTimer, RepathTimer = a.RepathTimer,
                 MinIdle = a.MinIdle, MaxIdle = a.MaxIdle, MinGraze = a.MinGraze, MaxGraze = a.MaxGraze, GrazeTimer = a.GrazeTimer,
-                FleeDistance = a.FleeDistance, FleeJitter = a.FleeJitter, Damage = a.Damage, AttackSequence = a.AttackSequence,
+                FleeDistance = a.FleeDistance, FleeJitter = a.FleeJitter, HoldSeconds = a.HoldSeconds, QuietSeconds = a.QuietSeconds, MarkSeconds = a.MarkSeconds, BeaconCooldown = a.BeaconCooldown, AmmoShots = a.AmmoShots, LastBonusDay = a.LastBonusDay,
+                Damage = a.Damage, AttackSequence = a.AttackSequence,
                 DamageSequence = a.DamageSequence, RandomSeed = a.RandomSeed, Moving = a.Moving != 0, Offensive = a.Offensive != 0,
                 SuppressAcquire = a.SuppressAcquire != 0, Grazing = a.Grazing != 0, Projectile = P(a.Projectile)
             };
@@ -80,7 +81,7 @@ public sealed partial class SwarmGameBridge
             }
             if (state.Resource is { } r) value.Resource = new ResourceSaveData { Position = V(r.Position), Radius = r.Radius,
                 Type = r.Type, Claims = r.Claims, Capacity = r.Capacity, RequiresKill = r.RequiresKill != 0 };
-            if (state.Depot is { } d) value.Depot = new DepotSaveData { ResourceMask = d.ResourceMask, TownHall = d.TownHall != 0 };
+            if (state.Depot is { } d) value.Depot = new DepotSaveData { Stored = d.Stored, Crates = d.Crates, Rations = d.Rations, SupplyDay = d.SupplyDay, RationsUsed = d.RationsUsed, LastRepairDay = d.LastRepairDay, LastMealDay = d.LastMealDay, ResourceMask = d.ResourceMask, TownHall = d.TownHall != 0 };
             if (state.Construction is { } c)
             {
                 m_SaveConstructionActions.TryGetValue(state.Entity, out var action);

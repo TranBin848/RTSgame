@@ -34,6 +34,14 @@ public static class ResearchTreeEditorTools
         var tree = treeObject.GetComponent<ResearchTreePanel>();
         if (tree == null) tree = treeObject.AddComponent<ResearchTreePanel>();
         var treeData = new SerializedObject(tree);
+        treeData.FindProperty("m_Font").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Font>("Assets/Game/Fonts/Ticketing.ttf");
+        SetIcon(treeData, "m_ButtonSprite", "Assets/Game/MainMenu/Button Rounded.png");
+        SetIcon(treeData, "m_ButtonEdgeSprite", "Assets/Game/MainMenu/Button Rounded Edge.png");
+        SetIcon(treeData, "m_NodeSprite", "Assets/Game/Images/ResearchNodeOctagon.png");
+        treeData.FindProperty("m_ButtonGlow").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<RTS.UIGlow.UIGlowPreset>("Assets/UI-Glow/Presets/Soft White.asset");
+        treeData.FindProperty("m_ButtonFocus").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<RTS.UIGlow.UIGlowPreset>("Assets/UI-Glow/Presets/Focus.asset");
         const string art = "Assets/Game/Images/Tiny Swords/";
         var hallPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Units/Buildings/TownHall.prefab");
         if (hallPrefab == null) throw new InvalidOperationException("Missing TownHall prefab for the root icon.");

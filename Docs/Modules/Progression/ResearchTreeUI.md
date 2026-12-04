@@ -1,5 +1,45 @@
 # Giao diện cây công nghệ toàn màn hình
 
+**04/12.** Cây hiện tại có 15 công nghệ. Town Hall nằm ở tâm, ba nút gốc nằm trên một tam giác đều, cùng bán kính và cách nhau 120°. Ba nhánh dùng chung bố cục với các tọa độ xoay quanh tâm. Ba nút kết hợp nằm giữa các cặp nhánh, với hai đường nối theo điều kiện thực tế. Khi mở lần đầu, viewport căn tâm và tính mức zoom từ kích thước vùng cây.
+
+Toàn bộ giao diện dùng tiếng Anh và font `Ticketing`. Node dùng sprite `ResearchNodeOctagon.png`, là khung gần vuông với bốn góc vát ngắn. Node khóa hiển thị dấu `?` và tắt quầng sáng. Công nghệ đã hoàn thành hoặc đã đủ điều kiện tiên quyết hiện icon. Công nghệ còn khóa ẩn tên, hiệu ứng và chi phí, kể cả khi rê chuột.
+
+Viền sprite được nới vào phía trong để giữ cùng kích thước ô và góc vát. Mesh nền UGUI vẽ 58 tàn lửa hổ phách và cam rơi phía sau cây. Chuyển động dùng `Time.unscaledTime` và pha riêng của từng hạt. Lớp này nằm sau node và tooltip, không nhận input và chỉ cập nhật khi cây mở.
+
+Tiêu đề, ví, bảng **Controls** và các nút nằm ngoài vùng `Tree content` nên giữ nguyên vị trí và kích thước khi kéo hoặc zoom. Bảng **Controls** minh họa kéo bằng chuột trái và zoom bằng con lăn. Thao tác kéo và cuộn bắt đầu trong vùng giữa màn hình quanh cây, rộng 53% và cao 79% khung nhìn. Khoảng kéo ngắn ở mức zoom ban đầu và tự nới khi phóng lớn để vẫn xem được các nút ở rìa.
+
+Khi hover, phần hình của node nghiêng và rung nhẹ theo dao động tắt dần, còn vùng nhận chuột giữ nguyên. Tooltip bo góc, hiện dần và phóng nhẹ. `ResearchTitleWave` dịch các glyph của tiêu đề theo sóng sin. Lõi dây nối dày 5,8 đơn vị canvas, với hai lớp biên đậm hơn ở các đường đang mở.
+
+Rê chuột lên công nghệ đã lộ để xem hiệu ứng, chi phí và thời gian. Hàng chi phí căn giữa theo tổng chiều rộng của các cặp icon và số lượng. Thời gian nằm ở dòng riêng dưới đường phân cách. Tên lấy màu của nhánh, số hiệu ứng dùng xanh ngọc và giá thiếu tài nguyên chuyển đỏ. Tooltip ẩn khi rời nút hoặc kéo cây. Bấm nút để chọn, sau đó xác nhận bằng nút **Research** ở góc dưới bên phải. Cấp đạn dùng **Supply tower arrows** tại vị trí đó. Công cụ `RTS/Progression/Configure Research Tree UI` gán font, sprite và preset glow cho scene khi thiết lập lại giao diện.
+
+Play Mode ở 1920 × 1080 xác nhận 12/15 nút ẩn khi bắt đầu. Raycast trúng vùng cố định của node trong khi hình node dịch chuyển. Mesh tiêu đề thay đổi theo thời gian và tooltip đóng khi rời nút. Tooltip công nghệ khóa giấu chi phí, còn lệnh **Research** cho Gathering Tools trừ 40 gỗ. Đo trên mesh xác nhận lõi dây nối rộng 5,8 đơn vị canvas. [Ảnh Game View](../../../Screenshots/ResearchTreePreview/octagon-node-hover.png). Chưa kiểm tra Player build hoặc độ phân giải khác.
+
+Kiểm tra bố cục chi phí ở 1920 × 1080 cho Gathering Tools xác nhận hàng 40 gỗ, 15 vàng, 0 thịt nằm giữa tooltip và đường kẻ tách dòng 20 sec. [Ảnh Game View](../../../Screenshots/ResearchTreePreview/centered-research-costs.png).
+
+## Bloom hậu kỳ cho viền node
+
+`ResearchTreeBloom` đồng bộ vị trí, tỷ lệ và góc xoay của các viền đã lộ và các nút đang tương tác được sang một camera trực giao. Bản sao sprite dùng `SpriteEmission` để tạo vùng sáng HDR. Hai nút **Close** và **Research** dùng nền tối và viền cam như bảng **Controls**. Khi hover, phần hình của nút nảy nhẹ, mặt chuyển trắng và trở thành nguồn Bloom. Ô nhận chuột giữ nguyên vị trí. Camera dùng một Volume cục bộ có Bloom của URP 17.3 và render ra RenderTexture ARGBHalf. Shader `ResearchTreeBloomComposite` cộng ảnh này vào nền chung. Chữ, icon và tooltip vẫn do Canvas overlay vẽ ở độ phân giải gốc.
+
+Bloom dùng cường độ 3,15. Mức phát sáng của viền tăng từ 3,1 lên 4,65 khi hover.
+
+Ảnh cập nhật ở 1920 × 1080 cho thấy viền dày hơn và tàn lửa phân bố trên cả bốn vùng của nền. So sánh mesh qua hai thời điểm kiểm được 58 hạt, với 57 hạt đi xuống và một hạt quay lại đầu chu kỳ. Đóng cây tắt lớp nền và camera Bloom. [Ảnh Game View](../../../Screenshots/ResearchTreePreview/embers-and-stronger-bloom.png).
+
+Camera chỉ chạy lúc cây mở. RenderTexture dùng nửa độ phân giải của lớp overlay và được giới hạn ở 1024 × 576. Khi HDR hoặc shader cần thiết không khả dụng, node và nút dùng lại quầng UI từ `UIGlowImage`. Chưa đo chi phí GPU của camera phụ trên Player build.
+
+Play Mode 1920 × 1080 dùng texture 936 × 427. Kiểm tra A/B trên camera phụ xác nhận các điểm ảnh ngoài viền chỉ sáng lên khi bật post-processing. Đầu trận có bốn sprite phát sáng gồm Town Hall và ba nút gốc. Kiểm tra hover sau zoom xác nhận viền HDR bám vị trí node, tooltip vẫn hiện, và đóng cây tắt camera phụ. [Ảnh Game View](../../../Screenshots/ResearchTreePreview/urp-bloom-preview.png) · [Tham khảo Bloom của Unity URP](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/post-processing-bloom.html).
+
+Sau khi chuyển sang nền toàn màn hình, texture hậu kỳ đo được 960 × 540 ở 1080p. So sánh A/B xác nhận quầng quanh **Close** đến từ hậu kỳ. Nút **Research** tắt emitter khi không thể mua và chỉ hiện thanh tiến độ khi đang nghiên cứu.
+
+Play Mode 1920 × 1080 xác nhận vùng thao tác khoảng 1018 × 853. Kéo hoặc cuộn bên ngoài vùng này không di chuyển cây. Ở mức zoom ban đầu, kéo đến biên dừng ở 168 đơn vị ngang và 108 đơn vị dọc tính từ tâm. Bảng **Controls** giữ nguyên vị trí. [Ảnh Game View](../../../Screenshots/ResearchTreePreview/compact-controls-guide.png).
+
+Hai icon chuột dùng ô vuông có kích thước nguyên pixel. Điểm gốc của lưới cũng bám pixel màn hình để phần cam không lọt lên đường viền. Đã kiểm tra tọa độ đỉnh ở 1080p, kể cả khi dịch bảng một phần pixel. [Ảnh Game View](../../../Screenshots/ResearchTreePreview/pixel-aligned-controls.png).
+
+Kiểm tra 1080p cho hai nút **Close** và **Research** xác nhận tâm nút không phát sáng trong lớp HDR, quầng nhẹ vẫn xuất hiện ngoài viền khi bật Bloom và toàn bộ mặt nút vẫn nhận thao tác. [Ảnh Game View](../../../Screenshots/ResearchTreePreview/dark-buttons-rim-bloom.png).
+
+Ở bản hover mới, đo được hai nút phóng lên khoảng 12% lúc nảy, rồi trở về kích thước ban đầu. Nút **Research** ở trạng thái sẵn sàng không hiện dòng nhắc riêng. Khi bắt đầu nghiên cứu, nút ngừng phát Bloom và trạng thái tiến độ vẫn hiện. [Ảnh Game View](../../../Screenshots/ResearchTreePreview/amber-controls-hover.png).
+
+Cách cấp đạn tại kho và điều kiện của 15 công nghệ được mô tả trong [Cây công nghệ sinh tồn](SurvivalResearch.md). Các mục bên dưới ghi nhận phiên bản sáu nút ngày 23/11.
+
 Ngày 23/11/2026. Phạm vi: thay giao diện nghiên cứu sáu panel trên HUD bằng cây công nghệ có kéo/zoom. Giữ nguyên sáu ID, prerequisite, giá, thời gian, modifiers và command ECS. Các hub lĩnh vực là phân nhóm trực quan, không phải công nghệ mua thêm.
 
 ## Mục tiêu và hình thức

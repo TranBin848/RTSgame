@@ -5,6 +5,8 @@ public sealed class ResearchTreeViewport : MonoBehaviour, IBeginDragHandler, IDr
     IEndDragHandler, IScrollHandler, IInitializePotentialDragHandler
 {
     public RectTransform Content { get; set; }
+    public RectTransform NavigationArea { get; set; }
+    public Vector2 FitPadding { get; set; }
     public float Zoom => m_Zoom;
     public bool IsDragging { get; private set; }
     public const float MinZoom = .45f, MaxZoom = 1.6f;
@@ -15,8 +17,10 @@ public sealed class ResearchTreeViewport : MonoBehaviour, IBeginDragHandler, IDr
     public void ResetView()
     {
         Canvas.ForceUpdateCanvases();
-        m_Zoom = Mathf.Clamp(Mathf.Min(View.rect.width / 1660, View.rect.height / 1040), MinZoom, 1);
-        m_Position = new Vector2(0, 50 * m_Zoom);
+        Vector2 size = Content.rect.size;
+        Vector2 available = View.rect.size - FitPadding;
+        m_Zoom = Mathf.Clamp(Mathf.Min(available.x / size.x, available.y / size.y), MinZoom, 1);
+        m_Position = Vector2.zero;
         Content.anchoredPosition = m_Position;
         Content.localScale = Vector3.one * m_Zoom;
         IsDragging = false;
@@ -31,6 +35,7 @@ public sealed class ResearchTreeViewport : MonoBehaviour, IBeginDragHandler, IDr
     }
     public void OnScroll(PointerEventData e)
     {
+        if (!RectTransformUtility.RectangleContainsScreenPoint(NavigationArea, e.position, e.pressEventCamera)) return;
         RectTransformUtility.ScreenPointToLocalPointInRectangle(View, e.position, e.pressEventCamera, out var point);
         SetZoom(m_Zoom * Mathf.Exp(e.scrollDelta.y * .12f), point);
     }
@@ -38,6 +43,7 @@ public sealed class ResearchTreeViewport : MonoBehaviour, IBeginDragHandler, IDr
     public void OnBeginDrag(PointerEventData e)
     {
         if (e.button != PointerEventData.InputButton.Left && e.button != PointerEventData.InputButton.Middle) return;
+        if (!RectTransformUtility.RectangleContainsScreenPoint(NavigationArea, e.pressPosition, e.pressEventCamera)) return;
         IsDragging = true;
         // The first drag event can already be far from the press (fast mouse motion).
         RectTransformUtility.ScreenPointToLocalPointInRectangle(View, e.pressPosition, e.pressEventCamera, out m_LastPointer);
@@ -64,7 +70,8 @@ public sealed class ResearchTreeViewport : MonoBehaviour, IBeginDragHandler, IDr
     }
     void ClampPosition()
     {
-        var limit = new Vector2(850 * m_Zoom + View.rect.width * .3f, 600 * m_Zoom + View.rect.height * .3f);
+        var extraContent = (Content.rect.size * m_Zoom - NavigationArea.rect.size) * .5f;
+        var limit = Vector2.Max(new Vector2(168, 108), extraContent);
         m_Position = Vector2.Max(-limit, Vector2.Min(limit, m_Position));
     }
 }

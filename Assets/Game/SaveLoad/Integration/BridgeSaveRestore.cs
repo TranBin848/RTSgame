@@ -56,6 +56,7 @@ public sealed partial class SwarmGameBridge
                 Detection = a.Detection, Interval = a.Interval, Delay = a.Delay, Cooldown = a.Cooldown, Windup = a.Windup, ThinkTimer = a.ThinkTimer,
                 RepathTimer = a.RepathTimer, MinIdle = a.MinIdle, MaxIdle = a.MaxIdle, MinGraze = a.MinGraze, MaxGraze = a.MaxGraze,
                 GrazeTimer = a.GrazeTimer, FleeDistance = a.FleeDistance, FleeJitter = a.FleeJitter, Damage = a.Damage,
+                HoldSeconds = a.HoldSeconds, QuietSeconds = a.QuietSeconds, MarkSeconds = a.MarkSeconds, BeaconCooldown = a.BeaconCooldown, AmmoShots = a.AmmoShots, LastBonusDay = a.LastBonusDay, MaxHealth = item.MaxHealth,
                 AttackSequence = a.AttackSequence, DamageSequence = a.DamageSequence, RandomSeed = a.RandomSeed,
                 Moving = (byte)(a.Moving ? 1 : 0), Offensive = (byte)(a.Offensive ? 1 : 0), SuppressAcquire = (byte)(a.SuppressAcquire ? 1 : 0),
                 Grazing = (byte)(a.Grazing ? 1 : 0), Projectile = PF(a.Projectile)
@@ -69,7 +70,7 @@ public sealed partial class SwarmGameBridge
             }
             if (item.Resource is { } r) state.Resource = new GameplayResource { Position = F(r.Position), Radius = r.Radius, Type = r.Type,
                 Claims = r.Claims, Capacity = r.Capacity, RequiresKill = (byte)(r.RequiresKill ? 1 : 0) };
-            if (item.Depot is { } d) state.Depot = new GameplayDepot { ResourceMask = d.ResourceMask, TownHall = (byte)(d.TownHall ? 1 : 0) };
+            if (item.Depot is { } d) state.Depot = new GameplayDepot { Stored = d.Stored, Crates = d.Crates, Rations = d.Rations, SupplyDay = d.SupplyDay, RationsUsed = d.RationsUsed, LastRepairDay = d.LastRepairDay, LastMealDay = d.LastMealDay, ResourceMask = d.ResourceMask, TownHall = (byte)(d.TownHall ? 1 : 0) };
             if (item.Construction is { } c) state.Construction = new GameplayConstruction { Worker = E(c.Worker), Duration = c.Duration, Elapsed = c.Elapsed,
                 RequestId = c.RequestId, RequiredTechnology = (byte)c.RequiredTechnology, Active = (byte)(c.Active ? 1 : 0), Middle = (byte)(c.Middle ? 1 : 0), Finished = (byte)(c.Finished ? 1 : 0) };
             if (item.Producer is { } p)
@@ -168,5 +169,5 @@ public sealed partial class SwarmGameBridge
         MinDuration = p.MinDuration, MaxDuration = p.MaxDuration, DurationFactor = p.DurationFactor, Arc = (byte)(p.Arc ? 1 : 0), Spinning = (byte)(p.Spinning ? 1 : 0) };
     static ResourceTotals TotalsFromSave(ResourceAmounts x) => new() { Wood = x.Wood, Gold = x.Gold, Meat = x.Meat };
     internal static MatchStatistics StatsFromSave(StatisticsSaveData s) => new() { Deposited = TotalsFromSave(s.Deposited), Spent = TotalsFromSave(s.Spent), Granted = TotalsFromSave(s.Granted),
-        UnitsLost = s.UnitsLost, ResearchCompleted = s.ResearchCompleted, TownHallDamage = s.TownHallDamage };
+        UnitsLost = s.UnitsLost, ResearchCompleted = s.ResearchCompleted, IssuedCrates = s.IssuedCrates, SupplyArrows = s.SupplyArrows, TownHallDamage = s.TownHallDamage };
 }

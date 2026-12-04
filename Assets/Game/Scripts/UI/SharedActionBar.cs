@@ -18,6 +18,9 @@ public sealed class SharedActionBar : MonoBehaviour
     SharedCommandButton m_Hovered, m_Pinned;
     float m_PinUntil;
     bool m_LayoutDirty = true;
+    bool m_WasWorkerSelected;
+    public TMP_FontAsset LabelFont => m_WorkerButton.GetComponentInChildren<TMP_Text>(true).font;
+    public float WarningHeight => m_WasWorkerSelected ? 185 : 100;
 
     internal void Bind(GameManager game)
     {
@@ -27,6 +30,13 @@ public sealed class SharedActionBar : MonoBehaviour
         m_Commands = GetComponentsInChildren<SharedCommandButton>(true);
         foreach (var slot in m_Commands) slot.Bind(this);
         Refresh();
+    }
+
+    void ReplayConstructionReveal()
+    {
+        int index = 0;
+        foreach (var slot in m_Commands)
+            if (slot.Action is BuildActionSo) slot.ReplayReveal(index++ * .035f);
     }
 
     internal void Hover(SharedCommandButton slot, bool enter)
@@ -53,6 +63,8 @@ public sealed class SharedActionBar : MonoBehaviour
     void Refresh()
     {
         bool worker = m_Game.SelectedUnits.Count == 1 && m_Game.ActiveUnit is WorkerUnit w && w.IsSelectable;
+        if (worker && !m_WasWorkerSelected) ReplayConstructionReveal();
+        m_WasWorkerSelected = worker;
         var structures = m_Game.GetPlayerStructures();
         foreach (var slot in m_Commands)
         {

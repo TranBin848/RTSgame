@@ -22,6 +22,9 @@ namespace RTS.DOTS
         int2 m_Size;
         float m_CellSize;
         int m_PathCursor;
+        public int ResearchDay { get; set; } = 1;
+        public int ResearchPhase { get; set; }
+        NativeList<Entity> m_MarkedTargets;
         SwarmSimulationSystem m_Combat;
         public Entity WalletEntity { get; private set; }
         public bool IsConfigured => m_Walkable.IsCreated;
@@ -43,6 +46,7 @@ namespace RTS.DOTS
             m_Spatial = new NativeParallelMultiHashMap<int2, TargetSnapshot>(65536, Allocator.Persistent);
             m_Events = new NativeQueue<GameplayEvent>(Allocator.Persistent);
             m_Damage = new NativeQueue<DamageEvent>(Allocator.Persistent);
+            m_MarkedTargets = new NativeList<Entity>(Allocator.Persistent);
             m_Shots = new NativeQueue<ProjectileRequest>(Allocator.Persistent);
             WalletEntity = EntityManager.CreateEntity(typeof(PlayerWallet), typeof(PlayerResearch), typeof(MatchStatistics));
         }
@@ -312,7 +316,9 @@ namespace RTS.DOTS
                 Actors = GetComponentLookup<GameplayActor>(), WorkerData = GetComponentLookup<GameplayWorker>(),
                 Resources = GetComponentLookup<GameplayResource>(), Bodies = GetComponentLookup<CombatBody>(),
                 Construction = GetComponentLookup<GameplayConstruction>(), Producers = GetComponentLookup<GameplayProducer>(),
-                Wallets = GetComponentLookup<PlayerWallet>(), DepotData = GetComponentLookup<GameplayDepot>(true),
+                Wallets = GetComponentLookup<PlayerWallet>(), DepotData = GetComponentLookup<GameplayDepot>(),
+                Day = ResearchDay, Phase = ResearchPhase, Supplies = IsTechnologyUnlocked("expansion_supply"),
+                Meals = IsTechnologyUnlocked("combo_rations"), LateShift = IsTechnologyUnlocked("economy_dusk"),
                 Profiles = GetBufferLookup<GatheringProfileData>(true), Requests = GetBufferLookup<TrainingRequest>(),
                 Events = m_Events, Wallet = WalletEntity, DeltaTime = dt, Walkable = m_Walkable, Origin = m_Origin, CellSize = m_CellSize, Size = m_Size,
                 WoodMultiplier = Research.Unlocked != 0 ? m_ResearchDefinition.WoodMultiplier : 1, CargoMultiplier = CargoMultiplier,
@@ -331,6 +337,18 @@ namespace RTS.DOTS
                 EntityManager.SetComponentData(WalletEntity, stats);
             }
 
+            using var actors = m_Actors.ToEntityArray(Allocator.TempJob);
+            if (IsTechnologyUnlocked("expansion_supply") || IsTechnologyUnlocked("combo_rations"))
+                ServiceDepots(depots, actors);
+            m_MarkedTargets.Clear();
+            if (IsTechnologyUnlocked("combo_focus"))
+                foreach (var building in buildings)
+                {
+                    var tower = EntityManager.GetComponentData<GameplayActor>(building);
+                    if (tower.Kind == GameplayKind.Tower && tower.MarkSeconds > 0 && tower.Target != Entity.Null
+                        && EntityManager.GetComponentData<CombatBody>(building).Health > 0) m_MarkedTargets.Add(tower.Target);
+                }
+
             int bodies = m_Bodies.CalculateEntityCount();
             if (m_Targets.Capacity < bodies + 16) m_Targets.Capacity = math.ceilpow2(bodies + 16);
             if (m_Spatial.Capacity < bodies * 32 + 65536) m_Spatial.Capacity = bodies * 32 + 65536;
@@ -338,14 +356,15 @@ namespace RTS.DOTS
             Dependency = new BuildSwarmSpatialJob { Targets = m_Targets.AsParallelWriter(), Grid = m_Spatial.AsParallelWriter() }.ScheduleParallel(Dependency);
             Dependency = new GameplayActorJob
             {
-                TowerMultiplier = TowerMultiplier,
+                Events = m_Events.AsParallelWriter(), TowerMultiplier = TowerMultiplier, MarkedTargets = m_MarkedTargets.AsArray(),
+                Road = IsTechnologyUnlocked("economy_road"), Hold = IsTechnologyUnlocked("military_hold"),
+                Volley = IsTechnologyUnlocked("military_volley"), Beacon = IsTechnologyUnlocked("expansion_beacon"),
                 Targets = m_Targets, Grid = m_Spatial, Resources = GetComponentLookup<GameplayResource>(true),
                 Construction = GetComponentLookup<GameplayConstruction>(true), Walkable = m_Walkable,
                 Damage = m_Damage.AsParallelWriter(), Shots = m_Shots.AsParallelWriter(),
                 DeltaTime = dt, CellSize = m_CellSize, Origin = m_Origin, Size = m_Size
             }.ScheduleParallel(Dependency);
             Dependency.Complete();
-            using var actors = m_Actors.ToEntityArray(Allocator.TempJob);
             Dependency = new GameplayPathJob
             {
                 Entities = actors, Bodies = GetComponentLookup<CombatBody>(true), Actors = GetComponentLookup<GameplayActor>(), Paths = GetBufferLookup<GameplayWaypoint>(),
@@ -355,7 +374,13 @@ namespace RTS.DOTS
             Dependency.Complete();
             m_PathCursor = actors.Length > 0 ? (m_PathCursor + math.max(1, PathBudget)) % actors.Length : 0;
             while (m_Damage.TryDequeue(out var damage)) m_Combat.QueueDamage(damage.Target, damage.Amount, damage.Source);
-            while (m_Shots.TryDequeue(out var shot)) m_Combat.SpawnProjectile(shot);
+            int supplyArrows = 0;
+            while (m_Shots.TryDequeue(out var shot)) { m_Combat.SpawnProjectile(shot); supplyArrows += shot.SupplyArrow; }
+            if (supplyArrows > 0)
+            {
+                var stats = Statistics; stats.SupplyArrows += supplyArrows;
+                EntityManager.SetComponentData(WalletEntity, stats);
+            }
             TickCount++;
         }
         void DisposeGrid()
@@ -365,6 +390,6 @@ namespace RTS.DOTS
             if (m_Heap.IsCreated) m_Heap.Dispose(); if (m_Positions.IsCreated) m_Positions.Dispose();
         }
         protected override void OnDestroy()
-        { Dependency.Complete(); DisposeGrid(); m_Targets.Dispose(); m_Spatial.Dispose(); m_Events.Dispose(); m_Damage.Dispose(); m_Shots.Dispose(); }
+        { Dependency.Complete(); DisposeGrid(); m_Targets.Dispose(); m_Spatial.Dispose(); m_Events.Dispose(); m_Damage.Dispose(); m_Shots.Dispose(); m_MarkedTargets.Dispose(); }
     }
 }

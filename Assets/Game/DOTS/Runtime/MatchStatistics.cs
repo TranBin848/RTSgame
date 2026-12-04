@@ -15,12 +15,13 @@ namespace RTS.DOTS
     public struct MatchStatistics : IComponentData
     {
         public ResourceTotals Deposited, Spent, Granted;
-        public int UnitsLost, ResearchCompleted;
+        public int UnitsLost, ResearchCompleted, SupplyArrows, IssuedCrates;
         public float TownHallDamage;
         public static MatchStatistics operator -(MatchStatistics a, MatchStatistics b) => new()
         {
             Deposited = a.Deposited - b.Deposited, Spent = a.Spent - b.Spent, Granted = a.Granted - b.Granted,
             UnitsLost = a.UnitsLost - b.UnitsLost, ResearchCompleted = a.ResearchCompleted - b.ResearchCompleted,
+            IssuedCrates = a.IssuedCrates - b.IssuedCrates, SupplyArrows = a.SupplyArrows - b.SupplyArrows,
             TownHallDamage = a.TownHallDamage - b.TownHallDamage
         };
     }

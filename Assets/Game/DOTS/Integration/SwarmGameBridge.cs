@@ -91,6 +91,7 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
         m_Map = map;
         m_Fog = fog;
         m_DayNight = dayNight;
+        if (dayNight != null) { Gameplay.ResearchDay = dayNight.CurrentDay; Gameplay.ResearchPhase = (int)dayNight.CurrentPhase; }
         m_Renderer = GetComponent<SwarmInstancedRenderer>();
         if (m_Renderer == null) m_Renderer = gameObject.AddComponent<SwarmInstancedRenderer>();
         m_Renderer.Simulation = Simulation;
@@ -146,6 +147,11 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
     {
         if (ProceduralMapRuntime.IsCompositionBlocked) return;
         if (Simulation == null || Simulation.World == null || !Simulation.World.IsCreated) return;
+        if (m_DayNight != null && Gameplay != null)
+        {
+            Gameplay.ResearchDay = m_DayNight.CurrentDay;
+            Gameplay.ResearchPhase = (int)m_DayNight.CurrentPhase;
+        }
         SynchronizeGameplay();
         if (Time.unscaledTime >= m_NextMapRefresh && m_MapVersion != m_Map.NavigationVersion)
         { RefreshNavigation(); m_NextMapRefresh = Time.unscaledTime + 0.25f; }

@@ -13,6 +13,7 @@ public sealed class DuskWarningPresentation : MonoBehaviour
     FogOfWarManager m_Fog;
     Camera m_Camera;
     RectTransform m_Canvas;
+    SharedActionBar m_ActionBar;
     GameObject m_Banner;
     TextMeshProUGUI m_Title, m_Detail;
     RectTransform[] m_Markers;
@@ -22,16 +23,17 @@ public sealed class DuskWarningPresentation : MonoBehaviour
     DayNightPhase m_LastPhase;
     int m_LastSeconds = -1, m_LastWaves = -1, m_LastKnown = -1;
     DayNightPhase m_DisplayedPhase = (DayNightPhase)(-1);
+    PhaseWarningTextMotion m_TitleMotion;
 
     public bool IsInitialized => m_Clock != null;
     public int DuskSignalCount { get; private set; }
     public int KnownApproachCount { get; private set; }
     public int SecondsUntilNight => m_Clock != null && m_Clock.CurrentPhase == DayNightPhase.Dusk
-        ? Mathf.CeilToInt(Mathf.Max(0, (1 - m_Clock.CurrentPhaseProgress) * m_Clock.Definition.DuskDuration)) : 0;
+        ? Mathf.CeilToInt(Mathf.Max(0, m_Clock.Definition.DuskDuration - m_Clock.SavePhaseElapsed)) : 0;
     public string WarningText => m_Title != null ? m_Title.text + "\n" + m_Detail.text : "";
 
     public void Initialize(DayNightCycleManager clock, EnemyWaveManager waves, ProceduralMapAuthoring map,
-        FogOfWarManager fog, Camera viewCamera, Canvas canvas)
+        FogOfWarManager fog, Camera viewCamera, Canvas canvas, SharedActionBar actionBar = null)
     {
         if (clock == null || clock.Definition == null || waves == null || map == null || fog == null
             || viewCamera == null || canvas == null || canvas.renderMode != RenderMode.ScreenSpaceOverlay)
@@ -45,6 +47,7 @@ public sealed class DuskWarningPresentation : MonoBehaviour
         }
         m_Clock = clock; m_Waves = waves; m_Map = map; m_Fog = fog;
         m_Camera = viewCamera; m_Canvas = (RectTransform)canvas.transform;
+        m_ActionBar = actionBar;
         BuildHud();
         m_Bell = CreateBell();
         m_Audio = gameObject.AddComponent<AudioSource>();
@@ -73,8 +76,11 @@ public sealed class DuskWarningPresentation : MonoBehaviour
     {
         if (!IsInitialized) return;
         var phase = m_Clock.CurrentPhase;
-        bool show = phase != DayNightPhase.Day;
+        int duskSeconds = Mathf.CeilToInt(Mathf.Max(0, m_Clock.Definition.DayDuration - m_Clock.SavePhaseElapsed));
+        bool show = phase != DayNightPhase.Day || duskSeconds <= 10;
         m_Banner.SetActive(show);
+        if (m_ActionBar != null)
+            ((RectTransform)m_Banner.transform).anchoredPosition = new Vector2(0, m_ActionBar.WarningHeight);
         KnownApproachCount = 0;
         for (int i = 0; i < m_Markers.Length; i++)
         {
@@ -84,8 +90,9 @@ public sealed class DuskWarningPresentation : MonoBehaviour
             bool known = m_Fog.IsInitialized && m_Fog.TryGetCellState(cell, out var state, out _)
                 && state != FogCellState.Unexplored;
             if (known) KnownApproachCount++;
-            m_Markers[i].gameObject.SetActive(show && known);
-            if (!show || !known) continue;
+            bool showApproach = phase != DayNightPhase.Day && known;
+            m_Markers[i].gameObject.SetActive(showApproach);
+            if (!showApproach) continue;
             var world = m_Fog.FogTilemap.GetCellCenterWorld(cell);
             var screen = m_Camera.WorldToScreenPoint(world);
             RectTransformUtility.ScreenPointToLocalPointInRectangle(m_Canvas, screen, null, out var point);
@@ -96,29 +103,36 @@ public sealed class DuskWarningPresentation : MonoBehaviour
             var direction = m_Camera.WorldToScreenPoint(world) - m_Camera.WorldToScreenPoint(m_Camera.transform.position + m_Camera.transform.forward * 10);
             m_Arrows[i].localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90);
         }
-        int seconds = SecondsUntilNight, waves = m_Waves.CurrentWaveCount;
+        int seconds = phase == DayNightPhase.Day ? duskSeconds : SecondsUntilNight, waves = m_Waves.CurrentWaveCount;
         if (seconds == m_LastSeconds && waves == m_LastWaves && KnownApproachCount == m_LastKnown && phase == m_DisplayedPhase) return;
         m_LastSeconds = seconds; m_LastWaves = waves; m_LastKnown = KnownApproachCount; m_DisplayedPhase = phase;
-        m_Title.text = phase == DayNightPhase.Dusk ? $"! DUSK  |  Night in {seconds / 60:00}:{seconds % 60:00}" : "! NIGHT  |  Defend your Town Hall";
-        m_Detail.text = KnownApproachCount == 0
-            ? $"{waves} waves tonight. Enemy approaches unknown - scout the border."
-            : $"{waves} waves tonight. Markers: known possible approaches.\nRoutes chosen on spawn; stay alert for unexplored approaches.";
-        if (m_Waves.TacticalPlan != null)
-            m_Detail.text = $"{waves} waves · {m_Waves.TacticalBriefing}\n"
-                + (KnownApproachCount == 0 ? "Approaches unknown - scout the border." : "Known possible approaches marked; blocked routes may reroute.");
+        string title = phase switch
+        {
+            DayNightPhase.Day => $"DUSK IN {seconds}s",
+            DayNightPhase.Dusk => $"NIGHT IN {seconds}s",
+            _ => "NIGHT HAS FALLEN"
+        };
+        if (m_Title.text != title)
+        {
+            m_Title.text = title;
+            m_TitleMotion.Play();
+        }
+        m_Detail.text = "";
     }
 
     void BuildHud()
     {
-        var panel = NewRect("Dusk warning", m_Canvas, new Vector2(570, 88));
-        panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 1);
-        panel.pivot = new Vector2(0.5f, 1); panel.anchoredPosition = new Vector2(0, -140);
+        var panel = NewRect("Dusk warning", m_ActionBar != null ? m_ActionBar.transform : m_Canvas, new Vector2(390, 52));
+        panel.anchorMin = panel.anchorMax = new Vector2(.5f, .5f);
+        panel.anchoredPosition = new Vector2(0, m_ActionBar != null ? m_ActionBar.WarningHeight : 180);
         m_Banner = panel.gameObject;
-        var background = m_Banner.AddComponent<Image>();
-        background.color = new Color(0.11f, 0.07f, 0.055f, 0.94f); background.raycastTarget = false;
-        m_Title = Label("Phase and countdown", panel, new Vector2(550, 32), new Vector2(0, 22), 23);
+        m_Title = Label("Phase and countdown", panel, new Vector2(390, 52), Vector2.zero, 28);
+        if (m_ActionBar != null) m_Title.font = m_ActionBar.LabelFont;
+        m_Title.verticalAlignment = VerticalAlignmentOptions.Geometry;
+        m_TitleMotion = m_Title.gameObject.AddComponent<PhaseWarningTextMotion>();
         m_Title.color = new Color(1, 0.8f, 0.38f);
         m_Detail = Label("Warning details", panel, new Vector2(550, 43), new Vector2(0, -16), 16);
+        m_Detail.gameObject.SetActive(false);
         m_Markers = new RectTransform[m_Map.GatewayCount]; m_Arrows = new RectTransform[m_Markers.Length];
         for (int i = 0; i < m_Markers.Length; i++)
         {

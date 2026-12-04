@@ -23,6 +23,26 @@ BuildActionSo hiện khi chọn riêng một Worker. Action triển khai IProduc
 
 ## Kiểm chứng
 
+### Hiện hàng công trình mỗi lần chọn Worker
+
+Điều chỉnh theo yêu cầu mới: chỉ ReplayReveal khi Refresh chuyển từ không chọn riêng Worker sang chọn riêng Worker. Chuyển thẳng giữa các Worker giữ nguyên tiến độ animation và hàng nút. Kiểm trạng thái tại Refresh tránh sự kiện deselect tạm thời bên trong SetSelectedUnits làm phát lại hiệu ứng. Kiểm chứng trong ProceduralGame: lần mở đầu timer=0, đổi Worker sau khi hiện xong timer=0,28, bỏ chọn rồi chọn lại timer=0.
+
+SharedActionBar đăng ký OnSelectionChanged và chạy ReplayReveal cho từng BuildActionSo khi lựa chọn có đúng một Worker hợp lệ. Năm nút có CanvasGroup lưu trong prefab, fade 0→1 và scale 0,85→1 bằng SmoothStep trong 0,28 giây, trễ lần lượt 0,035 giây theo thứ tự nút. Animation hiển thị độc lập trạng thái đủ giá, click và hover, nên lần chọn sau vẫn có hiệu ứng. Timer chạy bằng unscaledDeltaTime và reset khi chọn lại, không tạo thêm coroutine.
+
+Đã kiểm Unity MCP ba lần chọn Worker liên tiếp. Mỗi lần alpha cả năm nút bắt đầu bằng 0, mẫu sau khoảng 100 ms tăng lần lượt theo stagger (ví dụ 0,37; 0,20; 0,07; 0; 0), sau 500 ms đều bằng 1. Chưa kiểm Player trong lượt sửa này.
+
+### Nút tìm Worker rảnh cạnh Worker
+
+IdleWorkerPanel cũ đã lưu inactive trực tiếp trong cả ProceduralGame và SampleScene. Bong bóng mới là các GameObject được lưu trong SharedActionBar.prefab, đã có prefab instance trong hai scene; runtime chỉ cập nhật hiển thị, animation và logic focus.
+
+Điều chỉnh kích thước sau duyệt: vòng tròn 40 × 40, nhỏ hơn chiều cao 56 của nút Worker; icon 27 × 27. Ba Z ở các vị trí (-31; 2), (-36; 23), (-13; 37), tản về phía trên trái thay vì xếp sát nhau. Đã lưu prefab và cập nhật instance hiện tại qua Unity MCP.
+
+Prefab có Idle worker ping dùng lại IdleWorkerPanelUI và logic FocusNextIdleWorker. RectTransform của nút bám bên trái Worker, cách mép nút 42 đơn vị tới tâm vòng tròn 52 × 52. IdleWorkerBubble vẽ nền xám đen alpha 0,8, viền trắng và glow mỏng 6 đơn vị. Icon lấy từ Pawn_Icon và cập nhật theo Worker rảnh đầu tiên. Ba nhãn Z dùng font MultiTypePixel-RegularSC, dao động vị trí và scale với pha lệch nhau. Khi bấm, content co nhẹ 12% rồi hồi trong 0,28 giây; Button có tint hover/pressed. Không có Worker rảnh thì chỉ ẩn content, controller vẫn tiếp tục refresh.
+
+Instance IdleWorkerPanelUI cũ không có m_WorkerButton sẽ tự tắt GameObject khi Initialize, nên không tạo thêm UI ping cạnh màn hình. Controller mới nằm trong SharedActionBar được composition root inject game/camera qua cùng đường cũ. Thao tác bị chặn khi CanUseSharedBar=false.
+
+Đã kiểm Unity MCP trong ProceduralGame, IsReady=true, UI cũ active=false, UI mới active=true. Ba Worker rảnh cho focus index 1 → 2 → 0 → 1 qua bốn callback Button. Đã xem ảnh Game View với bong bóng cạnh Worker và ba Z. Chưa kiểm phím/chuột vật lý hoặc Player cho lượt sửa này.
+
 Icon Gold/Wood/Meat trong Requirements được hạ anchored Y xuống -4 đơn vị UI để cân với nét chữ amount. Đã lưu prefab và cập nhật instance đang mở bằng Unity MCP.
 
 ### Rải Worker sau khi ra cửa
