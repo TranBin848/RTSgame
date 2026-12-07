@@ -85,6 +85,10 @@ MonoBehaviour:
     Prefab: {fileID: 2502138810622728140, guid: 540a644c92dfc2940b26a4acaa86602b, type: 3}
     Capabilities: 129
     NativeVisualId: 1
+  - Id: lancer
+    Prefab: {fileID: 8400462462454619776, guid: c7e6920a06ef0dc45a9d1674dff285e9, type: 3}
+    Capabilities: 3
+    NativeVisualId: -1
   - Id: skull
     Prefab: {fileID: 2925490060328344811, guid: 3bd289a753d575e4cac9347588a6e5e6, type: 3}
     Capabilities: 129
@@ -108,6 +112,8 @@ MonoBehaviour:
     Action: {fileID: 11400000, guid: 6556196f813f88344a5e3c5eb214b3b9, type: 2}
   - Id: action_7197915df293cbe46a35c4b783cff4a2
     Action: {fileID: 11400000, guid: 7197915df293cbe46a35c4b783cff4a2, type: 2}
+  - Id: action_84217a91d92637349a53f6701164009b
+    Action: {fileID: 11400000, guid: 84217a91d92637349a53f6701164009b, type: 2}
   - Id: action_942f2987a98965046b15e6b09b432b69
     Action: {fileID: 11400000, guid: 942f2987a98965046b15e6b09b432b69, type: 2}
   - Id: action_c62272bde22d74a499c15007b34672d8
@@ -120,4 +126,4 @@ MonoBehaviour:
     Action: {fileID: 11400000, guid: fa60cb36040e87c4ebd2169bad49ee96, type: 2}
   Research: {fileID: 11400000, guid: ceea08bb0a1d30345b2918bdaa8b644d, type: 2}
   Clock: {fileID: 11400000, guid: 1c2bc4486e305c941bf3e314290c45c7, type: 2}
-  m_ContentHash: 250908c29f17fea204560876b50f25b0ce607bfdd0786b9b7cda7c581a5c9e8c
+  m_ContentHash: 33377d4c60eb030d651dea4dcee9f81aa230c58bcc66cffbcf36fa8b10b00998

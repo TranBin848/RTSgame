@@ -83,7 +83,11 @@ Claim của cây/mỏ được bridge phản chiếu sang collider vật cản v
 
 Công trình giữ elapsed trong `GameplayConstruction`. Chỉ tăng tiến độ khi builder hợp lệ đang ở state Building và còn được giao đúng công trình. Thiếu builder thì dừng; worker khác có thể nhận lại. Sự kiện giữa kỳ/hoàn tất đổi sprite và cập nhật action queue. Sản xuất và tấn công của tháp chờ xây xong.
 
-Huấn luyện dùng FIFO `TrainingRequest`; mỗi completion phát một event. Bridge tạo prefab hiển thị và đăng ký Entity ngay, sau đó ra lệnh đi khỏi cửa nhà. Worker, Warrior và Archer đi qua cùng luồng này.
+Huấn luyện dùng FIFO `TrainingRequest`; mỗi completion phát một event. Bridge tạo prefab hiển thị và đăng ký Entity ngay, sau đó ra lệnh đi khỏi cửa nhà. Worker, Warrior, Lancer và Archer đi qua cùng luồng này.
+
+Trong `ProceduralGame`, các nút Warrior (`E`) và Lancer (`R`) xuất hiện trên thanh lệnh khi người chơi có Barrack đã xây xong. Hai action dùng chung hàng đợi Barrack và chỉ trừ tài nguyên khi enqueue thành công. Lancer dùng giá mặc định 20 vàng, 30 thịt và 8 giây huấn luyện. Save catalog ánh xạ `lancer` cùng action huấn luyện để lưu thực thể và yêu cầu đang đợi. Lancer là `GameplayKind.Soldier`: ECS quyết định hướng ngắm, windup và sát thương. `LancerUnit` dùng hướng từ snapshot để phát chuỗi Defence → Attack tương ứng; các clip không phát thêm damage event.
+
+Đã kiểm trong Unity Editor Play Mode tại `ProceduralGame`: hai nút ẩn trong lúc xây và hiện khi hoàn tất, hai lượt mua trừ tổng 40 vàng và 60 thịt, Warrior và Lancer sinh theo thứ tự FIFO. Lancer được bind ECS và gây đúng một đòn 10 sát thương cho mỗi mục tiêu thử ở năm hướng, gồm một hướng chéo trái dùng lật sprite. Phép thử xác nhận ánh xạ action và prefab trong save catalog. Chưa chạy vòng lưu rồi tải lại hoặc bản Player cho thay đổi này.
 
 Khi đêm tới, API `ReturnToTownHall` chuyển worker sang ReturningToShelter. Khi đến nơi, Entity vẫn tồn tại nhưng `Targetable=0`; bridge ẩn sprite/collider. `LeaveTownHallAtDaybreak` phục hồi targetable, đặt vị trí ở cửa và gửi lệnh đi ra. Cừu dùng timer ăn cỏ và hướng chạy trốn trong ECS; cừu chết giữ Entity tài nguyên cho công việc lấy thịt.
 

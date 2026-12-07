@@ -206,6 +206,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Barrack
   m_Actions:
   - {fileID: 11400000, guid: dd8ab255d2fcf194887dc0d8dc184d19, type: 2}
+  - {fileID: 11400000, guid: 84217a91d92637349a53f6701164009b, type: 2}
   m_UnitIcon: {fileID: 0}
   m_ObjectDetectionRadius: 0.5
   m_UnitDetectionCheckRate: 0.5
@@ -223,6 +224,7 @@ MonoBehaviour:
   m_SpawnScatterRadius: 0.75
   m_SpawnExitDistance: 1.5
   m_WarriorPrefab: {fileID: 5633659407228824928, guid: 259183a3370284940a0a50673c3edb62, type: 3}
+  m_LancerPrefab: {fileID: 8400462462454619776, guid: c7e6920a06ef0dc45a9d1674dff285e9, type: 3}
 --- !u!114 &1676627551513983904
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -146,7 +146,8 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
             if (m_Animator != null)
             {
                 m_Animator.SetFloat("Speed", actor.Moving != 0 ? Mathf.Clamp01(actor.Speed) : 0);
-                if (actor.Kind != GameplayKind.Sheep && actor.Kind != GameplayKind.Worker && actor.AttackSequence != m_DotsAttackSequence) m_Animator.SetTrigger("Attack");
+                if (actor.Kind != GameplayKind.Sheep && actor.Kind != GameplayKind.Worker && actor.AttackSequence != m_DotsAttackSequence)
+                    PlayAttackTrigger(new Vector2(actor.Facing.x, actor.Facing.y));
             }
             m_DotsAttackSequence = actor.AttackSequence;
             if (this is WorkerUnit worker) worker.ApplyDotsWorkerPresentation();
@@ -229,7 +230,7 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
             {
                 m_DotsCooldown = m_AutoAttackFrequency; m_DotsWindup = m_AutoAttackDamageDelay;
                 if (m_SpriteRenderer != null) m_SpriteRenderer.flipX = position.x < transform.position.x;
-                if (m_Animator != null) m_Animator.SetTrigger("Attack");
+                if (m_Animator != null) PlayAttackTrigger(position - transform.position);
             }
         }
         else if (chase && this is HumanoidUnit) { MoveTo(position); SetState(UnitState.Moving); }
@@ -407,6 +408,10 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
     protected virtual void PerformAttackAnimation()
     {
 
+    }
+    protected virtual void PlayAttackTrigger(Vector2 facing)
+    {
+        m_Animator.SetTrigger("Attack");
     }
     protected virtual void RunDeadEffect()
     {

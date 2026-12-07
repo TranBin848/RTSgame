@@ -11,9 +11,11 @@ Mở `Assets/Scenes/PostProcessingPreview.unity`, bấm **Play**, rồi thao tá
 
 ## Dữ liệu và tích hợp
 
-Gallery có 28 mẫu thuộc năm nhóm gồm quân và sinh vật, công trình, tài nguyên, trang trí và đạn. Mẫu cây lấy từ `Tree.prefab` dùng trong gameplay. Các mẫu khác lấy từ prefab trong `Assets/Game/Prefabs`, kèm ba mẫu trang trí từ texture mà `ProceduralMapPresentation` dùng và dải tile cỏ/nước. Scene giữ hierarchy của phần nhìn, tham chiếu sprite, material và Animator Controller gốc. Khi đổi cấu trúc prefab hoặc component hiển thị, cập nhật bản sao tương ứng trong gallery. Clip và material vẫn đọc từ asset dùng chung.
+Gallery có 29 mẫu thuộc năm nhóm gồm quân và sinh vật, công trình, tài nguyên, trang trí và đạn. Lancer ở cuối hàng **Quân và sinh vật**, dùng sprite và Animator Controller của `Lancer.prefab`. Mẫu cây lấy từ `Tree.prefab` dùng trong gameplay. Các mẫu khác lấy từ prefab trong `Assets/Game/Prefabs`, kèm ba mẫu trang trí từ texture mà `ProceduralMapPresentation` dùng và dải tile cỏ/nước. Scene giữ hierarchy của phần nhìn, tham chiếu sprite, material và Animator Controller gốc. Khi đổi cấu trúc prefab hoặc component hiển thị, cập nhật bản sao tương ứng trong gallery. Clip và material vẫn đọc từ asset dùng chung.
 
 `PostProcessingPreview` điều khiển camera URP 2D, sao chép hai override `ColorAdjustments` và `Vignette` từ Volume profile gameplay, rồi dùng palette `EnvironmentPresentation`. Công thức exposure dùng `log2(Intensity)` như `DayNightCycleManager`. Cả hai dùng cùng thiết lập Bloom cho profile runtime. Animation lấy clip từ controller và dùng `AnimationClip.SampleAnimation` trên hierarchy tương ứng để giữ hoặc chọn một frame mà không phải phát lệnh gameplay.
+
+Lancer có 13 clip để xem riêng, gồm Idle, Run, năm cặp Defence và Attack theo hướng, cùng clip chết dùng chung. Khi đánh trong trận, `LancerUnit` chuyển hướng ngắm thành một trong năm hướng Animator và dùng `flipX` có sẵn cho bên trái. Controller phát Defence trước, rồi bắt đầu Attack sau khoảng 0,5 giây, cùng mốc windup hiện tại của `WarriorUnit`. Sát thương do luồng gameplay xử lý.
 
 Các mẫu dân, lính, cừu, quái và công trình dùng shader `FootDepth` trong gallery. Quầng riêng của các mẫu này lấy màu từng pixel của sprite ở frame hiện tại, dùng bán kính 4 pixel của sprite. Chỉnh **Night → Sprite Brightness Boost** và **Bloom Intensity** trên asset `EnvironmentPresentation` để đổi độ sáng và Bloom mặc định ở ban đêm. [Phạm vi trong gameplay](../GameExperience/E5-DepthOcclusion.md#độ-sáng-đơn-vị-ban-đêm).
 
