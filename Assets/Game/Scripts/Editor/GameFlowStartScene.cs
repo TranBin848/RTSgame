@@ -6,13 +6,19 @@ using UnityEngine;
 static class GameFlowStartScene
 {
     const string MenuPath = "RTS/Game Flow/Bắt đầu Play từ MainMenu";
+    const string PostProcessingPreviewPath = "Assets/Scenes/PostProcessingPreview.unity";
     static string PreferenceKey => Application.dataPath + ".StartFromMainMenu";
 
-    static GameFlowStartScene() => Apply();
+    static GameFlowStartScene()
+    {
+        EditorSceneManager.activeSceneChangedInEditMode += (_, _) => Apply();
+        Apply();
+    }
 
     static void Apply()
     {
-        EditorSceneManager.playModeStartScene = EditorPrefs.GetBool(PreferenceKey, true)
+        EditorSceneManager.playModeStartScene = EditorSceneManager.GetActiveScene().path != PostProcessingPreviewPath
+            && EditorPrefs.GetBool(PreferenceKey, true)
             ? AssetDatabase.LoadAssetAtPath<SceneAsset>("Assets/Scenes/MainMenu.unity") : null;
     }
 

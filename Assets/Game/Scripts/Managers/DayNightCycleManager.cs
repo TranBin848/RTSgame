@@ -17,6 +17,7 @@ public class DayNightCycleManager : MonoBehaviour
     
     private UnityEngine.Rendering.Universal.Vignette m_Vignette;
     private UnityEngine.Rendering.Universal.ColorAdjustments m_ColorAdjustments;
+    private UnityEngine.Rendering.Universal.Bloom m_Bloom;
     EnvironmentPresentationDefinition m_Presentation;
     UnityEngine.Rendering.VolumeProfile m_RuntimeProfile;
     public EnvironmentPresentationDefinition Presentation => m_Presentation;
@@ -231,6 +232,11 @@ public class DayNightCycleManager : MonoBehaviour
         {
             m_Vignette.active = true;
             m_Vignette.intensity.Override(palette.Vignette);
+        }
+        if (m_RuntimeProfile != null)
+        {
+            m_Bloom ??= EnvironmentPresentationDefinition.ConfigureBloom(m_RuntimeProfile);
+            m_Bloom.intensity.Override(palette.BloomIntensity);
         }
     }
 

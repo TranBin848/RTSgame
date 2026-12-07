@@ -11,6 +11,7 @@ Shader "RTS/Presentation/FootDepth"
         [PerRendererData] _FlashColor("Flash Color", Color) = (1,1,1,1)
         [PerRendererData] _FlashAmount("Flash Amount", Range(0,1)) = 0
         [PerRendererData] _SelectionOutline("Selection Outline", Range(0,1)) = 0
+        [PerRendererData] _NightSpriteBrightnessBoost("Night Sprite Brightness Boost", Range(0,1)) = 0
         [Toggle] _EmissionEnabled("Enable Emission",Float)=0
         [HDR] _EmissionColor("Emission Color",Color)=(1,1,1,1)
         _EmissionIntensity("Emission Intensity",Range(0,5))=0
@@ -42,6 +43,7 @@ Shader "RTS/Presentation/FootDepth"
             float _ProductionScale, _ProductionTilt, _ProductionPivotY;
             float4 _SpawnExitOffset;
             float _SelectionOutline;
+            float _NightSpriteBrightnessBoost;
             float _OutlineWidth;
             struct Attributes { float3 positionOS : POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float2 world : TEXCOORD1; half4 color : COLOR; };
@@ -70,6 +72,8 @@ Shader "RTS/Presentation/FootDepth"
             half4 Frag(Varyings input) : SV_Target
             {
                 half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_PointClamp, input.uv) * input.color;
+                // Leave translucent baked shadows at their original brightness.
+                color.rgb += min(color.rgb * _NightSpriteBrightnessBoost, max(1.12 - color.rgb, 0)) * step(.9, color.a);
                 if (_SelectionOutline > .5 && _OutlineWidth > 0)
                 {
                     float2 texel = _MainTex_TexelSize.xy * clamp(_OutlineWidth, 0, 4);

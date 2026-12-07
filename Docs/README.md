@@ -123,6 +123,7 @@ S0 có [hợp đồng kiến trúc](Modules/Progression/Architecture.md), [cách
 | UI Glow | [Cách gắn component và chỉnh preset](../Assets/UI-Glow/README.md) | Glow dùng lại cho UGUI Image và TextMeshPro SDF |
 | Placement Preview | [Lưới đặt công trình và cách kiểm chứng](Modules/GameExperience/PlacementPreview.md) | Lưới dấu cộng, footprint và chuyển động của bản xem trước |
 | World Sprite Glow | [Cách gắn, tích hợp và giới hạn](Modules/GameExperience/WorldSpriteGlow.md) | Glow URP theo màu sprite hoặc màu tùy chỉnh, có fog mask trong ProceduralGame |
+| Scene thử post-processing | [Cách dùng và phạm vi](Modules/Lighting/PostProcessingPreview.md) | Gallery vật thể, chỉnh giờ và animation, so sánh grading URP, SpriteGlow và Bloom |
 | Procedural Generation / S6a + D3a | [Scene, gateway và wave DI](Modules/ProceduralGeneration/S6-Integration.md) | Strategic scene, ba seed spawn/path/radius checks và legacy bootstrap PASS; S6/D3 tổng thể PARTIAL |
 | Procedural Generation / S6b + D3b | [Kinh tế vùng và resource binding](Modules/ProceduralGeneration/S6b-EconomyResourceDI.md) |3seed worker/nộp/StoragePit/fog-minimap-camera API; cây/mỏ qua DI và lifecycle checks PASS; còn wave/DI để hoàn tất S6/D3 |
 | Procedural Generation / S6c | [Wave và lifecycle](Modules/ProceduralGeneration/S6c-WavesLifecycle.md) · [Raw checks](Modules/ProceduralGeneration/S6c-WaveChecks-2026-11-13.txt) | Sửa trễ wave, approach radius so legacy3seed, retreat và menu reload PASS; S6/D3 vẫn PARTIAL |

@@ -29,6 +29,9 @@ namespace RTS.DOTS
         readonly List<SpriteShadowFrame> m_ShadowSprites = new(1023);
         public IReadOnlyList<SpriteShadowFrame> ShadowSprites => m_ShadowSprites;
         public float ContactStretch { get; set; } = 1;
+        public float ActorBrightnessBoost { get; set; }
+        public float ActorHaloIntensity { get; set; }
+        public float ActorHaloRadiusPixels { get; set; }
         public int ContactInstances { get; private set; }
         public bool HasDepthPresentation => m_ContactMaterial != null;
 
@@ -60,22 +63,32 @@ namespace RTS.DOTS
         {
             public readonly Matrix4x4[] Matrices = new Matrix4x4[1023];
             public readonly Vector4[] UV = new Vector4[1023], Colors = new Vector4[1023];
+            public readonly Vector4[] HaloRadii = new Vector4[1023];
+            public readonly float[] Brightness = new float[1023];
             public readonly MaterialPropertyBlock Properties = new();
             public Material Material;
             public int Count;
+            public bool HasHalo;
         }
         struct FrameInfo { public Texture Texture; public Vector4 UV; public Vector2 Size, Center; }
         readonly Dictionary<Texture, Batch> m_Batches = new();
         readonly Dictionary<Sprite, FrameInfo> m_Frames = new();
         Mesh m_Quad;
         Shader m_Shader;
+        Material m_HaloMaterial;
+        MaterialPropertyBlock m_HaloProperties;
         Texture2D m_White;
         Camera m_Camera;
         static readonly int UVId = Shader.PropertyToID("_UVRect"), ColorId = Shader.PropertyToID("_InstanceColor");
+        static readonly int BrightnessId = Shader.PropertyToID("_InstanceBrightnessBoost");
+        static readonly int HaloAtlasId = Shader.PropertyToID("_GlowAtlas");
+        static readonly int HaloRadiusId = Shader.PropertyToID("_GlowInstanceRadius");
+        static readonly int HaloTintId = Shader.PropertyToID("_GlowInstanceTint");
 
         void Awake()
         {
             m_Contact = new Batch();
+            m_HaloProperties = new MaterialPropertyBlock();
             if (Library == null) Library = Resources.Load<SwarmVisualLibrary>("DOTS/SwarmVisualLibrary");
             var retainedMaterial = Resources.Load<Material>("DOTS/SwarmSprite");
             m_Shader = retainedMaterial != null ? retainedMaterial.shader : Shader.Find("RTS/DOTS/SwarmSprite");
@@ -135,7 +148,11 @@ namespace RTS.DOTS
             if (!DrawEntities || Simulation == null || Simulation.World == null || !Simulation.World.IsCreated || m_Shader == null || !SystemInfo.supportsInstancing) return;
             if (m_Camera == null) m_Camera = Camera.main;
             if (m_Camera == null) return;
-            foreach (var batch in m_Batches.Values) batch.Count = 0;
+            foreach (var batch in m_Batches.Values)
+            {
+                batch.Count = 0;
+                batch.HasHalo = false;
+            }
             float vertical = m_Camera.orthographicSize + 5, horizontal = vertical * m_Camera.aspect + 5;
             Vector3 cameraPosition = m_Camera.transform.position;
             var data = Simulation.RenderData;
@@ -177,6 +194,13 @@ namespace RTS.DOTS
                 Color tint = sprite != null ? Color.white : item.Faction == 0 ? Color.cyan : item.Projectile != 0 ? Color.yellow : new Color(0.8f, 0.25f, 0.2f);
                 if (item.State == SwarmState.Dead) tint *= new Color(0.6f, 0.6f, 0.6f, Mathf.Clamp01(1 - item.Age / 0.8f));
                 batch.Colors[n] = tint;
+                batch.Brightness[n] = item.Projectile == 0 ? ActorBrightnessBoost : 0;
+                bool halo = ActorHaloIntensity > 0 && ActorHaloRadiusPixels > 0 && sprite != null
+                    && item.Projectile == 0 && item.State != SwarmState.Dead;
+                batch.HaloRadii[n] = halo ? new Vector4(
+                    ActorHaloRadiusPixels / Mathf.Max(1, frame.UV.z * frame.Texture.width),
+                    ActorHaloRadiusPixels / Mathf.Max(1, frame.UV.w * frame.Texture.height), 0, 0) : Vector4.zero;
+                batch.HasHalo |= halo;
                 VisibleInstances++;
             }
             foreach (var batch in m_Batches.Values) Flush(batch);
@@ -202,20 +226,47 @@ namespace RTS.DOTS
             if (batch.Count == 0) return;
             batch.Properties.SetVectorArray(UVId, batch.UV);
             batch.Properties.SetVectorArray(ColorId, batch.Colors);
+            batch.Properties.SetFloatArray(BrightnessId, batch.Brightness);
             batch.Properties.SetTexture("_SwarmFog", FogTexture != null ? FogTexture : m_White);
             batch.Properties.SetVector("_SwarmFogBounds", FogBounds);
             batch.Properties.SetFloat("_SwarmFogEnabled", FogEnabled ? 1 : 0);
             batch.Properties.SetColor("_SwarmLight", EnvironmentColor);
             Graphics.DrawMeshInstanced(m_Quad, 0, batch.Material, batch.Matrices, batch.Count, batch.Properties,
                 ShadowCastingMode.Off, false, gameObject.layer, m_Camera, LightProbeUsage.Off);
+            if (batch.HasHalo) DrawHalo(batch);
+            batch.HasHalo = false;
             DrawCalls++; batch.Count = 0;
         }
+
+        void DrawHalo(Batch batch)
+        {
+            if (m_HaloMaterial == null)
+            {
+                var shader = Resources.Load<Shader>("WorldSpriteGlow");
+                if (shader == null || !shader.isSupported) return;
+                m_HaloMaterial = new Material(shader) { name = "Swarm sprite color halos", enableInstancing = true, renderQueue = 3004 };
+            }
+            m_HaloProperties.SetTexture("_MainTex", batch.Material.mainTexture);
+            m_HaloProperties.SetTexture("_FogTex", FogTexture != null ? FogTexture : m_White);
+            m_HaloProperties.SetVector("_FogBounds", FogBounds);
+            m_HaloProperties.SetFloat("_MaskFog", FogEnabled ? 1 : 0);
+            m_HaloProperties.SetFloat("_OutsideOnly", 1);
+            m_HaloProperties.SetFloat("_Intensity", ActorHaloIntensity);
+            m_HaloProperties.SetVectorArray(HaloAtlasId, batch.UV);
+            m_HaloProperties.SetVectorArray(HaloRadiusId, batch.HaloRadii);
+            m_HaloProperties.SetVectorArray(HaloTintId, batch.Colors);
+            Graphics.DrawMeshInstanced(m_Quad, 0, m_HaloMaterial, batch.Matrices, batch.Count, m_HaloProperties,
+                ShadowCastingMode.Off, false, gameObject.layer, m_Camera, LightProbeUsage.Off);
+            DrawCalls++;
+        }
+
         void OnDestroy()
         {
             if (m_ContactMaterial != null) Destroy(m_ContactMaterial);
             if(m_ContactView!=null)Destroy(m_ContactView.gameObject);if(m_ContactMesh!=null)Destroy(m_ContactMesh);
             foreach (var batch in m_Batches.Values) if (batch.Material != null) Destroy(batch.Material);
             if (m_Quad != null) Destroy(m_Quad);
+            if (m_HaloMaterial != null) Destroy(m_HaloMaterial);
             if (m_White != null) Destroy(m_White);
         }
     }

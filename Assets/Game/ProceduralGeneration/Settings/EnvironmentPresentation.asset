@@ -24,6 +24,8 @@ MonoBehaviour:
     Filter: {r: 0.68, g: 0.76, b: 1, a: 1}
     Intensity: 0.72
     Vignette: 0.22
+    SpriteBrightnessBoost: 0.85
+    BloomIntensity: 1.4
   TransitionFraction: 0.2
   ClockDay: {r: 1, g: 0.94, b: 0.66, a: 1}
   ClockDusk: {r: 1, g: 0.64, b: 0.47, a: 1}

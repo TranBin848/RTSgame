@@ -38,6 +38,8 @@ namespace RTS.WorldGlow
         Vector4 m_FogBounds;
         Vector2 m_Foot;
         bool m_UseDepth, m_MaskFog, m_Visible = true;
+        bool m_OutsideOnly;
+        float m_HaloRadiusPixels;
 
         void OnEnable()
         {
@@ -97,6 +99,14 @@ namespace RTS.WorldGlow
             m_Fog = null;
         }
 
+        public void SetSpriteColorHalo(float strength, float radiusPixels)
+        {
+            m_OutsideOnly = true;
+            m_HaloRadiusPixels = radiusPixels;
+            m_ColorMode = GlowColorMode.SpriteColor;
+            m_Intensity = strength;
+        }
+
         void LateUpdate() => RefreshPresentation();
 
         public void RefreshPresentation()
@@ -111,6 +121,8 @@ namespace RTS.WorldGlow
                 m_ColorMode = material.GetFloat("_EmissionUseSpriteColor") > .5f ? GlowColorMode.SpriteColor : GlowColorMode.CustomColor;
             }
             var sprite = m_Source.sprite;
+            if (m_OutsideOnly && sprite != null)
+                m_Radius = m_HaloRadiusPixels / sprite.pixelsPerUnit;
             if (!m_Source.enabled || m_Source.forceRenderingOff || m_Source.color.a <= 0 ||
                 !m_Visible || sprite == null || m_Source.drawMode != SpriteDrawMode.Simple || m_Intensity <= 0 || m_Radius <= 0)
             {
@@ -137,6 +149,7 @@ namespace RTS.WorldGlow
             m_Block.SetColor("_GlowColor", m_Color);
             m_Block.SetFloat("_UseCustomColor", m_ColorMode == GlowColorMode.CustomColor ? 1 : 0);
             m_Block.SetFloat("_Intensity", m_Intensity * (m_Rhythm != null ? m_Rhythm.Strength : 1f));
+            m_Block.SetFloat("_OutsideOnly", m_OutsideOnly ? 1 : 0);
             m_Block.SetFloat("_EmissionThreshold", material != null ? material.GetFloat("_EmissionThreshold") : 0);
             m_Block.SetVector("_FogBounds", m_FogBounds);
             m_Block.SetTexture("_FogTex", m_Fog != null ? m_Fog : Texture2D.blackTexture);

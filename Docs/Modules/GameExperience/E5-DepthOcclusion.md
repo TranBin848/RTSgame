@@ -152,3 +152,14 @@ Không sửa AI/combat/economy, không nâng Unity/UPM/render pipeline và khôn
 Vùng nhìn bán kính 3 ô có bốn ô đầu mút nhô ra theo các trục. Khi một ô chỉ nối với một hàng đế rộng ba ô, `FogOfWarManager` hạ trọng số hiển thị của ô đó để rút ngắn chỗ nhô. Trọng số này chỉ dùng khi dựng texture fog.
 
 Mép vùng chưa khám phá có viền đen mảnh và liền. Shader giảm dần độ tối về phía vùng đã lộ theo độ phủ của mask.
+## Độ sáng đơn vị ban đêm
+
+`EnvironmentPresentation.asset` dùng **Sprite Brightness Boost** 0,85 và **Bloom Intensity** 1,4 ở Night, nội suy theo đoạn chuyển palette. `WorldDepthPresentation` cấp hệ số cho dân, lính, cừu và công trình. Công trình nhận 65% mức tăng vì sprite có diện tích lớn hơn. Quái ECS nhận cùng hệ số qua dữ liệu của từng instance, còn đạn giữ hệ số 0.
+
+`FootDepth` và `SwarmSprite` tăng RGB tại pixel gần đục có giá trị dưới ngưỡng 1,12. Alpha, bóng bán trong suốt và điều kiện fog giữ nguyên. Material cây và vàng giữ thông số Emission hiện có. `Bloom` URP gom các điểm sáng đã render trong camera, gồm cả điểm sáng của vàng. Đây là quầng sáng trên ảnh. Có thể kéo Bloom về 0 và giữ cùng khung hình trong [scene thử post-processing](../Lighting/PostProcessingPreview.md) để so trực tiếp.
+
+Quầng màu riêng dùng `WorldSpriteGlow` lấy màu từ atlas và frame hiện hành. SpriteRenderer dùng component `SpriteGlow` do `WorldDepthPresentation` quản lý. Renderer ECS dùng thêm một draw instanced cho mỗi batch quái đủ điều kiện. Halo cộng màu ngoài silhouette, dùng bán kính 4 pixel của sprite, tắt khi hệ số sáng của pha bằng 0, và vẫn kiểm tra vùng nhìn khi dùng fog. Chưa đo chi phí GPU của halo theo số lượng quái.
+
+Unity Editor Play Mode xác nhận palette Day/Night và Bloom runtime, hệ số trên 18 cừu cùng một công trình, và native renderer đã vẽ quái sau khi spawn Skull trong phiên kiểm.
+
+Kiểm tra quầng màu trong `ProceduralGame` xác nhận Town Hall có mesh halo hoạt động. Với quái trong tầm camera, native renderer báo một lượt vẽ ở Day và hai lượt ở Night, gồm lượt vẽ halo. Đây là kiểm đường render trong Editor, chưa phải đo hiệu năng.

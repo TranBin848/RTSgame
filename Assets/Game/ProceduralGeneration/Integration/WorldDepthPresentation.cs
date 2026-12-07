@@ -7,12 +7,18 @@ using UnityEngine.Rendering;
 [DefaultExecutionOrder(150)]
 public sealed class WorldDepthPresentation : MonoBehaviour
 {
+    internal static readonly int NightSpriteBrightnessBoostId = Shader.PropertyToID("_NightSpriteBrightnessBoost");
+    internal const float BuildingBrightnessScale = .65f;
+    internal const float ActorHaloStrength = .55f;
+    internal const float ActorHaloRadiusPixels = 4;
+
     sealed class Body
     {
         public SpriteRenderer Renderer;
         public Unit Unit;
         public ResourceNodeBase Resource;
         public RTS.WorldGlow.SpriteGlow Glow;
+        public bool OwnsGlow;
         public Material OriginalMaterial;
         public int OriginalOrder;
         public bool TallDecor;
@@ -161,6 +167,12 @@ public sealed class WorldDepthPresentation : MonoBehaviour
         if(groundCollider==null)foreach(var candidate in renderer.GetComponents<Collider2D>())if(!candidate.isTrigger){groundCollider=candidate;break;}
         var b = new Body { Renderer = renderer, Unit = unit, Resource = resource, TallDecor = tallDecor, GroundCollider=groundCollider, OriginalMaterial = renderer.sharedMaterial, OriginalOrder = renderer.sortingOrder };
         b.Glow = renderer.GetComponent<RTS.WorldGlow.SpriteGlow>();
+        if (b.Glow == null && unit is HumanoidUnit or StructureUnit)
+        {
+            b.Glow = renderer.gameObject.AddComponent<RTS.WorldGlow.SpriteGlow>();
+            b.OwnsGlow = true;
+            b.Glow.SetSpriteColorHalo(0, ActorHaloRadiusPixels);
+        }
         renderer.GetPropertyBlock(b.Original); m_Bodies.Add(b);
     }
 
@@ -225,10 +237,16 @@ public sealed class WorldDepthPresentation : MonoBehaviour
         FadedOccluders = 0; ContactCount = 0;
         m_Native.ContactStretch = ShadowStretch;
         int count = 0;
+        float spriteBoost = m_Definition.Evaluate(m_Clock.CurrentPhase, m_Clock.CurrentPhaseProgress).SpriteBrightnessBoost;
+        m_Native.ActorBrightnessBoost = spriteBoost;
+        m_Native.ActorHaloIntensity = spriteBoost * ActorHaloStrength;
+        m_Native.ActorHaloRadiusPixels = ActorHaloRadiusPixels;
         foreach (var b in m_Bodies)
         {
             var r = b.Renderer; if (r == null || !r.gameObject.activeInHierarchy) continue;
             var foot = Ground(r,b.GroundCollider);
+            if (b.OwnsGlow)
+                b.Glow.SetSpriteColorHalo(spriteBoost * ActorHaloStrength, ActorHaloRadiusPixels);
             if (b.Glow != null)
                 b.Glow.SetDepthContext(foot, m_Memory, m_GlowFogBounds, !m_Fog.IsDisabled, Visible(foot));
             float roof = Mathf.Max(foot.y + .2f, r.bounds.min.y + r.bounds.size.y * .43f);
@@ -251,6 +269,13 @@ public sealed class WorldDepthPresentation : MonoBehaviour
             b.Properties.SetFloat("_DepthFootY", foot.y); b.Properties.SetFloat("_DepthRoofY", roof);
             b.Properties.SetFloat("_DepthFade", fade ? 1 : 0);
             b.Properties.SetFloat("_SelectionOutline", b.Unit != null && b.Unit.IsSelectable && b.Unit.isTargeted ? 1 : 0);
+            float boost = b.Unit switch
+            {
+                StructureUnit => spriteBoost * BuildingBrightnessScale,
+                HumanoidUnit => spriteBoost,
+                _ => 0
+            };
+            b.Properties.SetFloat(NightSpriteBrightnessBoostId, boost);
             b.Properties.SetFloat("_DepthMobile", b.Unit != null && !b.Unit.IsBuilding ? 1 : 0); r.SetPropertyBlock(b.Properties);
             if (!ContactShadowsEnabled) continue;
             if (!r.enabled || r.color.a < .9f || !Visible(foot) || b.Unit != null && b.Unit.CurrentState == UnitState.Dead) continue;
@@ -288,7 +313,15 @@ public sealed class WorldDepthPresentation : MonoBehaviour
 
     static void Restore(Body body)
     {
-        if (body.Glow != null) body.Glow.ClearDepthContext();
+        if (body.Glow != null)
+        {
+            body.Glow.ClearDepthContext();
+            if (body.OwnsGlow)
+            {
+                body.Glow.enabled = false;
+                Destroy(body.Glow);
+            }
+        }
         if (body.Renderer == null) return;
         body.Renderer.sharedMaterial = body.OriginalMaterial; body.Renderer.sortingOrder = body.OriginalOrder;
         body.Renderer.SetPropertyBlock(body.Original);
@@ -297,7 +330,12 @@ public sealed class WorldDepthPresentation : MonoBehaviour
     {
         if (m_Fog != null) m_Fog.OnFogUpdated -= RefreshFog;
         foreach (var body in m_Bodies) Restore(body);
-        if (m_Native != null) m_Native.SetDepthPresentation(null);
+        if (m_Native != null)
+        {
+            m_Native.ActorBrightnessBoost = 0;
+            m_Native.ActorHaloIntensity = 0;
+            m_Native.SetDepthPresentation(null);
+        }
         if(m_ShadowView!=null)Destroy(m_ShadowView.gameObject);
         foreach (var owned in new UnityEngine.Object[] { m_BodyMaterial,m_ShadowMaterial,m_ShadowMesh,m_Memory }) if (owned != null) Destroy(owned);
     }
