@@ -4,6 +4,13 @@ using Unity.Physics;
 
 namespace RTS.DOTS
 {
+    public static class MonkSpellVisuals
+    {
+        public const int Bolt = 4, Impact = 5;
+        public const int ImpactFrames = 18, ImpactFramesPerSecond = 20;
+        public const float ImpactDuration = (float)ImpactFrames / ImpactFramesPerSecond;
+    }
+
     // Simulation coordinates are XY. Visual Z and ballistic height never enter collision queries.
     public struct CombatBody : IComponentData
     {
@@ -14,7 +21,7 @@ namespace RTS.DOTS
         public BlobAssetReference<Collider> Collider;
     }
 
-    public enum SwarmState : byte { Moving, Attacking, Dead, Retreating }
+    public enum SwarmState : byte { Moving, Attacking, Dead, Retreating, Idle }
     public struct ProjectileParameters
     {
         public float Speed, ArcHeight, VisualScale, MinDuration, MaxDuration, DurationFactor;

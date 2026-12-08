@@ -65,7 +65,7 @@ namespace RTS.DOTS
         {
             if (!CommandsAvailable) return GroupCommandResult.Unavailable;
             if (!TryGetActor(entity, out var actor, out var body) || body.Health <= 0 || body.Faction != 0 || actor.Speed <= 0
-                || (actor.Kind != GameplayKind.Soldier && actor.Kind != GameplayKind.Archer)) return GroupCommandResult.InvalidActor;
+                || actor.Kind is not (GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Monk)) return GroupCommandResult.InvalidActor;
             if (!math.all(math.isfinite(destination)) || !SwarmMath.Fits(destination, body.Radius, m_Origin, m_CellSize, m_Size, m_Walkable)) return GroupCommandResult.InvalidTarget;
             if (!TryLogisticsRoute(body.Position, body.Radius, new CombatBody { Position = destination }, m_CellSize * .75f, out _, out _)) return GroupCommandResult.Unreachable;
             SetDestination(entity, destination, true); return GroupCommandResult.Accepted;

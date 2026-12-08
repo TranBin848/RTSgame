@@ -127,10 +127,13 @@ public class Projectile : MonoBehaviour, IPooledRuntimeObject
         if (m_Target != null && m_Target.IsTargetable)
         {
             m_Target.TakeDamage(m_Damage, m_Owner);
+            OnImpact(transform.position);
         }
 
         ReleaseProjectile();
     }
+
+    protected virtual void OnImpact(Vector3 position) { }
 
     private Vector3 GetTargetAimPosition()
     {

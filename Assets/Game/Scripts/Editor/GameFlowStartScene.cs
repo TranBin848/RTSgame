@@ -7,6 +7,7 @@ static class GameFlowStartScene
 {
     const string MenuPath = "RTS/Game Flow/Bắt đầu Play từ MainMenu";
     const string PostProcessingPreviewPath = "Assets/Scenes/PostProcessingPreview.unity";
+    const string CombatTestPath = "Assets/Scenes/CombatTest.unity";
     static string PreferenceKey => Application.dataPath + ".StartFromMainMenu";
 
     static GameFlowStartScene()
@@ -17,7 +18,8 @@ static class GameFlowStartScene
 
     static void Apply()
     {
-        EditorSceneManager.playModeStartScene = EditorSceneManager.GetActiveScene().path != PostProcessingPreviewPath
+        var scene = EditorSceneManager.GetActiveScene().path;
+        EditorSceneManager.playModeStartScene = scene != PostProcessingPreviewPath && scene != CombatTestPath
             && EditorPrefs.GetBool(PreferenceKey, true)
             ? AssetDatabase.LoadAssetAtPath<SceneAsset>("Assets/Scenes/MainMenu.unity") : null;
     }

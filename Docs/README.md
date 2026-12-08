@@ -113,6 +113,8 @@ S0 có [hợp đồng kiến trúc](Modules/Progression/Architecture.md), [cách
 | DOTS / Gameplay | [Kiến trúc](Modules/DOTSGameplay/Architecture.md) | ECS authoritative cho dân, quân, cừu, công trình, tài nguyên, xây và huấn luyện |
 | DOTS / Gameplay | [Hướng dẫn chạy](Modules/DOTSGameplay/Usage.md) | Tích hợp command/spawner, kiểm tra Entity/view và Player smoke |
 | DOTS / Gameplay | [Kiểm chứng](Modules/DOTSGameplay/Validation.md) | Test gameplay, tích hợp SampleScene, giới hạn bằng chứng và checklist |
+| DOTS / Monk | [Đạn phép tím](Modules/DOTSGameplay/MonkSpell.md) | Animation, huấn luyện, va chạm đạn và hiệu ứng nổ |
+| DOTS / Combat Test | [Sân thử combat](Modules/DOTSGameplay/CombatTest.md) | Chọn quân, rải quái bằng chuột và bật tấn công theo yêu cầu |
 | DOTS / Gameplay | [Bằng chứng](Modules/DOTSGameplay/Evidence/README.md) | Đợt 16/10/2026: 32 test EditMode và 18 check tích hợp Player |
 | Procedural Generation | [Nghiên cứu và đề xuất](Modules/ProceduralGeneration/Research.md) | Lựa chọn thuật toán sinh cỏ/nước, phân bố cây/vàng/cừu và ràng buộc đường đi |
 | Procedural Generation | [Kế hoạch triển khai](Modules/ProceduralGeneration/ImplementationPlan.md) | Sáu mốc và trạng thái lát cắt đầu tiên |

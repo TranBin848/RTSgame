@@ -58,6 +58,7 @@ public sealed class SaveContentCatalogEditor : IPreprocessBuildWithReport
             }
             finally { PrefabUtility.UnloadPrefabContents(contents); }
             int visual = prefab.GetComponent<EnemyRangerUnit>() != null ? 1 : prefab.GetComponent<EnemyUnit>() != null ? 0
+                : prefab.GetComponent<MonkBolt>() != null ? RTS.DOTS.MonkSpellVisuals.Bolt
                 : prefab.GetComponent<Projectile>() != null ? (id == "arrow" ? 2 : id == "gnoll_bone" ? 3 : -1) : -1;
             definitions.Add(new SaveContentCatalog.Definition { Id = id, Prefab = prefab, Capabilities = capabilities, NativeVisualId = visual });
         }

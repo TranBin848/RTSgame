@@ -65,7 +65,7 @@ public sealed partial class SwarmGameBridge
         var actor = new GameplayActor
         {
             Kind = unit is WorkerUnit ? GameplayKind.Worker : unit is SheepUnit ? GameplayKind.Sheep
-                : unit is RangerUnit ? GameplayKind.Archer : unit is WarriorUnit ? GameplayKind.Soldier
+                : unit is MonkUnit ? GameplayKind.Monk : unit is RangerUnit ? GameplayKind.Archer : unit is WarriorUnit ? GameplayKind.Soldier
                 : unit is TowerUnit ? GameplayKind.Tower : GameplayKind.Building,
             State = (GameplayState)unit.CurrentState, Task = (GameplayTask)unit.CurrentTask,
             Speed = unit.IsBuilding ? 0 : settings.Speed, Range = settings.AttackRange,

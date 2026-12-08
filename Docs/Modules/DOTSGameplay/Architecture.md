@@ -83,7 +83,11 @@ Claim của cây/mỏ được bridge phản chiếu sang collider vật cản v
 
 Công trình giữ elapsed trong `GameplayConstruction`. Chỉ tăng tiến độ khi builder hợp lệ đang ở state Building và còn được giao đúng công trình. Thiếu builder thì dừng; worker khác có thể nhận lại. Sự kiện giữa kỳ/hoàn tất đổi sprite và cập nhật action queue. Sản xuất và tấn công của tháp chờ xây xong.
 
-Huấn luyện dùng FIFO `TrainingRequest`; mỗi completion phát một event. Bridge tạo prefab hiển thị và đăng ký Entity ngay, sau đó ra lệnh đi khỏi cửa nhà. Worker, Warrior, Lancer và Archer đi qua cùng luồng này.
+Huấn luyện dùng FIFO `TrainingRequest`; mỗi completion phát một event. Bridge tạo prefab hiển thị và đăng ký Entity ngay, sau đó ra lệnh đi khỏi cửa nhà. Worker, Warrior, Lancer, Archer và Monk đi qua cùng luồng này.
+
+Nghiên cứu `military_archery` cho phép xây Archery Range. Khi công trình xây xong, thanh lệnh hiện Archer và Monk. Monk dùng giá mặc định 20 vàng, 30 thịt và 8 giây như Archer. Monk có `GameplayKind.Monk` và định danh `monk` trong save catalog. Monk dùng [đạn phép tím](MonkSpell.md) trong trận; `MonkHeal` vẫn là clip riêng để xem động tác và hiệu ứng hồi máu trong gallery.
+
+Đã kiểm trong Unity Editor tại `ProceduralGame`: nghiên cứu mở khóa công trình, hai nút hiện sau khi xây xong, Archer và Monk sinh lần lượt theo FIFO và trừ đúng tài nguyên. Monk di chuyển qua DOTS và phát Run. Kiểm riêng Animator xác nhận Heal và hiệu ứng cùng frame, hiệu ứng biến mất khi về Idle hoặc bị Dead ngắt. Chưa thử lưu rồi tải lại hoặc bản Player.
 
 Trong `ProceduralGame`, các nút Warrior (`E`) và Lancer (`R`) xuất hiện trên thanh lệnh khi người chơi có Barrack đã xây xong. Hai action dùng chung hàng đợi Barrack và chỉ trừ tài nguyên khi enqueue thành công. Lancer dùng giá mặc định 20 vàng, 30 thịt và 8 giây huấn luyện. Save catalog ánh xạ `lancer` cùng action huấn luyện để lưu thực thể và yêu cầu đang đợi. Lancer là `GameplayKind.Soldier`: ECS quyết định hướng ngắm, windup và sát thương. `LancerUnit` dùng hướng từ snapshot để phát chuỗi Defence → Attack tương ứng; các clip không phát thêm damage event.
 

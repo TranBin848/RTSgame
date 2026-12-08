@@ -42,7 +42,7 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         var manager = FindFirstObjectByType<GameManager>();
-        if (manager != null && manager.GetComponent<GameSceneCompositionRoot>() != null) return;
+        if (manager != null && (manager.TryGetComponent<GameSceneCompositionRoot>(out _) || manager.TryGetComponent<CombatTestArena>(out _))) return;
         if (manager != null && manager.GetComponent<SwarmGameBridge>() == null) manager.gameObject.AddComponent<SwarmGameBridge>();
         // Legacy scene composition stays here, outside the migrated consumers.
         if (manager != null)
@@ -63,7 +63,7 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
     }
     void Awake()
     {
-        if (GetComponent<GameSceneCompositionRoot>() != null) return;
+        if (TryGetComponent<GameSceneCompositionRoot>(out _) || TryGetComponent<CombatTestArena>(out _)) return;
         if (World.DefaultGameObjectInjectionWorld == null) return;
         // Legacy composition until scene roots take over in D1.
         Initialize(World.DefaultGameObjectInjectionWorld, GetComponent<GameManager>(),
@@ -100,7 +100,7 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
     void Start()
     {
         if (Simulation == null || m_Map == null) { enabled = false; return; }
-        if (GetComponent<GameSceneCompositionRoot>() != null) return;
+        if (TryGetComponent<GameSceneCompositionRoot>(out _) || TryGetComponent<CombatTestArena>(out _)) return;
         BindScene();
     }
     public void BindScene()
@@ -255,7 +255,8 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
         var settings = prefab != null ? ProjectileSettings(prefab) : EnemySpawnSettings.Default.Projectile;
         Simulation.SpawnProjectile(new ProjectileRequest { Owner = ProxyFor(owner), Target = target,
             Position = new float2(position.x, position.y), Aim = body.Position, Damage = damage,
-            Faction = owner.IsPlayer ? 0 : 1, Speed = settings.Speed, VisualId = 2, Arc = settings.Arc, ArcHeight = settings.ArcHeight,
+            Faction = owner.IsPlayer ? 0 : 1, Speed = settings.Speed, VisualId = prefab is MonkBolt ? MonkSpellVisuals.Bolt : 2,
+            Arc = settings.Arc, ArcHeight = settings.ArcHeight,
             VisualScale = settings.VisualScale, Spinning = settings.Spinning, MinDuration = settings.MinDuration,
             MaxDuration = settings.MaxDuration, DurationFactor = settings.DurationFactor });
     }
@@ -271,7 +272,8 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
         Entity projectile = Simulation.SpawnProjectile(new ProjectileRequest { Owner = ownerEntity, Target = targetEntity,
             Position = new float2(position.x, position.y), Aim = new float2(target.transform.position.x, target.transform.position.y),
             Damage = damage, Faction = owner.IsPlayer ? 0 : 1, Speed = prefab.Speed,
-            VisualId = owner.IsPlayer ? 2 : 3, Arc = (byte)(prefab.UsesArc ? 1 : 0), ArcHeight = prefab.ArcHeight,
+            VisualId = prefab is MonkBolt ? MonkSpellVisuals.Bolt : owner.IsPlayer ? 2 : 3,
+            Arc = (byte)(prefab.UsesArc ? 1 : 0), ArcHeight = prefab.ArcHeight,
             VisualScale = Mathf.Abs(prefab.transform.lossyScale.x), Spinning = (byte)(prefab.IsSpinning ? 1 : 0),
             MinDuration = prefab.MinTravelDuration, MaxDuration = prefab.MaxTravelDuration, DurationFactor = prefab.DistanceDurationFactor });
         return projectile != Entity.Null;
@@ -313,6 +315,7 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
         {
             Gameplay.ResetGameplay();
             Simulation.ResetSimulation();
+            Simulation.EnemiesHoldPosition = false;
             Simulation.Paused = MatchLoadBootstrap.IsLoading;
             foreach (var entity in m_Proxies.Values) Simulation.Remove(entity);
             foreach (var entity in m_Obstacles) Simulation.Remove(entity);

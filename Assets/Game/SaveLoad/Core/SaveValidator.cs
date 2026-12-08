@@ -67,7 +67,7 @@ namespace RTS.SaveLoad
                         && body.BoxHalfSize.X >= 0 && body.BoxHalfSize.Y >= 0, "Invalid combat body.");
                 if (obj.Actor is { } a)
                 {
-                    Require(a.Kind >= 0 && a.Kind <= 5 && a.State >= 0 && a.State <= 7 && a.Task >= 0 && a.Task <= 6
+                    Require(a.Kind >= 0 && a.Kind <= 6 && a.State >= 0 && a.State <= 7 && a.Task >= 0 && a.Task <= 6
                         && a.AmmoShots >= 0 && a.AmmoShots <= 3 && a.LastBonusDay >= 0
                         && a.HoldSeconds >= 0 && a.HoldSeconds <= 2 && a.QuietSeconds >= 0 && a.QuietSeconds <= 5
                         && a.MarkSeconds >= 0 && a.MarkSeconds <= 4 && a.BeaconCooldown >= 0 && a.BeaconCooldown <= 8

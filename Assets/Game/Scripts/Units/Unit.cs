@@ -118,6 +118,7 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
             GameplayKind.Worker => "PawnDead",
             GameplayKind.Soldier => "WarriorDead",
             GameplayKind.Archer => "ArcherDead",
+            GameplayKind.Monk => "MonkDead",
             _ => null
         };
         if (corpse != null && m_Animator != null && m_Animator.HasState(0, Animator.StringToHash("Base Layer." + corpse)))

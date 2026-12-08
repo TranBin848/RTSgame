@@ -206,6 +206,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ArcheryRange
   m_Actions:
   - {fileID: 11400000, guid: 942f2987a98965046b15e6b09b432b69, type: 2}
+  - {fileID: 11400000, guid: cbc990c448217fa488f1a49e4bf4c268, type: 2}
   m_UnitIcon: {fileID: 0}
   m_ObjectDetectionRadius: 0.5
   m_UnitDetectionCheckRate: 0.5
@@ -223,6 +224,7 @@ MonoBehaviour:
   m_SpawnScatterRadius: 0.75
   m_SpawnExitDistance: 1.5
   m_ArcherPrefab: {fileID: 5080062405969735481, guid: 888149af54526c24c9b283587e7918cf, type: 3}
+  m_MonkPrefab: {fileID: 8812242776339475413, guid: 5ac822b699e198242a640917acdb2722, type: 3}
 --- !u!114 &985767260862630959
 MonoBehaviour:
   m_ObjectHideFlags: 0

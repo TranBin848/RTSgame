@@ -19,7 +19,13 @@ namespace RTS.DOTS
 
             public Sprite Frame(SwarmState state, float age, int offset)
             {
-                Sprite[] frames = state == SwarmState.Dead ? Dead : state == SwarmState.Attacking ? Attack : Move;
+                Sprite[] frames = state switch
+                {
+                    SwarmState.Dead => Dead,
+                    SwarmState.Attacking => Attack,
+                    SwarmState.Idle => Idle,
+                    _ => Move
+                };
                 if (frames == null || frames.Length == 0) frames = Idle;
                 if (frames == null || frames.Length == 0) return null;
                 int frame = Mathf.Max(0, (int)(age * FramesPerSecond));

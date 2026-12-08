@@ -12,6 +12,7 @@ public sealed class SharedCommandButton : MonoBehaviour, IPointerEnterHandler, I
     [SerializeField] Image m_ActionIcon;
     [SerializeField] TMP_Text m_NameLabel;
     [SerializeField] Color m_AffordableColor = new Color32(130, 223, 147, 255);
+    [SerializeField] Color m_AffordableNameColor = Color.black;
     [SerializeField] Material m_AffordableTextMaterial;
     [SerializeField] RTS.UIGlow.UIGlowPreset m_GlowPreset;
     [SerializeField, Min(0)] float m_GlowPadding = 8;
@@ -113,7 +114,7 @@ public sealed class SharedCommandButton : MonoBehaviour, IPointerEnterHandler, I
             m_Plate.GlowColor = light;
             m_Plate.SetVerticesDirty();
         }
-        if (m_NameLabel != null) m_NameLabel.color = Color.Lerp(m_NameColor, Color.black, m_Blend);
+        if (m_NameLabel != null) m_NameLabel.color = Color.Lerp(m_NameColor, m_AffordableNameColor, m_Blend);
         transform.localScale = m_BaseScale * (Mathf.Lerp(.85f, 1, reveal)
             + pulse * .045f + (m_Hovered ? .025f : 0) - click * .085f);
     }

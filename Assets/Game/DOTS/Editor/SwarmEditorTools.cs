@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using RTS.DOTS;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -29,6 +30,7 @@ public static class SwarmEditorTools
             new SwarmVisualLibrary.Visual { Name = "Arrow", Idle = PrefabSprite("Assets/Game/Prefabs/Objects/Arrow.prefab"), RotateWithVelocity = true },
             new SwarmVisualLibrary.Visual { Name = "Bone", Idle = Frames("Objects/GnollBone"), RotateWithVelocity = true }
         };
+        UpdateMonkVisuals(library);
         EditorUtility.SetDirty(library); AssetDatabase.SaveAssets();
         const string materialPath = "Assets/Game/DOTS/Resources/DOTS/SwarmSprite.mat";
         var instancedMaterial = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
@@ -58,6 +60,26 @@ public static class SwarmEditorTools
         EditorBuildSettings.scenes = scenes.ToArray();
         Debug.Log("DOTS visual library and SwarmSimulation scene generated.");
     }
+
+    public static void UpdateMonkVisuals(SwarmVisualLibrary library)
+    {
+        const string folder = "Assets/Game/Images/VFXFilter/";
+        var bolt = OrderedSprites(folder + "MonkBoltPurple.png");
+        var impact = OrderedSprites(folder + "MonkImpactPurple.png");
+        if (bolt.Length != 6 || impact.Length != MonkSpellVisuals.ImpactFrames)
+            throw new InvalidOperationException("Monk spell sprite sheets are missing or sliced incorrectly.");
+
+        if (library.Visuals.Length <= MonkSpellVisuals.Impact)
+            Array.Resize(ref library.Visuals, MonkSpellVisuals.Impact + 1);
+        library.Visuals[MonkSpellVisuals.Bolt] = new SwarmVisualLibrary.Visual
+        { Name = "Monk bolt", Idle = bolt, FramesPerSecond = 16, RotateWithVelocity = true };
+        library.Visuals[MonkSpellVisuals.Impact] = new SwarmVisualLibrary.Visual
+        { Name = "Monk impact", Idle = impact, FramesPerSecond = MonkSpellVisuals.ImpactFramesPerSecond, Scale = 1.6f };
+        EditorUtility.SetDirty(library);
+    }
+
+    static Sprite[] OrderedSprites(string path) => AssetDatabase.LoadAllAssetsAtPath(path)
+        .OfType<Sprite>().OrderBy(sprite => sprite.rect.x).ToArray();
 
     static SwarmVisualLibrary.Visual Visual(string name, string idle, string move, string attack, string dead)
         => new SwarmVisualLibrary.Visual { Name = name, Idle = Frames(idle), Move = Frames(move), Attack = Frames(attack), Dead = Frames(dead) };

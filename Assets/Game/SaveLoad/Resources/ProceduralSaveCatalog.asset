@@ -21,6 +21,10 @@ MonoBehaviour:
     Prefab: {fileID: 3457609526182218536, guid: 1398d6628bbdc3644a152304939ddf09, type: 3}
     Capabilities: 256
     NativeVisualId: 3
+  - Id: monk_bolt
+    Prefab: {fileID: 2800465913288697501, guid: 7328cbd477df2394783e6e966ba72fe5, type: 3}
+    Capabilities: 256
+    NativeVisualId: 4
   - Id: goldstone1
     Prefab: {fileID: 6114690377856608112, guid: 248a56346b4836c45b9ec0c2c6adc56f, type: 3}
     Capabilities: 8
@@ -89,6 +93,10 @@ MonoBehaviour:
     Prefab: {fileID: 8400462462454619776, guid: c7e6920a06ef0dc45a9d1674dff285e9, type: 3}
     Capabilities: 3
     NativeVisualId: -1
+  - Id: monk
+    Prefab: {fileID: 8812242776339475413, guid: 5ac822b699e198242a640917acdb2722, type: 3}
+    Capabilities: 3
+    NativeVisualId: -1
   - Id: skull
     Prefab: {fileID: 2925490060328344811, guid: 3bd289a753d575e4cac9347588a6e5e6, type: 3}
     Capabilities: 129
@@ -118,6 +126,8 @@ MonoBehaviour:
     Action: {fileID: 11400000, guid: 942f2987a98965046b15e6b09b432b69, type: 2}
   - Id: action_c62272bde22d74a499c15007b34672d8
     Action: {fileID: 11400000, guid: c62272bde22d74a499c15007b34672d8, type: 2}
+  - Id: action_cbc990c448217fa488f1a49e4bf4c268
+    Action: {fileID: 11400000, guid: cbc990c448217fa488f1a49e4bf4c268, type: 2}
   - Id: action_dd8ab255d2fcf194887dc0d8dc184d19
     Action: {fileID: 11400000, guid: dd8ab255d2fcf194887dc0d8dc184d19, type: 2}
   - Id: action_f97b46cd70d9e5445935ae7b2ccfafd1
@@ -126,4 +136,4 @@ MonoBehaviour:
     Action: {fileID: 11400000, guid: fa60cb36040e87c4ebd2169bad49ee96, type: 2}
   Research: {fileID: 11400000, guid: ceea08bb0a1d30345b2918bdaa8b644d, type: 2}
   Clock: {fileID: 11400000, guid: 1c2bc4486e305c941bf3e314290c45c7, type: 2}
-  m_ContentHash: 33377d4c60eb030d651dea4dcee9f81aa230c58bcc66cffbcf36fa8b10b00998
+  m_ContentHash: 9142f8da64e0ac606309c74c913be7f7ea79455417a953f5f468eaf9a4657cb7

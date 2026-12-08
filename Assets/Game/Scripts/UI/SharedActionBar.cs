@@ -122,6 +122,7 @@ public sealed class SharedActionBar : MonoBehaviour
         {
             if (structure is ProductionBuilding p && p.isActiveAndEnabled && p.IsSelectable
                 && !p.isUnderConstruction && p.IsProductionOwner(m_Game)
+                && (p is not ArcheryRange || m_Game.CanTrainArchers)
                 && p.Actions != null && Array.IndexOf(p.Actions, action) >= 0)
                 return p;
         }

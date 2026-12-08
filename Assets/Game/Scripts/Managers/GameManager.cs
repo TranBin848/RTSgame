@@ -30,6 +30,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
     private GameSceneCompositionRoot m_Composition;
     private bool m_HasStartedGameplay;
     public bool SnapshotFenced { get; set; }
+    internal bool WorldInputBlocked { get; set; }
     public bool IsInitialized { get; private set; }
     public Transform[] ResourceContainers => new[] { m_TreeContainer, m_GoldStoneContainer, m_SheepContainer };
     public void Initialize(SwarmGameBridge bridge, TilemapManager map, CameraController camera,
@@ -162,6 +163,11 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
 
         if (m_PlacementProcess != null) return;
         HandleSelectionCancelInput();
+        if (WorldInputBlocked)
+        {
+            ResetSelectionGesture();
+            return;
+        }
         UpdateSelectionInput();
     }
 
@@ -1064,7 +1070,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
 
         DrawSelectionRectangle();
 
-        if (ActiveUnit != null && m_Composition == null)
+        if (ActiveUnit != null && m_Composition == null && GetComponent<CombatTestArena>() == null)
         {
             GUI.Label(new Rect(10, 120, 200, 20), "State: " + ActiveUnit.CurrentState.ToString(), new GUIStyle { fontSize = 30 });
             GUI.Label(new Rect(10, 160, 200, 20), "Task: " + ActiveUnit.CurrentTask.ToString(), new GUIStyle { fontSize = 30 });

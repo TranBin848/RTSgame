@@ -89,6 +89,36 @@ namespace RTS.DOTS.Tests
             Tick(10); m_Simulation.TryGetBody(enemy, out var body);
             Assert.That(body.Health, Is.EqualTo(100)); Assert.That(m_Simulation.ProjectileCount, Is.Zero);
         }
+        [TestCase(false)] [TestCase(true)]
+        public void MonkBoltOnlyExplodesOnEnemySweptContact(bool blocked)
+        {
+            Entity enemy = Enemy(new float2(8, 0));
+            if (blocked) m_Simulation.CreateProxy(0, 0, new float2(0.5f, 3), float.MaxValue, -1);
+            m_Simulation.SpawnProjectile(new ProjectileRequest
+            {
+                Position = new float2(-8, 0), Aim = new float2(8, 0), Target = enemy,
+                Faction = 0, Damage = 12, Speed = 200, VisualId = MonkSpellVisuals.Bolt
+            });
+            Tick();
+            Assert.That(MonkImpacts(), Is.Zero);
+            Tick(9);
+            Assert.That(m_Simulation.ProjectileCount, Is.Zero);
+            Assert.That(m_Simulation.TryGetBody(enemy, out var body), Is.True);
+            Assert.That(body.Health, Is.EqualTo(blocked ? 100 : 88));
+            Assert.That(MonkImpacts(), Is.EqualTo(blocked ? 0 : 1));
+            Tick(60);
+            Assert.That(MonkImpacts(), Is.Zero);
+            Assert.That(m_Simulation.TryGetBody(enemy, out body), Is.True);
+            Assert.That(body.Health, Is.EqualTo(blocked ? 100 : 88));
+        }
+
+        int MonkImpacts()
+        {
+            int count = 0;
+            foreach (var item in m_Simulation.RenderData)
+                if (item.VisualId == MonkSpellVisuals.Impact) count++;
+            return count;
+        }
         [Test] public void FriendlyProjectileDoesNotDamageSameFaction()
         {
             Entity enemy = Enemy(new float2(8, 0));
@@ -124,6 +154,27 @@ namespace RTS.DOTS.Tests
             var projectile = query.GetSingleton<SwarmProjectile>();
             Assert.That(projectile.Speed, Is.EqualTo(2)); Assert.That(projectile.Arc, Is.Zero);
             Assert.That(projectile.Spinning, Is.EqualTo(1)); Assert.That(projectile.VisualScale, Is.EqualTo(0.75f));
+        }
+        [Test] public void CombatArenaHoldKeepsEnemiesIdleUntilReleased()
+        {
+            var goalPosition = new float2(5, 0);
+            Entity goal = m_Simulation.CreateProxy(0, goalPosition, new float2(.5f), 1000);
+            m_Simulation.SetGoal(goalPosition, goal);
+            Entity enemy = Enemy(new float2(1, 0), 3);
+            m_Simulation.EnemiesHoldPosition = true;
+            Tick(80);
+            Assert.That(m_Simulation.TryGetBody(enemy, out var body), Is.True);
+            Assert.That(body.Position.x, Is.EqualTo(1));
+            Assert.That(m_Simulation.RenderData[0].State, Is.EqualTo(SwarmState.Idle));
+            Assert.That(m_Simulation.TryGetBody(goal, out var hall), Is.True);
+            Assert.That(hall.Health, Is.EqualTo(1000));
+
+            m_Simulation.EnemiesHoldPosition = false;
+            Tick(230);
+            Assert.That(m_Simulation.TryGetBody(enemy, out body), Is.True);
+            Assert.That(body.Position.x, Is.GreaterThan(1));
+            Assert.That(m_Simulation.TryGetBody(goal, out hall), Is.True);
+            Assert.That(hall.Health, Is.LessThan(1000));
         }
         [Test] public void RetreatingEnemiesCannotBeTargetedAndEventuallyDespawn()
         {

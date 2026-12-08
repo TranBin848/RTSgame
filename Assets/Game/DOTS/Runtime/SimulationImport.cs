@@ -63,6 +63,7 @@ namespace RTS.DOTS
             m_SaveIds = new SaveIdAllocator(nextSaveId);
             TickCount = ticks; TotalSpawned = spawned; TotalHits = hits;
             m_FlowDirty = true; m_Grid.Clear(); m_Targets.Clear(); m_RenderData.Clear();
+            ClearMonkImpacts();
             int capacity = AgentCount + ProjectileCount + 16;
             if (m_RenderData.Capacity < capacity) m_RenderData.Capacity = math.ceilpow2(capacity);
             new AgentRenderJob { Output = m_RenderData.AsParallelWriter() }.ScheduleParallel(default(JobHandle)).Complete();

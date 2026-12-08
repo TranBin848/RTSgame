@@ -61,7 +61,7 @@ public class FogOfWarManager : MonoBehaviour
         RefreshFog();
     }
 
-    private bool m_FogOfWarDisabled = false;
+    [SerializeField] private bool m_FogOfWarDisabled;
     public bool IsDisabled => m_FogOfWarDisabled;
 
     void Update()

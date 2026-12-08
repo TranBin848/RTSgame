@@ -55,6 +55,7 @@ MonoBehaviour:
     - {fileID: 801729375, guid: 02a36951f7b954547977eef0520eaeb5, type: 3}
     FramesPerSecond: 10
     Scale: 1
+    FootOffset: -0.5
     RotateWithVelocity: 0
   - Name: Gnoll
     Idle:
@@ -99,6 +100,7 @@ MonoBehaviour:
     - {fileID: 801729375, guid: 02a36951f7b954547977eef0520eaeb5, type: 3}
     FramesPerSecond: 10
     Scale: 1
+    FootOffset: -0.5
     RotateWithVelocity: 0
   - Name: Arrow
     Idle:
@@ -108,6 +110,7 @@ MonoBehaviour:
     Dead: []
     FramesPerSecond: 10
     Scale: 1
+    FootOffset: -0.5
     RotateWithVelocity: 1
   - Name: Bone
     Idle:
@@ -120,4 +123,47 @@ MonoBehaviour:
     Dead: []
     FramesPerSecond: 10
     Scale: 1
+    FootOffset: -0.5
     RotateWithVelocity: 1
+  - Name: Monk bolt
+    Idle:
+    - {fileID: 72519351, guid: fcbcbed0cda572c4284ee7e0b7d78ed1, type: 3}
+    - {fileID: 393054295, guid: fcbcbed0cda572c4284ee7e0b7d78ed1, type: 3}
+    - {fileID: 1304834385, guid: fcbcbed0cda572c4284ee7e0b7d78ed1, type: 3}
+    - {fileID: -2420650, guid: fcbcbed0cda572c4284ee7e0b7d78ed1, type: 3}
+    - {fileID: -1898466103, guid: fcbcbed0cda572c4284ee7e0b7d78ed1, type: 3}
+    - {fileID: 1373098117, guid: fcbcbed0cda572c4284ee7e0b7d78ed1, type: 3}
+    Move: []
+    Attack: []
+    Dead: []
+    FramesPerSecond: 16
+    Scale: 1
+    FootOffset: -0.5
+    RotateWithVelocity: 1
+  - Name: Monk impact
+    Idle:
+    - {fileID: -996932015, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: 895897439, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: -1553617170, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: -1682542892, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: -202387900, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: 1231351858, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: 1649995914, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: -15163052, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: 1242889422, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: -442572886, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: -1056734781, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: 1224880957, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: 606149765, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: 1863983267, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: 1950115785, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: -1531438956, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: -541325189, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    - {fileID: -614277253, guid: fd312e127ba4b7d4299e35e14bcb814b, type: 3}
+    Move: []
+    Attack: []
+    Dead: []
+    FramesPerSecond: 20
+    Scale: 1.6
+    FootOffset: -0.5
+    RotateWithVelocity: 0

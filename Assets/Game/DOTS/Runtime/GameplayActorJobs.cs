@@ -188,7 +188,7 @@ namespace RTS.DOTS
                     }
                 }
             }
-            else if (actor.Kind == GameplayKind.Soldier || actor.Kind == GameplayKind.Archer || actor.Kind == GameplayKind.Tower || actor.Target != Entity.Null)
+            else if (actor.IsFighter || actor.Target != Entity.Null)
                 Combat(entity, ref actor, body, path);
 
             if (actor.Moving == 0 || actor.Speed <= 0) return;
@@ -243,12 +243,11 @@ namespace RTS.DOTS
                     }
             }
             bool targetValid = Targets.TryGetValue(actor.Target, out var target) && target.Body.Faction != body.Faction;
-            bool fighter = actor.Kind == GameplayKind.Soldier || actor.Kind == GameplayKind.Archer || actor.Kind == GameplayKind.Tower;
             if (!targetValid)
             {
                 actor.Target = Entity.Null; actor.Windup = -1;
                 if (actor.State == GameplayState.Attacking) { actor.State = GameplayState.Idle; actor.Task = GameplayTask.None; }
-                if (fighter && actor.Offensive != 0 && actor.SuppressAcquire == 0 && actor.ThinkTimer <= 0)
+                if (actor.IsFighter && actor.Offensive != 0 && actor.SuppressAcquire == 0 && actor.ThinkTimer <= 0)
                 {
                     actor.ThinkTimer = 0.25f + (actor.RandomSeed % 7) * 0.01f;
                     float best = actor.Detection * actor.Detection;
@@ -287,17 +286,18 @@ namespace RTS.DOTS
                     actor.Windup = -1;
                     if (inRange)
                     {
-                        if (actor.Kind == GameplayKind.Archer || actor.Kind == GameplayKind.Tower)
+                        if (actor.Kind is GameplayKind.Archer or GameplayKind.Tower or GameplayKind.Monk)
                         {
                             var p = actor.Projectile; float2 offset = actor.ProjectileOffset;
                             offset.x = math.abs(offset.x) * (target.Body.Position.x < body.Position.x ? -1 : 1);
                             bool opening = actor.Kind == GameplayKind.Archer && Volley && actor.QuietSeconds >= 5;
                             var shot = new ProjectileRequest { Owner = entity, Target = actor.Target, Position = body.Position + offset,
-                                Aim = target.Body.Position, Damage = GameplaySimulationSystem.EffectiveGatherAmount(actor.Damage, actor.Kind == GameplayKind.Tower ? TowerMultiplier : opening && marked ? 1.25f : 1), Faction = body.Faction, VisualId = 2,
+                                Aim = target.Body.Position, Damage = GameplaySimulationSystem.EffectiveGatherAmount(actor.Damage, actor.Kind == GameplayKind.Tower ? TowerMultiplier : opening && marked ? 1.25f : 1), Faction = body.Faction,
+                                VisualId = actor.Kind == GameplayKind.Monk ? MonkSpellVisuals.Bolt : 2,
                                 Speed = p.Speed, Arc = p.Arc, ArcHeight = p.ArcHeight, Spinning = p.Spinning, VisualScale = p.VisualScale,
                                 MinDuration = p.MinDuration, MaxDuration = p.MaxDuration, DurationFactor = p.DurationFactor };
                             Shots.Enqueue(shot);
-                            if (opening || actor.AmmoShots > 0)
+                            if (actor.Kind != GameplayKind.Monk && (opening || actor.AmmoShots > 0))
                             {
                                 shot.Position.y += 0.14f;
                                 shot.SupplyArrow = (byte)(actor.AmmoShots > 0 ? 1 : 0);

@@ -37,6 +37,7 @@ namespace RTS.DOTS
         public float DeltaTime, CellSize;
         public float2 Origin, Goal;
         public int2 Size;
+        public bool EnemiesHoldPosition;
 
         void Execute(Entity entity, ref CombatBody body, ref SwarmAgent agent)
         {
@@ -48,6 +49,12 @@ namespace RTS.DOTS
                 agent.State = SwarmState.Dead;
                 body.Targetable = 0;
                 agent.Velocity = 0;
+                return;
+            }
+            if (EnemiesHoldPosition)
+            {
+                agent.Velocity = 0;
+                agent.Windup = -1;
                 return;
             }
             if (agent.State == SwarmState.Retreating)
@@ -177,6 +184,7 @@ namespace RTS.DOTS
         [ReadOnly] public NativeParallelMultiHashMap<int2, TargetSnapshot> Grid;
         [ReadOnly] public NativeParallelHashMap<Entity, TargetSnapshot> Targets;
         public NativeQueue<DamageEvent>.ParallelWriter Damage;
+        public NativeQueue<float2>.ParallelWriter MonkImpacts;
         [ReadOnly] public BlobAssetReference<Collider> CastShape;
         public float DeltaTime;
 
@@ -197,6 +205,7 @@ namespace RTS.DOTS
 
             float closest = float.MaxValue;
             Entity hitEntity = Entity.Null;
+            int hitFaction = -1;
             int2 min = SwarmMath.SpatialCell(math.min(shot.Position, shot.PreviousPosition) - shot.Radius);
             int2 max = SwarmMath.SpatialCell(math.max(shot.Position, shot.PreviousPosition) + shot.Radius);
             for (int y = min.y; y <= max.y; y++)
@@ -214,12 +223,14 @@ namespace RTS.DOTS
                         End = new float3(shot.Position - target.Body.Position, 0)
                     };
                     if (target.Body.Collider.Value.CastCollider(input, out ColliderCastHit hit) && hit.Fraction < closest)
-                    { closest = hit.Fraction; hitEntity = target.Entity; }
+                    { closest = hit.Fraction; hitEntity = target.Entity; hitFaction = target.Body.Faction; }
                 } while (Grid.TryGetNextValue(out target, ref iterator));
             }
             if (hitEntity != Entity.Null)
             {
                 Damage.Enqueue(new DamageEvent { Source = shot.Owner, Target = hitEntity, Amount = shot.Damage });
+                if (shot.VisualId == MonkSpellVisuals.Bolt && hitFaction == 1)
+                    MonkImpacts.Enqueue(math.lerp(shot.PreviousPosition, shot.Position, closest));
                 shot.Consumed = 1;
             }
             else if (math.distancesq(shot.Position, shot.Aim) < 0.0001f) shot.Consumed = 1;
@@ -230,12 +241,14 @@ namespace RTS.DOTS
     public partial struct AgentRenderJob : IJobEntity
     {
         public NativeList<SwarmRenderData>.ParallelWriter Output;
+        public bool EnemiesHoldPosition;
         void Execute(Entity entity, in CombatBody body, in SwarmAgent agent)
         {
             Output.AddNoResize(new SwarmRenderData
             {
                 Entity = entity, Position = body.Position, Direction = agent.Velocity, Health = body.Health,
-                Age = agent.StateTimer, State = agent.State, VisualId = agent.VisualId, Faction = body.Faction, VisualScale = agent.VisualScale
+                Age = agent.StateTimer, State = EnemiesHoldPosition && agent.State != SwarmState.Dead ? SwarmState.Idle : agent.State,
+                VisualId = agent.VisualId, Faction = body.Faction, VisualScale = agent.VisualScale
             });
         }
     }
@@ -253,7 +266,7 @@ namespace RTS.DOTS
                 Entity = entity, Position = shot.Position, Direction = shot.Position - shot.PreviousPosition,
                 Height = shot.Arc != 0 ? 4 * shot.ArcHeight * t * (1 - t) : 0,
                 Age = shot.Age, VisualId = shot.VisualId, Faction = shot.Faction, Projectile = 1, VisualScale = shot.VisualScale,
-                Spinning = shot.Spinning
+                Spinning = shot.Spinning, State = shot.VisualId == MonkSpellVisuals.Bolt ? SwarmState.Attacking : SwarmState.Moving
             });
         }
     }

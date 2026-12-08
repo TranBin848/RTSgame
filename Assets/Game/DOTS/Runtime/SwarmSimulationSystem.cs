@@ -32,6 +32,9 @@ namespace RTS.DOTS
         NativeQueue<DamageEvent> m_Damage;
         NativeQueue<ProjectileRequest> m_Shots;
         NativeQueue<ExternalDamage> m_ExternalDamage;
+        NativeQueue<float2> m_MonkImpactPositions;
+        readonly List<SwarmRenderData> m_MonkImpacts = new(MonkImpactLimit);
+        const int MonkImpactLimit = 128;
         NativeParallelHashMap<Entity, int> m_DamageTotals;
         NativeParallelHashMap<Entity, Entity> m_DamageSources;
         NativeList<SwarmRenderData> m_RenderData;
@@ -50,6 +53,7 @@ namespace RTS.DOTS
         Entity m_PrimaryTarget;
         static readonly ProfilerMarker TickMarker = new("RTS.DOTS.Tick");
         public bool Paused { get; set; }
+        public bool EnemiesHoldPosition { get; set; }
         readonly Queue<PresentationImpact> m_PresentationImpacts = new(256);
         public bool CapturePresentationImpacts { get; set; }
         public bool TryTakePresentationImpact(out PresentationImpact impact) => m_PresentationImpacts.TryDequeue(out impact);
@@ -75,6 +79,7 @@ namespace RTS.DOTS
             m_Damage = new NativeQueue<DamageEvent>(Allocator.Persistent);
             m_Shots = new NativeQueue<ProjectileRequest>(Allocator.Persistent);
             m_ExternalDamage = new NativeQueue<ExternalDamage>(Allocator.Persistent);
+            m_MonkImpactPositions = new NativeQueue<float2>(Allocator.Persistent);
             m_RenderData = new NativeList<SwarmRenderData>(32768, Allocator.Persistent);
             m_AgentArchetype = EntityManager.CreateArchetype(typeof(CombatBody), typeof(SwarmAgent), typeof(SaveIdentity));
             m_ProjectileArchetype = EntityManager.CreateArchetype(typeof(SwarmProjectile), typeof(SaveIdentity));
@@ -253,6 +258,7 @@ namespace RTS.DOTS
             EntityManager.DestroyEntity(m_Agents); EntityManager.DestroyEntity(m_Projectiles);
             m_RenderData.Clear(); m_Grid.Clear(); m_Targets.Clear(); m_Damage.Clear(); m_Shots.Clear(); m_ExternalDamage.Clear();
             m_PresentationImpacts.Clear();
+            ClearMonkImpacts();
             TotalSpawned = 0; TotalHits = 0;
             TickCount = 0; Generation++;
         }
@@ -283,13 +289,16 @@ namespace RTS.DOTS
                 Grid = m_Grid, Targets = m_Targets, Walkable = m_Walkable, Flow = m_Flow,
                 Damage = m_Damage.AsParallelWriter(), Shots = m_Shots.AsParallelWriter(),
                 Origin = m_Origin, Size = m_Size, CellSize = m_CellSize, Goal = m_Goal,
-                PrimaryTarget = m_PrimaryTarget, DeltaTime = math.min(SystemAPI.Time.DeltaTime, 0.05f)
+                PrimaryTarget = m_PrimaryTarget, DeltaTime = math.min(SystemAPI.Time.DeltaTime, 0.05f),
+                EnemiesHoldPosition = EnemiesHoldPosition
             }.ScheduleParallel(JobHandle.CombineDependencies(spatial, flowHandle));
             agents.Complete(); // Snapshot boundary: queries below must see this tick's agent motion.
             m_Grid.Clear(); m_Targets.Clear();
             spatial = new BuildSwarmSpatialJob { Grid = m_Grid.AsParallelWriter(), Targets = m_Targets.AsParallelWriter() }.ScheduleParallel(default(JobHandle));
+            float deltaTime = math.min(SystemAPI.Time.DeltaTime, 0.05f);
             Dependency = new SwarmProjectileJob { Grid = m_Grid, Targets = m_Targets, Damage = m_Damage.AsParallelWriter(),
-                CastShape = m_ProjectileShape, DeltaTime = math.min(SystemAPI.Time.DeltaTime, 0.05f) }.ScheduleParallel(spatial);
+                MonkImpacts = m_MonkImpactPositions.AsParallelWriter(),
+                CastShape = m_ProjectileShape, DeltaTime = deltaTime }.ScheduleParallel(spatial);
             Dependency.Complete();
             ApplyDamage();
             new CommitProxyMotionJob().ScheduleParallel(default(JobHandle)).Complete();
@@ -297,15 +306,44 @@ namespace RTS.DOTS
             int renderCapacity = AgentCount + ProjectileCount + 16;
             if (m_RenderData.Capacity < renderCapacity) m_RenderData.Capacity = math.ceilpow2(renderCapacity);
             m_RenderData.Clear();
-            Dependency = new AgentRenderJob { Output = m_RenderData.AsParallelWriter() }.ScheduleParallel(default(JobHandle));
+            Dependency = new AgentRenderJob { Output = m_RenderData.AsParallelWriter(), EnemiesHoldPosition = EnemiesHoldPosition }
+                .ScheduleParallel(default(JobHandle));
             Dependency = new ProjectileRenderJob { Output = m_RenderData.AsParallelWriter() }.ScheduleParallel(Dependency);
             using var commands = new EntityCommandBuffer(Allocator.TempJob);
             var writer = commands.AsParallelWriter();
             Dependency = new CleanupAgentJob { Commands = writer }.ScheduleParallel(Dependency);
             Dependency = new CleanupProjectileJob { Commands = writer }.ScheduleParallel(Dependency);
             Dependency.Complete(); commands.Playback(EntityManager);
+            AppendMonkImpacts(deltaTime);
             LastTickMilliseconds = (Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency;
             TickCount++;
+        }
+
+        void ClearMonkImpacts()
+        {
+            m_MonkImpactPositions.Clear();
+            m_MonkImpacts.Clear();
+        }
+
+        void AppendMonkImpacts(float deltaTime)
+        {
+            for (int i = m_MonkImpacts.Count - 1; i >= 0; i--)
+            {
+                var impact = m_MonkImpacts[i];
+                impact.Age += deltaTime;
+                if (impact.Age >= MonkSpellVisuals.ImpactDuration) m_MonkImpacts.RemoveAt(i);
+                else m_MonkImpacts[i] = impact;
+            }
+            while (m_MonkImpactPositions.TryDequeue(out var position))
+            {
+                if (m_MonkImpacts.Count == MonkImpactLimit) continue;
+                m_MonkImpacts.Add(new SwarmRenderData
+                {
+                    Position = position, VisualId = MonkSpellVisuals.Impact, VisualScale = 1,
+                    State = SwarmState.Attacking, Projectile = 1
+                });
+            }
+            foreach (var impact in m_MonkImpacts) m_RenderData.Add(impact);
         }
 
         void ApplyDamage()
@@ -341,7 +379,7 @@ namespace RTS.DOTS
                 {
                     var actor = EntityManager.GetComponentData<GameplayActor>(entry.Key);
                     actor.LastDamager = source; actor.DamageSequence++;
-                    if ((actor.Kind == GameplayKind.Soldier || actor.Kind == GameplayKind.Archer || actor.Kind == GameplayKind.Tower)
+                    if (actor.IsFighter
                         && actor.Target == Entity.Null && TryGetBody(source, out var attacker) && attacker.Faction != body.Faction)
                         actor.Target = source;
                     EntityManager.SetComponentData(entry.Key, actor);
@@ -375,7 +413,7 @@ namespace RTS.DOTS
         {
             Dependency.Complete(); DisposeGrid();
             m_Grid.Dispose(); m_Targets.Dispose(); m_Damage.Dispose(); m_Shots.Dispose();
-            m_ExternalDamage.Dispose(); m_DamageTotals.Dispose(); m_RenderData.Dispose();
+            m_ExternalDamage.Dispose(); m_MonkImpactPositions.Dispose(); m_DamageTotals.Dispose(); m_RenderData.Dispose();
             m_DamageSources.Dispose();
             foreach (var collider in m_Spheres.Values) if (collider.IsCreated) collider.Dispose();
             foreach (var collider in m_Boxes.Values) if (collider.IsCreated) collider.Dispose();

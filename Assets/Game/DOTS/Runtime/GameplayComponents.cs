@@ -3,7 +3,7 @@ using Unity.Mathematics;
 
 namespace RTS.DOTS
 {
-    public enum GameplayKind : byte { Worker, Soldier, Archer, Sheep, Building, Tower }
+    public enum GameplayKind : byte { Worker, Soldier, Archer, Sheep, Building, Tower, Monk }
     // Values deliberately match the presentation enums UnitState/UnitTask, without referencing Assembly-CSharp.
     public enum GameplayState : byte { Idle, Moving, Attacking, Chopping, Mining, Building, Dead, Collecting }
     public enum GameplayTask : byte { None, Build, Chop, Mine, Attack, ReturnResource, Collect }
@@ -12,6 +12,7 @@ namespace RTS.DOTS
     public struct GameplayActor : IComponentData
     {
         public GameplayKind Kind;
+        public bool IsFighter => Kind is GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Tower or GameplayKind.Monk;
         public GameplayState State;
         public GameplayTask Task;
         public Entity Target, LastDamager;
