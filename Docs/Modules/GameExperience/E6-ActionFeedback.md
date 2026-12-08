@@ -1,5 +1,41 @@
 # E6 — phản hồi hành động và nghiên cứu
 
+## Skull gây damage đúng frame thứ tư — 08/12/2026
+
+Khi mục tiêu rời tầm sau một hit rồi quay lại trong cooldown, Skull chờ ở Idle cho tới lúc có thể bắt đầu đòn mới. Khi đã bắt đầu đâm, Skull giữ đồng hồ animation tới frame thứ tư và kiểm tầm trên collider mục tiêu ở tick tiếp xúc. Test hồi quy `SkullReenteringRangeWaitsForARealThrust` cho mục tiêu ra/vào tầm sau hit đầu, kiểm trạng thái chờ và HP 200 → 190 → 180 tại hai đòn thật. Unity MCP EditMode chạy đạt 113/113 test DOTS sau bản sửa.
+
+Yêu cầu: khi Skull đâm kiếm ở frame thứ 4, quân ta mất máu, flash và hiện damage cùng lúc. Clip `SkullAttack` có bảy sprite ở 10 fps; frame thứ 4 tính từ 1 là `Skull_Attack_3`, mốc 0,3 giây. Trước sửa, prefab dùng damage delay 0,5 giây; native visual còn lặp clip trong cooldown 1,5 giây, tạo thêm động tác không có hit.
+
+`SkullAttackTiming` định nghĩa visual 0, impact frame index 3 và 10 fps. `SwarmAgentJob` chuẩn hóa delay Skull cận chiến về 0,3 giây, kể cả dữ liệu cũ hoặc đường spawn không qua prefab. Với Skull đang Attacking và còn windup, thời gian còn lại được suy từ `AttackDelay - StateTimer`, cùng đồng hồ mà `AgentRenderJob` xuất cho renderer; không dùng hai bộ đếm riêng có thể lệch biên frame. Hit reaction đóng băng cả tiến độ động tác và xử lý windup như trước. Gnoll tầm xa giữ delay phát đạn của nó.
+
+Prefab Skull cũng đặt `m_AutoAttackDamageDelay` = 0,3 để đường authoring/legacy thống nhất. `SwarmVisualLibrary.Visual.Frame` giữ frame cuối của Attack sau khi clip kết thúc, tương tự Dead, thay vì lặp bằng modulo; mỗi lần bắt đầu đòn mới, `StateTimer` reset về 0. Idle/Move tiếp tục loop và giữ phase offset. Cooldown prefab vẫn 1,5 giây.
+
+Không thêm timer cho flash/text. `ApplyDamage` trừ HP trong cùng tick phát hit; `SwarmGameBridge` đồng bộ trong Update/LateUpdate. `Unit.ApplyDotsSnapshot` thấy HP giảm sẽ khởi động flash ngay (coroutine đặt màu trước yield đầu) và gọi popup damage trong cùng lần apply. Snapshot lặp không giảm HP nên không phát lại. Màu popup quân ta giữ thiết kế hiện có; thay đổi này chỉ đồng bộ thời điểm.
+
+Kiểm ngày 08/12/2026: **112/112 RTS.DOTS.Tests PASS**, 0 fail/skip, 4,7978500 giây. Hai test mới chạy bước 1/60 và 0,05 giây, dùng Skull delay đầu vào 0,5 để kiểm chuẩn hóa, đọc sprite thật từ visual library và xác nhận mỗi lần HP giảm đều là `Skull_Attack_3`; có đúng hai hit trong 2,2 giây và không loop Attack khi chờ cooldown.
+
+Fixture Play tại CombatTest tạo Warrior qua bridge và Skull từ settings prefab, pause Editor rồi bước ECS/apply snapshot. Ở age 0,15, sprite `Skull_Attack_1`, HP ECS/view 200, màu thân trắng, chưa có popup. Tại age 0,30000004: sprite `Skull_Attack_3`, HP ECS/view 190, flash màu `(1,0.27,0.25,1)`, một popup `10`. Apply lại cùng snapshot giữ số popup 1 → 1. Đây là kiểm chức năng bằng fixture, không phải đo độ trễ GPU hoặc playtest realtime toàn trận. Đã thoát Play và bỏ fixture runtime.
+
+Cách thử: CombatTest → Play → cho Skull tấn công một unit đứng trong tầm; theo dõi frame đâm thứ tư và HP/flash/text, lặp qua nhiều cooldown. Test thêm khi unit chạy ra khỏi tầm và Skull bị đánh giật lùi giữa windup. Chưa build Player, đo tải lớn hay chạy vòng Save/Load toàn trận cho bản sửa. Nguồn: `SkullAttack.anim`, `Skull.prefab`, `SwarmComponents.cs`, `SwarmJobs.cs`, `SwarmVisualLibrary.cs`, `Unit.ApplyDotsSnapshot` và `SwarmGameBridge`.
+
+## Giật lùi và số damage quái — 08/12/2026
+
+Mục tiêu: mỗi hit trên quái native có số damage trắng viền đen bay lên; tăng nhẹ cảm giác giật lùi khi bị đánh. Áp dụng cho các nguồn damage ECS hiện có, gồm cả hai nhát Warrior nếu quái vẫn trong vùng quét, cung, phép và tháp.
+
+`SwarmAgent.HitTravelDistance` tăng từ 0,32 lên **0,40 world unit**. Giữ thời gian di chuyển 0,16 giây, toàn phản ứng 0,20 giây, hướng từ điểm đánh tới quái và `MoveOnGrid` chặn ô không đi được. Không thêm lần dịch chuyển thứ hai trong presentation. Quái sát rìa vùng chém có thể bị đẩy ra ngoài trước nhát tiếp theo.
+
+`PresentationImpact` bổ sung `Amount` và `ExternalId`. `ApplyDamage` ghi một event cho mỗi hit dương khi body còn sống/targetable, gồm cả hit kết liễu, trước cleanup. Damage vẫn được tổng hợp/trừ HP ở chỗ cũ; `Amount` là damage từng hit, không cap theo HP còn lại. Không phát số từ snapshot HP, không phát lại hit vào xác chết. Capture vẫn có giới hạn 256 event/tick đọc, độc lập với damage.
+
+`ActionFeedbackPresentation` chỉ dùng event faction 1, ExternalId 0 để gọi `GameManager.ShowAmountPopup` với `Color.white`, scale 0,85, điểm xuất phát cao hơn body 0,8 đơn vị. Điều kiện ExternalId tránh lặp popup của view legacy vốn tự hiện damage. Dùng lại `TextPopupController`/`TextPopup`, font MultiTypePixel và material `GatherPopupOutline` (`RTS/UI/Outlined Bitmap Text`, padding 5 atlas pixel): phần chữ trắng, viền đen. Popup bay cong nhẹ và fade trong 0,65 giây theo thời gian game, lấy kiểm camera/fog ở đường `ShowAmount` hiện có. Không tạo prefab/font/material mới.
+
+Pool popup hiện có giới hạn 64; số damage có priority Normal, có thể bỏ bớt khi quá tải hoặc ngoài camera/fog để giữ số GameObject có giới hạn. Không đổi màu popup tài nguyên/command hay popup quân ta. Hiệu ứng tạm không lưu vào checkpoint.
+
+Cách thử: mở CombatTest → Play, tạo Warrior và cụm Skull/Gnoll, ra lệnh đánh; mỗi quái trúng đòn lùi nhẹ và hiện số trắng viền đen. Thử Archer/Monk, hit kết liễu, pause/resume và quái ngoài tầm nhìn. Test mới kiểm Amount của từng event, đòn kết liễu, không lặp qua tick; các test hit reaction hiện có kiểm quãng lùi mới, hướng đạn/cận chiến và đi tiếp từ vị trí tiếp đất. Fixture combo đặt quái đủ gần để còn ở trong vùng cả hai nhát; fixture tiếp đạn giữ mục tiêu trong range sau ba cú đẩy.
+
+Kết quả ngày 08/12/2026: Unity MCP EditMode **110/110 RTS.DOTS.Tests PASS**, 0 fail/skip, 4,4770356 giây. Fixture Play trong CombatTest gửi hai hit 10/20 tới hai enemy native, HP nhận 90/80 và popup có text `10`/`20`, TMP color `(1,1,1,1)`, shader outlined bitmap, padding 5. Bước ECS trực tiếp 15 tick đo vị trí `(6,-4)` → `(6.4,-4)`, quãng lùi 0,4000001, HP không bị trừ thêm. Refresh presentation lặp giữ ImpactCount 2 → 2. [Ảnh kiểu chữ](Evidence/EnemyDamage-WhiteOutline.png) và [frame sau khi cho player loop chạy ngắn](Evidence/EnemyDamage-CombatFrame.png) xác nhận chữ trắng/viền đen; fixture không phải trận realtime hoặc phép đo hiệu năng, không dùng ảnh này chứng nhận renderer quái. Đã thoát Play và bỏ fixture runtime.
+
+Chưa build Player, đo tải lớn hoặc kiểm lại Save/Load toàn trận cho chỉnh sửa này. Nguồn đối chiếu: `SwarmComponents.cs`, `SwarmSimulationSystem.ApplyDamage`, `ActionFeedbackPresentation.RefreshPresentation`, `TextPopupController`, `TextPopup` và `OutlinedBitmapText.shader`.
+
 **03/12/2026 — thông báo huấn luyện và cửa Town Hall:** queued/spawned của ba loại quân dùng sizeScale 0,65. Worker có chuyển động hiển thị từ cửa trước tới vị trí navigation hợp lệ; Town Hall punch scale/lắc nhẹ khi sinh thành công. Shader FootDepth và silhouette cùng nhận dữ liệu presentation, collider/native state của nhà giữ nguyên. [Implementation, thông số và kiểm chứng](../SharedActionBar/README.md#worker-bước-ra-cửa-town-hall-03122026).
 
 ## HUD tài nguyên và hiệu ứng nộp kho — 02/12/2026

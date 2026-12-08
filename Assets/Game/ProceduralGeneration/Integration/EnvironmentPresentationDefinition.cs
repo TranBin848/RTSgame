@@ -59,6 +59,13 @@ public sealed class EnvironmentPresentationDefinition : ScriptableObject
         };
     }
 
+    internal static (DayNightPhase Phase, float Progress) PhaseAtHour(float hour)
+    {
+        if (hour >= 6 && hour < 16) return (DayNightPhase.Day, (hour - 6) / 10);
+        if (hour >= 16 && hour < 19) return (DayNightPhase.Dusk, (hour - 16) / 3);
+        return (DayNightPhase.Night, Mathf.Repeat(hour - 19, 24) / 11);
+    }
+
     public Color EvaluateClockFill(DayNightPhase phase, float progress)
     {
         return phase switch

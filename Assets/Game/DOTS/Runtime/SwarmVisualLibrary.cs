@@ -29,7 +29,8 @@ namespace RTS.DOTS
                 if (frames == null || frames.Length == 0) frames = Idle;
                 if (frames == null || frames.Length == 0) return null;
                 int frame = Mathf.Max(0, (int)(age * FramesPerSecond));
-                return frames[state == SwarmState.Dead ? Mathf.Min(frame, frames.Length - 1) : (frame + offset) % frames.Length];
+                // A strike plays once per StateTimer reset; looping during cooldown shows phantom hits.
+                return frames[state is SwarmState.Dead or SwarmState.Attacking ? Mathf.Min(frame, frames.Length - 1) : (frame + offset) % frames.Length];
             }
         }
         public Visual[] Visuals = Array.Empty<Visual>();

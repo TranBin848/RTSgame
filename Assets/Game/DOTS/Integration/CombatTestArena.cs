@@ -10,6 +10,8 @@ public sealed class CombatTestArena : MonoBehaviour
 {
     const float BrushSpacing = 1.25f;
     const int EnemyLimit = 256;
+    const int ArmyLimit = 128;
+    enum Tool { Select, Enemies, Allies }
 
     [SerializeField] TilemapManager m_Map;
     [SerializeField] CameraController m_Camera;
@@ -19,10 +21,17 @@ public sealed class CombatTestArena : MonoBehaviour
     [SerializeField] Canvas m_FeedbackCanvas;
     [SerializeField] TownHall m_Hall;
     [SerializeField] EnemyUnit m_Skull, m_Gnoll;
+    [SerializeField] GameObject m_Warrior, m_Archer, m_Lancer, m_Monk;
 
     GameManager m_Game;
     SwarmGameBridge m_Bridge;
-    bool m_Paint, m_Painting, m_UseGnoll;
+    WorldDepthPresentation m_Depth;
+    Tool m_Tool;
+    int m_Ally;
+    bool m_Painting, m_UseGnoll;
+    bool m_LightingApplied;
+    float m_Hour = 12;
+    float? m_BloomOverride;
     Vector2 m_LastSample;
     readonly HashSet<Vector3Int> m_StrokeCells = new();
     GUIStyle m_Title, m_Label, m_Button;
@@ -52,22 +61,29 @@ public sealed class CombatTestArena : MonoBehaviour
         m_Game.BeginGameplay(false);
         var renderer = GetComponent<RTS.DOTS.SwarmInstancedRenderer>();
         var camera = m_Camera.ViewCamera;
-        gameObject.AddComponent<WorldDepthPresentation>().Initialize(m_Game, m_Clock, m_Fog, camera,
+        m_Depth = gameObject.AddComponent<WorldDepthPresentation>();
+        m_Depth.Initialize(m_Game, m_Clock, m_Fog, camera,
             m_Palette, renderer, m_Map.transform, Array.Empty<SpriteRenderer>());
+        gameObject.AddComponent<StructureNightLighting>().Initialize(m_Game, m_Clock, m_Fog, m_Map, camera, m_Palette, renderer);
         gameObject.AddComponent<ActionFeedbackPresentation>().Initialize(m_Bridge, m_Game, m_Fog, camera,
             new ResearchService(m_Bridge), m_Palette, m_FeedbackCanvas, renderer);
     }
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Alpha1)) m_Paint = false;
-        if (Input.GetKeyDown(KeyCode.Alpha2)) m_Paint = true;
+        if (!m_LightingApplied) RefreshLighting();
+        if (Input.GetKeyDown(KeyCode.Alpha1)) SetTool(Tool.Select);
+        if (Input.GetKeyDown(KeyCode.Alpha2)) SetTool(Tool.Enemies);
+        if (Input.GetKeyDown(KeyCode.Alpha3)) SetTool(Tool.Allies);
         if (Input.GetKeyDown(KeyCode.Space)) ToggleEnemyAttack();
         var mouse = Input.mousePosition;
         bool overPanel = Panel.Contains(new Vector2(mouse.x, Screen.height - mouse.y) / PanelScale);
-        m_Game.WorldInputBlocked = m_Paint || overPanel;
+        m_Game.WorldInputBlocked = m_Tool != Tool.Select || overPanel;
 
-        if (!m_Paint || overPanel || !Application.isFocused || !Input.GetMouseButton(0)
+        if (m_Tool == Tool.Select && !overPanel && Application.isFocused && Input.GetMouseButtonDown(1))
+            m_Game.IssueCombatOrder(mouse);
+
+        if (m_Tool == Tool.Select || overPanel || !Application.isFocused || !Input.GetMouseButton(0)
             || !GameUtils.IsScreenPositionInBounds(mouse))
         {
             m_Painting = false;
@@ -77,6 +93,14 @@ public sealed class CombatTestArena : MonoBehaviour
         Vector2 world = m_Camera.ViewCamera.ScreenToWorldPoint(mouse);
         if (Input.GetMouseButtonDown(0)) BeginStroke(world);
         else if (m_Painting) ContinueStroke(world);
+    }
+
+    void SetTool(Tool tool)
+    {
+        if (m_Tool == tool) return;
+        m_Tool = tool;
+        m_Painting = false;
+        m_Game.ResetSelectionGesture();
     }
 
     void BeginStroke(Vector2 world)
@@ -93,18 +117,29 @@ public sealed class CombatTestArena : MonoBehaviour
         int steps = Mathf.FloorToInt(delta.magnitude / BrushSpacing);
         if (steps == 0) return;
         Vector2 step = delta.normalized * BrushSpacing;
-        for (int i = 0; i < steps && m_Bridge.Simulation.AgentCount < EnemyLimit; i++)
+        for (int i = 0; i < steps && HasBrushCapacity(); i++)
         {
             m_LastSample += step;
             PaintAt(m_LastSample);
         }
     }
 
+    bool HasBrushCapacity() => m_Tool == Tool.Allies
+        ? m_Game.GetFriendlyUnits(true).Count < ArmyLimit
+        : m_Bridge.Simulation.AgentCount < EnemyLimit;
+
     void PaintAt(Vector2 point)
     {
-        if (!m_Bridge.IsSceneBound || m_Bridge.Simulation.AgentCount >= EnemyLimit) return;
+        if (!m_Bridge.IsSceneBound || !HasBrushCapacity()) return;
         var cell = m_Map.WalkableTilemap.WorldToCell(point);
         if (!m_Map.CanPlaceTiles(cell) || !m_StrokeCells.Add(cell) || m_Bridge.TryFindEnemy(point, .65f, out _)) return;
+        if (m_Tool == Tool.Allies)
+        {
+            var prefab = m_Ally switch { 1 => m_Archer, 2 => m_Lancer, 3 => m_Monk, _ => m_Warrior };
+            var view = m_Bridge.SpawnGameplay(prefab, point, Quaternion.identity);
+            if (view != null) m_Depth.RegisterSpawnedUnit(view.GetComponent<Unit>());
+            return;
+        }
         m_Bridge.SpawnEnemy((m_UseGnoll ? m_Gnoll : m_Skull).gameObject, point);
     }
 
@@ -113,8 +148,31 @@ public sealed class CombatTestArena : MonoBehaviour
     void ClearEnemies()
     {
         m_Painting = false;
-        m_Bridge.Simulation.ResetSimulation();
+        m_Bridge.Simulation.ClearEnemyAgents();
+        m_Bridge.Simulation.ClearProjectilesFromFaction(1);
         m_Bridge.Simulation.EnemiesHoldPosition = true;
+    }
+
+    void ClearArmy()
+    {
+        m_Painting = false;
+        foreach (var unit in m_Game.GetFriendlyUnits(true).ToArray())
+            if (unit != null) unit.DespawnToPool();
+        m_Bridge.Simulation.ClearProjectilesFromFaction(0);
+    }
+
+    void SetPreviewHour(float hour)
+    {
+        m_Hour = Mathf.Clamp(hour, 0, 23.999f);
+        m_BloomOverride = null;
+        RefreshLighting();
+    }
+
+    void RefreshLighting()
+    {
+        var (phase, progress) = EnvironmentPresentationDefinition.PhaseAtHour(m_Hour);
+        m_Clock.PreviewPhase(phase, progress, m_BloomOverride);
+        m_LightingApplied = true;
     }
 
     void ResetArena()
@@ -128,7 +186,7 @@ public sealed class CombatTestArena : MonoBehaviour
     }
 
     float PanelScale => Mathf.Clamp(Screen.height / 800f, .66f, 1.45f);
-    Rect Panel => new(Screen.width / PanelScale - 346, 14, 332, 251);
+    Rect Panel => new(Screen.width / PanelScale - 370, 14, 356, 542);
 
     void OnGUI()
     {
@@ -155,24 +213,90 @@ public sealed class CombatTestArena : MonoBehaviour
         GUI.BeginGroup(panel);
         GUI.Label(new Rect(14, 8, 304, 32), "Sân thử combat", m_Title);
         int health = m_Hall != null ? m_Hall.CurrentHealth : 0;
-        GUI.Label(new Rect(14, 42, 304, 22),
-            $"Town Hall  {health} HP     ·     Quái  {m_Bridge.Simulation.AgentCount}/{EnemyLimit}     ·     Chọn  {m_Game.SelectedUnits.Count}", m_Label);
-        if (Button(14, 70, 147, "Chọn quân  [1]", !m_Paint)) m_Paint = false;
-        if (Button(171, 70, 147, "Rải quái  [2]", m_Paint)) m_Paint = true;
-        if (Button(14, 106, 147, "Skull", !m_UseGnoll)) m_UseGnoll = false;
-        if (Button(171, 106, 147, "Gnoll", m_UseGnoll)) m_UseGnoll = true;
+        GUI.Label(new Rect(14, 42, 328, 22),
+            $"Hall {health} HP  ·  Quân {m_Game.GetFriendlyUnits(true).Count}/{ArmyLimit}  ·  Quái {m_Bridge.Simulation.AgentCount}/{EnemyLimit}", m_Label);
+        if (Button(14, 70, 104, "Chọn quân [1]", m_Tool == Tool.Select)) SetTool(Tool.Select);
+        if (Button(126, 70, 104, "Rải quái [2]", m_Tool == Tool.Enemies)) SetTool(Tool.Enemies);
+        if (Button(238, 70, 104, "Rải quân [3]", m_Tool == Tool.Allies)) SetTool(Tool.Allies);
+        if (m_Tool == Tool.Enemies)
+        {
+            if (Button(14, 106, 160, "Skull", !m_UseGnoll)) m_UseGnoll = false;
+            if (Button(182, 106, 160, "Gnoll", m_UseGnoll)) m_UseGnoll = true;
+        }
+        else if (m_Tool == Tool.Allies)
+        {
+            if (Button(14, 106, 76, "Warrior", m_Ally == 0)) m_Ally = 0;
+            if (Button(98, 106, 76, "Archer", m_Ally == 1)) m_Ally = 1;
+            if (Button(182, 106, 76, "Lancer", m_Ally == 2)) m_Ally = 2;
+            if (Button(266, 106, 76, "Monk", m_Ally == 3)) m_Ally = 3;
+        }
+        else GUI.Label(new Rect(14, 108, 328, 24), "Bấm quân để chọn. Kéo trái để chọn nhiều quân.", m_Label);
         bool holding = m_Bridge.Simulation.EnemiesHoldPosition;
-        if (Button(14, 142, 304, holding ? "Cho quái tấn công  [Space]" : "Giữ quái đứng  [Space]", !holding))
+        if (Button(14, 142, 328, holding ? "Cho quái tấn công  [Space]" : "Giữ quái đứng  [Space]", !holding))
             ToggleEnemyAttack();
-        if (Button(14, 178, 147, "Dọn quái")) ClearEnemies();
-        bool reset = Button(171, 178, 147, "Làm lại");
-        GUI.Label(new Rect(14, 215, 304, 24),
-            m_Paint ? "Giữ chuột trái và rê trên cỏ để rải quái." : "Kéo chọn quân. Bấm đất để đi, bấm quái để đánh.", m_Label);
+        if (Button(14, 178, 104, "Dọn quái")) ClearEnemies();
+        if (Button(126, 178, 104, "Dọn quân")) ClearArmy();
+        bool reset = Button(238, 178, 104, "Làm lại");
+        GUI.Label(new Rect(14, 214, 328, 24), m_Tool == Tool.Select
+            ? "Bấm đất để đi. Bấm quái để đánh. Hỗ trợ chuột phải."
+            : "Bấm để đặt một đơn vị hoặc giữ và rê để rải.", m_Label);
+        DrawSelectionStats();
+        DrawLightingControls();
         GUI.EndGroup();
         GUI.matrix = matrix;
         GUI.color = color;
         GUI.backgroundColor = background;
         if (reset) ResetArena();
+    }
+
+    void DrawLightingControls()
+    {
+        int minutes = Mathf.FloorToInt(m_Hour * 60);
+        GUI.Label(new Rect(14, 377, 328, 24), $"Ánh sáng  ·  {minutes / 60:00}:{minutes % 60:00}", m_Label);
+        float hour = GUI.HorizontalSlider(new Rect(14, 404, 328, 18), m_Hour, 0, 23.999f);
+        if (!Mathf.Approximately(hour, m_Hour)) SetPreviewHour(hour);
+        if (Button(14, 424, 76, "Sáng")) SetPreviewHour(7);
+        if (Button(98, 424, 76, "Trưa")) SetPreviewHour(12);
+        if (Button(182, 424, 76, "Chiều")) SetPreviewHour(18);
+        if (Button(266, 424, 76, "Đêm")) SetPreviewHour(22);
+
+        float bloom = m_BloomOverride ?? m_Palette.Evaluate(m_Clock.CurrentPhase, m_Clock.CurrentPhaseProgress).BloomIntensity;
+        GUI.Label(new Rect(14, 457, 122, 22), $"Bloom  {bloom:0.00}", m_Label);
+        float intensity = GUI.HorizontalSlider(new Rect(105, 463, 237, 18), bloom, 0, 3);
+        if (!Mathf.Approximately(intensity, bloom))
+        {
+            m_BloomOverride = intensity;
+            RefreshLighting();
+        }
+        if (Button(14, 490, 160, m_Depth.SpriteGlowEnabled ? "Glow sprite: Bật" : "Glow sprite: Tắt", m_Depth.SpriteGlowEnabled))
+            m_Depth.SpriteGlowEnabled = !m_Depth.SpriteGlowEnabled;
+        if (Button(182, 490, 160, "Bloom theo giờ", !m_BloomOverride.HasValue))
+        {
+            m_BloomOverride = null;
+            RefreshLighting();
+        }
+    }
+
+    void DrawSelectionStats()
+    {
+        var unit = m_Game.ActiveUnit;
+        if (unit == null || !m_Bridge.Gameplay.TryGetActor(unit.DotsEntity, out var actor, out var body))
+        {
+            GUI.Label(new Rect(14, 250, 328, 26), "Chọn một quân để xem thông số.", m_Label);
+            return;
+        }
+
+        string name = unit switch
+        {
+            LancerUnit => "Lancer",
+            TownHall => "Town Hall",
+            _ => actor.Kind == RTS.DOTS.GameplayKind.Soldier ? "Warrior" : actor.Kind.ToString()
+        };
+        GUI.Label(new Rect(14, 243, 328, 28), $"{name}  ·  Đang chọn {m_Game.SelectedUnits.Count}", m_Label);
+        GUI.Label(new Rect(14, 272, 328, 22), $"HP  {Mathf.CeilToInt(body.Health)} / {unit.MaxHealth}  ·  {actor.State}", m_Label);
+        GUI.Label(new Rect(14, 298, 328, 22), $"Sát thương  {actor.Damage}  ·  Tầm đánh  {actor.Range:0.##}", m_Label);
+        GUI.Label(new Rect(14, 322, 328, 22), $"Tốc độ  {actor.Speed:0.##}  ·  Hồi đòn  {actor.Cooldown:0.0}s", m_Label);
+        GUI.Label(new Rect(14, 346, 328, 22), $"Chu kỳ đánh  {actor.Interval:0.##}s  ·  Chuẩn bị  {actor.Delay:0.##}s", m_Label);
     }
 
     bool Button(float x, float y, float width, string text, bool selected = false)

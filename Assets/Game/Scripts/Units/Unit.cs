@@ -147,7 +147,9 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
             if (m_Animator != null)
             {
                 m_Animator.SetFloat("Speed", actor.Moving != 0 ? Mathf.Clamp01(actor.Speed) : 0);
-                if (actor.Kind != GameplayKind.Sheep && actor.Kind != GameplayKind.Worker && actor.AttackSequence != m_DotsAttackSequence)
+                bool syncedArrow = actor.Kind == GameplayKind.Archer && this is RangerUnit archer && archer.ApplyDotsArrowTiming(actor);
+                bool syncedCombo = this is WarriorUnit warrior && warrior.ApplyDotsComboTiming(actor);
+                if (!syncedArrow && !syncedCombo && actor.Kind != GameplayKind.Sheep && actor.Kind != GameplayKind.Worker && actor.AttackSequence != m_DotsAttackSequence)
                     PlayAttackTrigger(new Vector2(actor.Facing.x, actor.Facing.y));
             }
             m_DotsAttackSequence = actor.AttackSequence;

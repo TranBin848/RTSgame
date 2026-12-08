@@ -72,6 +72,161 @@ namespace RTS.DOTS.Tests
             Assert.That(m_Simulation.TryGetBody(enemy, out var body), Is.True); Assert.That(body.Health, Is.EqualTo(70));
             Tick(); m_Simulation.TryGetBody(enemy, out body); Assert.That(body.Health, Is.EqualTo(70));
         }
+        [TestCase(1f / 60)] [TestCase(.05f)]
+        public void SkullDamageMatchesFourthSpriteAndDoesNotLoopBetweenAttacks(float dt)
+        {
+            var target = m_Simulation.CreateProxy(0, new float2(.5f, 0), new float2(.2f), 100, 0);
+            m_Simulation.SetGoal(new float2(.5f, 0), target);
+            var settings = EnemySpawnSettings.Default; settings.Speed = 0; settings.AttackDelay = .5f;
+            var enemy = m_Simulation.SpawnEnemy(0, settings);
+            var visual = UnityEngine.Resources.Load<SwarmVisualLibrary>("DOTS/SwarmVisualLibrary").Visuals[0];
+            Assert.That(visual.FramesPerSecond, Is.EqualTo(SkullAttackTiming.FramesPerSecond));
+            int contacts = 0; float previousHealth = 100;
+            for (int i = 0; i < (int)(2.2f / dt); i++)
+            {
+                m_Time += dt; m_World.SetTime(new TimeData(m_Time, dt)); m_Simulation.Update();
+                var agent = m_World.EntityManager.GetComponentData<SwarmAgent>(enemy);
+                var render = m_Simulation.RenderData[0];
+                m_Simulation.TryGetBody(target, out var body);
+                var sprite = visual.Frame(render.State, render.Age, 0);
+                if (body.Health < previousHealth)
+                {
+                    contacts++;
+                    Assert.That(previousHealth - body.Health, Is.EqualTo(10));
+                    Assert.That(sprite.name, Is.EqualTo("Skull_Attack_3"), "HP must change on the fourth rendered frame.");
+                }
+                if (render.Age < SkullAttackTiming.ImpactTime) Assert.That(body.Health, Is.EqualTo(previousHealth));
+                if (render.Age >= .7f) Assert.That(sprite, Is.EqualTo(visual.Attack[visual.Attack.Length - 1]));
+                Assert.That(agent.AttackDelay, Is.EqualTo(.3f), "Older authored or restored Skull delays must normalize.");
+                previousHealth = body.Health;
+            }
+            Assert.That(contacts, Is.EqualTo(2));
+        }
+
+        [Test] public void SkullReenteringRangeWaitsForARealThrust()
+        {
+            var warrior = m_Simulation.CreateActorBody(0, new float2(.5f, 0), .535f, 200, 0);
+            m_Simulation.SetGoal(new float2(.5f, 0), warrior);
+            var skull = Enemy(0);
+            var em = m_World.EntityManager;
+            void Place(float x)
+            {
+                var body = em.GetComponentData<CombatBody>(warrior);
+                body.PreviousPosition = body.Position = new float2(x, 0);
+                em.SetComponentData(warrior, body);
+            }
+            Tick(24);
+            Assert.That(em.GetComponentData<CombatBody>(warrior).Health, Is.EqualTo(190));
+            Place(2); Tick(); Place(.5f);
+            var visual = UnityEngine.Resources.Load<SwarmVisualLibrary>("DOTS/SwarmVisualLibrary").Visuals[0];
+            for (int i = 0; i < 100; i++)
+            {
+                Tick();
+                var render = m_Simulation.RenderData[0];
+                float hp = em.GetComponentData<CombatBody>(warrior).Health;
+                if (visual.Frame(render.State, render.Age, 0) == visual.Attack[3])
+                {
+                    Assert.That(hp, Is.EqualTo(180));
+                    return;
+                }
+                Assert.That(hp, Is.EqualTo(190));
+                if (i < 40) Assert.That(render.State, Is.EqualTo(SwarmState.Idle));
+            }
+            Assert.Fail("Skull never resumed its attack.");
+        }
+
+        [Test] public void ImpactNumbersKeepEachHitIncludingTheKillingHitAndDoNotRepeat()
+        {
+            m_Simulation.CapturePresentationImpacts = true;
+            var enemy = Enemy(new float2(2));
+            m_Simulation.QueueDamage(enemy, 10); m_Simulation.QueueDamage(enemy, 20); Tick();
+            Assert.That(m_Simulation.TryTakePresentationImpact(out var first), Is.True);
+            Assert.That(m_Simulation.TryTakePresentationImpact(out var second), Is.True);
+            Assert.That(first.Amount + second.Amount, Is.EqualTo(30));
+            Assert.That(first.Faction, Is.EqualTo(1)); Assert.That(first.ExternalId, Is.Zero);
+            Tick(); Assert.That(m_Simulation.TryTakePresentationImpact(out _), Is.False);
+            m_Simulation.QueueDamage(enemy, 100); Tick();
+            Assert.That(m_Simulation.TryTakePresentationImpact(out var killing), Is.True);
+            Assert.That(killing.Amount, Is.EqualTo(100));
+            m_Simulation.QueueDamage(enemy, 10); Tick();
+            Assert.That(m_Simulation.TryTakePresentationImpact(out _), Is.False);
+        }
+
+        [TestCase(false)] [TestCase(true)]
+        public void EnemyHitLandsAwayFromTheImpactAndHoldsItsLandingPosition(bool projectile)
+        {
+            m_Simulation.EnemiesHoldPosition = true;
+            Entity enemy = Enemy(new float2(2, 2));
+            Entity attacker = m_Simulation.CreateProxy(0, new float2(2, -3), new float2(.2f), 100, 0);
+            if (projectile)
+                m_Simulation.SpawnProjectile(new ProjectileRequest
+                {
+                    Position = new float2(4, 2), Aim = new float2(2, 2), Owner = attacker, Target = enemy,
+                    Faction = 0, Damage = 10, Speed = 200
+                });
+            else
+                m_Simulation.QueueDamage(enemy, 10, attacker);
+
+            Tick();
+            Assert.That(m_Simulation.RenderData[0].HitFlash, Is.EqualTo(1));
+            var hit = m_Simulation.RenderData[0];
+            Assert.That(hit.HitPose, Is.EqualTo(1));
+            Assert.That(hit.HitDirection, Is.EqualTo(projectile ? new float2(-1, 0) : new float2(0, 1)));
+            Tick(14);
+            Assert.That(m_Simulation.RenderData[0].HitFlash, Is.Zero);
+            Assert.That(m_Simulation.TryGetBody(enemy, out var body), Is.True);
+            Assert.That(body.Health, Is.EqualTo(90));
+            Assert.That(m_Simulation.RenderData[0].HitPose, Is.Zero);
+            float2 expected = new float2(2, 2) + hit.HitDirection * SwarmAgent.HitTravelDistance;
+            Assert.That(math.distance(body.Position, expected), Is.LessThan(.01f));
+            Tick(4);
+            Assert.That(m_Simulation.TryGetBody(enemy, out body), Is.True);
+            Assert.That(math.distance(body.Position, expected), Is.LessThan(.01f));
+        }
+
+        [TestCase(-1)] [TestCase(1)]
+        public void EnemyKeepsAttackFacingDuringHitReaction(int facing)
+        {
+            Entity enemy = Enemy(0);
+            Entity target = m_Simulation.CreateProxy(0, new float2(facing * .5f, 0), new float2(.2f), 100, 0);
+            m_Simulation.SetGoal(new float2(facing * .5f, 0), target);
+            Tick(4);
+            var before = m_Simulation.RenderData[0];
+            Assert.That(before.State, Is.EqualTo(SwarmState.Attacking));
+            Assert.That(math.sign(before.Direction.x), Is.EqualTo(facing));
+            m_Simulation.QueueDamage(enemy, 10, target);
+            Tick();
+            var impact = m_Simulation.RenderData[0];
+            Tick(4);
+            var recoil = m_Simulation.RenderData[0];
+            Assert.That(recoil.HitPose, Is.Positive);
+            Assert.That(math.sign(recoil.HitDirection.x), Is.EqualTo(-facing));
+            Assert.That(math.sign(recoil.Direction.x), Is.EqualTo(facing));
+            Assert.That(recoil.State, Is.EqualTo(SwarmState.Attacking));
+            Assert.That(recoil.Age, Is.EqualTo(impact.Age));
+        }
+
+        [Test]
+        public void EnemyWalksTowardItsTargetAfterLanding()
+        {
+            m_Simulation.EnemiesHoldPosition = true;
+            Entity enemy = Enemy(new float2(2, 0), speed: 3);
+            Entity attacker = m_Simulation.CreateProxy(0, 0, new float2(.2f), 100, 0);
+            m_Simulation.SetGoal(0, attacker);
+            m_Simulation.QueueDamage(enemy, 10, attacker);
+            Tick(15);
+            Assert.That(m_Simulation.TryGetBody(enemy, out var landed), Is.True);
+            Assert.That(landed.Position.x, Is.EqualTo(2 + SwarmAgent.HitTravelDistance).Within(.01f));
+
+            m_Simulation.EnemiesHoldPosition = false;
+            Tick();
+            Assert.That(m_Simulation.TryGetBody(enemy, out var firstStep), Is.True);
+            Assert.That(firstStep.Position.x, Is.InRange(landed.Position.x - .05f, landed.Position.x));
+            Tick(8);
+            Assert.That(m_Simulation.TryGetBody(enemy, out var walking), Is.True);
+            Assert.That(walking.Position.x, Is.LessThan(firstStep.Position.x - .1f));
+        }
+
         [Test] public void FastProjectileSweepsThroughTargetWithoutTunnelling()
         {
             Entity enemy = Enemy(new float2(8, 0));
@@ -80,6 +235,29 @@ namespace RTS.DOTS.Tests
             Tick(10); m_Simulation.TryGetBody(enemy, out var body);
             Assert.That(body.Health, Is.EqualTo(83)); Assert.That(m_Simulation.ProjectileCount, Is.Zero);
         }
+        [TestCase(1)] [TestCase(-1)]
+        public void ArcProjectileRenderDirectionFollowsItsParabola(int facing)
+        {
+            var shot = m_Simulation.SpawnProjectile(new ProjectileRequest
+            {
+                Position = new float2(-4 * facing, 0), Aim = new float2(4 * facing, 0), Faction = 0,
+                Speed = 8, Arc = 1, ArcHeight = 1.5f, VisualId = 2
+            });
+            Tick(15);
+            var rising = m_Simulation.RenderData[0];
+            Tick(15);
+            var apex = m_Simulation.RenderData[0];
+            Tick(15);
+            var falling = m_Simulation.RenderData[0];
+            Assert.That(rising.Entity, Is.EqualTo(shot));
+            Assert.That(rising.Direction.x * facing, Is.Positive);
+            Assert.That(rising.Direction.y, Is.Positive);
+            Assert.That(apex.Height, Is.EqualTo(1.5f).Within(.001f));
+            Assert.That(apex.Direction.y, Is.EqualTo(0).Within(.001f));
+            Assert.That(falling.Direction.x * facing, Is.Positive);
+            Assert.That(falling.Direction.y, Is.Negative);
+        }
+
         [Test] public void StaticObstacleConsumesProjectileBeforeEnemy()
         {
             Entity enemy = Enemy(new float2(8, 0));
@@ -88,6 +266,24 @@ namespace RTS.DOTS.Tests
                 Faction = 0, Damage = 17, Speed = 200 });
             Tick(10); m_Simulation.TryGetBody(enemy, out var body);
             Assert.That(body.Health, Is.EqualTo(100)); Assert.That(m_Simulation.ProjectileCount, Is.Zero);
+        }
+        [Test]
+        public void ArcherArcDamagesItsTargetOnLanding()
+        {
+            Entity enemy = Enemy(new float2(2, 0));
+            m_Simulation.SpawnProjectile(new ProjectileRequest
+            {
+                Position = 0, Aim = new float2(2, 0), Target = enemy, Faction = 0,
+                Speed = 2, Damage = 17, Arc = 1, ArcHeight = 1.5f, VisualId = 2
+            });
+            Tick(58);
+            Assert.That(m_Simulation.ProjectileCount, Is.EqualTo(1));
+            m_Simulation.TryGetBody(enemy, out var body);
+            Assert.That(body.Health, Is.EqualTo(100));
+            Tick(4);
+            m_Simulation.TryGetBody(enemy, out body);
+            Assert.That(body.Health, Is.EqualTo(83));
+            Assert.That(m_Simulation.ProjectileCount, Is.Zero);
         }
         [TestCase(false)] [TestCase(true)]
         public void MonkBoltOnlyExplodesOnEnemySweptContact(bool blocked)

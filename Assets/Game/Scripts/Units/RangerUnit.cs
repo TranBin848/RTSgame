@@ -1,7 +1,10 @@
 using UnityEngine;
 using System.Collections;
+using RTS.DOTS;
 public class RangerUnit : WarriorUnit
 {
+    static readonly int ArcherAttackState = Animator.StringToHash("Base Layer.ArcherAttack");
+    static readonly int ArcherIdleState = Animator.StringToHash("Base Layer.ArcherIdle");
     [SerializeField] private Projectile m_ProjectilePrefab;
     public Projectile DotsProjectilePrefab => m_ProjectilePrefab;
     public Vector3 DotsProjectileSpawnPosition => GetProjectileSpawnPosition();
@@ -14,6 +17,53 @@ public class RangerUnit : WarriorUnit
     private bool m_HasPendingShot;
     private Vector3 m_ProjectileSpawnLocalOffset;
     private bool m_HasProjectileSpawnOffset;
+    private float m_DotsReleaseTime;
+    private float m_DotsAttackClipLength;
+    private bool m_DotsDrawingBow;
+
+    internal float ConfigureDotsArrowTiming(float fallbackDelay)
+    {
+        m_DotsDrawingBow = false;
+        m_DotsAttackClipLength = 0;
+        if (m_Animator == null || m_Animator.runtimeAnimatorController == null ||
+            !m_Animator.HasState(0, ArcherAttackState)) return fallbackDelay;
+
+        foreach (var clip in m_Animator.runtimeAnimatorController.animationClips)
+        {
+            foreach (var animationEvent in clip.events)
+            {
+                if (animationEvent.functionName != nameof(FireArrowFromAnimationEvent) ||
+                    animationEvent.time <= 0 || clip.length <= 0) continue;
+
+                m_DotsReleaseTime = animationEvent.time;
+                m_DotsAttackClipLength = clip.length;
+                return m_DotsReleaseTime;
+            }
+        }
+        return fallbackDelay;
+    }
+
+    internal bool ApplyDotsArrowTiming(in GameplayActor actor)
+    {
+        if (m_DotsAttackClipLength <= 0 || !m_Animator.isActiveAndEnabled) return false;
+
+        bool attacking = actor.State == GameplayState.Attacking;
+        bool drawing = attacking && actor.Windup >= 0;
+        if (drawing || (attacking && m_DotsDrawingBow))
+        {
+            // The final windup tick creates the arrow. Sample the release pose on that same frame.
+            float progress = drawing && actor.Delay > 0 ? 1 - Mathf.Clamp01(actor.Windup / actor.Delay) : 1;
+            m_Animator.Play(ArcherAttackState, 0, progress * m_DotsReleaseTime / m_DotsAttackClipLength);
+            m_Animator.Update(0);
+        }
+        else if (m_DotsDrawingBow && m_Animator.HasState(0, ArcherIdleState))
+        {
+            m_Animator.Play(ArcherIdleState, 0, 0);
+            m_Animator.Update(0);
+        }
+        m_DotsDrawingBow = drawing;
+        return true;
+    }
 
     protected override void Start()
     {

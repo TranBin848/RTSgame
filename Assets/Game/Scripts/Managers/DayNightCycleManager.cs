@@ -99,6 +99,15 @@ public class DayNightCycleManager : MonoBehaviour
         UpdateEnvironmentEffects();
     }
 
+    internal void PreviewPhase(DayNightPhase phase, float progress, float? bloomOverride)
+    {
+        CurrentPhase = phase;
+        CurrentPhaseProgress = Mathf.Clamp01(progress);
+        m_PhaseTimer = CurrentPhaseProgress * GetCurrentPhaseDuration();
+        UpdateEnvironmentEffects();
+        if (bloomOverride.HasValue) m_Bloom?.intensity.Override(bloomOverride.Value);
+    }
+
     void Tick(float deltaTime)
     {
         if (SnapshotFenced) return;

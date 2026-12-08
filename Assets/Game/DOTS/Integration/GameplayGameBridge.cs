@@ -72,9 +72,14 @@ public sealed partial class SwarmGameBridge
             Detection = settings.DetectionRange, Interval = settings.AttackInterval, Delay = settings.AttackDelay,
             MaxHealth = unit.MaxHealth, Damage = settings.Damage, Offensive = 1, ThinkTimer = (entity.Index % 11) * 0.02f
         };
+        actor.WarriorCombo = (byte)(unit.GetType() == typeof(WarriorUnit) ? 1 : 0);
         Projectile projectile = unit is RangerUnit ranger ? ranger.DotsProjectilePrefab : unit is TowerUnit tower ? tower.DotsProjectilePrefab : null;
         actor.Projectile = projectile != null ? ProjectileSettings(projectile) : EnemySpawnSettings.Default.Projectile;
-        if (unit is RangerUnit archer) actor.ProjectileOffset = (Vector2)archer.DotsProjectileSpawnPosition - center;
+        if (unit is RangerUnit archer)
+        {
+            actor.ProjectileOffset = (Vector2)archer.DotsProjectileSpawnPosition - center;
+            if (actor.Kind == GameplayKind.Archer) actor.Delay = archer.ConfigureDotsArrowTiming(actor.Delay);
+        }
         else if (unit is TowerUnit) actor.ProjectileOffset = (Vector2)unit.transform.position - center;
         if (unit is SheepUnit sheep) sheep.ConfigureDotsActor(ref actor);
         Gameplay.AttachActor(entity, actor);

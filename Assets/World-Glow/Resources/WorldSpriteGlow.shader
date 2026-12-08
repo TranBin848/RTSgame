@@ -37,15 +37,22 @@ Shader "RTS/Presentation/WorldSpriteGlow"
                 float2 radius : TEXCOORD3;
                 half4 tint : TEXCOORD4;
                 float2 anchor : TEXCOORD5;
+                float intensity : TEXCOORD6;
+                float preserveSprite : TEXCOORD7;
             };
 
             Varyings Vert(Attributes input)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 Varyings output;
+                output.intensity = _Intensity;
+                output.preserveSprite = step(1.5, _OutsideOnly);
                 #if defined(UNITY_INSTANCING_ENABLED)
                 output.atlas = UNITY_ACCESS_INSTANCED_PROP(Glow, _GlowAtlas);
-                output.radius = UNITY_ACCESS_INSTANCED_PROP(Glow, _GlowInstanceRadius).xy;
+                float4 radius = UNITY_ACCESS_INSTANCED_PROP(Glow, _GlowInstanceRadius);
+                output.radius = radius.xy;
+                if (radius.z > .5) output.intensity = 1;
+                output.preserveSprite = max(output.preserveSprite, radius.z);
                 output.tint = UNITY_ACCESS_INSTANCED_PROP(Glow, _GlowInstanceTint);
                 input.position.xy *= 1 + 2 * output.radius;
                 #else
@@ -82,8 +89,14 @@ Shader "RTS/Presentation/WorldSpriteGlow"
             {
                 half4 texel = SampleSprite(uv, input.atlas);
                 half3 tint = lerp(texel.rgb * input.tint.rgb, _GlowColor.rgb, _UseCustomColor);
-                float coverage = lerp(texel.a, smoothstep(.4, .95, texel.a), _OutsideOnly);
-                return tint * coverage * smoothstep(_EmissionThreshold, 1, max(texel.r, max(texel.g, texel.b)));
+                #if defined(UNITY_INSTANCING_ENABLED)
+                if (input.preserveSprite > .5) tint = input.tint.rgb;
+                #endif
+                float outsideMode = saturate(_OutsideOnly);
+                float coverage = lerp(texel.a, smoothstep(.4, .95, texel.a), outsideMode);
+                float luminanceMask = smoothstep(_EmissionThreshold, 1, max(texel.r, max(texel.g, texel.b)));
+                // The coloured silhouette emits even where the source has a dark ink outline.
+                return tint * coverage * lerp(luminanceMask, 1, outsideMode * _UseCustomColor);
             }
 
             half4 Frag(Varyings input) : SV_Target
@@ -109,8 +122,10 @@ Shader "RTS/Presentation/WorldSpriteGlow"
                     glow += SampleGlow(input.uv + travel * .42, input) * .0675;
                     glow += SampleGlow(input.uv + travel * .83, input) * .02375;
                 }
-                float outside = 1 - _OutsideOnly * smoothstep(.05, .9, SampleSprite(input.uv, input.atlas).a);
-                return half4(glow * (_Intensity * input.tint.a * outside), 0);
+                float alpha = SampleSprite(input.uv, input.atlas).a;
+                float outside = 1 - saturate(_OutsideOnly) * smoothstep(.05, .9, alpha);
+                if (input.preserveSprite > .5) outside = 1 - smoothstep(.01, .15, alpha);
+                return half4(glow * (input.intensity * input.tint.a * outside), 0);
             }
             ENDHLSL
         }

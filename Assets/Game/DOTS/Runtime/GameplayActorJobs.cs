@@ -7,6 +7,20 @@ using Unity.Physics;
 
 namespace RTS.DOTS
 {
+    public static class WarriorMelee
+    {
+        // The two four-frame clips run at 10 fps; frame 2 is the widest slash.
+        public const float ClipDuration = 0.4f, Duration = 0.8f, FirstHit = 0.2f, SecondHit = 0.6f;
+        public static float2 Center(float2 position, float2 facing) => position + new float2(facing.x < 0 ? -0.1f : 0.1f, -0.12f);
+        public static float2 HalfSize => new float2(0.95f, 0.8f);
+        public static bool Overlaps(float2 center, CombatBody target)
+        {
+            // Expand by the enemy body's radius so contact with the edge counts as a hit.
+            float2 normalized = (target.Position - center) / (HalfSize + target.Radius);
+            return math.lengthsq(normalized) <= 1;
+        }
+    }
+
     public static class GameplayMath
     {
         public static float2 NearestWalkable(float2 position, float radius, float2 origin, float cellSize, int2 size, NativeArray<byte> walkable)
@@ -164,7 +178,7 @@ namespace RTS.DOTS
             if (actor.Kind == GameplayKind.Soldier && Hold)
                 actor.HoldSeconds = actor.State == GameplayState.Attacking && actor.Moving == 0 ? math.min(2, actor.HoldSeconds + DeltaTime) : 0;
             if (body.Health <= 0)
-            { actor.State = GameplayState.Dead; actor.Moving = 0; actor.Target = Entity.Null; actor.Grazing = 0; body.Targetable = 0; path.Clear(); return; }
+            { actor.State = GameplayState.Dead; actor.Moving = 0; actor.Target = Entity.Null; actor.Windup = -1; actor.Grazing = 0; body.Targetable = 0; path.Clear(); return; }
             if (body.Targetable == 0) return; // Sheltered workers retain ECS data but cannot act or be hit.
             if (actor.Kind == GameplayKind.Sheep)
             {
@@ -229,6 +243,11 @@ namespace RTS.DOTS
         {
             if (Construction.HasComponent(entity) && Construction[entity].Active != 0) return;
             actor.Cooldown = math.max(0, actor.Cooldown - DeltaTime); actor.ThinkTimer -= DeltaTime;
+            if (actor.WarriorCombo != 0 && actor.Windup >= 0)
+            {
+                AdvanceWarriorCombo(entity, ref actor, body, path);
+                return;
+            }
             Entity previousTarget = actor.Target;
             bool marked = false;
             if (actor.Kind == GameplayKind.Archer && actor.SuppressAcquire == 0 && actor.Offensive != 0)
@@ -278,6 +297,8 @@ namespace RTS.DOTS
             if (!targetValid) return;
             float distance = GameplayMath.DistanceToBody(body.Position, target.Body);
             bool inRange = distance <= actor.Range;
+            if (actor.WarriorCombo != 0)
+                inRange &= WarriorMelee.Overlaps(WarriorMelee.Center(body.Position, target.Body.Position - body.Position), target.Body);
             if (actor.Windup >= 0)
             {
                 actor.Windup -= DeltaTime;
@@ -315,11 +336,47 @@ namespace RTS.DOTS
                 actor.Moving = 0; path.Clear(); actor.State = GameplayState.Attacking; actor.Task = GameplayTask.Attack;
                 actor.Facing = math.normalizesafe(target.Body.Position - body.Position, actor.Facing);
                 if (actor.Cooldown <= 0 && actor.Windup < 0)
-                { actor.Cooldown = actor.Interval; actor.Windup = actor.Delay; actor.AttackSequence++; }
+                {
+                    actor.Cooldown = actor.WarriorCombo != 0 ? math.max(actor.Interval, WarriorMelee.Duration) : actor.Interval;
+                    actor.Windup = actor.WarriorCombo != 0 ? WarriorMelee.Duration : actor.Delay;
+                    actor.AttackSequence++;
+                }
             }
             else if (actor.Speed > 0 && (actor.Offensive != 0 || actor.Kind == GameplayKind.Worker))
                 GameplayEconomyJob.Approach(ref actor, target.Body.Position);
             else { actor.Target = Entity.Null; actor.State = GameplayState.Idle; actor.Task = GameplayTask.None; }
+        }
+
+        void AdvanceWarriorCombo(Entity entity, ref GameplayActor actor, CombatBody body, DynamicBuffer<GameplayWaypoint> path)
+        {
+            float before = actor.Windup;
+            float after = math.max(0, before - DeltaTime);
+            actor.Moving = 0; path.Clear(); actor.State = GameplayState.Attacking; actor.Task = GameplayTask.Attack;
+            // Keep the committed facing even if the primary target dies or runs behind the Warrior.
+            if (before > WarriorMelee.Duration - WarriorMelee.FirstHit && after <= WarriorMelee.Duration - WarriorMelee.FirstHit) Sweep(entity, actor, body);
+            if (before > WarriorMelee.Duration - WarriorMelee.SecondHit && after <= WarriorMelee.Duration - WarriorMelee.SecondHit) Sweep(entity, actor, body);
+            actor.Windup = after <= 0 ? -1 : after;
+        }
+
+        void Sweep(Entity source, GameplayActor actor, CombatBody body)
+        {
+            float2 center = WarriorMelee.Center(body.Position, actor.Facing);
+            int2 min = SwarmMath.SpatialCell(center - WarriorMelee.HalfSize);
+            int2 max = SwarmMath.SpatialCell(center + WarriorMelee.HalfSize);
+            for (int y = min.y; y <= max.y; y++)
+            for (int x = min.x; x <= max.x; x++)
+            {
+                int2 cell = new int2(x, y);
+                if (!Grid.TryGetFirstValue(cell, out var target, out var iterator)) continue;
+                do
+                {
+                    if (target.Body.Faction != 1 || target.Body.Health <= 0 || target.Body.Targetable == 0) continue;
+                    // A body occupies several hash cells. Process only its first cell inside this query.
+                    int2 first = math.max(min, SwarmMath.SpatialCell(math.min(target.Body.PreviousPosition, target.Body.Position) - target.Body.Radius));
+                    if (!math.all(cell == first) || !WarriorMelee.Overlaps(center, target.Body)) continue;
+                    Damage.Enqueue(new DamageEvent { Source = source, Target = target.Entity, Amount = actor.Damage });
+                } while (Grid.TryGetNextValue(out target, ref iterator));
+            }
         }
     }
 }

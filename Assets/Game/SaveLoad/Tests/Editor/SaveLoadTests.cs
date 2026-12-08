@@ -25,6 +25,7 @@ namespace RTS.SaveLoad.Tests
         {
             new SaveDefinition("hall", SaveCapability.Body | SaveCapability.Actor | SaveCapability.Depot | SaveCapability.Construction | SaveCapability.Producer),
             new SaveDefinition("worker", SaveCapability.Body | SaveCapability.Actor | SaveCapability.Worker),
+            new SaveDefinition("warrior", SaveCapability.Body | SaveCapability.Actor),
             new SaveDefinition("tree", SaveCapability.Resource),
             new SaveDefinition("arrow", SaveCapability.Projectile)
         }, new[] { "train_worker", "build_hall" }, new[] { "economy_tools" }, config);
@@ -63,6 +64,17 @@ namespace RTS.SaveLoad.Tests
                 View = new ViewSaveData { Zoom = 9, Selection = new long[] { 2 } }
             };
         }
+        [TestCase(0.7f)] [TestCase(0.4f)] [TestCase(0.1f)]
+        public void WarriorComboSaveRetainsRemainingTimeBetweenHits(float remaining)
+        {
+            var save = Fixture();
+            var actor = Actor(1); actor.WarriorCombo = true; actor.Windup = remaining;
+            save.Objects = save.Objects.Append(new ObjectSaveData { Id = 5, DefinitionId = "warrior", MaxHealth = 100, Body = Body(), Actor = actor }).ToArray();
+            var restored = m_Codec.Decode(m_Codec.Encode(save)).Objects.Single(o => o.Id == 5).Actor;
+            Assert.That(restored.WarriorCombo, Is.True);
+            Assert.That(restored.Windup, Is.EqualTo(remaining));
+        }
+
         [TestCase("valid")] [TestCase("connection")] [TestCase("gateway")] [TestCase("role")] [TestCase("region-id")] [TestCase("version")]
         public void FourFrontiersTopologyIsValidatedBeforeRestore(string fault)
         {

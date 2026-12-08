@@ -21,9 +21,10 @@ Shader "RTS/DOTS/SwarmSprite"
                 UNITY_DEFINE_INSTANCED_PROP(float4, _UVRect)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _InstanceColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _InstanceBrightnessBoost)
+                UNITY_DEFINE_INSTANCED_PROP(float, _InstanceHitFlash)
             UNITY_INSTANCING_BUFFER_END(Props)
             struct Attributes { float3 positionOS : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float2 world : TEXCOORD1; float brightness : TEXCOORD2; float4 color : COLOR0; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float2 world : TEXCOORD1; float brightness : TEXCOORD2; float4 color : COLOR0; float hitFlash : TEXCOORD3; };
             Varyings Vert(Attributes input)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -41,6 +42,7 @@ Shader "RTS/DOTS/SwarmSprite"
                 o.world = world.xy;
                 o.color = UNITY_ACCESS_INSTANCED_PROP(Props, _InstanceColor);
                 o.brightness = UNITY_ACCESS_INSTANCED_PROP(Props, _InstanceBrightnessBoost);
+                o.hitFlash = UNITY_ACCESS_INSTANCED_PROP(Props, _InstanceHitFlash);
                 return o;
             }
             half4 Frag(Varyings input) : SV_Target
@@ -56,6 +58,7 @@ Shader "RTS/DOTS/SwarmSprite"
                 clip(color.a - 0.05);
                 color.rgb += min(color.rgb * input.brightness, max(1.12 - color.rgb, 0)) * step(.9, color.a);
                 color.rgb *= _SwarmLight.rgb;
+                color.rgb = lerp(color.rgb, half3(1, 1, 1), input.hitFlash * smoothstep(.4, .9, color.a));
                 return color;
             }
             ENDHLSL

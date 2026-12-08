@@ -204,7 +204,7 @@ namespace RTS.DOTS
         { RequireSnapshotMutable();
             if (IsMatchOver) return;
             if (!TryGetActor(entity, out var actor, out var body) || body.Health <= 0 || actor.Speed <= 0) return;
-            if (playerCommand) { CancelWork(entity); actor = EntityManager.GetComponentData<GameplayActor>(entity); actor.Target = Entity.Null; actor.Task = GameplayTask.None; actor.SuppressAcquire = 1; }
+            if (playerCommand) { CancelWork(entity); actor = EntityManager.GetComponentData<GameplayActor>(entity); actor.Target = Entity.Null; actor.Task = GameplayTask.None; actor.Windup = -1; actor.SuppressAcquire = 1; }
             if (actor.Moving != 0 && math.distancesq(actor.Destination, destination) < 0.01f) return;
             actor.Destination = destination; actor.Moving = 1; actor.PathDirty = 1; actor.State = GameplayState.Moving;
             EntityManager.SetComponentData(entity, actor); EntityManager.GetBuffer<GameplayWaypoint>(entity).Clear();
@@ -228,7 +228,7 @@ namespace RTS.DOTS
             if (IsMatchOver) return;
             if (!TryGetActor(entity, out var actor, out _)) return;
             actor.Offensive = (byte)(offensive ? 1 : 0);
-            if (!offensive) { actor.Target = Entity.Null; actor.Moving = 0; actor.State = GameplayState.Idle; actor.Task = GameplayTask.None; }
+            if (!offensive) { actor.Target = Entity.Null; actor.Windup = -1; actor.Moving = 0; actor.State = GameplayState.Idle; actor.Task = GameplayTask.None; }
             EntityManager.SetComponentData(entity, actor);
         }
         public void AssignConstruction(Entity entity, Entity structure)

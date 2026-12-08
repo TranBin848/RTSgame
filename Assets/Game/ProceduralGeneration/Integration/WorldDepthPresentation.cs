@@ -8,9 +8,16 @@ using UnityEngine.Rendering;
 public sealed class WorldDepthPresentation : MonoBehaviour
 {
     internal static readonly int NightSpriteBrightnessBoostId = Shader.PropertyToID("_NightSpriteBrightnessBoost");
+    internal static readonly int CostumeAccentId = Shader.PropertyToID("_CostumeAccent");
+    internal static float CostumeAccent(float nightBoost) => .05f + .24f * Mathf.Clamp01(nightBoost);
     internal const float BuildingBrightnessScale = .65f;
     internal const float ActorHaloStrength = .55f;
     internal const float ActorHaloRadiusPixels = 4;
+
+    internal static readonly Color RedHalo = new(1f, .02f, .065f);
+    internal static readonly Color GoldHalo = new(1f, .54f, .012f);
+    internal static readonly Color VioletHalo = new(.52f, .045f, 1f);
+    internal static float MilitaryHaloStrength(float boost) => 1.6f + 3.5f * Mathf.Clamp01(boost);
 
     sealed class Body
     {
@@ -51,6 +58,7 @@ public sealed class WorldDepthPresentation : MonoBehaviour
     float m_NextScan;
     public bool IsInitialized => m_Game != null;
     public bool ContactShadowsEnabled { get; set; } = true;
+    public bool SpriteGlowEnabled { get; set; } = true;
     readonly Dictionary<Sprite, RTS.DOTS.SpriteShadowFrame> m_ShadowFrames = new();
     MaterialPropertyBlock m_ShadowProperties;
     public void CollectShadowSprites(List<RTS.DOTS.SpriteShadowFrame> output)
@@ -167,7 +175,7 @@ public sealed class WorldDepthPresentation : MonoBehaviour
         if(groundCollider==null)foreach(var candidate in renderer.GetComponents<Collider2D>())if(!candidate.isTrigger){groundCollider=candidate;break;}
         var b = new Body { Renderer = renderer, Unit = unit, Resource = resource, TallDecor = tallDecor, GroundCollider=groundCollider, OriginalMaterial = renderer.sharedMaterial, OriginalOrder = renderer.sortingOrder };
         b.Glow = renderer.GetComponent<RTS.WorldGlow.SpriteGlow>();
-        if (b.Glow == null && unit is HumanoidUnit or StructureUnit)
+        if (b.Glow == null && unit is (HumanoidUnit or StructureUnit))
         {
             b.Glow = renderer.gameObject.AddComponent<RTS.WorldGlow.SpriteGlow>();
             b.OwnsGlow = true;
@@ -239,14 +247,20 @@ public sealed class WorldDepthPresentation : MonoBehaviour
         int count = 0;
         float spriteBoost = m_Definition.Evaluate(m_Clock.CurrentPhase, m_Clock.CurrentPhaseProgress).SpriteBrightnessBoost;
         m_Native.ActorBrightnessBoost = spriteBoost;
-        m_Native.ActorHaloIntensity = spriteBoost * ActorHaloStrength;
+        float halo = SpriteGlowEnabled ? spriteBoost * ActorHaloStrength : 0;
+        m_Native.ActorHaloIntensity = halo;
         m_Native.ActorHaloRadiusPixels = ActorHaloRadiusPixels;
         foreach (var b in m_Bodies)
         {
             var r = b.Renderer; if (r == null || !r.gameObject.activeInHierarchy) continue;
             var foot = Ground(r,b.GroundCollider);
-            if (b.OwnsGlow)
-                b.Glow.SetSpriteColorHalo(spriteBoost * ActorHaloStrength, ActorHaloRadiusPixels);
+            if (b.OwnsGlow && b.Unit is WarriorUnit)
+            {
+                var color = b.Unit is MonkUnit ? VioletHalo : b.Unit is LancerUnit ? GoldHalo : RedHalo;
+                b.Glow.SetColoredHalo(color, SpriteGlowEnabled ? MilitaryHaloStrength(spriteBoost) : 0, ActorHaloRadiusPixels);
+            }
+            else if (b.OwnsGlow)
+                b.Glow.SetSpriteColorHalo(halo, ActorHaloRadiusPixels);
             if (b.Glow != null)
                 b.Glow.SetDepthContext(foot, m_Memory, m_GlowFogBounds, !m_Fog.IsDisabled, Visible(foot));
             float roof = Mathf.Max(foot.y + .2f, r.bounds.min.y + r.bounds.size.y * .43f);
@@ -269,9 +283,14 @@ public sealed class WorldDepthPresentation : MonoBehaviour
             b.Properties.SetFloat("_DepthFootY", foot.y); b.Properties.SetFloat("_DepthRoofY", roof);
             b.Properties.SetFloat("_DepthFade", fade ? 1 : 0);
             b.Properties.SetFloat("_SelectionOutline", b.Unit != null && b.Unit.IsSelectable && b.Unit.isTargeted ? 1 : 0);
+            bool military = b.Unit is WarriorUnit;
+            float accent = military && SpriteGlowEnabled ? CostumeAccent(spriteBoost) : 0;
+            if (b.Unit is MonkUnit && b.Unit.CurrentState == UnitState.Attacking) accent *= 1.35f;
+            b.Properties.SetFloat(CostumeAccentId, accent);
             float boost = b.Unit switch
             {
                 StructureUnit => spriteBoost * BuildingBrightnessScale,
+                WarriorUnit => 0,
                 HumanoidUnit => spriteBoost,
                 _ => 0
             };

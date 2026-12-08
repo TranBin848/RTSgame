@@ -1,5 +1,9 @@
 # Kiến trúc DOTS cho AI quái vật, đạn và mô phỏng Swarm
 
+**08/12 — Skull contact:** frame thứ tư (`Skull_Attack_3`, 0,3 giây) dùng cùng StateTimer cho hình và hit; Attack không loop trong cooldown. Flash/text quân ta giữ đường snapshot ngay sau apply damage. [Thiết kế và kiểm chứng](../GameExperience/E6-ActionFeedback.md#skull-gây-damage-đúng-frame-thứ-tư--08122026).
+
+**08/12 — hit feedback:** tăng quãng lùi quái lên 0,40; impact mang damage từng hit cho popup trắng viền đen từ pool UI hiện có. [Luồng dữ liệu và giới hạn](../GameExperience/E6-ActionFeedback.md#giật-lùi-và-số-damage-quái--08122026).
+
 **30/11 — xuất frame bóng theo tùy chọn:** SwarmInstancedRenderer có snapshot presentation SpriteShadowFrame cho tối đa1023enemy gần camera; controller ở Lighting gom mesh/đèn/fog ngoài RTS.DOTS. Không thêm MonoBehaviour gameplay vào runtime assembly hoặc đổi jobs/state. Contact flag mặc định giữ legacy. [Thiết kế và83test](../Lighting/GameplayIntegration.md).
 
 **24/11 — E9 wave integration:** [plan và kiểm chứng](../GameExperience/E9-TacticalNights.md). TacticalNightPlan ởIntegration,rootcấpcho EnemyWaveManager; chọnprefab/gateway bằnghashseed/index và dùngbridgeSpawnEnemy hiệncó. Không sửa AI,job,componentlayout,damage hoặc prefabstats native. Spawn record làdiagnostic sau thànhcông,khôngđổi quota khi fail/retry; dawnretreat cũgiữ.89/89+16matrix+realtimeEditorPASSphạmvitechnical; holdoutEconomythua/balance/manual/Playercònmở.
@@ -109,7 +113,7 @@ Module sử dụng collider queries của `com.unity.physics`, không gọi `Phy
 
 Đạn quét từ vị trí trước đến vị trí mới. Truy vấn được thực hiện trong hệ tọa độ tương đối với vị trí cũ/mới của mục tiêu để nhận biết mục tiêu đang chuyển động cắt qua đường đạn. Chọn hit có fraction nhỏ nhất để vật cản gần hơn có thể chặn đạn. Chủ sở hữu và cùng phe bị loại khỏi ứng viên.
 
-Quỹ đạo cung có vị trí gameplay XY và độ cao hiển thị riêng. Chiều cao animation không làm lệch collider khỏi mặt phẳng gameplay. Tốc độ, đạn thẳng/cung, xoay và giới hạn thời gian bay được đọc từ prefab legacy: ví dụ Gnoll giữ bone projectile thẳng với tốc độ cấu hình, Archer giữ thông số arrow. Projectile mất mục tiêu hoặc hết lifetime sẽ được loại bỏ.
+Quỹ đạo cung có vị trí gameplay XY và độ cao hiển thị riêng. Sprite Arrow xoay theo tiếp tuyến của parabol hiển thị nên ngẩng lên lúc rời cung và chúi xuống khi đến gần mục tiêu. Arrow phe người chơi gây sát thương lên mục tiêu đã ngắm khi chạm điểm rơi. Sweep trên mặt phẳng gameplay vẫn xử lý các collider chắn đường khác. Tốc độ, đạn thẳng/cung, xoay và giới hạn thời gian bay được đọc từ prefab legacy. Projectile mất mục tiêu hoặc hết lifetime sẽ được loại bỏ.
 
 Nav grid xử lý quân với địa hình; separation xử lý quân với quân. Collider queries xử lý đạn với body/vật cản. Không có gravity, impulse solver, bật nảy, ragdoll hay rigidbody dynamic. Collider2D không tự tương tác với collider DOTS: bridge tạo proxy box cho quân/công trình, proxy cho tài nguyên và strips cho địa hình. Hình dạng proxy là xấp xỉ collider cũ.
 
@@ -139,3 +143,8 @@ Damage được tổng hợp vào `CombatBody.Health`; với `GameplayActor`, br
 
 Tài liệu giải thích thiết kế thực tế trong repo; khả năng của Unity được tham khảo từ tài liệu chính thức. Kết quả kiểm thử/benchmark được ghi riêng trong `Validation.md`.
 
+### Phản hồi khi quái trúng đòn
+
+Hướng hiện tại của sprite được lưu riêng với vận tốc. Trong nhịp bật, quái giữ hướng nhìn và frame tấn công đang phát. Hướng lực đánh chỉ điều khiển cú bật.
+
+Khi quái nhận damage, sprite chớp trắng khoảng 0,06 giây. Trong nhịp bật 0,20 giây, vị trí ECS dịch tới tối đa 0,32 đơn vị theo hướng lực đánh qua `MoveOnGrid`. Tốc độ bật tăng rồi giảm theo `smoothstep`. Sprite nhấc nhẹ lên rồi đáp xuống tại vị trí mới. Sau khi đáp, quái tăng tốc từ 0 bằng logic di chuyển thường để tiếp tục đuổi mục tiêu. Trong CombatTest, quái đang ở chế độ đứng yên sẽ giữ điểm đáp đến khi bật chế độ tấn công. Nhiều đòn trong cùng tick được cộng hướng trước khi chuẩn hóa.

@@ -63,8 +63,10 @@ namespace RTS.DOTS
         {
             public readonly Matrix4x4[] Matrices = new Matrix4x4[1023];
             public readonly Vector4[] UV = new Vector4[1023], Colors = new Vector4[1023];
+            public readonly Vector4[] HaloColors = new Vector4[1023];
             public readonly Vector4[] HaloRadii = new Vector4[1023];
             public readonly float[] Brightness = new float[1023];
+            public readonly float[] HitFlash = new float[1023];
             public readonly MaterialPropertyBlock Properties = new();
             public Material Material;
             public int Count;
@@ -81,6 +83,7 @@ namespace RTS.DOTS
         Camera m_Camera;
         static readonly int UVId = Shader.PropertyToID("_UVRect"), ColorId = Shader.PropertyToID("_InstanceColor");
         static readonly int BrightnessId = Shader.PropertyToID("_InstanceBrightnessBoost");
+        static readonly int HitFlashId = Shader.PropertyToID("_InstanceHitFlash");
         static readonly int HaloAtlasId = Shader.PropertyToID("_GlowAtlas");
         static readonly int HaloRadiusId = Shader.PropertyToID("_GlowInstanceRadius");
         static readonly int HaloTintId = Shader.PropertyToID("_GlowInstanceTint");
@@ -186,20 +189,57 @@ namespace RTS.DOTS
                         Foot = new Vector2(0, visual?.FootOffset ?? 0), Flip = Vector2.one, HeightOffset = item.Height, Opacity = 1,
                         LocalToWorld = Matrix4x4.TRS(new Vector3(item.Position.x, item.Position.y, 0), Quaternion.identity, new Vector3(scale * flip, scale, 1))
                     });
-                Vector3 position = new(item.Position.x + frame.Center.x * flip * scale, item.Position.y + item.Height + frame.Center.y * scale,
+                Quaternion rotation = Quaternion.Euler(0, 0, angle);
+                Vector3 center = new(frame.Center.x * flip * scale, frame.Center.y * scale, 0);
+                if (item.Projectile != 0) center = rotation * center;
+                Vector3 position = new(item.Position.x + center.x, item.Position.y + item.Height + center.y,
                     -1f + (HasDepthPresentation&&item.Projectile==0?footY:item.Position.y) * 0.001f - (item.Projectile != 0 ? 0.1f : 0));
                 int n = batch.Count++;
-                batch.Matrices[n] = Matrix4x4.TRS(position, Quaternion.Euler(0, 0, angle), new Vector3(frame.Size.x * scale * flip, frame.Size.y * scale, 1));
+                var matrix = Matrix4x4.TRS(position, rotation, new Vector3(frame.Size.x * scale * flip, frame.Size.y * scale, 1));
+                if (item.HitPose > 0)
+                {
+                    // The body provides ground travel. Lift the sprite clear of its contact shadow.
+                    float elapsed = 1 - item.HitPose;
+                    float launch = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, .32f, elapsed));
+                    float airborne = launch * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.32f, .80f, elapsed)));
+                    float landing = 1 - Mathf.Clamp01(Mathf.Abs(elapsed - .80f) / .20f);
+                    float lean = item.HitDirection.x * .16f * airborne;
+                    float squash = 1 + .04f * airborne - .09f * landing;
+                    float foot = (visual?.FootOffset ?? 0) * scale;
+                    float centerAboveFoot = center.y - foot;
+                    matrix.m01 += lean * matrix.m11;
+                    matrix.m03 += lean * centerAboveFoot;
+                    matrix.m11 *= squash;
+                    matrix.m13 += (squash - 1) * centerAboveFoot + .15f * airborne * scale;
+                }
+                batch.Matrices[n] = matrix;
                 batch.UV[n] = frame.UV;
                 Color tint = sprite != null ? Color.white : item.Faction == 0 ? Color.cyan : item.Projectile != 0 ? Color.yellow : new Color(0.8f, 0.25f, 0.2f);
+                Color haloColor = Color.white;
+                float spellRadius = 0;
+                if (item.Projectile != 0 && sprite != null)
+                {
+                    switch (item.VisualId)
+                    {
+                        case 2 when item.Faction == 0:
+                            haloColor = new Color(2.8f, .034f, .084f); spellRadius = 5; break;
+                        case MonkSpellVisuals.Bolt:
+                            haloColor = new Color(.92f, .08f, 1.8f); spellRadius = 6; break;
+                        case MonkSpellVisuals.Impact:
+                            haloColor = new Color(1.15f, .1f, 2.2f); spellRadius = 8; break;
+                    }
+                }
                 if (item.State == SwarmState.Dead) tint *= new Color(0.6f, 0.6f, 0.6f, Mathf.Clamp01(1 - item.Age / 0.8f));
                 batch.Colors[n] = tint;
+                batch.HaloColors[n] = spellRadius > 0 ? haloColor : tint;
                 batch.Brightness[n] = item.Projectile == 0 ? ActorBrightnessBoost : 0;
-                bool halo = ActorHaloIntensity > 0 && ActorHaloRadiusPixels > 0 && sprite != null
+                batch.HitFlash[n] = item.HitFlash;
+                bool halo = spellRadius > 0 || ActorHaloIntensity > 0 && ActorHaloRadiusPixels > 0 && sprite != null
                     && item.Projectile == 0 && item.State != SwarmState.Dead;
+                float radius = spellRadius > 0 ? spellRadius : ActorHaloRadiusPixels;
                 batch.HaloRadii[n] = halo ? new Vector4(
-                    ActorHaloRadiusPixels / Mathf.Max(1, frame.UV.z * frame.Texture.width),
-                    ActorHaloRadiusPixels / Mathf.Max(1, frame.UV.w * frame.Texture.height), 0, 0) : Vector4.zero;
+                    radius / Mathf.Max(1, frame.UV.z * frame.Texture.width),
+                    radius / Mathf.Max(1, frame.UV.w * frame.Texture.height), spellRadius > 0 ? 1 : 0, 0) : Vector4.zero;
                 batch.HasHalo |= halo;
                 VisibleInstances++;
             }
@@ -227,6 +267,7 @@ namespace RTS.DOTS
             batch.Properties.SetVectorArray(UVId, batch.UV);
             batch.Properties.SetVectorArray(ColorId, batch.Colors);
             batch.Properties.SetFloatArray(BrightnessId, batch.Brightness);
+            batch.Properties.SetFloatArray(HitFlashId, batch.HitFlash);
             batch.Properties.SetTexture("_SwarmFog", FogTexture != null ? FogTexture : m_White);
             batch.Properties.SetVector("_SwarmFogBounds", FogBounds);
             batch.Properties.SetFloat("_SwarmFogEnabled", FogEnabled ? 1 : 0);
@@ -254,7 +295,7 @@ namespace RTS.DOTS
             m_HaloProperties.SetFloat("_Intensity", ActorHaloIntensity);
             m_HaloProperties.SetVectorArray(HaloAtlasId, batch.UV);
             m_HaloProperties.SetVectorArray(HaloRadiusId, batch.HaloRadii);
-            m_HaloProperties.SetVectorArray(HaloTintId, batch.Colors);
+            m_HaloProperties.SetVectorArray(HaloTintId, batch.HaloColors);
             Graphics.DrawMeshInstanced(m_Quad, 0, m_HaloMaterial, batch.Matrices, batch.Count, m_HaloProperties,
                 ShadowCastingMode.Off, false, gameObject.layer, m_Camera, LightProbeUsage.Off);
             DrawCalls++;

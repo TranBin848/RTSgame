@@ -146,30 +146,44 @@ public sealed class PostProcessingPreview : MonoBehaviour
         SetBrightness(m_Units, palette.SpriteBrightnessBoost);
         SetBrightness(m_Buildings, palette.SpriteBrightnessBoost * WorldDepthPresentation.BuildingBrightnessScale);
         foreach (var glow in m_ActorGlows)
-            glow.SetSpriteColorHalo(palette.SpriteBrightnessBoost * WorldDepthPresentation.ActorHaloStrength,
+        {
+            if (UsesCostumeAccent(glow.GetComponent<SpriteRenderer>()))
+            {
+                var color = glow.name switch {
+                    "Monk" => WorldDepthPresentation.VioletHalo,
+                    "Lancer" => WorldDepthPresentation.GoldHalo,
+                    _ => WorldDepthPresentation.RedHalo
+                };
+                glow.SetColoredHalo(color, WorldDepthPresentation.MilitaryHaloStrength(palette.SpriteBrightnessBoost),
+                    WorldDepthPresentation.ActorHaloRadiusPixels);
+            }
+            else glow.SetSpriteColorHalo(palette.SpriteBrightnessBoost * WorldDepthPresentation.ActorHaloStrength,
                 WorldDepthPresentation.ActorHaloRadiusPixels);
+        }
         foreach (var glow in m_Glows)
             glow.enabled = m_Glow;
     }
+
+    static bool UsesCostumeAccent(SpriteRenderer renderer) =>
+        renderer.name is "Warrior" or "Archer" or "Lancer" or "Monk";
 
     void SetBrightness(SpriteRenderer[] renderers, float boost)
     {
         foreach (var renderer in renderers)
         {
             renderer.GetPropertyBlock(m_UnitProperties);
-            m_UnitProperties.SetFloat(WorldDepthPresentation.NightSpriteBrightnessBoostId, boost);
+            bool military = UsesCostumeAccent(renderer);
+            m_UnitProperties.SetFloat(WorldDepthPresentation.NightSpriteBrightnessBoostId, military ? 0 : boost);
+            m_UnitProperties.SetFloat(WorldDepthPresentation.CostumeAccentId,
+                military && m_Glow ? WorldDepthPresentation.CostumeAccent(boost) : 0);
             renderer.SetPropertyBlock(m_UnitProperties);
         }
     }
 
     EnvironmentPresentationDefinition.Palette EvaluateHour(float hour)
     {
-        // The gallery maps its display clock to phases, then uses the gameplay blend.
-        if (hour >= 6 && hour < 16)
-            return m_Palette.Evaluate(DayNightPhase.Day, (hour - 6) / 10);
-        if (hour >= 16 && hour < 19)
-            return m_Palette.Evaluate(DayNightPhase.Dusk, (hour - 16) / 3);
-        return m_Palette.Evaluate(DayNightPhase.Night, Mathf.Repeat(hour - 19, 24) / 11);
+        var (phase, progress) = EnvironmentPresentationDefinition.PhaseAtHour(hour);
+        return m_Palette.Evaluate(phase, progress);
     }
 
     void Update()

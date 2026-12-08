@@ -50,12 +50,129 @@ namespace RTS.DOTS.Tests
         Entity Enemy(float2 position)
         { var settings = EnemySpawnSettings.Default; settings.Speed = 0; settings.Damage = 0; return m_Combat.SpawnEnemy(position, settings); }
 
+        Entity ComboWarrior(float2 position)
+        {
+            var entity = Actor(GameplayKind.Soldier, position, 0);
+            var actor = EM.GetComponentData<GameplayActor>(entity);
+            actor.WarriorCombo = 1; actor.Interval = 10;
+            EM.SetComponentData(entity, actor);
+            return entity;
+        }
+
+        [TestCase(false)] [TestCase(true)]
+        public void WarriorComboHitsEachNearbyEnemyOncePerSlashAndMirrors(bool left)
+        {
+            var origin = new float2(10);
+            var warrior = ComboWarrior(origin);
+            float sign = left ? -1 : 1;
+            var primary = Enemy(origin + new float2(sign * .7f, 0));
+            var nearby = Enemy(origin + new float2(sign * .65f, -.45f));
+            var far = Enemy(origin + new float2(sign * 3, 0));
+            var ally = Actor(GameplayKind.Building, origin + new float2(sign * .65f, .2f), 0);
+            var sheep = Actor(GameplayKind.Sheep, origin + new float2(sign * .6f, -.3f), 0);
+            m_Gameplay.Attack(warrior, primary);
+            Tick(11);
+            Assert.That(EM.GetComponentData<CombatBody>(primary).Health, Is.EqualTo(100));
+            Tick(4);
+            Assert.That(EM.GetComponentData<CombatBody>(primary).Health, Is.EqualTo(90));
+            Assert.That(EM.GetComponentData<CombatBody>(nearby).Health, Is.EqualTo(90));
+            Tick(23);
+            Assert.That(EM.GetComponentData<CombatBody>(primary).Health, Is.EqualTo(80));
+            Assert.That(EM.GetComponentData<CombatBody>(nearby).Health, Is.EqualTo(80));
+            Tick(25);
+            foreach (var e in new[] { primary, nearby }) Assert.That(EM.GetComponentData<CombatBody>(e).Health, Is.EqualTo(80));
+            foreach (var e in new[] { far, ally, sheep }) Assert.That(EM.GetComponentData<CombatBody>(e).Health, Is.EqualTo(100));
+            Assert.That(EM.GetComponentData<GameplayActor>(warrior).AttackSequence, Is.EqualTo(1));
+        }
+
+        [Test] public void WarriorFinishesSecondSlashAfterPrimaryTargetDies()
+        {
+            var warrior = ComboWarrior(new float2(10));
+            var primary = Enemy(new float2(10.7f, 10));
+            var body = EM.GetComponentData<CombatBody>(primary); body.Health = 10; EM.SetComponentData(primary, body);
+            var nearby = Enemy(new float2(10.7f, 9.5f));
+            m_Gameplay.Attack(warrior, primary); Tick(40);
+            Assert.That(EM.GetComponentData<CombatBody>(nearby).Health, Is.EqualTo(80));
+            Assert.That(EM.GetComponentData<GameplayActor>(warrior).AttackSequence, Is.EqualTo(1));
+        }
+
+        [TestCase(false)] [TestCase(true)]
+        public void WarriorCommandCancelsRemainingSlash(bool stance)
+        {
+            var warrior = ComboWarrior(new float2(10));
+            var enemy = Enemy(new float2(10.7f, 10));
+            m_Gameplay.Attack(warrior, enemy); Tick(16);
+            if (stance) m_Gameplay.SetStance(warrior, false);
+            else
+            {
+                var actor = EM.GetComponentData<GameplayActor>(warrior); actor.Speed = 4; EM.SetComponentData(warrior, actor);
+                m_Gameplay.SetDestination(warrior, new float2(12), true);
+            }
+            Tick(50);
+            Assert.That(EM.GetComponentData<CombatBody>(enemy).Health, Is.EqualTo(90));
+            Assert.That(EM.GetComponentData<GameplayActor>(warrior).Windup, Is.LessThan(0));
+        }
+
+        [Test] public void WarriorSecondSlashUsesCurrentEnemyPositions()
+        {
+            var warrior = ComboWarrior(new float2(10));
+            var primary = Enemy(new float2(10.7f, 10));
+            var entrant = Enemy(new float2(14, 10));
+            m_Gameplay.Attack(warrior, primary); Tick(16);
+            var body = EM.GetComponentData<CombatBody>(primary); body.Position = body.PreviousPosition = new float2(14, 10); EM.SetComponentData(primary, body);
+            body = EM.GetComponentData<CombatBody>(entrant); body.Position = body.PreviousPosition = new float2(10.7f, 10); EM.SetComponentData(entrant, body);
+            Tick(25);
+            Assert.That(EM.GetComponentData<CombatBody>(primary).Health, Is.EqualTo(90));
+            Assert.That(EM.GetComponentData<CombatBody>(entrant).Health, Is.EqualTo(90));
+        }
+
+        [Test] public void SoldierWithoutWarriorFlagKeepsSingleTargetAttack()
+        {
+            var lancer = Actor(GameplayKind.Soldier, new float2(10), 0);
+            var actor = EM.GetComponentData<GameplayActor>(lancer); actor.Interval = 10; EM.SetComponentData(lancer, actor);
+            var primary = Enemy(new float2(10.7f, 10));
+            var nearby = Enemy(new float2(10.7f, 9.5f));
+            m_Gameplay.Attack(lancer, primary); Tick(45);
+            Assert.That(EM.GetComponentData<CombatBody>(primary).Health, Is.EqualTo(90));
+            Assert.That(EM.GetComponentData<CombatBody>(nearby).Health, Is.EqualTo(100));
+        }
+
+        [Test] public void WarriorApproachesUntilPrimaryTargetTouchesTheSlashArea()
+        {
+            var warrior = ComboWarrior(new float2(10));
+            var actor = EM.GetComponentData<GameplayActor>(warrior); actor.Speed = 4; EM.SetComponentData(warrior, actor);
+            var enemy = Enemy(new float2(10, 11.3f));
+            m_Gameplay.Attack(warrior, enemy); Tick();
+            actor = EM.GetComponentData<GameplayActor>(warrior);
+            Assert.That(actor.AttackSequence, Is.Zero);
+            Assert.That(actor.Moving, Is.EqualTo(1));
+            Tick(70);
+            Assert.That(EM.GetComponentData<CombatBody>(enemy).Health, Is.LessThan(100));
+        }
+
+        [Test] public void WarriorPauseAndDeathPreventRemainingSlash()
+        {
+            var warrior = ComboWarrior(new float2(10));
+            var enemy = Enemy(new float2(10.7f, 10));
+            m_Gameplay.Attack(warrior, enemy); Tick(16);
+            float remaining = EM.GetComponentData<GameplayActor>(warrior).Windup;
+            m_Combat.Paused = true; Tick(60);
+            Assert.That(EM.GetComponentData<GameplayActor>(warrior).Windup, Is.EqualTo(remaining));
+            Assert.That(EM.GetComponentData<CombatBody>(enemy).Health, Is.EqualTo(90));
+            m_Combat.Paused = false;
+            var body = EM.GetComponentData<CombatBody>(warrior); body.Health = 0; EM.SetComponentData(warrior, body);
+            Tick(45);
+            Assert.That(EM.GetComponentData<CombatBody>(enemy).Health, Is.EqualTo(90));
+        }
+
         [Test] public void DepotRouteCreditsCargoOnceAndSpendsOnlyOnReadyNearbyTower()
         {
             var hall = Building(new float2(20));
             var depot = Actor(GameplayKind.Building, new float2(5), 0);
             m_Gameplay.AttachBuilding(depot, 7, false, false);
             var tower = Actor(GameplayKind.Tower, new float2(8, 5), 0);
+            // Keep the supply test target in range after three stronger hit reactions.
+            var towerActor = EM.GetComponentData<GameplayActor>(tower); towerActor.Range = 3; EM.SetComponentData(tower, towerActor);
             m_Gameplay.AttachBuilding(tower, 0, false, false);
             ResearchDefinition Tech(string id, string first = null, string second = null) =>
                 new ResearchDefinition { Id = id, Prerequisite = first, SecondPrerequisite = second, Duration = .01f, WoodMultiplier = 1 };
@@ -226,7 +343,11 @@ namespace RTS.DOTS.Tests
             var enemy = Enemy(new float2(10.8f, 10));
             for (int i = 0; i < 3; i++) m_Combat.QueueDamage(enemy, 10);
             Tick(); int impacts = 0;
-            while (m_Combat.TryTakePresentationImpact(out var impact)) { impacts++; Assert.That(impact.Faction, Is.EqualTo(1)); }
+            while (m_Combat.TryTakePresentationImpact(out var impact))
+            {
+                impacts++; Assert.That(impact.Faction, Is.EqualTo(1));
+                Assert.That(impact.Amount, Is.EqualTo(10)); Assert.That(impact.ExternalId, Is.Zero);
+            }
             Assert.That(impacts, Is.GreaterThan(0)); Assert.That(impacts, Is.EqualTo(m_Combat.TotalHits));
             Assert.That(EM.GetComponentData<CombatBody>(enemy).Health, Is.EqualTo(100 - 10 * impacts));
             Assert.That(m_Combat.TryTakePresentationImpact(out _), Is.False);

@@ -530,12 +530,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         }
 
         if (isExploredPoint && (!HasClickedOnUnit(hit, out var legacyClicked) || !legacyClicked.IsPlayer)
-            && m_Bridge != null && m_Bridge.TryFindEnemy(worldPoint, 0.65f, out var dotsEnemy))
-        {
-            foreach (var selected in m_SelectedUnits) if (selected != null && selected.IsSelectable) selected.SetDotsTarget(dotsEnemy);
-            DisplayClickEffect(worldPoint);
-            return;
-        }
+            && TryOrderDotsAttack(worldPoint)) return;
 
         if (isExploredPoint && HasClickedOnUnit(hit, out var unit))
         {
@@ -552,6 +547,23 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         {
             handleClickOnGround(worldPoint);
         }
+    }
+
+    internal void IssueCombatOrder(Vector2 screenPoint)
+    {
+        if (ViewCamera == null || WorldInputBlocked || SnapshotFenced || IsMatchOver || m_SelectedUnits.Count == 0
+            || !GameUtils.IsScreenPositionInBounds(screenPoint)) return;
+        Vector2 worldPoint = ViewCamera.ScreenToWorldPoint(screenPoint);
+        if (!TryOrderDotsAttack(worldPoint)) handleClickOnGround(worldPoint);
+    }
+
+    bool TryOrderDotsAttack(Vector2 worldPoint)
+    {
+        if (m_Bridge == null || !m_Bridge.TryFindEnemy(worldPoint, 0.65f, out var enemy)) return false;
+        foreach (var selected in m_SelectedUnits)
+            if (selected != null && selected.IsSelectable) selected.SetDotsTarget(enemy);
+        DisplayClickEffect(worldPoint);
+        return true;
     }
 
     bool TryGetClickedResourceNode(RaycastHit2D hit, out IResourceNode resourceNode)

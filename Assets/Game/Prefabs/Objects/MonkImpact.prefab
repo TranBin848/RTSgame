@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 292034598921014875}
   - component: {fileID: 4834734231713562384}
   - component: {fileID: 8669416321117323314}
+  - component: {fileID: 3888269703497084622}
   m_Layer: 0
   m_Name: MonkImpact
   m_TagString: Untagged
@@ -59,7 +60,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 1743af7f59de89340b04f5eb23a94358, type: 2}
+  - {fileID: 2100000, guid: 4e78fb968cd49f44eb784ed49f99964c, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -114,3 +115,21 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &3888269703497084622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3258778641392813308}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb6e952cfdfb6894c90dbc0cdd08f6e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RTS.WorldGlow.SpriteGlow
+  m_ColorMode: 0
+  m_Color: {r: 1, g: 0.65, b: 0.25, a: 1}
+  m_Intensity: 0.9
+  m_Radius: 0.28
+  m_EmissionMaterial: {fileID: 2100000, guid: 4e78fb968cd49f44eb784ed49f99964c, type: 2}
+  m_Rhythm: {fileID: 0}

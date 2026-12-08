@@ -59,8 +59,17 @@ public sealed partial class SwarmGameBridge
                 HoldSeconds = a.HoldSeconds, QuietSeconds = a.QuietSeconds, MarkSeconds = a.MarkSeconds, BeaconCooldown = a.BeaconCooldown, AmmoShots = a.AmmoShots, LastBonusDay = a.LastBonusDay, MaxHealth = item.MaxHealth,
                 AttackSequence = a.AttackSequence, DamageSequence = a.DamageSequence, RandomSeed = a.RandomSeed,
                 Moving = (byte)(a.Moving ? 1 : 0), Offensive = (byte)(a.Offensive ? 1 : 0), SuppressAcquire = (byte)(a.SuppressAcquire ? 1 : 0),
-                Grazing = (byte)(a.Grazing ? 1 : 0), Projectile = PF(a.Projectile)
+                Grazing = (byte)(a.Grazing ? 1 : 0), WarriorCombo = (byte)(a.WarriorCombo ? 1 : 0), Projectile = PF(a.Projectile)
             };
+            if (state.Actor.HasValue)
+            {
+                var actor = state.Actor.Value;
+                byte combo = Gameplay.EntityManager.GetComponentData<GameplayActor>(E(item.Id)).WarriorCombo;
+                // Older saves have a single-hit windup. Cancel that pending hit before enabling the new combo.
+                if (combo != 0 && actor.WarriorCombo == 0) actor.Windup = -1;
+                actor.WarriorCombo = combo;
+                state.Actor = actor;
+            }
             if (item.Worker is { } w)
             {
                 state.Worker = new GameplayWorker { Node = E(w.Node), Depot = E(w.Depot), Structure = E(w.Structure), Shelter = E(w.Shelter),

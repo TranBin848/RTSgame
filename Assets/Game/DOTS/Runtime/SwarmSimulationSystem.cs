@@ -21,7 +21,7 @@ namespace RTS.DOTS
     public struct PresentationImpact
     {
         public float2 Position;
-        public int Faction;
+        public int Faction, Amount, ExternalId;
     }
 
     [UpdateInGroup(typeof(FixedStepSimulationSystemGroup))]
@@ -37,6 +37,7 @@ namespace RTS.DOTS
         const int MonkImpactLimit = 128;
         NativeParallelHashMap<Entity, int> m_DamageTotals;
         NativeParallelHashMap<Entity, Entity> m_DamageSources;
+        NativeParallelHashMap<Entity, float2> m_HitDirections;
         NativeList<SwarmRenderData> m_RenderData;
         NativeArray<byte> m_Walkable;
         NativeArray<float2> m_Flow;
@@ -76,6 +77,7 @@ namespace RTS.DOTS
             m_Targets = new NativeParallelHashMap<Entity, TargetSnapshot>(16384, Allocator.Persistent);
             m_DamageTotals = new NativeParallelHashMap<Entity, int>(16384, Allocator.Persistent);
             m_DamageSources = new NativeParallelHashMap<Entity, Entity>(16384, Allocator.Persistent);
+            m_HitDirections = new NativeParallelHashMap<Entity, float2>(16384, Allocator.Persistent);
             m_Damage = new NativeQueue<DamageEvent>(Allocator.Persistent);
             m_Shots = new NativeQueue<ProjectileRequest>(Allocator.Persistent);
             m_ExternalDamage = new NativeQueue<ExternalDamage>(Allocator.Persistent);
@@ -252,6 +254,21 @@ namespace RTS.DOTS
         }
 
         public void Remove(Entity entity) { RequireSnapshotMutable(); if (EntityManager.Exists(entity)) EntityManager.DestroyEntity(entity); }
+        public void ClearEnemyAgents()
+        {
+            RequireSnapshotMutable();
+            EntityManager.DestroyEntity(m_Agents);
+        }
+
+        public void ClearProjectilesFromFaction(int faction)
+        {
+            RequireSnapshotMutable();
+            using var entities = m_Projectiles.ToEntityArray(Allocator.Temp);
+            using var projectiles = m_Projectiles.ToComponentDataArray<SwarmProjectile>(Allocator.Temp);
+            for (int i = 0; i < entities.Length; i++)
+                if (projectiles[i].Faction == faction) EntityManager.DestroyEntity(entities[i]);
+        }
+
         public void ResetSimulation()
         { RequireSnapshotMutable();
             Dependency.Complete();
@@ -274,6 +291,7 @@ namespace RTS.DOTS
             if (m_Targets.Capacity < bodyCount + 16) m_Targets.Capacity = math.ceilpow2(bodyCount + 16);
             if (m_DamageTotals.Capacity < bodyCount + 16) m_DamageTotals.Capacity = math.ceilpow2(bodyCount + 16);
             if (m_DamageSources.Capacity < bodyCount + 16) m_DamageSources.Capacity = math.ceilpow2(bodyCount + 16);
+            if (m_HitDirections.Capacity < bodyCount + 16) m_HitDirections.Capacity = math.ceilpow2(bodyCount + 16);
             if (m_RenderData.Capacity < bodyCount + projectileCount + 256) m_RenderData.Capacity = math.ceilpow2(bodyCount + projectileCount + 256);
             m_Grid.Clear(); m_Targets.Clear();
             JobHandle flowHandle = Dependency;
@@ -351,14 +369,23 @@ namespace RTS.DOTS
             var gameplay = World.GetExistingSystemManaged<GameplaySimulationSystem>();
             m_DamageTotals.Clear();
             m_DamageSources.Clear();
+            m_HitDirections.Clear();
             while (m_Damage.TryDequeue(out var hit))
             {
                 if (!TryGetBody(hit.Target, out var body) || body.Faction < 0) continue;
-                if (CapturePresentationImpacts && hit.Amount > 0 && m_PresentationImpacts.Count < 256)
-                    m_PresentationImpacts.Enqueue(new PresentationImpact { Position = body.Position, Faction = body.Faction });
+                if (CapturePresentationImpacts && hit.Amount > 0 && body.Health > 0 && body.Targetable != 0 && m_PresentationImpacts.Count < 256)
+                    m_PresentationImpacts.Enqueue(new PresentationImpact { Position = body.Position, Faction = body.Faction, Amount = hit.Amount, ExternalId = body.ExternalId });
                 m_DamageTotals.TryGetValue(hit.Target, out int previous);
                 m_DamageTotals[hit.Target] = previous + hit.Amount;
                 m_DamageSources.TryAdd(hit.Target, hit.Source);
+                if (body.Faction == 1 && body.Health > 0 && hit.Amount > 0)
+                {
+                    float2 direction = hit.IncomingDirection;
+                    if (math.lengthsq(direction) < 1e-8f && TryGetBody(hit.Source, out var attackerBody))
+                        direction = body.Position - attackerBody.Position;
+                    m_HitDirections.TryGetValue(hit.Target, out var sum);
+                    m_HitDirections[hit.Target] = sum + math.normalizesafe(direction, float2.zero);
+                }
                 TotalHits++;
             }
             foreach (var entry in m_DamageTotals)
@@ -374,6 +401,14 @@ namespace RTS.DOTS
                 gameplay?.RecordCombatStatistics(entry.Key, body, amount);
                 body.Health -= amount;
                 EntityManager.SetComponentData(entry.Key, body);
+                if (amount > 0 && m_HitDirections.TryGetValue(entry.Key, out var hitDirection) &&
+                    EntityManager.HasComponent<SwarmAgent>(entry.Key))
+                {
+                    var agent = EntityManager.GetComponentData<SwarmAgent>(entry.Key);
+                    agent.HitDirection = math.lengthsq(hitDirection) > .0001f ? math.normalize(hitDirection) : float2.zero;
+                    agent.HitTimeRemaining = SwarmAgent.HitReactionSeconds;
+                    EntityManager.SetComponentData(entry.Key, agent);
+                }
                 m_DamageSources.TryGetValue(entry.Key, out var source);
                 if (EntityManager.HasComponent<GameplayActor>(entry.Key))
                 {
@@ -415,6 +450,7 @@ namespace RTS.DOTS
             m_Grid.Dispose(); m_Targets.Dispose(); m_Damage.Dispose(); m_Shots.Dispose();
             m_ExternalDamage.Dispose(); m_MonkImpactPositions.Dispose(); m_DamageTotals.Dispose(); m_RenderData.Dispose();
             m_DamageSources.Dispose();
+            m_HitDirections.Dispose();
             foreach (var collider in m_Spheres.Values) if (collider.IsCreated) collider.Dispose();
             foreach (var collider in m_Boxes.Values) if (collider.IsCreated) collider.Dispose();
         }

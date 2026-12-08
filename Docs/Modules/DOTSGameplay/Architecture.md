@@ -1,5 +1,7 @@
 # Kiến trúc ECS cho toàn bộ thực thể gameplay
 
+**08/12 — Warrior combo:** Warrior dùng hai nhát Attack1 → Attack2, damage vùng từ spatial hash tại frame chém lớn. Lancer vẫn dùng Soldier đơn mục tiêu. [Dữ liệu, thuật toán và kiểm chứng](WarriorCombo.md).
+
 **24/11 — E8 commands/logistics:** [BFS/guard/resumption](../GameExperience/E8-ExpansionCommands.md). GameplaySimulationSystem partial có TryLogisticsRoute read-only radius-aware4neighbour, CanRecallWorker/TryRallyActor. Shelter guard worker/hall/path, duplicateAlreadyReturning; LeaveShelter chỉ actor đãSheltered. Worker adapter giữ Entity task để gửi command resumeECS ởdawn; returning chưađến Hall hủy tại chỗ, không ra cửa giả. Root inject service/HUD, query disposed theo match.89/89+scene/A-BPASS; G3manual mở,chưaPlayerE8.
 
 **24/11 — E7 ledger/report:** [định nghĩa và kiểm chứng](../GameExperience/E7-DawnReports.md). WalletEntity có MatchStatistics tách Granted/Deposited/Spent, death Worker/Soldier/Archer, TownHall damage áp dụng cap overkill và research completions. Deposit được đo ở commit của riêng single-writer Economy phase; grant/command/research debit nằm ngoài bracket này. Nếu Economy job có thêm loại giao dịch phải đổi instrumentation, không dùng delta phase như deposit nữa. UI đọc snapshot match-local, chốt Night→Day, không cộng lại khi mở bảng; result freeze cùng cumulative/formatter. Counter không phụ thuộc queue VFX E6.

@@ -4,6 +4,12 @@ using Unity.Physics;
 
 namespace RTS.DOTS
 {
+    public static class SkullAttackTiming
+    {
+        public const int VisualId = 0, ImpactFrame = 3;
+        public const float FramesPerSecond = 10, ImpactTime = ImpactFrame / FramesPerSecond;
+    }
+
     public static class MonkSpellVisuals
     {
         public const int Bolt = 4, Impact = 5;
@@ -30,8 +36,14 @@ namespace RTS.DOTS
 
     public struct SwarmAgent : IComponentData
     {
+        public const float HitReactionSeconds = .20f;
+        public const float HitTravelSeconds = .16f;
+        public const float HitTravelDistance = .40f;
         public Entity Target;
         public float2 Velocity, RetreatGoal;
+        public float FacingX;
+        public float2 HitDirection;
+        public float HitTimeRemaining;
         public float Speed, AttackRange, DetectionRange, AttackInterval, AttackDelay;
         public float Cooldown, Windup, ThinkTimer, StateTimer, VisualScale;
         public int Damage, VisualId, ProjectileVisualId;
@@ -60,6 +72,7 @@ namespace RTS.DOTS
     {
         public Entity Target, Source;
         public int Amount;
+        public float2 IncomingDirection;
     }
 
     public struct ProjectileRequest
@@ -79,6 +92,9 @@ namespace RTS.DOTS
         public Entity Entity;
         public float2 Position, Direction;
         public float Height, Age, Health, VisualScale;
+        public float HitFlash;
+        public float HitPose;
+        public float2 HitDirection;
         public int VisualId, Faction;
         public SwarmState State;
         public byte Projectile;

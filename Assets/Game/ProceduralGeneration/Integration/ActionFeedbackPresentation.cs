@@ -159,6 +159,11 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         while (m_Bridge.Simulation.TryTakePresentationImpact(out var impact))
         {
             ImpactCount++;
+            if (impact.Faction == 1 && impact.ExternalId == 0 && impact.Amount > 0)
+            {
+                var position = new Vector3(impact.Position.x, impact.Position.y, 0);
+                m_Game.ShowAmountPopup(impact.Amount, Color.white, position + Vector3.up * .8f, position, null, sizeScale: .85f);
+            }
             Emit(new Vector3(impact.Position.x, impact.Position.y), m_Impact,
                 impact.Faction == 0 ? new Color(.45f, .85f, 1) : new Color(1, .4f, .22f), .32f, .23f);
         }

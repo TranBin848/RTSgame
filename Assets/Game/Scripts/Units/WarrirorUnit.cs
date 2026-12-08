@@ -1,7 +1,33 @@
 using UnityEngine;
+using RTS.DOTS;
 
 public class WarriorUnit : HumanoidUnit
 {
+    static readonly int Attack1State = Animator.StringToHash("Base Layer.WarriorAttack1");
+    static readonly int Attack2State = Animator.StringToHash("Base Layer.WarriorAttack2");
+    bool m_DotsComboPlaying;
+
+    internal bool ApplyDotsComboTiming(in GameplayActor actor)
+    {
+        if (actor.WarriorCombo == 0) return false;
+        if (actor.Windup >= 0 && actor.State == GameplayState.Attacking)
+        {
+            float elapsed = WarriorMelee.Duration - actor.Windup;
+            bool second = elapsed >= WarriorMelee.ClipDuration;
+            m_Animator.Play(second ? Attack2State : Attack1State, 0,
+                (elapsed - (second ? WarriorMelee.ClipDuration : 0)) / WarriorMelee.ClipDuration);
+            m_Animator.Update(0);
+            m_DotsComboPlaying = true;
+        }
+        else if (m_DotsComboPlaying)
+        {
+            m_Animator.Play(actor.Moving != 0 ? "Base Layer.WarriorRun" : "Base Layer.WarriorIdle", 0, 0);
+            m_Animator.Update(0);
+            m_DotsComboPlaying = false;
+        }
+        return true;
+    }
+
     private bool m_IsRetreating = false;
     public override void SetStance(UnitStanceActionSO stance)
     {

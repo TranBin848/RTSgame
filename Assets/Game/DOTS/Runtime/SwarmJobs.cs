@@ -41,20 +41,38 @@ namespace RTS.DOTS
 
         void Execute(Entity entity, ref CombatBody body, ref SwarmAgent agent)
         {
+            bool skullAttack = agent.VisualId == SkullAttackTiming.VisualId && agent.Ranged == 0;
+            if (skullAttack) agent.AttackDelay = SkullAttackTiming.ImpactTime;
             body.PreviousPosition = body.Position;
-            agent.StateTimer += DeltaTime;
+            if (agent.FacingX == 0) agent.FacingX = math.sign(agent.Velocity.x);
+            float previousHitTime = agent.HitTimeRemaining;
+            agent.HitTimeRemaining = math.max(0, agent.HitTimeRemaining - DeltaTime);
             if (body.Health <= 0)
             {
-                if (agent.State != SwarmState.Dead) agent.StateTimer = 0;
+                agent.StateTimer = agent.State == SwarmState.Dead ? agent.StateTimer + DeltaTime : 0;
                 agent.State = SwarmState.Dead;
                 body.Targetable = 0;
                 agent.Velocity = 0;
                 return;
             }
+            if (previousHitTime > 0 && math.any(agent.HitDirection != 0))
+            {
+                float landingTime = SwarmAgent.HitReactionSeconds - SwarmAgent.HitTravelSeconds;
+                float before = math.saturate((previousHitTime - landingTime) / SwarmAgent.HitTravelSeconds);
+                float after = math.saturate((agent.HitTimeRemaining - landingTime) / SwarmAgent.HitTravelSeconds);
+                float travelDistance = SwarmAgent.HitTravelDistance *
+                    (math.smoothstep(0, 1, before) - math.smoothstep(0, 1, after));
+                body.Position = SwarmMath.MoveOnGrid(body.Position, agent.HitDirection * travelDistance,
+                    body.Radius, Origin, CellSize, Size, Walkable);
+                agent.Velocity = 0;
+                return;
+            }
+            agent.StateTimer += DeltaTime;
             if (EnemiesHoldPosition)
             {
                 agent.Velocity = 0;
                 agent.Windup = -1;
+                if (skullAttack) agent.State = SwarmState.Idle;
                 return;
             }
             if (agent.State == SwarmState.Retreating)
@@ -100,7 +118,15 @@ namespace RTS.DOTS
             }
             if (agent.Windup >= 0)
             {
-                agent.Windup -= DeltaTime;
+                // Finish a committed thrust using its original clock, even if the target moves.
+                if (skullAttack && agent.State == SwarmState.Attacking && agent.StateTimer < agent.AttackDelay)
+                {
+                    agent.Windup = agent.AttackDelay - agent.StateTimer;
+                    return;
+                }
+                // Use the render clock for Skull contact, including after hit-reaction freezes or restore.
+                agent.Windup = skullAttack && agent.State == SwarmState.Attacking
+                    ? math.max(0, agent.AttackDelay - agent.StateTimer) : agent.Windup - DeltaTime;
                 if (agent.Windup <= 0)
                 {
                     agent.Windup = -1;
@@ -117,13 +143,22 @@ namespace RTS.DOTS
                         });
                         else Damage.Enqueue(new DamageEvent { Target = agent.Target, Source = entity, Amount = agent.Damage });
                     }
+                    if (skullAttack && agent.State == SwarmState.Attacking) return;
                 }
             }
             if (hasTarget && distance <= agent.AttackRange)
             {
+                if (skullAttack && agent.State != SwarmState.Attacking && agent.Cooldown > 0)
+                {
+                    agent.State = SwarmState.Idle;
+                    agent.Velocity = 0;
+                    return;
+                }
                 if (agent.State != SwarmState.Attacking) agent.StateTimer = 0;
                 agent.State = SwarmState.Attacking;
-                agent.Velocity = math.normalizesafe(target.Body.Position - body.Position) * 0.001f;
+                float2 aim = target.Body.Position - body.Position;
+                if (math.abs(aim.x) > .001f) agent.FacingX = math.sign(aim.x);
+                agent.Velocity = math.normalizesafe(aim) * 0.001f;
                 if (agent.Cooldown <= 0 && agent.Windup < 0)
                 { agent.Cooldown = agent.AttackInterval; agent.Windup = agent.AttackDelay; agent.StateTimer = 0; }
                 return;
@@ -174,6 +209,7 @@ namespace RTS.DOTS
             }
             float2 desired = math.normalizesafe(direction + separation * 2.5f) * agent.Speed;
             agent.Velocity = math.lerp(agent.Velocity, desired, math.saturate(DeltaTime * 12));
+            if (math.abs(agent.Velocity.x) > .001f) agent.FacingX = math.sign(agent.Velocity.x);
             body.Position = SwarmMath.MoveOnGrid(body.Position, agent.Velocity * DeltaTime, body.Radius, Origin, CellSize, Size, Walkable);
         }
     }
@@ -194,8 +230,11 @@ namespace RTS.DOTS
             shot.PreviousPosition = shot.Position;
             shot.Age += DeltaTime;
             if (shot.Age >= shot.Lifetime) { shot.Consumed = 1; return; }
-            if (Targets.TryGetValue(shot.Target, out var aimed)) shot.Aim = aimed.Body.Position;
+            bool hasTarget = Targets.TryGetValue(shot.Target, out var aimed);
+            if (hasTarget) shot.Aim = aimed.Body.Position;
             else if (shot.Target != Entity.Null) { shot.Consumed = 1; return; }
+            bool archerArc = shot.Arc != 0 && shot.Faction == 0 && shot.VisualId == 2;
+            bool landed = shot.Age >= shot.Duration;
             if (shot.Arc != 0) shot.Position = math.lerp(shot.Start, shot.Aim, math.saturate(shot.Age / shot.Duration));
             else
             {
@@ -215,6 +254,7 @@ namespace RTS.DOTS
                 do
                 {
                     if (target.Entity == shot.Owner || target.Body.Faction == shot.Faction || !target.Body.Collider.IsCreated) continue;
+                    if (archerArc && target.Entity == shot.Target) continue;
                     // Relative sweep also handles a moving victim crossing a stationary projectile.
                     var input = new ColliderCastInput
                     {
@@ -226,14 +266,21 @@ namespace RTS.DOTS
                     { closest = hit.Fraction; hitEntity = target.Entity; hitFaction = target.Body.Faction; }
                 } while (Grid.TryGetNextValue(out target, ref iterator));
             }
+            // The flat sweep can reach the target's collider while the arrow is still above it.
+            if (hitEntity == Entity.Null && archerArc && landed && hasTarget && aimed.Body.Faction != shot.Faction)
+                hitEntity = shot.Target;
             if (hitEntity != Entity.Null)
             {
-                Damage.Enqueue(new DamageEvent { Source = shot.Owner, Target = hitEntity, Amount = shot.Damage });
+                Damage.Enqueue(new DamageEvent
+                {
+                    Source = shot.Owner, Target = hitEntity, Amount = shot.Damage,
+                    IncomingDirection = shot.Position - shot.PreviousPosition
+                });
                 if (shot.VisualId == MonkSpellVisuals.Bolt && hitFaction == 1)
                     MonkImpacts.Enqueue(math.lerp(shot.PreviousPosition, shot.Position, closest));
                 shot.Consumed = 1;
             }
-            else if (math.distancesq(shot.Position, shot.Aim) < 0.0001f) shot.Consumed = 1;
+            else if ((!archerArc || landed) && math.distancesq(shot.Position, shot.Aim) < 0.0001f) shot.Consumed = 1;
         }
     }
 
@@ -244,9 +291,14 @@ namespace RTS.DOTS
         public bool EnemiesHoldPosition;
         void Execute(Entity entity, in CombatBody body, in SwarmAgent agent)
         {
+            float hit = agent.HitTimeRemaining / SwarmAgent.HitReactionSeconds;
             Output.AddNoResize(new SwarmRenderData
             {
-                Entity = entity, Position = body.Position, Direction = agent.Velocity, Health = body.Health,
+                Entity = entity, Position = body.Position, Health = body.Health,
+                Direction = new float2(agent.FacingX != 0 ? agent.FacingX : agent.Velocity.x, 0),
+                HitFlash = math.saturate((agent.HitTimeRemaining - (SwarmAgent.HitReactionSeconds - .06f)) / .035f),
+                HitPose = body.Health > 0 ? hit : 0,
+                HitDirection = agent.HitDirection,
                 Age = agent.StateTimer, State = EnemiesHoldPosition && agent.State != SwarmState.Dead ? SwarmState.Idle : agent.State,
                 VisualId = agent.VisualId, Faction = body.Faction, VisualScale = agent.VisualScale
             });
@@ -261,10 +313,18 @@ namespace RTS.DOTS
         {
             if (shot.Consumed != 0) return;
             float t = math.saturate(shot.Age / shot.Duration);
+            float2 direction = shot.Position - shot.PreviousPosition;
+            float height = 0;
+            if (shot.Arc != 0)
+            {
+                height = 4 * shot.ArcHeight * t * (1 - t);
+                // Use the tangent of the visible parabola, including the height term.
+                direction = shot.Aim - shot.Start + new float2(0, 4 * shot.ArcHeight * (1 - 2 * t));
+            }
             Output.AddNoResize(new SwarmRenderData
             {
-                Entity = entity, Position = shot.Position, Direction = shot.Position - shot.PreviousPosition,
-                Height = shot.Arc != 0 ? 4 * shot.ArcHeight * t * (1 - t) : 0,
+                Entity = entity, Position = shot.Position, Direction = direction,
+                Height = height,
                 Age = shot.Age, VisualId = shot.VisualId, Faction = shot.Faction, Projectile = 1, VisualScale = shot.VisualScale,
                 Spinning = shot.Spinning, State = shot.VisualId == MonkSpellVisuals.Bolt ? SwarmState.Attacking : SwarmState.Moving
             });
