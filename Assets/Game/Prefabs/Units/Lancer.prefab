@@ -196,6 +196,7 @@ MonoBehaviour:
   m_Health: 200
   m_DamageFlashColor: {r: 1, g: 0.27, b: 0.25, a: 1}
   isTargeted: 0
+  m_ThrustSprite: {fileID: 21300000, guid: 17d4f6dd7a138774087f550d8160af92, type: 3}
 --- !u!114 &1328151406108949065
 MonoBehaviour:
   m_ObjectHideFlags: 0

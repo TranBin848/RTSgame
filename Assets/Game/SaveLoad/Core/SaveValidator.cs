@@ -68,6 +68,8 @@ namespace RTS.SaveLoad
                 if (obj.Actor is { } a)
                 {
                     Require(!a.WarriorCombo || a.Kind == 1 && a.Windup <= 0.8f, "Invalid Warrior combo state.");
+                    Require(!a.LancerThrust || a.Kind == 1 && !a.WarriorCombo && a.Windup <= 0.9f, "Invalid Lancer thrust state.");
+                    Require(a.LancerBackdash == 0 || a.LancerThrust && a.LancerBackdash > 0 && a.LancerBackdash <= .18f, "Invalid Lancer backdash state.");
                     Require(a.Kind >= 0 && a.Kind <= 6 && a.State >= 0 && a.State <= 7 && a.Task >= 0 && a.Task <= 6
                         && a.AmmoShots >= 0 && a.AmmoShots <= 3 && a.LastBonusDay >= 0
                         && a.HoldSeconds >= 0 && a.HoldSeconds <= 2 && a.QuietSeconds >= 0 && a.QuietSeconds <= 5

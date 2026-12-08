@@ -73,6 +73,7 @@ public sealed partial class SwarmGameBridge
             MaxHealth = unit.MaxHealth, Damage = settings.Damage, Offensive = 1, ThinkTimer = (entity.Index % 11) * 0.02f
         };
         actor.WarriorCombo = (byte)(unit.GetType() == typeof(WarriorUnit) ? 1 : 0);
+        actor.LancerThrust = (byte)(unit is LancerUnit ? 1 : 0);
         Projectile projectile = unit is RangerUnit ranger ? ranger.DotsProjectilePrefab : unit is TowerUnit tower ? tower.DotsProjectilePrefab : null;
         actor.Projectile = projectile != null ? ProjectileSettings(projectile) : EnemySpawnSettings.Default.Projectile;
         if (unit is RangerUnit archer)

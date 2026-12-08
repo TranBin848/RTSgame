@@ -206,6 +206,7 @@ namespace RTS.DOTS
             if (!TryGetActor(entity, out var actor, out var body) || body.Health <= 0 || actor.Speed <= 0) return;
             if (playerCommand) { CancelWork(entity); actor = EntityManager.GetComponentData<GameplayActor>(entity); actor.Target = Entity.Null; actor.Task = GameplayTask.None; actor.Windup = -1; actor.SuppressAcquire = 1; }
             if (actor.Moving != 0 && math.distancesq(actor.Destination, destination) < 0.01f) return;
+            actor.LancerBackdash = 0;
             actor.Destination = destination; actor.Moving = 1; actor.PathDirty = 1; actor.State = GameplayState.Moving;
             EntityManager.SetComponentData(entity, actor); EntityManager.GetBuffer<GameplayWaypoint>(entity).Clear();
         }
@@ -213,6 +214,8 @@ namespace RTS.DOTS
         { RequireSnapshotMutable();
             if (IsMatchOver) return;
             if (!TryGetActor(entity, out var actor, out _)) return;
+            if (actor.LancerBackdash > 0) actor.State = GameplayState.Idle;
+            actor.LancerBackdash = 0;
             actor.Moving = 0; actor.PathDirty = 0; EntityManager.SetComponentData(entity, actor); EntityManager.GetBuffer<GameplayWaypoint>(entity).Clear();
         }
         public void Attack(Entity entity, Entity target)
@@ -220,6 +223,7 @@ namespace RTS.DOTS
             if (IsMatchOver) return;
             if (!TryGetActor(entity, out var actor, out var body) || body.Health <= 0) return;
             CancelWork(entity); actor = EntityManager.GetComponentData<GameplayActor>(entity);
+            actor.LancerBackdash = 0;
             actor.Target = target; actor.Task = target == Entity.Null ? GameplayTask.None : GameplayTask.Attack; actor.Windup = -1; actor.SuppressAcquire = 0;
             EntityManager.SetComponentData(entity, actor);
         }
@@ -228,7 +232,7 @@ namespace RTS.DOTS
             if (IsMatchOver) return;
             if (!TryGetActor(entity, out var actor, out _)) return;
             actor.Offensive = (byte)(offensive ? 1 : 0);
-            if (!offensive) { actor.Target = Entity.Null; actor.Windup = -1; actor.Moving = 0; actor.State = GameplayState.Idle; actor.Task = GameplayTask.None; }
+            if (!offensive) { actor.Target = Entity.Null; actor.Windup = -1; actor.LancerBackdash = 0; actor.Moving = 0; actor.State = GameplayState.Idle; actor.Task = GameplayTask.None; }
             EntityManager.SetComponentData(entity, actor);
         }
         public void AssignConstruction(Entity entity, Entity structure)
@@ -373,7 +377,7 @@ namespace RTS.DOTS
             }.Schedule(Dependency);
             Dependency.Complete();
             m_PathCursor = actors.Length > 0 ? (m_PathCursor + math.max(1, PathBudget)) % actors.Length : 0;
-            while (m_Damage.TryDequeue(out var damage)) m_Combat.QueueDamage(damage.Target, damage.Amount, damage.Source);
+            while (m_Damage.TryDequeue(out var damage)) m_Combat.QueueDamage(damage);
             int supplyArrows = 0;
             while (m_Shots.TryDequeue(out var shot)) { m_Combat.SpawnProjectile(shot); supplyArrows += shot.SupplyArrow; }
             if (supplyArrows > 0)

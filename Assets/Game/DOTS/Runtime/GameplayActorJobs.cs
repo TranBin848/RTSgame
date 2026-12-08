@@ -7,6 +7,49 @@ using Unity.Physics;
 
 namespace RTS.DOTS
 {
+    public static class LancerThrust
+    {
+        public const float Defence = .08f, Impact = .14f, Duration = .24f;
+        public const float HeadHeight = .28f, Length = 1.65f, Width = 1.02f, Recoil = 1.35f;
+        public const float BackdashSpeed = 20f, BackdashTime = .18f;
+        public const float MaxLead = 1.25f;
+        public static float2 HeadOffset => new float2(0, HeadHeight);
+        public const int ExtendedFrame = 1;
+
+        public static int Angle(float2 facing) =>
+            (int)math.round(math.atan2(facing.y, math.abs(facing.x)) / (math.PI / 4));
+
+        public static float2 Tip(float2 facing, int frame)
+        {
+            int angle = Angle(facing);
+            float2 tip = angle switch
+            {
+                -2 => frame == 2 ? new float2(-.03f, -1.75f) : new float2(-.1f, -2.2f),
+                -1 => frame == 2 ? new float2(1.02f, -1.38f) : new float2(1.3f, -1.78f),
+                0 => frame == 2 ? new float2(1.73f, -.14f) : new float2(2.28f, -.18f),
+                1 => frame == 2 ? new float2(1.26f, .83f) : new float2(1.56f, 1.12f),
+                _ => frame == 2 ? new float2(.09f, 1.3f) : new float2(.07f, 1.77f)
+            };
+            tip.x *= facing.x < 0 ? -1 : 1;
+            return tip;
+        }
+
+        public static float2 Direction(float2 facing)
+        {
+            int angle = Angle(facing);
+            if (math.abs(angle) == 2) return new float2(0, math.sign(angle));
+            float radians = angle * (math.PI / 4);
+            return new float2(math.cos(radians) * (facing.x < 0 ? -1 : 1), math.sin(radians));
+        }
+
+        public static bool Overlaps(float2 point, float2 tip, float2 direction, float radius, float scale = 1)
+        {
+            float2 delta = point - tip;
+            float2 local = new float2(math.dot(delta, direction), math.dot(delta, new float2(-direction.y, direction.x)));
+            return math.lengthsq(local / (new float2(Length, Width) * (.5f * scale) + radius)) <= 1;
+        }
+    }
+
     public static class WarriorMelee
     {
         // The two four-frame clips run at 10 fps; frame 2 is the widest slash.
@@ -202,6 +245,15 @@ namespace RTS.DOTS
                     }
                 }
             }
+            else if (actor.LancerBackdash > 0)
+            {
+                float2 delta = actor.Destination - body.Position;
+                float step = math.min(math.length(delta), LancerThrust.BackdashSpeed * math.min(DeltaTime, actor.LancerBackdash));
+                body.Position = SwarmMath.MoveOnGrid(body.Position, math.normalizesafe(delta) * step, body.Radius, Origin, CellSize, Size, Walkable);
+                actor.LancerBackdash = math.max(0, actor.LancerBackdash - DeltaTime);
+                if (math.distancesq(actor.Destination, body.Position) < .0001f) actor.LancerBackdash = 0;
+                return;
+            }
             else if (actor.IsFighter || actor.Target != Entity.Null)
                 Combat(entity, ref actor, body, path);
 
@@ -239,10 +291,82 @@ namespace RTS.DOTS
             actor.Facing = math.normalizesafe(next - body.Position, actor.Facing); body.Position = next; actor.State = GameplayState.Moving;
         }
 
+        float2 PredictHead(CombatBody target, float seconds)
+        {
+            float2 lead = (target.Position - target.PreviousPosition) * (seconds / math.max(DeltaTime, .001f));
+            lead *= math.min(1, LancerThrust.MaxLead / math.max(.001f, math.length(lead)));
+            return target.Position + lead + LancerThrust.HeadOffset;
+        }
+
+        void ChooseThrust(CombatBody body, TargetSnapshot target, float2 forward, float leadTime,
+            bool dash, out float2 landing, out float2 facing)
+        {
+            float2 head = PredictHead(target.Body, leadTime);
+            landing = head - LancerThrust.Tip(forward, LancerThrust.ExtendedFrame);
+            facing = forward;
+            int bestHits = 0;
+            float bestCost = float.MaxValue;
+            float2 side = new float2(-forward.y, forward.x);
+            for (int turn = -1; turn <= 1; turn++)
+            {
+                float2 aim = forward + side * turn;
+                float2 direction = LancerThrust.Direction(aim);
+                float2 tip = LancerThrust.Tip(aim, LancerThrust.ExtendedFrame);
+                float2 lateral = new float2(-direction.y, direction.x);
+                for (int offset = 0; offset < 5; offset++)
+                {
+                    float2 shift = offset switch
+                    {
+                        1 => lateral * .4f,
+                        2 => lateral * -.4f,
+                        3 => direction * .45f,
+                        4 => direction * -.45f,
+                        _ => float2.zero
+                    };
+                    float2 candidate = head - tip + shift;
+                    float2 delta = candidate - body.Position;
+                    float distance = math.length(delta);
+                    if (dash && (distance > LancerThrust.BackdashTime * LancerThrust.BackdashSpeed ||
+                        math.dot(delta, target.Body.Position + LancerThrust.HeadOffset - body.Position) > 0)) continue;
+                    // Keep the ordered target inside the prospective sweep while maximizing the group hit.
+                    if (!SwarmMath.Fits(candidate, body.Radius, Origin, CellSize, Size, Walkable)) continue;
+                    if (dash && math.distancesq(candidate, SwarmMath.MoveOnGrid(body.Position, delta,
+                        body.Radius, Origin, CellSize, Size, Walkable)) > .0001f) continue;
+                    if (!LancerThrust.Overlaps(head, candidate + tip, direction, target.Body.Radius)) continue;
+                    int hits = QueryThrust(Entity.Null, target.Entity, candidate + tip, direction, leadTime, 0);
+                    if (hits == 0) continue;
+                    float cost = distance + math.abs(turn) * .28f + math.length(shift) * 1.25f;
+                    if (hits < bestHits || hits == bestHits && cost >= bestCost) continue;
+                    bestHits = hits;
+                    bestCost = cost;
+                    landing = candidate;
+                    facing = aim;
+                }
+            }
+        }
+
         void Combat(Entity entity, ref GameplayActor actor, CombatBody body, DynamicBuffer<GameplayWaypoint> path)
         {
             if (Construction.HasComponent(entity) && Construction[entity].Active != 0) return;
             actor.Cooldown = math.max(0, actor.Cooldown - DeltaTime); actor.ThinkTimer -= DeltaTime;
+            if (actor.LancerThrust != 0 && actor.Windup >= 0)
+            {
+                float remaining = actor.Windup - DeltaTime;
+                float contact = LancerThrust.Duration - LancerThrust.Impact;
+                if (actor.Windup > contact && remaining <= contact)
+                {
+                    float2 tip = body.Position + LancerThrust.Tip(actor.Facing, LancerThrust.ExtendedFrame);
+                    if (QueryThrust(entity, actor.Target, tip, LancerThrust.Direction(actor.Facing), 0, actor.Damage) == 0)
+                    {
+                        actor.Windup = -1;
+                        actor.Cooldown = 0;
+                        actor.State = GameplayState.Idle;
+                        return;
+                    }
+                }
+                actor.Windup = remaining <= 0 ? -1 : remaining;
+                return;
+            }
             if (actor.WarriorCombo != 0 && actor.Windup >= 0)
             {
                 AdvanceWarriorCombo(entity, ref actor, body, path);
@@ -295,6 +419,62 @@ namespace RTS.DOTS
                 }
             }
             if (!targetValid) return;
+            if (actor.LancerThrust != 0)
+            {
+                float2 head = PredictHead(target.Body, LancerThrust.Impact);
+                float2 aim = math.normalizesafe(head - body.Position, actor.Facing);
+                aim = LancerThrust.Direction(aim);
+                float2 direction = aim;
+                if (actor.Cooldown > 0)
+                {
+                    actor.Moving = actor.PathDirty = 0;
+                    actor.State = GameplayState.Idle;
+                    path.Clear();
+                    return;
+                }
+                float2 direct = head - LancerThrust.Tip(aim, LancerThrust.ExtendedFrame);
+                bool canMove = actor.Speed > 0 && actor.Offensive != 0;
+                bool retreat = canMove && math.dot(direct - body.Position, direction) < -.24f;
+                float leadTime = LancerThrust.Impact + (retreat ? LancerThrust.BackdashTime : 0);
+                ChooseThrust(body, target, aim, leadTime, retreat, out float2 goal, out float2 facing);
+                float2 tip = body.Position + LancerThrust.Tip(facing, LancerThrust.ExtendedFrame);
+                bool inReach = LancerThrust.Overlaps(head, tip, LancerThrust.Direction(facing), target.Body.Radius) &&
+                    QueryThrust(Entity.Null, actor.Target, tip, LancerThrust.Direction(facing), LancerThrust.Impact, 0) > 0;
+                if (!inReach || canMove && math.distancesq(goal, body.Position) > .24f * .24f)
+                {
+                    if (actor.Speed > 0 && actor.Offensive != 0)
+                    {
+                        float2 delta = goal - body.Position;
+                        if (retreat && math.dot(delta, direction) < -.12f &&
+                            math.length(delta) <= LancerThrust.BackdashTime * LancerThrust.BackdashSpeed &&
+                            math.distancesq(goal, SwarmMath.MoveOnGrid(body.Position, delta, body.Radius, Origin, CellSize, Size, Walkable)) < .0001f)
+                        {
+                            actor.Facing = facing;
+                            actor.Destination = goal;
+                            actor.LancerBackdash = LancerThrust.BackdashTime;
+                            actor.Moving = actor.PathDirty = 0;
+                            actor.State = GameplayState.Moving;
+                            path.Clear();
+                            return;
+                        }
+                        if (math.distancesq(actor.Destination, goal) > .0225f) actor.Moving = 0;
+                        GameplayEconomyJob.Approach(ref actor, goal);
+                    }
+                    return;
+                }
+                actor.Moving = 0;
+                path.Clear();
+                actor.State = GameplayState.Attacking;
+                actor.Task = GameplayTask.Attack;
+                actor.Facing = facing;
+                if (actor.Cooldown <= 0)
+                {
+                    actor.Cooldown = math.max(actor.Interval, LancerThrust.Duration);
+                    actor.Windup = LancerThrust.Duration;
+                    actor.AttackSequence++;
+                }
+                return;
+            }
             float distance = GameplayMath.DistanceToBody(body.Position, target.Body);
             bool inRange = distance <= actor.Range;
             if (actor.WarriorCombo != 0)
@@ -358,6 +538,32 @@ namespace RTS.DOTS
             actor.Windup = after <= 0 ? -1 : after;
         }
 
+        int QueryThrust(Entity source, Entity primary, float2 tip, float2 direction, float leadTime, int damage)
+        {
+            int hits = 0;
+            float2 center = tip - LancerThrust.HeadOffset;
+            float extent = LancerThrust.Length * .5f + (leadTime > 0 ? LancerThrust.MaxLead : 0);
+            int2 min = SwarmMath.SpatialCell(center - extent), max = SwarmMath.SpatialCell(center + extent);
+            for (int y = min.y; y <= max.y; y++)
+            for (int x = min.x; x <= max.x; x++)
+            {
+                int2 cell = new int2(x, y);
+                if (!Grid.TryGetFirstValue(cell, out var target, out var iterator)) continue;
+                do
+                {
+                    bool selectedSheep = target.Body.Faction == 2 && target.Entity == primary;
+                    if ((!selectedSheep && target.Body.Faction != 1) || target.Body.Health <= 0 || target.Body.Targetable == 0) continue;
+                    int2 first = math.max(min, SwarmMath.SpatialCell(math.min(target.Body.PreviousPosition, target.Body.Position) - target.Body.Radius));
+                    if (!math.all(cell == first) || !LancerThrust.Overlaps(PredictHead(target.Body, leadTime), tip, direction, target.Body.Radius)) continue;
+                    hits++;
+                    if (source != Entity.Null)
+                        Damage.Enqueue(new DamageEvent { Source = source, Target = target.Entity, Amount = damage,
+                            IncomingDirection = direction, KnockbackDistance = LancerThrust.Recoil });
+                } while (Grid.TryGetNextValue(out target, ref iterator));
+            }
+            return hits;
+        }
+
         void Sweep(Entity source, GameplayActor actor, CombatBody body)
         {
             float2 center = WarriorMelee.Center(body.Position, actor.Facing);
@@ -373,7 +579,8 @@ namespace RTS.DOTS
                     if (target.Body.Faction != 1 || target.Body.Health <= 0 || target.Body.Targetable == 0) continue;
                     // A body occupies several hash cells. Process only its first cell inside this query.
                     int2 first = math.max(min, SwarmMath.SpatialCell(math.min(target.Body.PreviousPosition, target.Body.Position) - target.Body.Radius));
-                    if (!math.all(cell == first) || !WarriorMelee.Overlaps(center, target.Body)) continue;
+                    if (!math.all(cell == first)) continue;
+                    if (!WarriorMelee.Overlaps(center, target.Body)) continue;
                     Damage.Enqueue(new DamageEvent { Source = source, Target = target.Entity, Amount = actor.Damage });
                 } while (Grid.TryGetNextValue(out target, ref iterator));
             }

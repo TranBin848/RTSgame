@@ -1,5 +1,7 @@
 **08/12 — Warrior combo:** Attack1 → Attack2, hai hit diện rộng theo thời gian ECS. [Thiết kế, tích hợp và kiểm chứng](Modules/DOTSGameplay/WarriorCombo.md).
 
+**08/12 — Lancer:** chỉnh khoảng đứng theo mũi giáo, slash lớn dần và đẩy quái theo hướng đâm. [Thiết kế và kiểm chứng](Modules/DOTSGameplay/Architecture.md#lancer-đâm-theo-mũi-giáo).
+
 **08/12 — Skull contact:** damage, flash và popup quân ta đồng bộ frame đâm thứ tư. [Nguyên nhân và kiểm chứng](Modules/GameExperience/E6-ActionFeedback.md#skull-gây-damage-đúng-frame-thứ-tư--08122026).
 
 **08/12 — phản hồi trúng đòn:** quái lùi 0,40 đơn vị và hiện số damage trắng viền đen qua popup pool. [Tích hợp và kiểm chứng](Modules/GameExperience/E6-ActionFeedback.md#giật-lùi-và-số-damage-quái--08122026).

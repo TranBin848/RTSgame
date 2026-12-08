@@ -2,6 +2,8 @@
 
 ## Skull gây damage đúng frame thứ tư — 08/12/2026
 
+Kiểm trong Play Mode với năm prefab quân ta bằng cách bước ECS ở 60 Hz và áp dụng snapshot vào view. Sau khi mục tiêu rời rồi quay lại tầm, Warrior và Lancer giảm 200 → 190 → 180 HP, Archer và Monk giảm 100 → 90 → 80 HP. Cả hai hit của mỗi loại đều dùng sprite `Skull_Attack_3`, bật flash và hiện popup `10`. Kiểm riêng Worker với một nguồn sát thương xác nhận 20 → 10 → 0 HP, cả hai hit đều cùng sprite, có flash và popup `10`. Để giữ popup khi kết liễu, `Unit.ApplyDotsSnapshot` gửi số damage trước khi chạy luồng hủy đăng ký của unit chết.
+
 Khi mục tiêu rời tầm sau một hit rồi quay lại trong cooldown, Skull chờ ở Idle cho tới lúc có thể bắt đầu đòn mới. Khi đã bắt đầu đâm, Skull giữ đồng hồ animation tới frame thứ tư và kiểm tầm trên collider mục tiêu ở tick tiếp xúc. Test hồi quy `SkullReenteringRangeWaitsForARealThrust` cho mục tiêu ra/vào tầm sau hit đầu, kiểm trạng thái chờ và HP 200 → 190 → 180 tại hai đòn thật. Unity MCP EditMode chạy đạt 113/113 test DOTS sau bản sửa.
 
 Yêu cầu: khi Skull đâm kiếm ở frame thứ 4, quân ta mất máu, flash và hiện damage cùng lúc. Clip `SkullAttack` có bảy sprite ở 10 fps; frame thứ 4 tính từ 1 là `Skull_Attack_3`, mốc 0,3 giây. Trước sửa, prefab dùng damage delay 0,5 giây; native visual còn lặp clip trong cooldown 1,5 giây, tạo thêm động tác không có hit.

@@ -126,6 +126,138 @@ namespace RTS.DOTS.Tests
             Assert.That(EM.GetComponentData<CombatBody>(entrant).Health, Is.EqualTo(90));
         }
 
+        [TestCase(1)] [TestCase(-1)]
+        public void LancerStepsBackAndPushesAllEnemiesAtTheSpearTip(int side)
+        {
+            var origin = new float2(10);
+            var lancer = Actor(GameplayKind.Soldier, origin);
+            var actor = EM.GetComponentData<GameplayActor>(lancer);
+            actor.LancerThrust = 1;
+            actor.Interval = 10;
+            EM.SetComponentData(lancer, actor);
+            var primaryPosition = origin + new float2(.55f * side, -.28f);
+            var secondPosition = primaryPosition + new float2(.1f * side, .22f);
+            var primary = Enemy(primaryPosition);
+            var secondary = Enemy(secondPosition);
+            var outside = Enemy(primaryPosition + new float2(0, 1.25f));
+            m_Gameplay.Attack(lancer, primary);
+            Tick();
+            var dash = EM.GetComponentData<GameplayActor>(lancer);
+            Assert.That(dash.LancerBackdash, Is.Positive);
+            Tick(3);
+            Assert.That(EM.GetComponentData<GameplayActor>(lancer).LancerBackdash, Is.Positive);
+            Assert.That(EM.GetComponentData<GameplayActor>(lancer).Facing, Is.EqualTo(dash.Facing));
+            Assert.That(EM.GetComponentData<GameplayActor>(lancer).AttackSequence, Is.Zero);
+            Assert.That((EM.GetComponentData<CombatBody>(lancer).Position.x - origin.x) * side, Is.Negative);
+            for (int i = 0; i < 100 && EM.GetComponentData<GameplayActor>(lancer).AttackSequence == 0; i++) Tick();
+            actor = EM.GetComponentData<GameplayActor>(lancer);
+            Assert.That(actor.AttackSequence, Is.EqualTo(1));
+            var tip = EM.GetComponentData<CombatBody>(lancer).Position + LancerThrust.Tip(actor.Facing, LancerThrust.ExtendedFrame);
+            Assert.That(math.distance(tip, primaryPosition + new float2(0, LancerThrust.HeadHeight)), Is.LessThanOrEqualTo(.141f));
+            var expectedPush = LancerThrust.Direction(actor.Facing) * 1.35f;
+            Tick(75);
+            foreach (var enemy in new[] { primary, secondary })
+            {
+                var body = EM.GetComponentData<CombatBody>(enemy);
+                var start = enemy == primary ? primaryPosition : secondPosition;
+                Assert.That(body.Health, Is.EqualTo(90));
+                Assert.That(math.distance(body.Position - start, expectedPush), Is.LessThan(.02f));
+            }
+            Assert.That(EM.GetComponentData<CombatBody>(outside).Health, Is.EqualTo(100));
+        }
+
+        [Test] public void LancerDashesDiagonallyWhenStraightRetreatIsBlocked()
+        {
+            var map = new byte[32 * 32];
+            System.Array.Fill(map, (byte)1);
+            map[10 * 32 + 8] = 0;
+            Configure(map);
+            var origin = new float2(10.5f);
+            var lancer = Actor(GameplayKind.Soldier, origin);
+            var actor = EM.GetComponentData<GameplayActor>(lancer);
+            actor.LancerThrust = 1;
+            actor.Interval = 10;
+            EM.SetComponentData(lancer, actor);
+            var enemy = Enemy(origin + new float2(.55f, -.28f));
+            m_Gameplay.Attack(lancer, enemy);
+            Tick();
+            actor = EM.GetComponentData<GameplayActor>(lancer);
+            Assert.That(actor.LancerBackdash, Is.Positive);
+            Assert.That(math.abs(actor.Destination.y - origin.y), Is.GreaterThan(.5f));
+            Tick(72);
+            Assert.That(EM.GetComponentData<CombatBody>(enemy).Health, Is.EqualTo(90));
+        }
+
+        [TestCase(.61f, .57f)]
+        [TestCase(1.8f, -.28f)]
+        public void LancerMovesToCatchTheWholeCluster(float enemyX, float enemyY)
+        {
+            var origin = new float2(10, 10);
+            var lancer = Actor(GameplayKind.Soldier, origin);
+            var actor = EM.GetComponentData<GameplayActor>(lancer);
+            actor.LancerThrust = 1;
+            actor.Interval = 10;
+            EM.SetComponentData(lancer, actor);
+            var primary = Enemy(origin + new float2(.55f, -.28f));
+            var secondary = Enemy(origin + new float2(enemyX, enemyY));
+            m_Gameplay.Attack(lancer, primary);
+            Tick(50);
+            Assert.That(EM.GetComponentData<CombatBody>(primary).Health, Is.EqualTo(90));
+            Assert.That(EM.GetComponentData<CombatBody>(secondary).Health, Is.EqualTo(90));
+        }
+
+        [Test] public void LancerLeavesExtraRoomForAnApproachingEnemy()
+        {
+            var origin = new float2(10);
+            var lancer = Actor(GameplayKind.Soldier, origin);
+            var actor = EM.GetComponentData<GameplayActor>(lancer);
+            actor.LancerThrust = 1;
+            actor.Interval = 10;
+            EM.SetComponentData(lancer, actor);
+            var enemy = Enemy(origin + new float2(1, -.28f));
+            var body = EM.GetComponentData<CombatBody>(enemy);
+            var stationaryLanding = body.Position + LancerThrust.HeadOffset - LancerThrust.Tip(new float2(1, 0), LancerThrust.ExtendedFrame);
+            for (int i = 0; i < 28; i++)
+            {
+                body = EM.GetComponentData<CombatBody>(enemy);
+                if (body.Health < 100) break;
+                body.PreviousPosition = body.Position;
+                body.Position.x -= .025f;
+                EM.SetComponentData(enemy, body);
+                Tick();
+                if (i == 0)
+                {
+                    actor = EM.GetComponentData<GameplayActor>(lancer);
+                    Assert.That(actor.LancerBackdash, Is.Positive);
+                    Assert.That(actor.Destination.x, Is.LessThan(stationaryLanding.x - .3f));
+                }
+            }
+            Assert.That(EM.GetComponentData<CombatBody>(enemy).Health, Is.EqualTo(90));
+        }
+
+        [Test] public void LancerCancelsBeforeExtensionWhenTheTargetEscapes()
+        {
+            var origin = new float2(10);
+            var lancer = Actor(GameplayKind.Soldier, origin, 0);
+            var actor = EM.GetComponentData<GameplayActor>(lancer);
+            actor.LancerThrust = 1;
+            actor.Interval = 10;
+            EM.SetComponentData(lancer, actor);
+            var enemy = Enemy(origin + LancerThrust.Tip(new float2(1, 0), LancerThrust.ExtendedFrame) - LancerThrust.HeadOffset);
+            m_Gameplay.Attack(lancer, enemy);
+            Tick();
+            Assert.That(EM.GetComponentData<GameplayActor>(lancer).Windup, Is.EqualTo(LancerThrust.Duration));
+            var body = EM.GetComponentData<CombatBody>(enemy);
+            body.Position = body.PreviousPosition = origin + new float2(4, 2);
+            EM.SetComponentData(enemy, body);
+            Tick(9);
+            actor = EM.GetComponentData<GameplayActor>(lancer);
+            Assert.That(actor.Windup, Is.LessThan(0));
+            Assert.That(actor.Cooldown, Is.Zero);
+            Assert.That(actor.AttackSequence, Is.EqualTo(1));
+            Assert.That(EM.GetComponentData<CombatBody>(enemy).Health, Is.EqualTo(100));
+        }
+
         [Test] public void SoldierWithoutWarriorFlagKeepsSingleTargetAttack()
         {
             var lancer = Actor(GameplayKind.Soldier, new float2(10), 0);

@@ -37,7 +37,7 @@ namespace RTS.DOTS
         const int MonkImpactLimit = 128;
         NativeParallelHashMap<Entity, int> m_DamageTotals;
         NativeParallelHashMap<Entity, Entity> m_DamageSources;
-        NativeParallelHashMap<Entity, float2> m_HitDirections;
+        NativeParallelHashMap<Entity, float3> m_HitDirections;
         NativeList<SwarmRenderData> m_RenderData;
         NativeArray<byte> m_Walkable;
         NativeArray<float2> m_Flow;
@@ -77,7 +77,7 @@ namespace RTS.DOTS
             m_Targets = new NativeParallelHashMap<Entity, TargetSnapshot>(16384, Allocator.Persistent);
             m_DamageTotals = new NativeParallelHashMap<Entity, int>(16384, Allocator.Persistent);
             m_DamageSources = new NativeParallelHashMap<Entity, Entity>(16384, Allocator.Persistent);
-            m_HitDirections = new NativeParallelHashMap<Entity, float2>(16384, Allocator.Persistent);
+            m_HitDirections = new NativeParallelHashMap<Entity, float3>(16384, Allocator.Persistent);
             m_Damage = new NativeQueue<DamageEvent>(Allocator.Persistent);
             m_Shots = new NativeQueue<ProjectileRequest>(Allocator.Persistent);
             m_ExternalDamage = new NativeQueue<ExternalDamage>(Allocator.Persistent);
@@ -210,9 +210,12 @@ namespace RTS.DOTS
         }
 
         public void QueueDamage(Entity target, int amount, Entity source = default)
+            => QueueDamage(new DamageEvent { Target = target, Source = source, Amount = amount });
+
+        internal void QueueDamage(DamageEvent damage)
         { RequireSnapshotMutable();
             if (MatchOver) return;
-            if (amount > 0 && TryGetBody(target, out _)) m_Damage.Enqueue(new DamageEvent { Target = target, Source = source, Amount = amount });
+            if (damage.Amount > 0 && TryGetBody(damage.Target, out _)) m_Damage.Enqueue(damage);
         }
         public bool TryTakeExternalDamage(out ExternalDamage damage) => m_ExternalDamage.TryDequeue(out damage);
 
@@ -384,7 +387,11 @@ namespace RTS.DOTS
                     if (math.lengthsq(direction) < 1e-8f && TryGetBody(hit.Source, out var attackerBody))
                         direction = body.Position - attackerBody.Position;
                     m_HitDirections.TryGetValue(hit.Target, out var sum);
-                    m_HitDirections[hit.Target] = sum + math.normalizesafe(direction, float2.zero);
+                    direction = math.normalizesafe(direction);
+                    // A strong thrust keeps its direction when a normal hit lands in the same tick.
+                    if (hit.KnockbackDistance > sum.z) sum = new float3(direction, hit.KnockbackDistance);
+                    else if (hit.KnockbackDistance == sum.z) sum.xy += direction;
+                    m_HitDirections[hit.Target] = sum;
                 }
                 TotalHits++;
             }
@@ -405,7 +412,8 @@ namespace RTS.DOTS
                     EntityManager.HasComponent<SwarmAgent>(entry.Key))
                 {
                     var agent = EntityManager.GetComponentData<SwarmAgent>(entry.Key);
-                    agent.HitDirection = math.lengthsq(hitDirection) > .0001f ? math.normalize(hitDirection) : float2.zero;
+                    agent.HitDirection = math.lengthsq(hitDirection.xy) > .0001f ? math.normalize(hitDirection.xy) : float2.zero;
+                    agent.HitDistance = hitDirection.z;
                     agent.HitTimeRemaining = SwarmAgent.HitReactionSeconds;
                     EntityManager.SetComponentData(entry.Key, agent);
                 }

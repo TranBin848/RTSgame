@@ -60,7 +60,7 @@ namespace RTS.DOTS
                 float landingTime = SwarmAgent.HitReactionSeconds - SwarmAgent.HitTravelSeconds;
                 float before = math.saturate((previousHitTime - landingTime) / SwarmAgent.HitTravelSeconds);
                 float after = math.saturate((agent.HitTimeRemaining - landingTime) / SwarmAgent.HitTravelSeconds);
-                float travelDistance = SwarmAgent.HitTravelDistance *
+                float travelDistance = (agent.HitDistance > 0 ? agent.HitDistance : SwarmAgent.HitTravelDistance) *
                     (math.smoothstep(0, 1, before) - math.smoothstep(0, 1, after));
                 body.Position = SwarmMath.MoveOnGrid(body.Position, agent.HitDirection * travelDistance,
                     body.Radius, Origin, CellSize, Size, Walkable);

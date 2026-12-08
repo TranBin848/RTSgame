@@ -68,7 +68,8 @@ public sealed partial class SwarmGameBridge
                 FleeDistance = a.FleeDistance, FleeJitter = a.FleeJitter, HoldSeconds = a.HoldSeconds, QuietSeconds = a.QuietSeconds, MarkSeconds = a.MarkSeconds, BeaconCooldown = a.BeaconCooldown, AmmoShots = a.AmmoShots, LastBonusDay = a.LastBonusDay,
                 Damage = a.Damage, AttackSequence = a.AttackSequence,
                 DamageSequence = a.DamageSequence, RandomSeed = a.RandomSeed, Moving = a.Moving != 0, Offensive = a.Offensive != 0,
-                SuppressAcquire = a.SuppressAcquire != 0, Grazing = a.Grazing != 0, WarriorCombo = a.WarriorCombo != 0, Projectile = P(a.Projectile)
+                SuppressAcquire = a.SuppressAcquire != 0, Grazing = a.Grazing != 0, WarriorCombo = a.WarriorCombo != 0,
+                LancerThrust = a.LancerThrust != 0, LancerBackdash = a.LancerBackdash, Projectile = P(a.Projectile)
             };
             if (state.Worker is { } w)
             {

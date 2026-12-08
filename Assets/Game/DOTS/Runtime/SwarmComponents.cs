@@ -43,6 +43,7 @@ namespace RTS.DOTS
         public float2 Velocity, RetreatGoal;
         public float FacingX;
         public float2 HitDirection;
+        public float HitDistance;
         public float HitTimeRemaining;
         public float Speed, AttackRange, DetectionRange, AttackInterval, AttackDelay;
         public float Cooldown, Windup, ThinkTimer, StateTimer, VisualScale;
@@ -73,6 +74,7 @@ namespace RTS.DOTS
         public Entity Target, Source;
         public int Amount;
         public float2 IncomingDirection;
+        public float KnockbackDistance;
     }
 
     public struct ProjectileRequest

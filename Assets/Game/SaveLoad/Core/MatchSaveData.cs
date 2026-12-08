@@ -96,7 +96,8 @@ namespace RTS.SaveLoad
         public int AmmoShots, LastBonusDay;
         public int Damage, AttackSequence, DamageSequence, RandomSeed;
         public bool Moving, Offensive, SuppressAcquire, Grazing;
-        public bool WarriorCombo;
+        public bool WarriorCombo, LancerThrust;
+        public float LancerBackdash;
         public ProjectileParametersData Projectile;
     }
     [Serializable] public struct GatheringSaveData

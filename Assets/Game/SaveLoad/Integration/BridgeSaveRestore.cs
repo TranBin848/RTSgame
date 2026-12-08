@@ -64,10 +64,16 @@ public sealed partial class SwarmGameBridge
             if (state.Actor.HasValue)
             {
                 var actor = state.Actor.Value;
-                byte combo = Gameplay.EntityManager.GetComponentData<GameplayActor>(E(item.Id)).WarriorCombo;
+                var authored = Gameplay.EntityManager.GetComponentData<GameplayActor>(E(item.Id));
+                byte combo = authored.WarriorCombo;
                 // Older saves have a single-hit windup. Cancel that pending hit before enabling the new combo.
                 if (combo != 0 && actor.WarriorCombo == 0) actor.Windup = -1;
                 actor.WarriorCombo = combo;
+                if (authored.LancerThrust != 0 && !item.Actor.LancerThrust) actor.Windup = -1;
+                actor.LancerThrust = authored.LancerThrust;
+                if (actor.LancerThrust != 0) actor.Windup = math.min(actor.Windup, LancerThrust.Duration);
+                if (actor.LancerThrust != 0) actor.Windup = math.min(actor.Windup, LancerThrust.Duration);
+                actor.LancerBackdash = authored.LancerThrust != 0 ? item.Actor.LancerBackdash : 0;
                 state.Actor = actor;
             }
             if (item.Worker is { } w)

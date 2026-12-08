@@ -24,7 +24,8 @@ namespace RTS.DOTS
         public int AmmoShots, LastBonusDay;
         public int MaxHealth, RandomSeed;
         public byte Moving, PathDirty, Offensive, SuppressAcquire, Grazing;
-        public byte WarriorCombo;
+        public byte WarriorCombo, LancerThrust;
+        public float LancerBackdash;
         public ProjectileParameters Projectile;
     }
 

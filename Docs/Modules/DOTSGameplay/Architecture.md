@@ -1,6 +1,18 @@
 # Kiến trúc ECS cho toàn bộ thực thể gameplay
 
-**08/12 — Warrior combo:** Warrior dùng hai nhát Attack1 → Attack2, damage vùng từ spatial hash tại frame chém lớn. Lancer vẫn dùng Soldier đơn mục tiêu. [Dữ liệu, thuật toán và kiểm chứng](WarriorCombo.md).
+## Lancer đâm theo mũi giáo
+
+Lancer ước lượng đầu quái ở 0,28 đơn vị trên tâm collider và dự báo vị trí từ độ dịch chuyển ở tick trước. Dự báo tối đa 1,25 đơn vị, với thời gian tới frame hit và thêm thời gian dash khi cần lùi. Ba góc đâm, mỗi góc có năm vị trí mũi giáo lệch dọc hoặc ngang, tạo tối đa 15 điểm đứng để so sánh. Lancer ưu tiên điểm đứng hợp lệ có thể đánh trúng nhiều quái nhất, có tính cả mục tiêu chính. Khi số quái bằng nhau, Lancer ưu tiên quãng di chuyển ngắn, góc và điểm ngắm gần phương hiện tại. Dash lùi thẳng hoặc chéo giữ một pose, tối đa 0,18 giây ở tốc độ 20 đơn vị/giây. Đường vòng dùng pathfinding. Khi chạy, sprite lật sau 0,05 giây duy trì hướng ngang mới.
+
+Một đòn dài 0,24 giây, trong đó 0,08 giây đầu là pose Defence. Ở 0,14 giây, ECS dùng vị trí thực trong spatial hash để xác nhận vùng mũi giáo. Nếu vùng trống, ECS hủy đòn trước pose giáo vươn hết và cho Lancer căn lại ngay. Vùng hit là oval xoay theo hướng đâm, kích thước 1,65 × 1,02 đơn vị, có tính bán kính thân quái. Mỗi quái trong vùng nhận một hit với damage prefab và bị đẩy theo hướng giáo tối đa 1,35 đơn vị trên lưới đi được.
+
+Prefab Lancer tham chiếu `slash_effect.png` ở thư mục Particle FX. Frame xác nhận hit hiển thị giáo vươn hết và slash với cùng tâm, góc và kích thước oval của ECS. Slash mờ dần trong phần còn lại của đòn, được tái sử dụng và ẩn ngoài vùng nhìn. Save lưu cờ Lancer, thời gian đâm hoặc dash còn lại và điểm đến đang dùng. Khi nạp save, thời gian đâm được giới hạn theo nhịp mới.
+
+Thử trong CombatTest bằng cách đặt một quái sát Lancer và một cụm quái tại đầu giáo. Quan sát Lancer lùi lấy tầm, hiệu ứng lên tới kích thước lớn nhất cùng frame hit, và quái lùi chung hướng. Dùng Unity Profiler với cùng số Lancer và quái để đo chi phí truy vấn và render. Nguồn đối chiếu là các clip Lancer, `GameplayActorJobs.cs`, `LancerUnit.cs` và `SwarmSimulationSystem.ApplyDamage`.
+
+Bộ test DOTS kiểm tra lùi chéo khi bị chặn, đâm trúng cụm, chừa khoảng khi quái tiến tới và hủy khi mục tiêu thoát vùng. Chi phí chọn góc phụ thuộc mật độ quái trong các ô lân cận. Cần đo bằng Unity Profiler khi nhiều Lancer đồng thời tìm điểm đâm.
+
+**08/12 — Warrior combo:** Warrior dùng hai nhát Attack1 → Attack2, damage vùng từ spatial hash tại frame chém lớn. [Dữ liệu, thuật toán và kiểm chứng](WarriorCombo.md).
 
 **24/11 — E8 commands/logistics:** [BFS/guard/resumption](../GameExperience/E8-ExpansionCommands.md). GameplaySimulationSystem partial có TryLogisticsRoute read-only radius-aware4neighbour, CanRecallWorker/TryRallyActor. Shelter guard worker/hall/path, duplicateAlreadyReturning; LeaveShelter chỉ actor đãSheltered. Worker adapter giữ Entity task để gửi command resumeECS ởdawn; returning chưađến Hall hủy tại chỗ, không ra cửa giả. Root inject service/HUD, query disposed theo match.89/89+scene/A-BPASS; G3manual mở,chưaPlayerE8.
 

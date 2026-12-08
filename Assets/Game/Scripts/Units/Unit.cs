@@ -133,6 +133,8 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
         transform.position = new Vector3(body.Position.x - offset.x, body.Position.y - offset.y, transform.position.z);
         int previousHealth = m_CurrentHealth;
         m_CurrentHealth = Mathf.Max(0, Mathf.CeilToInt(body.Health));
+        // Death unregisters the unit from the scene services used by the damage popup.
+        if (m_CurrentHealth < previousHealth) ShowDamagePopup(previousHealth - m_CurrentHealth);
         if (body.Health <= 0 && CurrentState != UnitState.Dead)
         {
             if (m_Collider != null && this is not SheepUnit) m_Collider.enabled = false;
@@ -143,13 +145,15 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
             CurrentState = (UnitState)actor.State; CurrentTask = (UnitTask)actor.Task;
             DotsTarget = actor.Target;
             Target = m_Bridge.ViewFor(actor.Target);
-            if (m_SpriteRenderer != null && Mathf.Abs(actor.Facing.x) > 0.001f) m_SpriteRenderer.flipX = actor.Facing.x < 0;
+            if (actor.LancerThrust == 0 && m_SpriteRenderer != null && Mathf.Abs(actor.Facing.x) > 0.001f) m_SpriteRenderer.flipX = actor.Facing.x < 0;
             if (m_Animator != null)
             {
                 m_Animator.SetFloat("Speed", actor.Moving != 0 ? Mathf.Clamp01(actor.Speed) : 0);
                 bool syncedArrow = actor.Kind == GameplayKind.Archer && this is RangerUnit archer && archer.ApplyDotsArrowTiming(actor);
                 bool syncedCombo = this is WarriorUnit warrior && warrior.ApplyDotsComboTiming(actor);
-                if (!syncedArrow && !syncedCombo && actor.Kind != GameplayKind.Sheep && actor.Kind != GameplayKind.Worker && actor.AttackSequence != m_DotsAttackSequence)
+                bool syncedThrust = actor.LancerThrust != 0 && this is LancerUnit;
+                if (syncedThrust && this is LancerUnit lancer) lancer.ApplyThrust(actor, body);
+                if (!syncedArrow && !syncedCombo && !syncedThrust && actor.Kind != GameplayKind.Sheep && actor.Kind != GameplayKind.Worker && actor.AttackSequence != m_DotsAttackSequence)
                     PlayAttackTrigger(new Vector2(actor.Facing.x, actor.Facing.y));
             }
             m_DotsAttackSequence = actor.AttackSequence;
@@ -163,7 +167,6 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
                 if (m_FlashCoroutine != null) StopCoroutine(m_FlashCoroutine);
                 m_FlashCoroutine = StartCoroutine(FlashEffect(m_DamageFlashColor, 1, 0.2f));
             }
-            ShowDamagePopup(previousHealth - m_CurrentHealth);
         }
         m_ApplyingDotsSnapshot = false;
     }
