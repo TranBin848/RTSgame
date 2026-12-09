@@ -1,21 +1,23 @@
-# Đạn phép tím của Monk
+# Hồi máu và đạn phép tím của Monk
 
 ## Cách chơi và cấu hình
 
-Nghiên cứu `military_archery`, xây Archery Range và huấn luyện Monk bằng nút `G`. Monk tự tìm quái trong tầm hoặc nhận lệnh đánh mục tiêu. Monk phát `MonkCast` rồi phóng đạn. Prefab đặt tầm đánh 4,5, tốc độ đạn 12, windup 0,5 giây, chu kỳ 1,8 giây và sát thương 12. Vụ nổ là hiệu ứng tại điểm trúng, sát thương áp dụng lên mục tiêu va chạm.
+Nghiên cứu `military_archery`, xây Archery Range và huấn luyện Monk bằng nút `G`. Monk có hai động tác `MonkCastSpell` và `MonkCastHeal`. Sau khi phóng phép, lượt kế tiếp ưu tiên hồi máu. Nếu tất cả đồng minh trong tầm đầy máu, Monk tiếp tục tung phép. Khi chỉ có đồng minh bị thương quanh mình, Monk có thể hồi máu ngoài giao tranh. Phép và hồi máu cùng dùng tầm 4,5, lấy đà 0,5 giây và chu kỳ 1,8 giây từ prefab.
 
 ## Dữ liệu hình ảnh
 
-Các sheet tím `MonkBoltPurple` và `MonkImpactPurple` lưu cùng hai PNG nguồn trong `Assets/Game/Images/VFXFilter`. Bản tím giữ alpha và kích thước frame gốc, đổi màu theo độ sáng kết hợp kênh sáng nhất qua bốn mốc `#241138`, `#7134C9`, `#BF81FF`, `#FAEDFF`. Đạn gồm 6 frame 72 × 32, phát 16 fps, pivot lệch về đầu viên đạn. Vụ nổ gồm 18 frame 64 × 64, phát 20 fps. Cả hai dùng Point và 64 PPU. Có thể xem từng clip ở nhóm **Đạn** trong `PostProcessingPreview` và xem `MonkCast` ở mục Monk.
+`MonkCastHeal` dùng nguyên các sprite nguồn của `MonkCast`. `MonkCastSpell` dùng sheet `MonkCastPurple`, chỉ đổi các pixel xanh chanh của hạt phép sang tím. Khi hồi máu thành công, đối tượng nhận máu phát các sprite của `MonkHealEffect` ở vị trí của mình. Quả cầu `MonkBoltPurple` tăng kích thước 30%. `MonkImpactPurple` có 18 frame ở 20 fps và được vẽ theo đường kính vụ nổ.
 
 ## Tích hợp DOTS
 
-`GameplayActorJob` quyết định mục tiêu và thời điểm phóng, rồi tạo `ProjectileRequest`. `SwarmProjectileJob` dùng swept collider để chọn điểm va chạm sớm nhất và gửi đúng một `DamageEvent`. Khi viên đạn Monk trúng quái faction 1, job gửi thêm vị trí tiếp xúc cho hiệu ứng. Đạn hết hạn, mất mục tiêu hoặc chạm vật cản không tạo vụ nổ. Vụ nổ không áp dụng thêm sát thương.
+`GameplayActorJob` tìm quân đồng minh còn sống có tỷ lệ HP thấp nhất. Yêu cầu hồi được áp dụng tuần tự sau job, mỗi lần tối đa 16 HP và chặn ở máu tối đa, sau đó phát event cho hiệu ứng. Mục tiêu phép là quái trong tầm có nhiều quái nhất trong bán kính nổ 1,2, tính cả bán kính thân quái. Nếu bằng nhau, Monk ưu tiên mục tiêu gần hơn. Va chạm swept với mục tiêu kích hoạt một vụ nổ tại tâm quái và một `DamageEvent` 12 HP cho mỗi quái trong vùng. Vật cản vẫn có thể chặn đạn. Save lưu lượt ưu tiên, loại động tác và mục tiêu đang lấy đà.
 
 `SwarmSimulationSystem` giữ tối đa 128 hiệu ứng đang phát trong khoảng 0,9 giây. Đạn và vụ nổ đi qua `SwarmInstancedRenderer` nên cùng chịu fog. Vụ nổ là dữ liệu hiển thị tạm thời, được dọn khi reset hoặc nhập snapshot. Đạn đang bay lưu bằng định danh `monk_bolt` trong save catalog. `MonkBolt` dùng lại đường projectile MonoBehaviour đến mục tiêu ở scene legacy.
 
 ## Kiểm tra và giới hạn
 
-Unity EditMode đạt 91/91 test, gồm va chạm swept, đúng một lần sát thương/vụ nổ, hết thời lượng và vật cản chặn cả sát thương lẫn vụ nổ trên quái. Kiểm trong `ProceduralGame` thấy `MonkCast` và đạn bay khi quái còn 100 máu; quái còn 88 máu sau một vụ nổ tại điểm tiếp xúc, quái cạnh bên giữ 100 máu, hiệu ứng tự hết. Đã kiểm ánh xạ lưu đạn đang bay trong catalog. Để đo, dùng `RTS.DOTS.Tick` và số batch của `SwarmInstancedRenderer`, giữ seed, camera và số Monk cố định khi so sánh. Chưa thử tải nhiều Monk, vòng lưu/tải, bản Player hoặc combat legacy.
+Trong CombatTest, đặt một quái lẻ gần Monk, một cụm trong tầm và hai quân đồng minh có mức HP khác nhau. Kiểm Monk ưu tiên cụm, mỗi quái trong vùng trừ máu một lần, quân thấp máu được hồi ở lượt kế và hiệu ứng bám theo quân đó. Để đo, dùng `RTS.DOTS.Tick` và số batch của `SwarmInstancedRenderer`, giữ seed, camera và số Monk cố định khi so sánh. Chi phí chọn mục tiêu tăng theo số quái trong các ô mà Monk truy vấn.
 
-Nguồn đối chiếu trong dự án gồm `Monk.prefab`, `SwarmVisualLibrary`, `GameplayActorJobs.cs`, `SwarmJobs.cs`, `SwarmSimulationSystem.cs`, `MonkBolt.cs` và hai sheet nguồn do người dùng cung cấp.
+Fixture Play Mode trong CombatTest ghi nhận `MonkCastPurple` ở lượt phép, hai quái trong cụm cùng giảm từ 100 xuống 88 HP và quái lẻ giữ 100 HP tại thời điểm nổ. Lượt hồi dùng sheet `Heal`, Warrior tăng từ 35 lên 51 HP và hiệu ứng xuất hiện trên Warrior ở tick hồi máu.
+
+Nguồn đối chiếu trong dự án gồm `Monk.prefab`, `SwarmVisualLibrary`, `GameplayActorJobs.cs`, `SwarmJobs.cs`, `SwarmSimulationSystem.cs`, `MonkBolt.cs` và các sheet nguồn.

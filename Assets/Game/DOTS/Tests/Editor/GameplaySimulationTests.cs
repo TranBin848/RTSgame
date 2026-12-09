@@ -258,6 +258,59 @@ namespace RTS.DOTS.Tests
             Assert.That(EM.GetComponentData<CombatBody>(enemy).Health, Is.EqualTo(100));
         }
 
+        [Test] public void MonkCastsAtTheClusterThenHealsTheLowestHealthAlly()
+        {
+            var monk = Actor(GameplayKind.Monk, new float2(10), 0);
+            var actor = EM.GetComponentData<GameplayActor>(monk);
+            actor.Range = 4.5f;
+            actor.Interval = .6f;
+            actor.Damage = 12;
+            EM.SetComponentData(monk, actor);
+            var near = Enemy(new float2(8, 10));
+            var middle = Enemy(new float2(13, 10));
+            var neighbour = Enemy(new float2(13, 11));
+            var ally = Actor(GameplayKind.Soldier, new float2(10, 11), 0);
+            var lower = Actor(GameplayKind.Worker, new float2(10, 9), 0);
+            var recipient = EM.GetComponentData<CombatBody>(lower);
+            recipient.Health = 30;
+            EM.SetComponentData(lower, recipient);
+            recipient = EM.GetComponentData<CombatBody>(ally);
+            recipient.Health = 40;
+            EM.SetComponentData(ally, recipient);
+            Tick();
+            actor = EM.GetComponentData<GameplayActor>(monk);
+            Assert.That(actor.MonkCast, Is.EqualTo(MonkCastKind.Spell));
+            Assert.That(actor.MonkCastTarget == middle || actor.MonkCastTarget == neighbour, Is.True);
+            Tick(40);
+            Assert.That(EM.GetComponentData<CombatBody>(near).Health, Is.EqualTo(100));
+            Assert.That(EM.GetComponentData<CombatBody>(middle).Health, Is.EqualTo(88));
+            Assert.That(EM.GetComponentData<CombatBody>(neighbour).Health, Is.EqualTo(88));
+            Assert.That(EM.GetComponentData<CombatBody>(ally).Health, Is.EqualTo(40));
+            Assert.That(EM.GetComponentData<CombatBody>(lower).Health, Is.EqualTo(46));
+            Assert.That(m_Gameplay.TryTakeEvent(out var heal), Is.True);
+            Assert.That(heal.Kind, Is.EqualTo(GameplayEventKind.MonkHeal));
+            Assert.That(heal.Entity, Is.EqualTo(lower));
+            Tick(40);
+            Assert.That(EM.GetComponentData<GameplayActor>(monk).MonkCast, Is.EqualTo(MonkCastKind.Spell));
+        }
+
+        [Test] public void MonkCastsAgainWhenNoOtherAllyNeedsHealing()
+        {
+            var monk = Actor(GameplayKind.Monk, new float2(10), 0);
+            var actor = EM.GetComponentData<GameplayActor>(monk);
+            actor.Range = 4.5f;
+            actor.Interval = .6f;
+            EM.SetComponentData(monk, actor);
+            var caster = EM.GetComponentData<CombatBody>(monk);
+            caster.Health = 50;
+            EM.SetComponentData(monk, caster);
+            var enemy = Enemy(new float2(12, 10));
+            Tick(54);
+            Assert.That(EM.GetComponentData<CombatBody>(enemy).Health, Is.EqualTo(80));
+            Assert.That(EM.GetComponentData<CombatBody>(monk).Health, Is.EqualTo(50));
+            Assert.That(m_Gameplay.TryTakeEvent(out _), Is.False);
+        }
+
         [Test] public void SoldierWithoutWarriorFlagKeepsSingleTargetAttack()
         {
             var lancer = Actor(GameplayKind.Soldier, new float2(10), 0);

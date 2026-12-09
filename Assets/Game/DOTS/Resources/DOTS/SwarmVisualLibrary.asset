@@ -164,6 +164,6 @@ MonoBehaviour:
     Attack: []
     Dead: []
     FramesPerSecond: 20
-    Scale: 1.6
+    Scale: 1
     FootOffset: -0.5
     RotateWithVelocity: 0

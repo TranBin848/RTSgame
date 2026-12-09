@@ -323,6 +323,18 @@ MonoBehaviour:
   m_MirrorSpawnPointWithFacing: 1
   m_FireByAnimationEvent: 0
   m_FallbackShootDelay: 0.5
+  m_HealEffectFrames:
+  - {fileID: -147361799, guid: 5a3cc5e25d9751947866b25a49de47bf, type: 3}
+  - {fileID: -1640471395, guid: 5a3cc5e25d9751947866b25a49de47bf, type: 3}
+  - {fileID: 1980010775, guid: 5a3cc5e25d9751947866b25a49de47bf, type: 3}
+  - {fileID: 644639776, guid: 5a3cc5e25d9751947866b25a49de47bf, type: 3}
+  - {fileID: -194700905, guid: 5a3cc5e25d9751947866b25a49de47bf, type: 3}
+  - {fileID: 1098543587, guid: 5a3cc5e25d9751947866b25a49de47bf, type: 3}
+  - {fileID: 832671200, guid: 5a3cc5e25d9751947866b25a49de47bf, type: 3}
+  - {fileID: -1095391867, guid: 5a3cc5e25d9751947866b25a49de47bf, type: 3}
+  - {fileID: 1263366753, guid: 5a3cc5e25d9751947866b25a49de47bf, type: 3}
+  - {fileID: 1455789896, guid: 5a3cc5e25d9751947866b25a49de47bf, type: 3}
+  - {fileID: -865019142, guid: 5a3cc5e25d9751947866b25a49de47bf, type: 3}
 --- !u!114 &5164756322195203726
 MonoBehaviour:
   m_ObjectHideFlags: 0

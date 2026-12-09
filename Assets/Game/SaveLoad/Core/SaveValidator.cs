@@ -78,6 +78,9 @@ namespace RTS.SaveLoad
                         && a.Windup >= -1 && a.Damage >= 0 && a.RandomSeed >= 0 && obj.MaxHealth > 0 && a.MinIdle >= 0 && a.MaxIdle >= a.MinIdle
                         && a.MinGraze >= 0 && a.MaxGraze >= a.MinGraze && a.FleeDistance >= 0 && a.FleeJitter >= 0, "Invalid actor state.");
                     Ref(a.Target, SaveCapability.Body); Ref(a.LastDamager, SaveCapability.Body);
+                    Require(a.MonkCast >= 0 && a.MonkCast <= 2 &&
+                        (a.Kind == 6 || a.MonkCast == 0 && !a.MonkHealNext && a.MonkCastTarget == 0), "Invalid Monk cast state.");
+                    Ref(a.MonkCastTarget, SaveCapability.Body);
                     Parameters(a.Projectile);
                 }
                 if (obj.Worker is { } w)

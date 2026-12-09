@@ -109,6 +109,7 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
         transform.position = new Vector3(body.Position.x - offset.x, body.Position.y - offset.y, transform.position.z);
         if (body.Health <= 0 && m_Collider != null && this is not SheepUnit) m_Collider.enabled = false;
         if (m_SpriteRenderer != null && Mathf.Abs(actor.Facing.x) > .001f) m_SpriteRenderer.flipX = actor.Facing.x < 0;
+        if (body.Health > 0 && this is MonkUnit monk && actor.Windup >= 0) monk.PlayDotsCast(actor);
         if (body.Health > 0) return;
         CurrentState = UnitState.Dead;
         UnregisterFromGame();
@@ -154,7 +155,10 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
                 bool syncedThrust = actor.LancerThrust != 0 && this is LancerUnit;
                 if (syncedThrust && this is LancerUnit lancer) lancer.ApplyThrust(actor, body);
                 if (!syncedArrow && !syncedCombo && !syncedThrust && actor.Kind != GameplayKind.Sheep && actor.Kind != GameplayKind.Worker && actor.AttackSequence != m_DotsAttackSequence)
-                    PlayAttackTrigger(new Vector2(actor.Facing.x, actor.Facing.y));
+                {
+                    if (this is MonkUnit monk) monk.PlayDotsCast(actor);
+                    else PlayAttackTrigger(new Vector2(actor.Facing.x, actor.Facing.y));
+                }
             }
             m_DotsAttackSequence = actor.AttackSequence;
             if (this is WorkerUnit worker) worker.ApplyDotsWorkerPresentation();

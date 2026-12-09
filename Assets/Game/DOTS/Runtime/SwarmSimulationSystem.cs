@@ -360,7 +360,7 @@ namespace RTS.DOTS
                 if (m_MonkImpacts.Count == MonkImpactLimit) continue;
                 m_MonkImpacts.Add(new SwarmRenderData
                 {
-                    Position = position, VisualId = MonkSpellVisuals.Impact, VisualScale = 1,
+                    Position = position, VisualId = MonkSpellVisuals.Impact, VisualScale = MonkSpellVisuals.Radius * 2,
                     State = SwarmState.Attacking, Projectile = 1
                 });
             }

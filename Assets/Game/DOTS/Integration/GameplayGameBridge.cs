@@ -187,7 +187,9 @@ public sealed partial class SwarmGameBridge
         while (Gameplay.TryTakeEvent(out var evt))
         {
             PresentationEvent?.Invoke(evt);
-            if (evt.Kind == GameplayEventKind.TrainComplete && m_TrainingViews.Remove(evt.RequestId, out var request))
+            if (evt.Kind == GameplayEventKind.MonkHeal && ViewFor(evt.Source) is MonkUnit monk && ViewFor(evt.Entity) is Unit recipient)
+                monk.PlayHealEffect(recipient);
+            else if (evt.Kind == GameplayEventKind.TrainComplete && m_TrainingViews.Remove(evt.RequestId, out var request))
             {
                 using var sample = TrainingCompleteMarker.Auto();
                 if (request.Building != null && request.Building.CurrentState != UnitState.Dead)

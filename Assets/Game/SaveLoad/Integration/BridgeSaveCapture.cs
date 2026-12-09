@@ -61,6 +61,7 @@ public sealed partial class SwarmGameBridge
             if (state.Actor is { } a) value.Actor = new ActorSaveData
             {
                 Kind = (int)a.Kind, State = (int)a.State, Task = (int)a.Task, Target = Id(a.Target), LastDamager = Id(a.LastDamager),
+                MonkCastTarget = Id(a.MonkCastTarget), MonkCast = (int)a.MonkCast, MonkHealNext = a.MonkHealNext != 0,
                 Destination = V(a.Destination), Facing = V(a.Facing), ProjectileOffset = V(a.ProjectileOffset),
                 Speed = a.Speed, Range = a.Range, Detection = a.Detection, Interval = a.Interval, Delay = a.Delay,
                 Cooldown = a.Cooldown, Windup = a.Windup, ThinkTimer = a.ThinkTimer, RepathTimer = a.RepathTimer,

@@ -22,6 +22,8 @@ namespace RTS.DOTS
             if (state.Body is { } b)
             {
                 b.ExternalId = externalId;
+                if (state.Actor is { } owner && owner.Kind is GameplayKind.Worker or GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Monk)
+                    b.HealCapacity = owner.MaxHealth;
                 b.Collider = math.all(state.BoxHalfSize > 0) ? CreateBox(state.BoxHalfSize) : CreateSphere(b.Radius);
                 Write(b);
             }

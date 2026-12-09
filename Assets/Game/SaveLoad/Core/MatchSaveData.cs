@@ -88,7 +88,9 @@ namespace RTS.SaveLoad
     [Serializable] public sealed class ActorSaveData
     {
         public int Kind, State, Task;
-        public long Target, LastDamager;
+        public long Target, LastDamager, MonkCastTarget;
+        public int MonkCast;
+        public bool MonkHealNext;
         public SaveVector Destination, Facing, ProjectileOffset;
         public float Speed, Range, Detection, Interval, Delay, Cooldown, Windup, ThinkTimer, RepathTimer;
         public float MinIdle, MaxIdle, MinGraze, MaxGraze, GrazeTimer, FleeDistance, FleeJitter;

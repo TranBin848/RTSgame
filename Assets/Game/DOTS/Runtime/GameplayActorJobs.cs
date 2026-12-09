@@ -210,6 +210,7 @@ namespace RTS.DOTS
         [ReadOnly] public NativeArray<byte> Walkable;
         public NativeQueue<DamageEvent>.ParallelWriter Damage;
         public NativeQueue<ProjectileRequest>.ParallelWriter Shots;
+        public NativeQueue<MonkHealRequest>.ParallelWriter MonkHeals;
         public float DeltaTime, CellSize;
         public float2 Origin;
         public int2 Size;
@@ -349,6 +350,11 @@ namespace RTS.DOTS
         {
             if (Construction.HasComponent(entity) && Construction[entity].Active != 0) return;
             actor.Cooldown = math.max(0, actor.Cooldown - DeltaTime); actor.ThinkTimer -= DeltaTime;
+            if (actor.Kind == GameplayKind.Monk)
+            {
+                MonkCombat(entity, ref actor, body, path);
+                return;
+            }
             if (actor.LancerThrust != 0 && actor.Windup >= 0)
             {
                 float remaining = actor.Windup - DeltaTime;
@@ -487,18 +493,18 @@ namespace RTS.DOTS
                     actor.Windup = -1;
                     if (inRange)
                     {
-                        if (actor.Kind is GameplayKind.Archer or GameplayKind.Tower or GameplayKind.Monk)
+                        if (actor.Kind is GameplayKind.Archer or GameplayKind.Tower)
                         {
                             var p = actor.Projectile; float2 offset = actor.ProjectileOffset;
                             offset.x = math.abs(offset.x) * (target.Body.Position.x < body.Position.x ? -1 : 1);
                             bool opening = actor.Kind == GameplayKind.Archer && Volley && actor.QuietSeconds >= 5;
                             var shot = new ProjectileRequest { Owner = entity, Target = actor.Target, Position = body.Position + offset,
                                 Aim = target.Body.Position, Damage = GameplaySimulationSystem.EffectiveGatherAmount(actor.Damage, actor.Kind == GameplayKind.Tower ? TowerMultiplier : opening && marked ? 1.25f : 1), Faction = body.Faction,
-                                VisualId = actor.Kind == GameplayKind.Monk ? MonkSpellVisuals.Bolt : 2,
+                                VisualId = 2,
                                 Speed = p.Speed, Arc = p.Arc, ArcHeight = p.ArcHeight, Spinning = p.Spinning, VisualScale = p.VisualScale,
                                 MinDuration = p.MinDuration, MaxDuration = p.MaxDuration, DurationFactor = p.DurationFactor };
                             Shots.Enqueue(shot);
-                            if (actor.Kind != GameplayKind.Monk && (opening || actor.AmmoShots > 0))
+                            if (opening || actor.AmmoShots > 0)
                             {
                                 shot.Position.y += 0.14f;
                                 shot.SupplyArrow = (byte)(actor.AmmoShots > 0 ? 1 : 0);
@@ -537,6 +543,119 @@ namespace RTS.DOTS
             if (before > WarriorMelee.Duration - WarriorMelee.SecondHit && after <= WarriorMelee.Duration - WarriorMelee.SecondHit) Sweep(entity, actor, body);
             actor.Windup = after <= 0 ? -1 : after;
         }
+
+        void MonkCombat(Entity entity, ref GameplayActor actor, CombatBody body, DynamicBuffer<GameplayWaypoint> path)
+        {
+            if (actor.Windup >= 0 && actor.MonkCast != MonkCastKind.None)
+            {
+                actor.Windup -= DeltaTime;
+                if (actor.Windup > 0) return;
+                actor.Windup = -1;
+                if (!Targets.TryGetValue(actor.MonkCastTarget, out var target) ||
+                    GameplayMath.DistanceToBody(body.Position, target.Body) > actor.Range)
+                {
+                    actor.Cooldown = 0;
+                    return;
+                }
+                if (actor.MonkCast == MonkCastKind.Heal)
+                    MonkHeals.Enqueue(new MonkHealRequest { Caster = entity, Target = target.Entity });
+                else
+                {
+                    var p = actor.Projectile;
+                    float2 offset = actor.ProjectileOffset;
+                    offset.x = math.abs(offset.x) * (actor.Facing.x < 0 ? -1 : 1);
+                    Shots.Enqueue(new ProjectileRequest { Owner = entity, Target = target.Entity,
+                        Position = body.Position + offset, Aim = target.Body.Position, Damage = actor.Damage,
+                        Faction = body.Faction, VisualId = MonkSpellVisuals.Bolt, Speed = p.Speed,
+                        Arc = p.Arc, ArcHeight = p.ArcHeight, Spinning = p.Spinning,
+                        VisualScale = p.VisualScale * MonkSpellVisuals.BoltScale, MinDuration = p.MinDuration,
+                        MaxDuration = p.MaxDuration, DurationFactor = p.DurationFactor });
+                    actor.MonkHealNext = 1;
+                }
+                return;
+            }
+
+            if (actor.SuppressAcquire != 0) return;
+            if (actor.State == GameplayState.Attacking && actor.Cooldown > math.max(0, actor.Interval - 1.1f)) return;
+            bool hasTarget = Targets.TryGetValue(actor.Target, out var ordered) && ordered.Body.Faction != body.Faction;
+            if (!hasTarget) actor.Target = Entity.Null;
+            if (actor.Cooldown <= 0 && (actor.ThinkTimer <= 0 || hasTarget))
+            {
+                actor.ThinkTimer = .15f;
+                var heal = actor.MonkHealNext != 0 ? FindMonkTarget(body, actor.Range, true, exclude: entity) : default;
+                var spell = heal.Entity == Entity.Null && (actor.Offensive != 0 || hasTarget)
+                    ? FindMonkTarget(body, actor.Range, false) : default;
+                if (spell.Entity == Entity.Null && heal.Entity == Entity.Null && hasTarget &&
+                    GameplayMath.DistanceToBody(body.Position, ordered.Body) <= actor.Range)
+                    spell = ordered;
+                if (spell.Entity == Entity.Null && heal.Entity == Entity.Null)
+                    heal = FindMonkTarget(body, actor.Range, true, exclude: entity);
+                var target = heal.Entity != Entity.Null ? heal : spell;
+                if (target.Entity != Entity.Null)
+                {
+                    actor.MonkCast = heal.Entity != Entity.Null ? MonkCastKind.Heal : MonkCastKind.Spell;
+                    actor.MonkCastTarget = target.Entity;
+                    actor.Facing = math.normalizesafe(target.Body.Position - body.Position, actor.Facing);
+                    actor.Windup = actor.Delay;
+                    actor.Cooldown = actor.Interval;
+                    actor.AttackSequence++;
+                    actor.Moving = actor.PathDirty = 0;
+                    actor.State = GameplayState.Attacking;
+                    actor.Task = GameplayTask.Attack;
+                    path.Clear();
+                    return;
+                }
+                if (!hasTarget && actor.Offensive != 0)
+                {
+                    ordered = FindMonkTarget(body, actor.Detection, false, false);
+                    actor.Target = ordered.Entity;
+                    hasTarget = ordered.Entity != Entity.Null;
+                }
+            }
+            if (hasTarget && actor.Speed > 0 && actor.Offensive != 0 &&
+                GameplayMath.DistanceToBody(body.Position, ordered.Body) > actor.Range)
+                GameplayEconomyJob.Approach(ref actor, ordered.Body.Position);
+            else if (actor.Moving != 0 || actor.State == GameplayState.Attacking)
+            {
+                actor.Moving = actor.PathDirty = 0;
+                actor.State = GameplayState.Idle;
+                path.Clear();
+            }
+        }
+
+        TargetSnapshot FindMonkTarget(CombatBody caster, float range, bool heal, bool preferCluster = true, Entity exclude = default)
+        {
+            TargetSnapshot best = default;
+            int bestCount = 0;
+            float bestScore = float.MaxValue;
+            int2 min = SwarmMath.SpatialCell(caster.Position - range), max = SwarmMath.SpatialCell(caster.Position + range);
+            for (int y = min.y; y <= max.y; y++)
+            for (int x = min.x; x <= max.x; x++)
+            {
+                int2 cell = new int2(x, y);
+                if (!Grid.TryGetFirstValue(cell, out var candidate, out var iterator)) continue;
+                do
+                {
+                    if (candidate.Entity == exclude) continue;
+                    var body = candidate.Body;
+                    if (heal ? body.Faction != caster.Faction || body.HealCapacity <= body.Health : body.Faction != 1) continue;
+                    if (!math.all(cell == FirstQueryCell(body, min))) continue;
+                    float distance = GameplayMath.DistanceToBody(caster.Position, body);
+                    if (distance > range) continue;
+                    float score = heal ? body.Health / body.HealCapacity : distance;
+                    int count = !heal && preferCluster ? SwarmProjectileJob.MonkBlast(Grid, body.Position) : 0;
+                    if (count < bestCount || count == bestCount && (score > bestScore ||
+                        score == bestScore && candidate.Entity.Index >= best.Entity.Index)) continue;
+                    bestCount = count;
+                    bestScore = score;
+                    best = candidate;
+                } while (Grid.TryGetNextValue(out candidate, ref iterator));
+            }
+            return best;
+        }
+
+        static int2 FirstQueryCell(CombatBody body, int2 min) =>
+            math.max(min, SwarmMath.SpatialCell(math.min(body.PreviousPosition, body.Position) - body.Radius));
 
         int QueryThrust(Entity source, Entity primary, float2 tip, float2 direction, float leadTime, int damage)
         {

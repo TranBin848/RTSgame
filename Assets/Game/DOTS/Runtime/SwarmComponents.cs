@@ -15,6 +15,10 @@ namespace RTS.DOTS
         public const int Bolt = 4, Impact = 5;
         public const int ImpactFrames = 18, ImpactFramesPerSecond = 20;
         public const float ImpactDuration = (float)ImpactFrames / ImpactFramesPerSecond;
+        public const float Radius = 1.2f, BoltScale = 1.3f;
+        public const int HealAmount = 16;
+        public static bool InBlast(CombatBody body, float2 point) =>
+            math.distancesq(body.Position, point) <= (Radius + body.Radius) * (Radius + body.Radius);
     }
 
     // Simulation coordinates are XY. Visual Z and ballistic height never enter collision queries.
@@ -23,6 +27,7 @@ namespace RTS.DOTS
         public float2 Position, PreviousPosition;
         public float Radius, Health;
         public int Faction, ExternalId;
+        public int HealCapacity;
         public byte Targetable;
         public BlobAssetReference<Collider> Collider;
     }

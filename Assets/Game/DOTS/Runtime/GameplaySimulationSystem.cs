@@ -16,6 +16,7 @@ namespace RTS.DOTS
         NativeQueue<GameplayEvent> m_Events;
         NativeQueue<DamageEvent> m_Damage;
         NativeQueue<ProjectileRequest> m_Shots;
+        NativeQueue<MonkHealRequest> m_MonkHeals;
         NativeArray<byte> m_Walkable;
         NativeArray<int> m_Costs, m_Parents, m_Heap, m_Positions;
         float2 m_Origin;
@@ -48,6 +49,7 @@ namespace RTS.DOTS
             m_Damage = new NativeQueue<DamageEvent>(Allocator.Persistent);
             m_MarkedTargets = new NativeList<Entity>(Allocator.Persistent);
             m_Shots = new NativeQueue<ProjectileRequest>(Allocator.Persistent);
+            m_MonkHeals = new NativeQueue<MonkHealRequest>(Allocator.Persistent);
             WalletEntity = EntityManager.CreateEntity(typeof(PlayerWallet), typeof(PlayerResearch), typeof(MatchStatistics));
         }
 
@@ -72,6 +74,12 @@ namespace RTS.DOTS
             actor.RandomSeed = entity.Index; // Persist the original seed so remapping Entity does not change sheep RNG.
             actor.Interval = math.max(0.1f, actor.Interval); actor.Delay = math.max(0, actor.Delay);
             actor.Windup = -1; actor.Facing = new float2(1, 0);
+            if (actor.Kind is GameplayKind.Worker or GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Monk)
+            {
+                var body = EntityManager.GetComponentData<CombatBody>(entity);
+                body.HealCapacity = actor.MaxHealth > 0 ? actor.MaxHealth : (int)math.ceil(body.Health);
+                EntityManager.SetComponentData(entity, body);
+            }
             EntityManager.AddComponentData(entity, actor);
             EntityManager.AddBuffer<GameplayWaypoint>(entity);
         }
@@ -297,7 +305,7 @@ namespace RTS.DOTS
         public void ResetGameplay()
         { RequireSnapshotMutable();
             Dependency.Complete(); EntityManager.DestroyEntity(m_Actors); EntityManager.DestroyEntity(m_Resources);
-            EntityManager.SetComponentData(WalletEntity, new PlayerWallet()); m_Events.Clear(); m_Damage.Clear(); m_Shots.Clear(); TickCount = 0;
+            EntityManager.SetComponentData(WalletEntity, new PlayerWallet()); m_Events.Clear(); m_Damage.Clear(); m_Shots.Clear(); m_MonkHeals.Clear(); TickCount = 0;
             EntityManager.SetComponentData(WalletEntity, new PlayerResearch()); m_ResearchConfigured = false;
             EntityManager.SetComponentData(WalletEntity, new MatchStatistics());
             Outcome = MatchOutcome.Running; SurvivalNights = 0;
@@ -365,7 +373,7 @@ namespace RTS.DOTS
                 Volley = IsTechnologyUnlocked("military_volley"), Beacon = IsTechnologyUnlocked("expansion_beacon"),
                 Targets = m_Targets, Grid = m_Spatial, Resources = GetComponentLookup<GameplayResource>(true),
                 Construction = GetComponentLookup<GameplayConstruction>(true), Walkable = m_Walkable,
-                Damage = m_Damage.AsParallelWriter(), Shots = m_Shots.AsParallelWriter(),
+                Damage = m_Damage.AsParallelWriter(), Shots = m_Shots.AsParallelWriter(), MonkHeals = m_MonkHeals.AsParallelWriter(),
                 DeltaTime = dt, CellSize = m_CellSize, Origin = m_Origin, Size = m_Size
             }.ScheduleParallel(Dependency);
             Dependency.Complete();
@@ -378,6 +386,20 @@ namespace RTS.DOTS
             Dependency.Complete();
             m_PathCursor = actors.Length > 0 ? (m_PathCursor + math.max(1, PathBudget)) % actors.Length : 0;
             while (m_Damage.TryDequeue(out var damage)) m_Combat.QueueDamage(damage);
+            while (m_MonkHeals.TryDequeue(out var heal))
+            {
+                if (!EntityManager.Exists(heal.Target) || !EntityManager.Exists(heal.Caster)) continue;
+                var recipient = EntityManager.GetComponentData<CombatBody>(heal.Target);
+                var caster = EntityManager.GetComponentData<GameplayActor>(heal.Caster);
+                if (recipient.Health <= 0 || recipient.Health >= recipient.HealCapacity || recipient.Targetable == 0) continue;
+                int amount = (int)math.ceil(math.min(MonkSpellVisuals.HealAmount, recipient.HealCapacity - recipient.Health));
+                recipient.Health = math.min(recipient.HealCapacity, recipient.Health + MonkSpellVisuals.HealAmount);
+                EntityManager.SetComponentData(heal.Target, recipient);
+                caster.MonkHealNext = 0;
+                EntityManager.SetComponentData(heal.Caster, caster);
+                m_Events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.MonkHeal, Entity = heal.Target,
+                    Source = heal.Caster, Position = recipient.Position, Amount = amount });
+            }
             int supplyArrows = 0;
             while (m_Shots.TryDequeue(out var shot)) { m_Combat.SpawnProjectile(shot); supplyArrows += shot.SupplyArrow; }
             if (supplyArrows > 0)
@@ -394,6 +416,6 @@ namespace RTS.DOTS
             if (m_Heap.IsCreated) m_Heap.Dispose(); if (m_Positions.IsCreated) m_Positions.Dispose();
         }
         protected override void OnDestroy()
-        { Dependency.Complete(); DisposeGrid(); m_Targets.Dispose(); m_Spatial.Dispose(); m_Events.Dispose(); m_Damage.Dispose(); m_Shots.Dispose(); m_MarkedTargets.Dispose(); }
+        { Dependency.Complete(); DisposeGrid(); m_Targets.Dispose(); m_Spatial.Dispose(); m_Events.Dispose(); m_Damage.Dispose(); m_Shots.Dispose(); m_MarkedTargets.Dispose(); m_MonkHeals.Dispose(); }
     }
 }

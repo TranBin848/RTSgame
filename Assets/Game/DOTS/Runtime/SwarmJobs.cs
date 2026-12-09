@@ -224,6 +224,31 @@ namespace RTS.DOTS
         [ReadOnly] public BlobAssetReference<Collider> CastShape;
         public float DeltaTime;
 
+        internal static int MonkBlast(NativeParallelMultiHashMap<int2, TargetSnapshot> grid, float2 center,
+            Entity owner = default, int amount = 0, NativeQueue<DamageEvent>.ParallelWriter damage = default)
+        {
+            int count = 0;
+            int2 min = SwarmMath.SpatialCell(center - MonkSpellVisuals.Radius);
+            int2 max = SwarmMath.SpatialCell(center + MonkSpellVisuals.Radius);
+            for (int y = min.y; y <= max.y; y++)
+            for (int x = min.x; x <= max.x; x++)
+            {
+                int2 cell = new int2(x, y);
+                if (!grid.TryGetFirstValue(cell, out var target, out var iterator)) continue;
+                do
+                {
+                    var body = target.Body;
+                    int2 first = math.max(min, SwarmMath.SpatialCell(math.min(body.Position, body.PreviousPosition) - body.Radius));
+                    if (body.Faction != 1 || !math.all(cell == first) || !MonkSpellVisuals.InBlast(body, center)) continue;
+                    count++;
+                    if (owner != Entity.Null || amount > 0)
+                        damage.Enqueue(new DamageEvent { Source = owner, Target = target.Entity, Amount = amount,
+                            IncomingDirection = body.Position - center });
+                } while (grid.TryGetNextValue(out target, ref iterator));
+            }
+            return count;
+        }
+
         void Execute(ref SwarmProjectile shot)
         {
             if (shot.Consumed != 0) return;
@@ -234,6 +259,7 @@ namespace RTS.DOTS
             if (hasTarget) shot.Aim = aimed.Body.Position;
             else if (shot.Target != Entity.Null) { shot.Consumed = 1; return; }
             bool archerArc = shot.Arc != 0 && shot.Faction == 0 && shot.VisualId == 2;
+            bool monkBolt = shot.VisualId == MonkSpellVisuals.Bolt && shot.Faction == 0;
             bool landed = shot.Age >= shot.Duration;
             if (shot.Arc != 0) shot.Position = math.lerp(shot.Start, shot.Aim, math.saturate(shot.Age / shot.Duration));
             else
@@ -255,6 +281,7 @@ namespace RTS.DOTS
                 {
                     if (target.Entity == shot.Owner || target.Body.Faction == shot.Faction || !target.Body.Collider.IsCreated) continue;
                     if (archerArc && target.Entity == shot.Target) continue;
+                    if (monkBolt && hasTarget && target.Body.Faction == 1 && target.Entity != shot.Target) continue;
                     // Relative sweep also handles a moving victim crossing a stationary projectile.
                     var input = new ColliderCastInput
                     {
@@ -271,13 +298,16 @@ namespace RTS.DOTS
                 hitEntity = shot.Target;
             if (hitEntity != Entity.Null)
             {
-                Damage.Enqueue(new DamageEvent
+                if (monkBolt && hitFaction == 1 && Targets.TryGetValue(hitEntity, out var impact))
+                {
+                    MonkBlast(Grid, impact.Body.Position, shot.Owner, shot.Damage, Damage);
+                    MonkImpacts.Enqueue(impact.Body.Position);
+                }
+                else Damage.Enqueue(new DamageEvent
                 {
                     Source = shot.Owner, Target = hitEntity, Amount = shot.Damage,
                     IncomingDirection = shot.Position - shot.PreviousPosition
                 });
-                if (shot.VisualId == MonkSpellVisuals.Bolt && hitFaction == 1)
-                    MonkImpacts.Enqueue(math.lerp(shot.PreviousPosition, shot.Position, closest));
                 shot.Consumed = 1;
             }
             else if ((!archerArc || landed) && math.distancesq(shot.Position, shot.Aim) < 0.0001f) shot.Consumed = 1;

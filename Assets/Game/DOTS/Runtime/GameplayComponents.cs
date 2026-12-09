@@ -8,6 +8,7 @@ namespace RTS.DOTS
     public enum GameplayState : byte { Idle, Moving, Attacking, Chopping, Mining, Building, Dead, Collecting }
     public enum GameplayTask : byte { None, Build, Chop, Mine, Attack, ReturnResource, Collect }
     public enum WorkPhase : byte { None, Gathering, Depositing, Constructing, ReturningToShelter, Sheltered }
+    public enum MonkCastKind : byte { None, Spell, Heal }
 
     public struct GameplayActor : IComponentData
     {
@@ -16,6 +17,9 @@ namespace RTS.DOTS
         public GameplayState State;
         public GameplayTask Task;
         public Entity Target, LastDamager;
+        public Entity MonkCastTarget;
+        public MonkCastKind MonkCast;
+        public byte MonkHealNext;
         public float2 Destination, Facing, ProjectileOffset;
         public float Speed, Range, Detection, Interval, Delay, Cooldown, Windup, ThinkTimer, RepathTimer;
         public float MinIdle, MaxIdle, MinGraze, MaxGraze, GrazeTimer, FleeDistance, FleeJitter;
@@ -84,12 +88,13 @@ namespace RTS.DOTS
         }
     }
 
-    public enum GameplayEventKind : byte { Deposit, TrainComplete, ConstructionMiddle, ConstructionComplete, Gather, ResearchComplete, BeaconMark }
+    public enum GameplayEventKind : byte { Deposit, TrainComplete, ConstructionMiddle, ConstructionComplete, Gather, ResearchComplete, BeaconMark, MonkHeal }
+    public struct MonkHealRequest { public Entity Caster, Target; }
     public struct GameplayEvent
     {
         public GameplayEventKind Kind;
         public Entity Entity;
-        public Entity ResourceNode;
+        public Entity ResourceNode, Source;
         public int RequestId, Amount, ResourceType;
         public float2 Position;
     }
