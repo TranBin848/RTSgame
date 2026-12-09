@@ -157,7 +157,7 @@ namespace RTS.SaveLoad
     {
         public long Owner, Target;
         public SaveVector Position, Start, Aim, PreviousPosition;
-        public float Speed, Radius, Lifetime, Age, Duration, ArcHeight, VisualScale;
+        public float Speed, Radius, Lifetime, Age, Duration, ArcHeight, VisualScale, MonkImpactRadius;
         public int Damage, Faction, VisualId;
         public bool Arc, Consumed, Spinning;
     }

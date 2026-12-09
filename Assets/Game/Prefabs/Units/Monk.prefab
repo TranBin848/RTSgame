@@ -323,6 +323,8 @@ MonoBehaviour:
   m_MirrorSpawnPointWithFacing: 1
   m_FireByAnimationEvent: 0
   m_FallbackShootDelay: 0.5
+  m_HealingEnabled: 0
+  m_SpellImpactRadius: 1.8
   m_HealEffectFrames:
   - {fileID: -147361799, guid: 5a3cc5e25d9751947866b25a49de47bf, type: 3}
   - {fileID: -1640471395, guid: 5a3cc5e25d9751947866b25a49de47bf, type: 3}

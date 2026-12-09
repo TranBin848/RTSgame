@@ -220,16 +220,17 @@ namespace RTS.DOTS
         [ReadOnly] public NativeParallelMultiHashMap<int2, TargetSnapshot> Grid;
         [ReadOnly] public NativeParallelHashMap<Entity, TargetSnapshot> Targets;
         public NativeQueue<DamageEvent>.ParallelWriter Damage;
-        public NativeQueue<float2>.ParallelWriter MonkImpacts;
+        public NativeQueue<float3>.ParallelWriter MonkImpacts;
         [ReadOnly] public BlobAssetReference<Collider> CastShape;
         public float DeltaTime;
 
-        internal static int MonkBlast(NativeParallelMultiHashMap<int2, TargetSnapshot> grid, float2 center,
-            Entity owner = default, int amount = 0, NativeQueue<DamageEvent>.ParallelWriter damage = default)
+        internal static int MonkBlast(NativeParallelMultiHashMap<int2, TargetSnapshot> grid, float2 center, float radius,
+            Entity owner = default, int amount = 0, NativeQueue<DamageEvent>.ParallelWriter damage = default,
+            float2 impactDirection = default)
         {
             int count = 0;
-            int2 min = SwarmMath.SpatialCell(center - MonkSpellVisuals.Radius);
-            int2 max = SwarmMath.SpatialCell(center + MonkSpellVisuals.Radius);
+            int2 min = SwarmMath.SpatialCell(center - radius);
+            int2 max = SwarmMath.SpatialCell(center + radius);
             for (int y = min.y; y <= max.y; y++)
             for (int x = min.x; x <= max.x; x++)
             {
@@ -239,11 +240,14 @@ namespace RTS.DOTS
                 {
                     var body = target.Body;
                     int2 first = math.max(min, SwarmMath.SpatialCell(math.min(body.Position, body.PreviousPosition) - body.Radius));
-                    if (body.Faction != 1 || !math.all(cell == first) || !MonkSpellVisuals.InBlast(body, center)) continue;
+                    float reach = radius + body.Radius;
+                    if (body.Faction != 1 || !math.all(cell == first) ||
+                        math.distancesq(body.Position, center) > reach * reach) continue;
                     count++;
                     if (owner != Entity.Null || amount > 0)
                         damage.Enqueue(new DamageEvent { Source = owner, Target = target.Entity, Amount = amount,
-                            IncomingDirection = body.Position - center });
+                            IncomingDirection = math.normalizesafe(body.Position - center, impactDirection),
+                            KnockbackDistance = MonkSpellVisuals.ImpactKnockbackDistance });
                 } while (grid.TryGetNextValue(out target, ref iterator));
             }
             return count;
@@ -300,8 +304,12 @@ namespace RTS.DOTS
             {
                 if (monkBolt && hitFaction == 1 && Targets.TryGetValue(hitEntity, out var impact))
                 {
-                    MonkBlast(Grid, impact.Body.Position, shot.Owner, shot.Damage, Damage);
-                    MonkImpacts.Enqueue(impact.Body.Position);
+                    float radius = MonkSpellVisuals.ImpactRadiusOrDefault(shot.MonkImpactRadius);
+                    // The enemy at the center of the blast follows the incoming bolt.
+                    float2 impactDirection = math.normalizesafe(shot.Position - shot.PreviousPosition,
+                        math.normalizesafe(shot.Aim - shot.Start, new float2(1, 0)));
+                    MonkBlast(Grid, impact.Body.Position, radius, shot.Owner, shot.Damage, Damage, impactDirection);
+                    MonkImpacts.Enqueue(new float3(impact.Body.Position, radius));
                 }
                 else Damage.Enqueue(new DamageEvent
                 {

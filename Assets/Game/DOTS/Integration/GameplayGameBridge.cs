@@ -74,6 +74,11 @@ public sealed partial class SwarmGameBridge
         };
         actor.WarriorCombo = (byte)(unit.GetType() == typeof(WarriorUnit) ? 1 : 0);
         actor.LancerThrust = (byte)(unit is LancerUnit ? 1 : 0);
+        if (unit is MonkUnit monk)
+        {
+            actor.MonkHealingEnabled = (byte)(monk.HealingEnabled ? 1 : 0);
+            actor.MonkImpactRadius = monk.SpellImpactRadius;
+        }
         Projectile projectile = unit is RangerUnit ranger ? ranger.DotsProjectilePrefab : unit is TowerUnit tower ? tower.DotsProjectilePrefab : null;
         actor.Projectile = projectile != null ? ProjectileSettings(projectile) : EnemySpawnSettings.Default.Projectile;
         if (unit is RangerUnit archer)

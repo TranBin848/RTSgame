@@ -19,7 +19,8 @@ namespace RTS.DOTS
         public Entity Target, LastDamager;
         public Entity MonkCastTarget;
         public MonkCastKind MonkCast;
-        public byte MonkHealNext;
+        public byte MonkHealingEnabled, MonkHealNext;
+        public float MonkImpactRadius;
         public float2 Destination, Facing, ProjectileOffset;
         public float Speed, Range, Detection, Interval, Delay, Cooldown, Windup, ThinkTimer, RepathTimer;
         public float MinIdle, MaxIdle, MinGraze, MaxGraze, GrazeTimer, FleeDistance, FleeJitter;

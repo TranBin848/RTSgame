@@ -15,10 +15,12 @@ namespace RTS.DOTS
         public const int Bolt = 4, Impact = 5;
         public const int ImpactFrames = 18, ImpactFramesPerSecond = 20;
         public const float ImpactDuration = (float)ImpactFrames / ImpactFramesPerSecond;
-        public const float Radius = 1.2f, BoltScale = 1.3f;
+        public const float DefaultImpactRadius = 1.8f, BoltScale = 1.3f;
+        public const float ImpactKnockbackDistance = 1.7f;
+        public const float MinImpactRadius = .1f, MaxImpactRadius = 5f;
         public const int HealAmount = 16;
-        public static bool InBlast(CombatBody body, float2 point) =>
-            math.distancesq(body.Position, point) <= (Radius + body.Radius) * (Radius + body.Radius);
+        public static float ImpactRadiusOrDefault(float radius) =>
+            radius > 0 ? math.clamp(radius, MinImpactRadius, MaxImpactRadius) : DefaultImpactRadius;
     }
 
     // Simulation coordinates are XY. Visual Z and ballistic height never enter collision queries.
@@ -63,7 +65,7 @@ namespace RTS.DOTS
     {
         public Entity Owner, Target;
         public float2 Position, Start, Aim, PreviousPosition;
-        public float Speed, Radius, Lifetime, Age, Duration, ArcHeight, VisualScale;
+        public float Speed, Radius, Lifetime, Age, Duration, ArcHeight, VisualScale, MonkImpactRadius;
         public int Damage, Faction, VisualId;
         public byte Arc, Consumed, Spinning;
     }
@@ -88,7 +90,7 @@ namespace RTS.DOTS
         public Entity Owner, Target;
         public float2 Position, Aim;
         public int Damage, Faction, VisualId;
-        public float Speed, ArcHeight, VisualScale;
+        public float Speed, ArcHeight, VisualScale, MonkImpactRadius;
         public byte Arc;
         public byte Spinning;
         public float MinDuration, MaxDuration, DurationFactor;

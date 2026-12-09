@@ -32,7 +32,7 @@ namespace RTS.DOTS
         NativeQueue<DamageEvent> m_Damage;
         NativeQueue<ProjectileRequest> m_Shots;
         NativeQueue<ExternalDamage> m_ExternalDamage;
-        NativeQueue<float2> m_MonkImpactPositions;
+        NativeQueue<float3> m_MonkImpactPositions;
         readonly List<SwarmRenderData> m_MonkImpacts = new(MonkImpactLimit);
         const int MonkImpactLimit = 128;
         NativeParallelHashMap<Entity, int> m_DamageTotals;
@@ -81,7 +81,7 @@ namespace RTS.DOTS
             m_Damage = new NativeQueue<DamageEvent>(Allocator.Persistent);
             m_Shots = new NativeQueue<ProjectileRequest>(Allocator.Persistent);
             m_ExternalDamage = new NativeQueue<ExternalDamage>(Allocator.Persistent);
-            m_MonkImpactPositions = new NativeQueue<float2>(Allocator.Persistent);
+            m_MonkImpactPositions = new NativeQueue<float3>(Allocator.Persistent);
             m_RenderData = new NativeList<SwarmRenderData>(32768, Allocator.Persistent);
             m_AgentArchetype = EntityManager.CreateArchetype(typeof(CombatBody), typeof(SwarmAgent), typeof(SaveIdentity));
             m_ProjectileArchetype = EntityManager.CreateArchetype(typeof(SwarmProjectile), typeof(SaveIdentity));
@@ -239,7 +239,8 @@ namespace RTS.DOTS
                 Start = request.Position, Aim = request.Aim, Damage = math.max(0, request.Damage), Faction = request.Faction,
                 Speed = speed, Radius = 0.08f, Duration = duration,
                 Lifetime = 12, Arc = request.Arc, ArcHeight = request.ArcHeight, VisualId = request.VisualId,
-                VisualScale = request.VisualScale > 0 ? request.VisualScale : 1, Spinning = request.Spinning
+                VisualScale = request.VisualScale > 0 ? request.VisualScale : 1, Spinning = request.Spinning,
+                MonkImpactRadius = request.MonkImpactRadius
             });
             return entity;
         }
@@ -355,12 +356,12 @@ namespace RTS.DOTS
                 if (impact.Age >= MonkSpellVisuals.ImpactDuration) m_MonkImpacts.RemoveAt(i);
                 else m_MonkImpacts[i] = impact;
             }
-            while (m_MonkImpactPositions.TryDequeue(out var position))
+            while (m_MonkImpactPositions.TryDequeue(out var impact))
             {
                 if (m_MonkImpacts.Count == MonkImpactLimit) continue;
                 m_MonkImpacts.Add(new SwarmRenderData
                 {
-                    Position = position, VisualId = MonkSpellVisuals.Impact, VisualScale = MonkSpellVisuals.Radius * 2,
+                    Position = impact.xy, VisualId = MonkSpellVisuals.Impact, VisualScale = impact.z * 2,
                     State = SwarmState.Attacking, Projectile = 1
                 });
             }

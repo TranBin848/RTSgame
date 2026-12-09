@@ -116,6 +116,7 @@ public sealed partial class SwarmGameBridge
             {
                 Owner = Id(s.Owner), Target = Id(s.Target), Position = V(s.Position), Start = V(s.Start), Aim = V(s.Aim), PreviousPosition = V(s.PreviousPosition),
                 Speed = s.Speed, Radius = s.Radius, Lifetime = s.Lifetime, Age = s.Age, Duration = s.Duration, ArcHeight = s.ArcHeight, VisualScale = s.VisualScale,
+                MonkImpactRadius = s.MonkImpactRadius,
                 Damage = s.Damage, Faction = s.Faction, VisualId = s.VisualId, Arc = s.Arc != 0, Consumed = s.Consumed != 0, Spinning = s.Spinning != 0
             };
             result.Add(value);

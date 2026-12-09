@@ -258,13 +258,16 @@ namespace RTS.DOTS.Tests
             Assert.That(EM.GetComponentData<CombatBody>(enemy).Health, Is.EqualTo(100));
         }
 
-        [Test] public void MonkCastsAtTheClusterThenHealsTheLowestHealthAlly()
+        [TestCase(true)]
+        [TestCase(false)]
+        public void MonkCastsAtTheClusterThenHealsOnlyWhenEnabled(bool healingEnabled)
         {
             var monk = Actor(GameplayKind.Monk, new float2(10), 0);
             var actor = EM.GetComponentData<GameplayActor>(monk);
             actor.Range = 4.5f;
             actor.Interval = .6f;
             actor.Damage = 12;
+            actor.MonkHealingEnabled = (byte)(healingEnabled ? 1 : 0);
             EM.SetComponentData(monk, actor);
             var near = Enemy(new float2(8, 10));
             var middle = Enemy(new float2(13, 10));
@@ -286,10 +289,15 @@ namespace RTS.DOTS.Tests
             Assert.That(EM.GetComponentData<CombatBody>(middle).Health, Is.EqualTo(88));
             Assert.That(EM.GetComponentData<CombatBody>(neighbour).Health, Is.EqualTo(88));
             Assert.That(EM.GetComponentData<CombatBody>(ally).Health, Is.EqualTo(40));
-            Assert.That(EM.GetComponentData<CombatBody>(lower).Health, Is.EqualTo(46));
-            Assert.That(m_Gameplay.TryTakeEvent(out var heal), Is.True);
-            Assert.That(heal.Kind, Is.EqualTo(GameplayEventKind.MonkHeal));
-            Assert.That(heal.Entity, Is.EqualTo(lower));
+            Assert.That(EM.GetComponentData<CombatBody>(lower).Health, Is.EqualTo(healingEnabled ? 46 : 30));
+            Assert.That(EM.GetComponentData<GameplayActor>(monk).MonkCast,
+                Is.EqualTo(healingEnabled ? MonkCastKind.Heal : MonkCastKind.Spell));
+            Assert.That(m_Gameplay.TryTakeEvent(out var heal), Is.EqualTo(healingEnabled));
+            if (healingEnabled)
+            {
+                Assert.That(heal.Kind, Is.EqualTo(GameplayEventKind.MonkHeal));
+                Assert.That(heal.Entity, Is.EqualTo(lower));
+            }
             Tick(40);
             Assert.That(EM.GetComponentData<GameplayActor>(monk).MonkCast, Is.EqualTo(MonkCastKind.Spell));
         }
@@ -300,6 +308,7 @@ namespace RTS.DOTS.Tests
             var actor = EM.GetComponentData<GameplayActor>(monk);
             actor.Range = 4.5f;
             actor.Interval = .6f;
+            actor.MonkHealingEnabled = 1;
             EM.SetComponentData(monk, actor);
             var caster = EM.GetComponentData<CombatBody>(monk);
             caster.Health = 50;

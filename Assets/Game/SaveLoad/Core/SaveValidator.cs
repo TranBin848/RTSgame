@@ -135,7 +135,8 @@ namespace RTS.SaveLoad
                 if (obj.Projectile is { } shot)
                 {
                     Require(shot.Speed > 0 && shot.Radius > 0 && shot.Lifetime > 0 && shot.Age >= 0 && shot.Duration > 0
-                        && shot.VisualScale > 0 && shot.Damage >= 0 && shot.Faction >= 0 && shot.Faction <= 2 && shot.VisualId >= 0, "Invalid projectile.");
+                        && shot.VisualScale > 0 && shot.MonkImpactRadius >= 0 && shot.Damage >= 0
+                        && shot.Faction >= 0 && shot.Faction <= 2 && shot.VisualId >= 0, "Invalid projectile.");
                     Ref(shot.Owner, SaveCapability.Body); Ref(shot.Target, SaveCapability.Body);
                 }
             }

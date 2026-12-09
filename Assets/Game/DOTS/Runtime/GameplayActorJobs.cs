@@ -558,7 +558,10 @@ namespace RTS.DOTS
                     return;
                 }
                 if (actor.MonkCast == MonkCastKind.Heal)
-                    MonkHeals.Enqueue(new MonkHealRequest { Caster = entity, Target = target.Entity });
+                {
+                    if (actor.MonkHealingEnabled != 0)
+                        MonkHeals.Enqueue(new MonkHealRequest { Caster = entity, Target = target.Entity });
+                }
                 else
                 {
                     var p = actor.Projectile;
@@ -567,10 +570,11 @@ namespace RTS.DOTS
                     Shots.Enqueue(new ProjectileRequest { Owner = entity, Target = target.Entity,
                         Position = body.Position + offset, Aim = target.Body.Position, Damage = actor.Damage,
                         Faction = body.Faction, VisualId = MonkSpellVisuals.Bolt, Speed = p.Speed,
+                        MonkImpactRadius = actor.MonkImpactRadius,
                         Arc = p.Arc, ArcHeight = p.ArcHeight, Spinning = p.Spinning,
                         VisualScale = p.VisualScale * MonkSpellVisuals.BoltScale, MinDuration = p.MinDuration,
                         MaxDuration = p.MaxDuration, DurationFactor = p.DurationFactor });
-                    actor.MonkHealNext = 1;
+                    actor.MonkHealNext = actor.MonkHealingEnabled;
                 }
                 return;
             }
@@ -582,13 +586,14 @@ namespace RTS.DOTS
             if (actor.Cooldown <= 0 && (actor.ThinkTimer <= 0 || hasTarget))
             {
                 actor.ThinkTimer = .15f;
-                var heal = actor.MonkHealNext != 0 ? FindMonkTarget(body, actor.Range, true, exclude: entity) : default;
+                bool canHeal = actor.MonkHealingEnabled != 0;
+                var heal = canHeal && actor.MonkHealNext != 0 ? FindMonkTarget(body, actor.Range, true, exclude: entity) : default;
                 var spell = heal.Entity == Entity.Null && (actor.Offensive != 0 || hasTarget)
-                    ? FindMonkTarget(body, actor.Range, false) : default;
+                    ? FindMonkTarget(body, actor.Range, false, MonkSpellVisuals.ImpactRadiusOrDefault(actor.MonkImpactRadius)) : default;
                 if (spell.Entity == Entity.Null && heal.Entity == Entity.Null && hasTarget &&
                     GameplayMath.DistanceToBody(body.Position, ordered.Body) <= actor.Range)
                     spell = ordered;
-                if (spell.Entity == Entity.Null && heal.Entity == Entity.Null)
+                if (canHeal && spell.Entity == Entity.Null && heal.Entity == Entity.Null)
                     heal = FindMonkTarget(body, actor.Range, true, exclude: entity);
                 var target = heal.Entity != Entity.Null ? heal : spell;
                 if (target.Entity != Entity.Null)
@@ -607,7 +612,7 @@ namespace RTS.DOTS
                 }
                 if (!hasTarget && actor.Offensive != 0)
                 {
-                    ordered = FindMonkTarget(body, actor.Detection, false, false);
+                    ordered = FindMonkTarget(body, actor.Detection, false);
                     actor.Target = ordered.Entity;
                     hasTarget = ordered.Entity != Entity.Null;
                 }
@@ -623,7 +628,7 @@ namespace RTS.DOTS
             }
         }
 
-        TargetSnapshot FindMonkTarget(CombatBody caster, float range, bool heal, bool preferCluster = true, Entity exclude = default)
+        TargetSnapshot FindMonkTarget(CombatBody caster, float range, bool heal, float impactRadius = 0, Entity exclude = default)
         {
             TargetSnapshot best = default;
             int bestCount = 0;
@@ -643,7 +648,7 @@ namespace RTS.DOTS
                     float distance = GameplayMath.DistanceToBody(caster.Position, body);
                     if (distance > range) continue;
                     float score = heal ? body.Health / body.HealCapacity : distance;
-                    int count = !heal && preferCluster ? SwarmProjectileJob.MonkBlast(Grid, body.Position) : 0;
+                    int count = impactRadius > 0 ? SwarmProjectileJob.MonkBlast(Grid, body.Position, impactRadius) : 0;
                     if (count < bestCount || count == bestCount && (score > bestScore ||
                         score == bestScore && candidate.Entity.Index >= best.Entity.Index)) continue;
                     bestCount = count;

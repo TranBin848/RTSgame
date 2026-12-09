@@ -6,7 +6,13 @@ public sealed class MonkUnit : RangerUnit
 {
     static readonly int CastHeal = Animator.StringToHash("Base Layer.MonkCastHeal");
     static readonly int CastSpell = Animator.StringToHash("Base Layer.MonkCastSpell");
+    [SerializeField] bool m_HealingEnabled;
+    [SerializeField, Range(MonkSpellVisuals.MinImpactRadius, MonkSpellVisuals.MaxImpactRadius)]
+    [Tooltip("Bán kính sát thương và hiệu ứng vụ nổ, tính từ tâm mục tiêu trúng phép.")]
+    float m_SpellImpactRadius = MonkSpellVisuals.DefaultImpactRadius;
     [SerializeField] Sprite[] m_HealEffectFrames;
+    internal bool HealingEnabled => m_HealingEnabled;
+    internal float SpellImpactRadius => MonkSpellVisuals.ImpactRadiusOrDefault(m_SpellImpactRadius);
 
     internal void PlayDotsCast(in GameplayActor actor)
     {

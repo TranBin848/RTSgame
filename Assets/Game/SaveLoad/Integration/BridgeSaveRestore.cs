@@ -72,6 +72,23 @@ public sealed partial class SwarmGameBridge
                 actor.WarriorCombo = combo;
                 if (authored.LancerThrust != 0 && !item.Actor.LancerThrust) actor.Windup = -1;
                 actor.LancerThrust = authored.LancerThrust;
+                actor.MonkHealingEnabled = authored.MonkHealingEnabled;
+                actor.MonkImpactRadius = authored.MonkImpactRadius;
+                if (actor.Kind == GameplayKind.Monk && actor.MonkHealingEnabled == 0)
+                {
+                    actor.MonkHealNext = 0;
+                    if (actor.MonkCast == MonkCastKind.Heal)
+                    {
+                        actor.MonkCast = MonkCastKind.None;
+                        actor.MonkCastTarget = Entity.Null;
+                        if (actor.Windup >= 0)
+                        {
+                            actor.Windup = -1;
+                            actor.Cooldown = 0;
+                            actor.State = GameplayState.Idle;
+                        }
+                    }
+                }
                 if (actor.Kind == GameplayKind.Monk && actor.MonkCast == MonkCastKind.None && actor.Windup >= 0)
                 {
                     actor.MonkCast = MonkCastKind.Spell;
@@ -112,6 +129,7 @@ public sealed partial class SwarmGameBridge
                 Owner = E(shot.Owner), Target = E(shot.Target), Position = F(shot.Position), Start = F(shot.Start),
                 Aim = F(shot.Aim), PreviousPosition = F(shot.PreviousPosition), Speed = shot.Speed, Radius = shot.Radius,
                 Lifetime = shot.Lifetime, Age = shot.Age, Duration = shot.Duration, ArcHeight = shot.ArcHeight, VisualScale = shot.VisualScale,
+                MonkImpactRadius = shot.MonkImpactRadius,
                 Damage = shot.Damage, Faction = shot.Faction, VisualId = shot.VisualId,
                 Arc = (byte)(shot.Arc ? 1 : 0), Consumed = (byte)(shot.Consumed ? 1 : 0), Spinning = (byte)(shot.Spinning ? 1 : 0)
             };

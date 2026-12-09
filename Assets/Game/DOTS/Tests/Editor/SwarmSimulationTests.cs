@@ -308,6 +308,37 @@ namespace RTS.DOTS.Tests
             Assert.That(body.Health, Is.EqualTo(blocked ? 100 : 88));
         }
 
+        [Test]
+        public void MonkBoltUsesConfiguredRadiusAndPushesEnemiesAwayFromImpact()
+        {
+            const float radius = 2.5f;
+            var target = Enemy(new float2(8, 0));
+            var inside = Enemy(new float2(8, 2.4f));
+            var opposite = Enemy(new float2(8, -2.4f));
+            var outside = Enemy(new float2(8, 3.5f));
+            m_Simulation.SpawnProjectile(new ProjectileRequest
+            {
+                Position = new float2(-8, 0), Target = target, Faction = 0, Damage = 12,
+                Speed = 200, VisualId = MonkSpellVisuals.Bolt, MonkImpactRadius = radius
+            });
+            Tick(10);
+            Assert.That(m_Simulation.TryGetBody(inside, out var hit), Is.True);
+            Assert.That(hit.Health, Is.EqualTo(88));
+            Assert.That(m_Simulation.TryGetBody(outside, out var untouched), Is.True);
+            Assert.That(untouched.Health, Is.EqualTo(100));
+            Assert.That(MonkImpacts(), Is.EqualTo(1));
+            foreach (var item in m_Simulation.RenderData)
+                if (item.VisualId == MonkSpellVisuals.Impact)
+                    Assert.That(item.VisualScale, Is.EqualTo(radius * 2));
+            Tick(15);
+            Assert.That(m_Simulation.TryGetBody(target, out var centerHit), Is.True);
+            Assert.That(m_Simulation.TryGetBody(inside, out hit), Is.True);
+            Assert.That(m_Simulation.TryGetBody(opposite, out var oppositeHit), Is.True);
+            Assert.That(math.distance(centerHit.Position, new float2(9.7f, 0)), Is.LessThan(.02f));
+            Assert.That(math.distance(hit.Position, new float2(8, 4.1f)), Is.LessThan(.02f));
+            Assert.That(math.distance(oppositeHit.Position, new float2(8, -4.1f)), Is.LessThan(.02f));
+        }
+
         int MonkImpacts()
         {
             int count = 0;
