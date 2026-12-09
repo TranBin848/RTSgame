@@ -23,5 +23,5 @@ MonoBehaviour:
   m_CompleteSprite: {fileID: 1451592735, guid: d4277975dafcf1640b86c53b6e0ea923, type: 3}
   m_BuildingSize: {x: 2, y: 2, z: 0}
   m_OriginalOffset: {x: -1, y: -1, z: 0}
-  m_GoldCost: 100
-  m_WoodCost: 100
+  m_GoldCost: 10
+  m_WoodCost: 55

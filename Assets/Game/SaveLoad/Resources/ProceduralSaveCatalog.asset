@@ -25,6 +25,10 @@ MonoBehaviour:
     Prefab: {fileID: 2800465913288697501, guid: 7328cbd477df2394783e6e966ba72fe5, type: 3}
     Capabilities: 256
     NativeVisualId: 4
+  - Id: shaman_orb
+    Prefab: {fileID: 3457609526182218536, guid: 752109dce63addf4f9f2a68e19f01780, type: 3}
+    Capabilities: 256
+    NativeVisualId: 8
   - Id: goldstone1
     Prefab: {fileID: 6114690377856608112, guid: 248a56346b4836c45b9ec0c2c6adc56f, type: 3}
     Capabilities: 8
@@ -85,6 +89,10 @@ MonoBehaviour:
     Prefab: {fileID: 6211948813076933638, guid: 7a23e79dad4ba1d4188681bb1e663e0c, type: 3}
     Capabilities: 115
     NativeVisualId: -1
+  - Id: enemy_lancer
+    Prefab: {fileID: 2925490060328344811, guid: fbc47f961e6124045bd45cacd1933d30, type: 3}
+    Capabilities: 129
+    NativeVisualId: 6
   - Id: gnoll
     Prefab: {fileID: 2502138810622728140, guid: 540a644c92dfc2940b26a4acaa86602b, type: 3}
     Capabilities: 129
@@ -97,6 +105,10 @@ MonoBehaviour:
     Prefab: {fileID: 8812242776339475413, guid: 5ac822b699e198242a640917acdb2722, type: 3}
     Capabilities: 3
     NativeVisualId: -1
+  - Id: shaman
+    Prefab: {fileID: 2502138810622728140, guid: e3796f9aa6f976e4bb5ef691727fb6a1, type: 3}
+    Capabilities: 129
+    NativeVisualId: 7
   - Id: skull
     Prefab: {fileID: 2925490060328344811, guid: 3bd289a753d575e4cac9347588a6e5e6, type: 3}
     Capabilities: 129
@@ -136,4 +148,4 @@ MonoBehaviour:
     Action: {fileID: 11400000, guid: fa60cb36040e87c4ebd2169bad49ee96, type: 2}
   Research: {fileID: 11400000, guid: ceea08bb0a1d30345b2918bdaa8b644d, type: 2}
   Clock: {fileID: 11400000, guid: 1c2bc4486e305c941bf3e314290c45c7, type: 2}
-  m_ContentHash: f4cfa7ac70cd3801eeac5ced063cc48e7b8a5acc80464e640d12a5f6c6bae7d8
+  m_ContentHash: cb287d5a7ea292b34800dad5721c298654a43dab5ce288a4b1d94a4c8219301a

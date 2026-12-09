@@ -23,6 +23,13 @@ namespace RTS.DOTS
             radius > 0 ? math.clamp(radius, MinImpactRadius, MaxImpactRadius) : DefaultImpactRadius;
     }
 
+    public static class EnemyCombatVisuals
+    {
+        public const int Lancer = 6, Shaman = 7, ShamanBolt = 8, ShamanImpact = 9;
+        public const float LancerContact = .4f, ShamanRelease = .5f;
+        public const float ShamanRadius = 1.15f, ShamanImpactDuration = .9f;
+    }
+
     // Simulation coordinates are XY. Visual Z and ballistic height never enter collision queries.
     public struct CombatBody : IComponentData
     {

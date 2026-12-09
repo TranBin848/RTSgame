@@ -13,15 +13,15 @@ MonoBehaviour:
   m_Name: EconomyTools
   m_EditorClassIdentifier: Assembly-CSharp::EconomyResearchDefinition
   Id: economy_tools
-  Wood: 40
-  Gold: 15
+  Wood: 35
+  Gold: 10
   Meat: 0
   Duration: 20
   WoodMultiplier: 1.25
   AdditionalTechnologies:
   - Id: economy_cargo
     Prerequisite: economy_tools
-    Wood: 80
+    Wood: 70
     Gold: 30
     Meat: 0
     Duration: 30
@@ -31,9 +31,9 @@ MonoBehaviour:
     TowerMultiplier: 0
   - Id: military_archery
     Prerequisite: 
-    Wood: 50
-    Gold: 30
-    Meat: 10
+    Wood: 45
+    Gold: 25
+    Meat: 0
     Duration: 25
     WoodMultiplier: 1
     CargoMultiplier: 0
@@ -41,8 +41,8 @@ MonoBehaviour:
     TowerMultiplier: 0
   - Id: military_training
     Prerequisite: military_archery
-    Wood: 80
-    Gold: 60
+    Wood: 75
+    Gold: 55
     Meat: 20
     Duration: 35
     WoodMultiplier: 1
@@ -51,8 +51,8 @@ MonoBehaviour:
     TowerMultiplier: 0
   - Id: expansion_tower
     Prerequisite: 
-    Wood: 60
-    Gold: 25
+    Wood: 50
+    Gold: 20
     Meat: 0
     Duration: 25
     WoodMultiplier: 1
@@ -61,8 +61,8 @@ MonoBehaviour:
     TowerMultiplier: 0
   - Id: expansion_fortify
     Prerequisite: expansion_tower
-    Wood: 100
-    Gold: 60
+    Wood: 95
+    Gold: 65
     Meat: 0
     Duration: 40
     WoodMultiplier: 1
@@ -71,67 +71,94 @@ MonoBehaviour:
     TowerMultiplier: 1.25
   - Id: economy_road
     Prerequisite: economy_tools
-    Wood: 65
-    Gold: 30
+    Wood: 55
+    Gold: 25
     Meat: 0
     Duration: 22
     WoodMultiplier: 1
+    CargoMultiplier: 0
+    TrainingMultiplier: 0
+    TowerMultiplier: 0
   - Id: economy_dusk
     Prerequisite: economy_tools
-    Wood: 70
-    Gold: 35
+    Wood: 65
+    Gold: 30
     Meat: 0
     Duration: 25
     WoodMultiplier: 1
+    CargoMultiplier: 0
+    TrainingMultiplier: 0
+    TowerMultiplier: 0
   - Id: military_hold
     Prerequisite: military_archery
-    Wood: 65
+    Wood: 60
     Gold: 35
     Meat: 15
     Duration: 25
     WoodMultiplier: 1
+    CargoMultiplier: 0
+    TrainingMultiplier: 0
+    TowerMultiplier: 0
   - Id: military_volley
     Prerequisite: military_archery
-    Wood: 80
-    Gold: 45
+    Wood: 75
+    Gold: 50
     Meat: 15
     Duration: 30
     WoodMultiplier: 1
+    CargoMultiplier: 0
+    TrainingMultiplier: 0
+    TowerMultiplier: 0
   - Id: expansion_beacon
     Prerequisite: expansion_tower
-    Wood: 60
+    Wood: 65
     Gold: 35
     Meat: 0
     Duration: 25
     WoodMultiplier: 1
+    CargoMultiplier: 0
+    TrainingMultiplier: 0
+    TowerMultiplier: 0
   - Id: expansion_supply
     Prerequisite: expansion_tower
-    Wood: 75
+    Wood: 70
     Gold: 40
     Meat: 0
     Duration: 28
     WoodMultiplier: 1
+    CargoMultiplier: 0
+    TrainingMultiplier: 0
+    TowerMultiplier: 0
   - Id: combo_ammo
     Prerequisite: economy_cargo
     SecondPrerequisite: expansion_supply
-    Wood: 80
-    Gold: 60
+    Wood: 95
+    Gold: 70
     Meat: 0
     Duration: 35
     WoodMultiplier: 1
+    CargoMultiplier: 0
+    TrainingMultiplier: 0
+    TowerMultiplier: 0
   - Id: combo_focus
     Prerequisite: military_volley
     SecondPrerequisite: expansion_beacon
-    Wood: 80
-    Gold: 60
+    Wood: 100
+    Gold: 80
     Meat: 0
     Duration: 35
     WoodMultiplier: 1
+    CargoMultiplier: 0
+    TrainingMultiplier: 0
+    TowerMultiplier: 0
   - Id: combo_rations
     Prerequisite: economy_road
     SecondPrerequisite: military_hold
-    Wood: 80
-    Gold: 60
+    Wood: 90
+    Gold: 65
     Meat: 0
     Duration: 35
     WoodMultiplier: 1
+    CargoMultiplier: 0
+    TrainingMultiplier: 0
+    TowerMultiplier: 0

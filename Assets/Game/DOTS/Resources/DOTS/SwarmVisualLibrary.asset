@@ -167,3 +167,122 @@ MonoBehaviour:
     Scale: 1
     FootOffset: -0.5
     RotateWithVelocity: 0
+  - Name: Enemy Lancer
+    Idle:
+    - {fileID: 1898835653, guid: f168f12c54a6a5b4099704880943a34b, type: 3}
+    - {fileID: 1598785471, guid: f168f12c54a6a5b4099704880943a34b, type: 3}
+    - {fileID: 1227632450, guid: f168f12c54a6a5b4099704880943a34b, type: 3}
+    - {fileID: -33040431, guid: f168f12c54a6a5b4099704880943a34b, type: 3}
+    - {fileID: -27642911, guid: f168f12c54a6a5b4099704880943a34b, type: 3}
+    - {fileID: 71261134, guid: f168f12c54a6a5b4099704880943a34b, type: 3}
+    - {fileID: 1844671649, guid: f168f12c54a6a5b4099704880943a34b, type: 3}
+    Move:
+    - {fileID: 1625518078, guid: c5db303af40f9c840b11e848fdee476b, type: 3}
+    - {fileID: 105436131, guid: c5db303af40f9c840b11e848fdee476b, type: 3}
+    - {fileID: -389228275, guid: c5db303af40f9c840b11e848fdee476b, type: 3}
+    - {fileID: -1179971595, guid: c5db303af40f9c840b11e848fdee476b, type: 3}
+    - {fileID: 1835352539, guid: c5db303af40f9c840b11e848fdee476b, type: 3}
+    - {fileID: -1034498205, guid: c5db303af40f9c840b11e848fdee476b, type: 3}
+    Attack:
+    - {fileID: 208904253, guid: 702555fdf47c875409b9276808963f20, type: 3}
+    - {fileID: -1877448845, guid: 702555fdf47c875409b9276808963f20, type: 3}
+    - {fileID: -1155065126, guid: 702555fdf47c875409b9276808963f20, type: 3}
+    - {fileID: -1002091082, guid: 702555fdf47c875409b9276808963f20, type: 3}
+    - {fileID: 1822096925, guid: 702555fdf47c875409b9276808963f20, type: 3}
+    - {fileID: -523421747, guid: 702555fdf47c875409b9276808963f20, type: 3}
+    - {fileID: 1236795822, guid: 702555fdf47c875409b9276808963f20, type: 3}
+    - {fileID: 1505039361, guid: 702555fdf47c875409b9276808963f20, type: 3}
+    Dead:
+    - {fileID: 1898835653, guid: f168f12c54a6a5b4099704880943a34b, type: 3}
+    FramesPerSecond: 10
+    Scale: 1
+    FootOffset: -0.55
+    RotateWithVelocity: 0
+  - Name: Shaman
+    Idle:
+    - {fileID: -267296799, guid: 5ec69fcb0563d1d4e8b0488f36b9f548, type: 3}
+    - {fileID: 1103707854, guid: 5ec69fcb0563d1d4e8b0488f36b9f548, type: 3}
+    - {fileID: -288517579, guid: 5ec69fcb0563d1d4e8b0488f36b9f548, type: 3}
+    - {fileID: 451705276, guid: 5ec69fcb0563d1d4e8b0488f36b9f548, type: 3}
+    - {fileID: 209784918, guid: 5ec69fcb0563d1d4e8b0488f36b9f548, type: 3}
+    - {fileID: 921089976, guid: 5ec69fcb0563d1d4e8b0488f36b9f548, type: 3}
+    - {fileID: 86412331, guid: 5ec69fcb0563d1d4e8b0488f36b9f548, type: 3}
+    - {fileID: 1264033856, guid: 5ec69fcb0563d1d4e8b0488f36b9f548, type: 3}
+    Move:
+    - {fileID: -1440018582, guid: 94a69072afec36d49a415e92d48e1249, type: 3}
+    - {fileID: 2065703459, guid: 94a69072afec36d49a415e92d48e1249, type: 3}
+    - {fileID: 542745042, guid: 94a69072afec36d49a415e92d48e1249, type: 3}
+    - {fileID: -1446927671, guid: 94a69072afec36d49a415e92d48e1249, type: 3}
+    Attack:
+    - {fileID: -1200896163, guid: 3aa165079ee77644dbb873fa5de0a5d3, type: 3}
+    - {fileID: 479781513, guid: 3aa165079ee77644dbb873fa5de0a5d3, type: 3}
+    - {fileID: 814891396, guid: 3aa165079ee77644dbb873fa5de0a5d3, type: 3}
+    - {fileID: -272059032, guid: 3aa165079ee77644dbb873fa5de0a5d3, type: 3}
+    - {fileID: 226330701, guid: 3aa165079ee77644dbb873fa5de0a5d3, type: 3}
+    - {fileID: -830471530, guid: 3aa165079ee77644dbb873fa5de0a5d3, type: 3}
+    - {fileID: -561660078, guid: 3aa165079ee77644dbb873fa5de0a5d3, type: 3}
+    - {fileID: -1380772257, guid: 3aa165079ee77644dbb873fa5de0a5d3, type: 3}
+    - {fileID: -1631939297, guid: 3aa165079ee77644dbb873fa5de0a5d3, type: 3}
+    - {fileID: -1282447089, guid: 3aa165079ee77644dbb873fa5de0a5d3, type: 3}
+    Dead:
+    - {fileID: -267296799, guid: 5ec69fcb0563d1d4e8b0488f36b9f548, type: 3}
+    FramesPerSecond: 10
+    Scale: 1
+    FootOffset: -0.5
+    RotateWithVelocity: 0
+  - Name: Shaman orb
+    Idle:
+    - {fileID: 964767105, guid: 9a40d029571806c49a41910dd4356f05, type: 3}
+    - {fileID: -1830873769, guid: 9a40d029571806c49a41910dd4356f05, type: 3}
+    - {fileID: -1582531776, guid: 9a40d029571806c49a41910dd4356f05, type: 3}
+    Move:
+    - {fileID: 964767105, guid: 9a40d029571806c49a41910dd4356f05, type: 3}
+    - {fileID: -1830873769, guid: 9a40d029571806c49a41910dd4356f05, type: 3}
+    - {fileID: -1582531776, guid: 9a40d029571806c49a41910dd4356f05, type: 3}
+    Attack:
+    - {fileID: 964767105, guid: 9a40d029571806c49a41910dd4356f05, type: 3}
+    - {fileID: -1830873769, guid: 9a40d029571806c49a41910dd4356f05, type: 3}
+    - {fileID: -1582531776, guid: 9a40d029571806c49a41910dd4356f05, type: 3}
+    Dead:
+    - {fileID: 964767105, guid: 9a40d029571806c49a41910dd4356f05, type: 3}
+    FramesPerSecond: 10
+    Scale: 1
+    FootOffset: 0
+    RotateWithVelocity: 0
+  - Name: Shaman explosion
+    Idle:
+    - {fileID: 1457261819, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 358282411, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 598160012, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: -731099759, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 463637948, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: -489638432, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 2139051827, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 58138473, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 1630994803, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    Move:
+    - {fileID: 1457261819, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 358282411, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 598160012, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: -731099759, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 463637948, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: -489638432, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 2139051827, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 58138473, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 1630994803, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    Attack:
+    - {fileID: 1457261819, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 358282411, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 598160012, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: -731099759, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 463637948, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: -489638432, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 2139051827, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 58138473, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    - {fileID: 1630994803, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    Dead:
+    - {fileID: 1457261819, guid: dc351735c63c7e94fb2ccac26edd0924, type: 3}
+    FramesPerSecond: 10
+    Scale: 1
+    FootOffset: 0
+    RotateWithVelocity: 0

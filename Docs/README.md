@@ -115,6 +115,7 @@ S0 có [hợp đồng kiến trúc](Modules/Progression/Architecture.md), [cách
 | Progression / DI D2 | [S1-D2 Evidence](Modules/Progression/S1-D2-Evidence-2026-11-11.md) · [Usage](Modules/Progression/Usage.md) | economy_tools ECS, research service/panel qua DI; S2 đã được người dùng nghiệm thu |
 | Progression S3 | [S3 Evidence](Modules/Progression/S3-Evidence-2026-11-11.md) · [Catalog S3a lịch sử](Modules/Progression/S3a-Catalog.md) | Sáu tech, modifiers, gates và UI ba nhánh; 58/58 tests và kiểm tích hợp/ảnh |
 | DOTS / Swarm | [Kiến trúc](Modules/DOTS/Architecture.md) | ECS, Jobs, Burst, flow field, spatial hash, collision, rendering và cầu nối gameplay |
+| Thêm quái DOTS | [Quy trình thêm quái](Modules/DOTS/AddingEnemies.md) | Sprite sheet, frame gây sát thương, prefab, wave và save |
 | DOTS / Swarm | [Hướng dẫn chạy](Modules/DOTS/Usage.md) | Scene mô phỏng, điều khiển, test và build |
 | DOTS / Swarm | [Kiểm thử và đo hiệu năng](Modules/DOTS/Validation.md) | Tiêu chí, bằng chứng thực thi và phương pháp benchmark |
 | DOTS / Swarm | [Dữ liệu kiểm chứng](Modules/DOTS/Evidence/README.md) | CSV, JSON, ảnh Player và NUnit XML |
@@ -159,5 +160,5 @@ Khi thêm module hoặc đổi ranh giới kiến trúc, cập nhật trang tổ
 
 
 - [Thanh lệnh chung và phím tắt](Modules/SharedActionBar/README.md)
-**04/12 — [Cây công nghệ sinh tồn](Modules/Progression/SurvivalResearch.md)** gồm 15 công nghệ, ba hướng kết hợp, cơ chế hậu cần và cách chơi thử.
+**[Cân bằng kinh tế và cây công nghệ](Modules/Progression/SurvivalResearch.md)** gồm bảng giá quân, công trình, 15 công nghệ và cách chơi thử.
 

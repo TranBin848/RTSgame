@@ -81,6 +81,15 @@ Nếu đích nằm trong công trình/tài nguyên bị chặn, job tìm ô ti�
 
 ### Chiến đấu và vật lý
 
+Khi wave sinh quái, `SwarmGameBridge` đọc thông số từ prefab. Skull áp sát còn Gnoll gây áp lực bằng đạn xương.
+
+| Quái | HP | Sát thương mỗi hit | Chu kỳ (giây) | Tốc độ chạy | Tầm đánh | Bán kính phát hiện |
+|---|---:|---:|---:|---:|---:|---:|
+| Skull | 110 | 10 | 1,5 | 2,1 | 0,5 | 3 |
+| Gnoll | 300 | 7 | 1,2 | 2,4 | 4,5 | 5 |
+
+Trước khi giảm chu kỳ bắn của Gnoll từ 2 xuống 1,2 giây, ba lượt mô phỏng ProceduralGame với wave seed 8001 đều qua 5 đêm và sinh 76 quái mỗi lượt. Seed bản đồ 1 còn 850 HP TownHall khi ưu tiên quân và 474 HP khi ưu tiên kinh tế. Seed 1543 ưu tiên quân còn 323 HP. Với chỉ số trước đó, cùng ba lượt lần lượt còn 652 HP, thua ở đêm 4 và còn 824 HP. Đối chiếu dùng cùng chính sách cho từng cặp lượt và chưa bao phủ các wave seed khác.
+
 Chỉ số cơ bản của quân huấn luyện lấy từ prefab. Chu kỳ tính bằng giây giữa hai lần bắt đầu đòn, trước nâng cấp.
 
 | Quân | HP | Sát thương mỗi hit | Chu kỳ | Tầm đánh | Bán kính phát hiện |
@@ -115,11 +124,11 @@ Công trình giữ elapsed trong `GameplayConstruction`. Chỉ tăng tiến đ�
 
 Huấn luyện dùng FIFO `TrainingRequest`; mỗi completion phát một event. Bridge tạo prefab hiển thị và đăng ký Entity ngay, sau đó ra lệnh đi khỏi cửa nhà. Worker, Warrior, Lancer, Archer và Monk đi qua cùng luồng này.
 
-Nghiên cứu `military_archery` cho phép xây Archery Range. Khi công trình xây xong, thanh lệnh hiện Archer và Monk. Monk dùng giá mặc định 20 vàng, 30 thịt và 8 giây như Archer. Monk có `GameplayKind.Monk` và định danh `monk` trong save catalog. Xem [nhịp hồi máu và đạn phép tím](MonkSpell.md) để đối chiếu cách chọn mục tiêu, animation và lưu trạng thái.
+Nghiên cứu `military_archery` cho phép xây Archery Range. Khi công trình xây xong, thanh lệnh hiện Archer và Monk. Monk dùng giá mặc định 45 vàng, 35 thịt và 8 giây huấn luyện. Monk có `GameplayKind.Monk` và định danh `monk` trong save catalog. Xem [nhịp hồi máu và đạn phép tím](MonkSpell.md) để đối chiếu cách chọn mục tiêu, animation và lưu trạng thái.
 
 Đã kiểm trong Unity Editor tại `ProceduralGame`: nghiên cứu mở khóa công trình, hai nút hiện sau khi xây xong, Archer và Monk sinh lần lượt theo FIFO và trừ đúng tài nguyên. Monk di chuyển qua DOTS và phát Run. Kiểm riêng Animator xác nhận Heal và hiệu ứng cùng frame, hiệu ứng biến mất khi về Idle hoặc bị Dead ngắt. Chưa thử lưu rồi tải lại hoặc bản Player.
 
-Trong `ProceduralGame`, các nút Warrior (`E`) và Lancer (`R`) xuất hiện trên thanh lệnh khi người chơi có Barrack đã xây xong. Hai action dùng chung hàng đợi Barrack và chỉ trừ tài nguyên khi enqueue thành công. Lancer dùng giá mặc định 20 vàng, 30 thịt và 8 giây huấn luyện. Save catalog ánh xạ `lancer` cùng action huấn luyện để lưu thực thể và yêu cầu đang đợi. Lancer là `GameplayKind.Soldier`: ECS quyết định hướng ngắm, windup và sát thương. `LancerUnit` dùng hướng từ snapshot để phát chuỗi Defence → Attack tương ứng; các clip không phát thêm damage event.
+Trong `ProceduralGame`, các nút Warrior (`E`) và Lancer (`R`) xuất hiện trên thanh lệnh khi người chơi có Barrack đã xây xong. Hai action dùng chung hàng đợi Barrack và chỉ trừ tài nguyên khi enqueue thành công. Lancer dùng giá mặc định 30 vàng, 35 thịt và 8 giây huấn luyện. Save catalog ánh xạ `lancer` cùng action huấn luyện để lưu thực thể và yêu cầu đang đợi. Lancer là `GameplayKind.Soldier`: ECS quyết định hướng ngắm, windup và sát thương. `LancerUnit` dùng hướng từ snapshot để phát chuỗi Defence → Attack tương ứng; các clip không phát thêm damage event.
 
 Đã kiểm trong Unity Editor Play Mode tại `ProceduralGame`: hai nút ẩn trong lúc xây và hiện khi hoàn tất, hai lượt mua trừ tổng 40 vàng và 60 thịt, Warrior và Lancer sinh theo thứ tự FIFO. Lancer được bind ECS và gây đúng một đòn 10 sát thương cho mỗi mục tiêu thử ở năm hướng, gồm một hướng chéo trái dùng lật sprite. Phép thử xác nhận ánh xạ action và prefab trong save catalog. Chưa chạy vòng lưu rồi tải lại hoặc bản Player cho thay đổi này.
 

@@ -327,7 +327,7 @@ public class EnemyWaveManager : MonoBehaviour
         if (!IsInitialized || m_Bridge.Gameplay.IsMatchOver || ProceduralMapRuntime.IsCompositionBlocked || !m_Bridge.IsSceneBound || townHall == null || m_Definition == null) return false;
         m_CurrentTownHallRange = CalculateTownHallRange(townHall);
         int slot = TacticalPlan != null ? TacticalPlan.PrefabSlot(GetCurrentDay(), m_CurrentWaveIndex, m_SpawnedInCurrentWave) : -1;
-        GameObject enemyPrefab = TacticalPlan != null ? (slot == 0 ? TacticalPlan.MeleePrefab : TacticalPlan.RangedPrefab) : GetRandomEnemyPrefab();
+        GameObject enemyPrefab = TacticalPlan != null ? TacticalPlan.PrefabForSlot(slot) : GetRandomEnemyPrefab();
         if (enemyPrefab == null)
         {
             return false;

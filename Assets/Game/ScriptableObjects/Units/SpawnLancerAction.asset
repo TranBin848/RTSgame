@@ -15,7 +15,7 @@ MonoBehaviour:
   Icon: {fileID: 2074864939, guid: 61355cc4279021f4593497ab1a2a288b, type: 3}
   ActionName: Lancer
   Guid: c275c72e-ecc5-4ee2-bf4d-93e2e93b5476
-  m_GoldCost: 20
+  m_GoldCost: 30
   m_WoodCost: 0
-  m_MeatCost: 30
+  m_MeatCost: 35
   m_TrainDuration: 8

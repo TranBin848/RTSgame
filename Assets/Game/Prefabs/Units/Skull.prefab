@@ -133,13 +133,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyUnit
   m_Actions: []
   m_UnitIcon: {fileID: -565768047, guid: 30a1a4d605eedb64aa8fe7f3133c41f5, type: 3}
-  m_ObjectDetectionRadius: 2
+  m_ObjectDetectionRadius: 3
   m_UnitDetectionCheckRate: 0.5
   m_AttackRange: 0.5
   m_AutoAttackFrequency: 1.5
   m_AutoAttackDamageDelay: 0.3
   m_AutoAttackDamage: 10
-  m_Health: 100
+  m_Health: 110
   m_DamageFlashColor: {r: 1, g: 0.27, b: 0.25, a: 1}
   isTargeted: 0
 --- !u!114 &8982844406718523801
@@ -154,7 +154,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b8a3fb2d85686614385cb3a76cc43bbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AIPawn
-  m_Speed: 2
+  m_Speed: 2.1
   m_SeparationRadius: 2
   m_SeparationForce: 2
   m_ApplySeparation: 1

@@ -32,7 +32,7 @@ namespace RTS.DOTS
         NativeQueue<DamageEvent> m_Damage;
         NativeQueue<ProjectileRequest> m_Shots;
         NativeQueue<ExternalDamage> m_ExternalDamage;
-        NativeQueue<float3> m_MonkImpactPositions;
+        NativeQueue<float4> m_MonkImpactPositions;
         readonly List<SwarmRenderData> m_MonkImpacts = new(MonkImpactLimit);
         const int MonkImpactLimit = 128;
         NativeParallelHashMap<Entity, int> m_DamageTotals;
@@ -81,7 +81,7 @@ namespace RTS.DOTS
             m_Damage = new NativeQueue<DamageEvent>(Allocator.Persistent);
             m_Shots = new NativeQueue<ProjectileRequest>(Allocator.Persistent);
             m_ExternalDamage = new NativeQueue<ExternalDamage>(Allocator.Persistent);
-            m_MonkImpactPositions = new NativeQueue<float3>(Allocator.Persistent);
+            m_MonkImpactPositions = new NativeQueue<float4>(Allocator.Persistent);
             m_RenderData = new NativeList<SwarmRenderData>(32768, Allocator.Persistent);
             m_AgentArchetype = EntityManager.CreateArchetype(typeof(CombatBody), typeof(SwarmAgent), typeof(SaveIdentity));
             m_ProjectileArchetype = EntityManager.CreateArchetype(typeof(SwarmProjectile), typeof(SaveIdentity));
@@ -319,7 +319,7 @@ namespace RTS.DOTS
             spatial = new BuildSwarmSpatialJob { Grid = m_Grid.AsParallelWriter(), Targets = m_Targets.AsParallelWriter() }.ScheduleParallel(default(JobHandle));
             float deltaTime = math.min(SystemAPI.Time.DeltaTime, 0.05f);
             Dependency = new SwarmProjectileJob { Grid = m_Grid, Targets = m_Targets, Damage = m_Damage.AsParallelWriter(),
-                MonkImpacts = m_MonkImpactPositions.AsParallelWriter(),
+                SpellImpacts = m_MonkImpactPositions.AsParallelWriter(),
                 CastShape = m_ProjectileShape, DeltaTime = deltaTime }.ScheduleParallel(spatial);
             Dependency.Complete();
             ApplyDamage();
@@ -353,7 +353,9 @@ namespace RTS.DOTS
             {
                 var impact = m_MonkImpacts[i];
                 impact.Age += deltaTime;
-                if (impact.Age >= MonkSpellVisuals.ImpactDuration) m_MonkImpacts.RemoveAt(i);
+                float duration = impact.VisualId == EnemyCombatVisuals.ShamanImpact
+                    ? EnemyCombatVisuals.ShamanImpactDuration : MonkSpellVisuals.ImpactDuration;
+                if (impact.Age >= duration) m_MonkImpacts.RemoveAt(i);
                 else m_MonkImpacts[i] = impact;
             }
             while (m_MonkImpactPositions.TryDequeue(out var impact))
@@ -361,7 +363,7 @@ namespace RTS.DOTS
                 if (m_MonkImpacts.Count == MonkImpactLimit) continue;
                 m_MonkImpacts.Add(new SwarmRenderData
                 {
-                    Position = impact.xy, VisualId = MonkSpellVisuals.Impact, VisualScale = impact.z * 2,
+                    Position = impact.xy, VisualId = (int)impact.w, VisualScale = impact.z * 2,
                     State = SwarmState.Attacking, Projectile = 1
                 });
             }

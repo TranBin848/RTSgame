@@ -60,6 +60,8 @@ Tác động máu qua `SwarmSimulationSystem.QueueDamage`. Với actor đã bind
 
 ## 3. Thêm một loại quân hoặc hành vi mới
 
+Với quái sinh từ wave, xem [quy trình thêm quái DOTS](AddingEnemies.md) để cấu hình sprite, prefab, visual ID, frame sát thương và save catalog.
+
 1. Chốt dữ liệu và hành vi cần có trong `GameplayComponents.cs` hoặc `SwarmComponents.cs`. Phân biệt vai trò thật với việc chỉ đổi sprite/thông số của vai trò hiện hữu.
 2. Ánh xạ prefab/class authoring trong `RegisterGameplayUnit` hoặc `Unit.GetDotsSettings`/`SwarmGameBridge.SpawnEnemy`. Mapping hiện tại dùng kiểm tra kiểu class; một subclass mới có thể rơi vào vai trò cũ nếu chưa được phân biệt.
 3. Bổ sung nhánh xử lý trong đúng job; với dữ liệu nhiều phần tử, xem các buffer `GameplayWaypoint`, `GatheringProfileData`, `TrainingRequest` đang có.

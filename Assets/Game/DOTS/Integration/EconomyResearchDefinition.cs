@@ -6,24 +6,24 @@ using UnityEngine;
 public sealed class EconomyResearchDefinition : ScriptableObject
 {
     public string Id = GameplaySimulationSystem.EconomyToolsId;
-    public int Wood = 40, Gold = 15, Meat;
+    public int Wood = 35, Gold = 10, Meat;
     public float Duration = 20, WoodMultiplier = 1.25f;
     public ResearchDefinition[] AdditionalTechnologies = Defaults();
     public static ResearchDefinition[] Defaults() => new[] {
-        new ResearchDefinition { Id="economy_cargo", Prerequisite="economy_tools",Wood=80,Gold=30,Duration=30,WoodMultiplier=1,CargoMultiplier=1.5f },
-        new ResearchDefinition { Id="military_archery",Wood=50,Gold=30,Meat=10,Duration=25,WoodMultiplier=1 },
-        new ResearchDefinition { Id="military_training",Prerequisite="military_archery",Wood=80,Gold=60,Meat=20,Duration=35,WoodMultiplier=1,TrainingMultiplier=0.8f },
-        new ResearchDefinition { Id="expansion_tower",Wood=60,Gold=25,Duration=25,WoodMultiplier=1 },
-        new ResearchDefinition { Id="expansion_fortify",Prerequisite="expansion_tower",Wood=100,Gold=60,Duration=40,WoodMultiplier=1,TowerMultiplier=1.25f },
-        new ResearchDefinition { Id="economy_road", Prerequisite="economy_tools", Wood=65, Gold=30, Meat=0, Duration=22, WoodMultiplier=1 },
-        new ResearchDefinition { Id="economy_dusk", Prerequisite="economy_tools", Wood=70, Gold=35, Meat=0, Duration=25, WoodMultiplier=1 },
-        new ResearchDefinition { Id="military_hold", Prerequisite="military_archery", Wood=65, Gold=35, Meat=15, Duration=25, WoodMultiplier=1 },
-        new ResearchDefinition { Id="military_volley", Prerequisite="military_archery", Wood=80, Gold=45, Meat=15, Duration=30, WoodMultiplier=1 },
-        new ResearchDefinition { Id="expansion_beacon", Prerequisite="expansion_tower", Wood=60, Gold=35, Meat=0, Duration=25, WoodMultiplier=1 },
-        new ResearchDefinition { Id="expansion_supply", Prerequisite="expansion_tower", Wood=75, Gold=40, Meat=0, Duration=28, WoodMultiplier=1 },
-        new ResearchDefinition { Id="combo_ammo", Prerequisite="economy_cargo", SecondPrerequisite="expansion_supply", Wood=80, Gold=60, Meat=0, Duration=35, WoodMultiplier=1 },
-        new ResearchDefinition { Id="combo_focus", Prerequisite="military_volley", SecondPrerequisite="expansion_beacon", Wood=80, Gold=60, Meat=0, Duration=35, WoodMultiplier=1 },
-        new ResearchDefinition { Id="combo_rations", Prerequisite="economy_road", SecondPrerequisite="military_hold", Wood=80, Gold=60, Meat=0, Duration=35, WoodMultiplier=1 }
+        new ResearchDefinition { Id="economy_cargo", Prerequisite="economy_tools",Wood=70,Gold=30,Duration=30,WoodMultiplier=1,CargoMultiplier=1.5f },
+        new ResearchDefinition { Id="military_archery",Wood=45,Gold=25,Meat=0,Duration=25,WoodMultiplier=1 },
+        new ResearchDefinition { Id="military_training",Prerequisite="military_archery",Wood=75,Gold=55,Meat=20,Duration=35,WoodMultiplier=1,TrainingMultiplier=0.8f },
+        new ResearchDefinition { Id="expansion_tower",Wood=50,Gold=20,Duration=25,WoodMultiplier=1 },
+        new ResearchDefinition { Id="expansion_fortify",Prerequisite="expansion_tower",Wood=95,Gold=65,Duration=40,WoodMultiplier=1,TowerMultiplier=1.25f },
+        new ResearchDefinition { Id="economy_road", Prerequisite="economy_tools", Wood=55, Gold=25, Meat=0, Duration=22, WoodMultiplier=1 },
+        new ResearchDefinition { Id="economy_dusk", Prerequisite="economy_tools", Wood=65, Gold=30, Meat=0, Duration=25, WoodMultiplier=1 },
+        new ResearchDefinition { Id="military_hold", Prerequisite="military_archery", Wood=60, Gold=35, Meat=15, Duration=25, WoodMultiplier=1 },
+        new ResearchDefinition { Id="military_volley", Prerequisite="military_archery", Wood=75, Gold=50, Meat=15, Duration=30, WoodMultiplier=1 },
+        new ResearchDefinition { Id="expansion_beacon", Prerequisite="expansion_tower", Wood=65, Gold=35, Meat=0, Duration=25, WoodMultiplier=1 },
+        new ResearchDefinition { Id="expansion_supply", Prerequisite="expansion_tower", Wood=70, Gold=40, Meat=0, Duration=28, WoodMultiplier=1 },
+        new ResearchDefinition { Id="combo_ammo", Prerequisite="economy_cargo", SecondPrerequisite="expansion_supply", Wood=95, Gold=70, Meat=0, Duration=35, WoodMultiplier=1 },
+        new ResearchDefinition { Id="combo_focus", Prerequisite="military_volley", SecondPrerequisite="expansion_beacon", Wood=100, Gold=80, Meat=0, Duration=35, WoodMultiplier=1 },
+        new ResearchDefinition { Id="combo_rations", Prerequisite="economy_road", SecondPrerequisite="military_hold", Wood=90, Gold=65, Meat=0, Duration=35, WoodMultiplier=1 }
     };
     public ResearchDefinition[] ToCatalog()
     {

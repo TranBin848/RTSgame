@@ -223,10 +223,10 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
     }
     public bool SpawnEnemy(GameObject prefab, Vector3 position)
     {
-        if (Simulation == null || !Simulation.IsConfigured || prefab == null || !prefab.TryGetComponent<Unit>(out var unit)) return false;
+        if (Simulation == null || !Simulation.IsConfigured || prefab == null || !prefab.TryGetComponent<EnemyUnit>(out var unit)) return false;
         var settings = unit.GetDotsSettings();
-        settings.VisualId = unit is EnemyRangerUnit ? 1 : 0;
-        settings.ProjectileVisualId = 3;
+        settings.VisualId = unit.DotsVisualId;
+        settings.ProjectileVisualId = unit.DotsProjectileVisualId;
         if (!Simulation.TryResolveSpawnPosition(new float2(position.x, position.y), settings.Radius, out var resolved)) return false;
         return Simulation.SpawnEnemy(resolved, settings) != Entity.Null;
     }

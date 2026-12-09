@@ -17,5 +17,5 @@ MonoBehaviour:
   Guid: d278f19b-3cad-4b1f-8cea-990fc1a49382
   m_GoldCost: 20
   m_WoodCost: 0
-  m_MeatCost: 30
+  m_MeatCost: 25
   m_TrainDuration: 8

@@ -8,21 +8,44 @@ Trong ProceduralGame, người chơi phân bổ gỗ, vàng, thịt và thời g
 
 Giá dưới đây theo thứ tự gỗ / vàng / thịt. Nguồn cấu hình của scene là `Assets/Game/DOTS/EconomyTools.asset`. Sáu công nghệ nền và giao diện gốc có trong [ResearchTreeUI](ResearchTreeUI.md).
 
-| Công nghệ mới | ID | Điều kiện | Giá | Giây |
+| Công nghệ | ID | Điều kiện | Giá | Giây |
 |---|---|---|---|---|
-| Đường vận tải | `economy_road` | economy_tools | 65/30/0 | 22 |
-| Ca cuối ngày | `economy_dusk` | economy_tools | 70/35/0 | 25 |
-| Giữ trận | `military_hold` | military_archery | 65/35/15 | 25 |
-| Loạt tên mở màn | `military_volley` | military_archery | 80/45/15 | 30 |
-| Đài hiệu | `expansion_beacon` | expansion_tower | 60/35/0 | 25 |
-| Kho tiếp tế | `expansion_supply` | expansion_tower | 75/40/0 | 28 |
-| Kho tên tiền tuyến | `combo_ammo` | economy_cargo + expansion_supply | 80/60/0 | 35 |
-| Hỏa lực chỉ điểm | `combo_focus` | military_volley + expansion_beacon | 80/60/0 | 35 |
-| Quân nhu hành quân | `combo_rations` | economy_road + military_hold | 80/60/0 | 35 |
+| Công cụ khai thác | `economy_tools` | — | 35/10/0 | 20 |
+| Tăng tải | `economy_cargo` | economy_tools | 70/30/0 | 30 |
+| Đường vận tải | `economy_road` | economy_tools | 55/25/0 | 22 |
+| Ca cuối ngày | `economy_dusk` | economy_tools | 65/30/0 | 25 |
+| Cung thuật | `military_archery` | — | 45/25/0 | 25 |
+| Huấn luyện | `military_training` | military_archery | 75/55/20 | 35 |
+| Giữ trận | `military_hold` | military_archery | 60/35/15 | 25 |
+| Loạt tên mở màn | `military_volley` | military_archery | 75/50/15 | 30 |
+| Tiền đồn | `expansion_tower` | — | 50/20/0 | 25 |
+| Gia cố | `expansion_fortify` | expansion_tower | 95/65/0 | 40 |
+| Đài hiệu | `expansion_beacon` | expansion_tower | 65/35/0 | 25 |
+| Kho tiếp tế | `expansion_supply` | expansion_tower | 70/40/0 | 28 |
+| Kho tên tiền tuyến | `combo_ammo` | economy_cargo + expansion_supply | 95/70/0 | 35 |
+| Hỏa lực chỉ điểm | `combo_focus` | military_volley + expansion_beacon | 100/80/0 | 35 |
+| Quân nhu hành quân | `combo_rations` | economy_road + military_hold | 90/65/0 | 35 |
+
+## Giá quân và công trình
+
+| Hạng mục | Gỗ | Vàng | Thịt |
+|---|---:|---:|---:|
+| WorkerAction | 0 | 0 | 12 |
+| WarriorAction | 0 | 20 | 25 |
+| LancerAction | 0 | 30 | 35 |
+| ArcherAction | 10 | 25 | 25 |
+| MonkAction | 0 | 45 | 35 |
+| BarrackAction | 85 | 35 | 0 |
+| Archery RangeAction | 105 | 45 | 0 |
+| Storage PitAction | 50 | 15 | 0 |
+| GranaryAction | 55 | 10 | 0 |
+| TowerAction | 145 | 100 | 0 |
+
+Ví đầu trận có 100 gỗ, 100 vàng và 100 thịt. Barrack + Warrior + Lancer cần 85/85/60. Công cụ khai thác + Storage Pit + hai Worker cần 85/25/24. Từ chưa mở tech, Cung thuật + Archery Range + Archer cần 160/95/25, còn Tiền đồn + một Tower cần 195/120/0. Hai gói đầu có thể trả từ ví xuất phát. Hai gói sau cần khai thác thêm.
 
 ## Cách chơi
 
-Chi phí nghiên cứu tối thiểu từ đầu trận cho Kho tên tiền tuyến là 335 gỗ, 170 vàng và 138 giây TownHall. Hỏa lực chỉ điểm cần 330 gỗ, 195 vàng, 25 thịt và 140 giây. Quân nhu hành quân cần 300 gỗ, 170 vàng, 25 thịt và 127 giây. Các tổng tính từ catalog, chưa gồm kho, tháp, quân, di chuyển hay thời gian đợi đủ tiền.
+Chi phí nghiên cứu tối thiểu từ đầu trận cho Kho tên tiền tuyến là 320 gỗ, 170 vàng và 138 giây TownHall. Hỏa lực chỉ điểm cần 335 gỗ, 210 vàng, 15 thịt và 140 giây. Quân nhu hành quân cần 285 gỗ, 160 vàng, 15 thịt và 127 giây. Các tổng tính từ catalog, chưa gồm kho, tháp, quân, di chuyển hay thời gian đợi đủ tiền.
 
 Mở **Công nghệ** bằng T trong trận. Chọn nút để xem tác dụng, chi phí và điều kiện. Hai đường nối của nút vàng dẫn tới hai công nghệ bắt buộc. Mỗi trận chỉ mua được một nút vàng.
 
@@ -38,6 +61,8 @@ UI gọi ResearchService. GameplaySimulationSystem kiểm tra TownHall, slot, c�
 GameplayEconomyJob có một nơi ghi ví và kiện khi nộp. GameplayActorJob xử lý di chuyển, đánh dấu, ngắm và bắn. Mỗi fixed tick, hệ thống thu mục tiêu đã đánh dấu từ tháp cho lượt chọn mục tiêu kế tiếp. Mốc sử dụng hậu cần theo ngày nằm trên từng kho. Save/Load ghi các bộ đếm kho, số đạn còn lại và thời gian hiệu ứng của actor. SaveContentCatalog kiểm tra fingerprint theo phiên bản nội dung của project.
 
 ## Kiểm thử và đo
+
+Với bảng giá hiện tại, Unity MCP đọc lại 10 action và 15 công nghệ. Mô phỏng DOTS kiểm cả 15 công nghệ với ví thiếu một gỗ và ví vừa đủ, đồng thời kiểm các điều kiện tiên quyết trước khi mua. Bốn gói mở đầu ở trên là tổng từ asset, chưa đo qua đủ năm đêm.
 
 Ngày 04/12/2026, Unity MCP chạy 142 bài EditMode trong hai namespace RTS.DOTS.Tests và RTS.SaveLoad.Tests, đạt 142/142 trong 102,9 giây. Ba kịch bản ECS mới kiểm hai điều kiện và giới hạn một kết hợp, hai chuyến nộp 40 hàng tại hoàng hôn cộng tổng 90 vào ví, một kiện cấp ba tên thực bắn, hồi lính 50→70 HP và sửa kho 50→60 HP. Kịch bản chiến đấu xác nhận hai tên tập trung đưa mục tiêu có dấu từ 100 xuống 74 HP, mục tiêu còn lại giữ 100 HP và lính giữ trận nhận 16 sát thương từ đòn 20.
 

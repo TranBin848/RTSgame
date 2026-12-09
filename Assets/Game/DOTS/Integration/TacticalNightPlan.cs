@@ -16,6 +16,7 @@ public sealed class TacticalNightPlan : ScriptableObject
     }
     public int WaveSeed = 8001;
     public GameObject MeleePrefab, RangedPrefab;
+    public GameObject LancerPrefab, ShamanPrefab;
     public Night[] Nights;
     public Night ForDay(int day) => Nights[Mathf.Clamp(day - 1, 0, Nights.Length - 1)];
     public void Validate()
@@ -23,6 +24,9 @@ public sealed class TacticalNightPlan : ScriptableObject
         if (MeleePrefab == null || RangedPrefab == null || MeleePrefab.GetComponent<EnemyUnit>() == null
             || RangedPrefab.GetComponent<EnemyRangerUnit>() == null || Nights == null || Nights.Length != 5)
             throw new InvalidOperationException("Tactical plan requires existing melee/ranged prefabs and exactly five nights.");
+        if (LancerPrefab != null && !LancerPrefab.TryGetComponent<EnemyUnit>(out _) ||
+            ShamanPrefab != null && !ShamanPrefab.TryGetComponent<EnemyRangerUnit>(out _))
+            throw new InvalidOperationException("Optional tactical enemies require matching melee or ranged components.");
         foreach (var night in Nights)
         {
             if (night == null || string.IsNullOrWhiteSpace(night.Title) || string.IsNullOrWhiteSpace(night.Briefing)
@@ -35,8 +39,19 @@ public sealed class TacticalNightPlan : ScriptableObject
     public int PrefabSlot(int day, int wave, int ordinal)
     {
         int every = ForDay(day).RangedEvery;
-        return every > 0 && (ordinal + wave) % every == every - 1 ? 1 : 0;
+        int index = ordinal + wave;
+        if (every > 0 && index % every == every - 1)
+            return day >= 3 && ShamanPrefab != null && (index / every + day) % 2 == 0 ? 3 : 1;
+        int lancerOffset = every == 2 ? 0 : 1;
+        return day >= 2 && LancerPrefab != null && index % 4 == lancerOffset ? 2 : 0;
     }
+    public GameObject PrefabForSlot(int slot) => slot switch
+    {
+        1 => RangedPrefab,
+        2 => LancerPrefab,
+        3 => ShamanPrefab,
+        _ => MeleePrefab
+    };
     // Integer hash is independent of UnityEngine.Random, VFX, camera and UI callback order.
     public int PrimaryGateway(int day, int mapSeed, int gatewayCount)
     {

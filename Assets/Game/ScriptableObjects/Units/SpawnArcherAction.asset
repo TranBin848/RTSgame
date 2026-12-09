@@ -15,7 +15,7 @@ MonoBehaviour:
   Icon: {fileID: -361249243, guid: e674a415e1516d745bf0f5641e280cdc, type: 3}
   ActionName: Spam Archer
   Guid: 4ef8c3be-75ea-47c9-8fbf-8bd3fc55626b
-  m_GoldCost: 20
-  m_WoodCost: 0
-  m_MeatCost: 30
+  m_GoldCost: 25
+  m_WoodCost: 10
+  m_MeatCost: 25
   m_TrainDuration: 8

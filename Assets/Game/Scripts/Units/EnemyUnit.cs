@@ -2,6 +2,10 @@ using UnityEngine;
 
 public class EnemyUnit : HumanoidUnit
 {
+    [SerializeField] int m_DotsVisualId = -1;
+    [SerializeField] int m_DotsProjectileVisualId = 3;
+    public int DotsVisualId => m_DotsVisualId >= 0 ? m_DotsVisualId : this is EnemyRangerUnit ? 1 : 0;
+    public int DotsProjectileVisualId => m_DotsProjectileVisualId;
     private float m_AttackCommitmentTime = 1f;
     private float m_CurrentAttackCommitmentTime = 0f;
     private bool m_IsRetreating;

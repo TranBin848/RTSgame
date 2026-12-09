@@ -15,4 +15,4 @@ MonoBehaviour:
   Icon: {fileID: -1210076803, guid: 6f353b8ace5502c4596195c5de26852e, type: 3}
   ActionName: SpamVillager
   Guid: 1b295aa9-2169-4f38-80ba-6408b38e48d1
-  m_MeatCost: 10
+  m_MeatCost: 12

@@ -346,6 +346,57 @@ namespace RTS.DOTS.Tests
                 if (item.VisualId == MonkSpellVisuals.Impact) count++;
             return count;
         }
+        [TestCase(1)]
+        [TestCase(-1)]
+        public void EnemyLancerDamagesTheSweepOnTheContactFrame(int facing)
+        {
+            var primary = m_Simulation.CreateActorBody(1, new float2(.9f * facing, 0), .2f, 100, 0);
+            var secondary = m_Simulation.CreateActorBody(2, new float2(1.2f * facing, .55f), .2f, 100, 0);
+            var behind = m_Simulation.CreateActorBody(3, new float2(-1.2f * facing, 0), .2f, 100, 0);
+            var settings = EnemySpawnSettings.Default;
+            settings.VisualId = EnemyCombatVisuals.Lancer;
+            settings.AttackRange = 1.4f;
+            settings.AttackInterval = 2;
+            settings.Speed = 0;
+            settings.Damage = 14;
+            m_Simulation.SpawnEnemy(0, settings);
+            m_Simulation.SetGoal(0, primary);
+            Tick(24);
+            m_Simulation.TryGetBody(primary, out var first);
+            Assert.That(first.Health, Is.EqualTo(100));
+            Tick(2);
+            m_Simulation.TryGetBody(primary, out first);
+            m_Simulation.TryGetBody(secondary, out var second);
+            m_Simulation.TryGetBody(behind, out var untouched);
+            Assert.That(first.Health, Is.EqualTo(86));
+            Assert.That(second.Health, Is.EqualTo(86));
+            Assert.That(untouched.Health, Is.EqualTo(100));
+        }
+
+        [Test]
+        public void ShamanBoltExplodesOnceAgainstNearbyPlayerUnits()
+        {
+            var primary = m_Simulation.CreateActorBody(1, new float2(4, 0), .2f, 100, 0);
+            var secondary = m_Simulation.CreateActorBody(2, new float2(4, .9f), .2f, 100, 0);
+            var outside = m_Simulation.CreateActorBody(3, new float2(4, 2), .2f, 100, 0);
+            var friendly = Enemy(new float2(4, -.8f));
+            m_Simulation.SpawnProjectile(new ProjectileRequest { Position = 0, Aim = new float2(4, 0),
+                Target = primary, Faction = 1, Speed = 12, Damage = 12, VisualId = EnemyCombatVisuals.ShamanBolt });
+            Tick(25);
+            m_Simulation.TryGetBody(primary, out var first);
+            m_Simulation.TryGetBody(secondary, out var second);
+            m_Simulation.TryGetBody(outside, out var away);
+            m_Simulation.TryGetBody(friendly, out var alliedEnemy);
+            Assert.That(first.Health, Is.EqualTo(88));
+            Assert.That(second.Health, Is.EqualTo(88));
+            Assert.That(away.Health, Is.EqualTo(100));
+            Assert.That(alliedEnemy.Health, Is.EqualTo(100));
+            int explosions = 0;
+            foreach (var item in m_Simulation.RenderData)
+                if (item.VisualId == EnemyCombatVisuals.ShamanImpact) explosions++;
+            Assert.That(explosions, Is.EqualTo(1));
+        }
+
         [Test] public void FriendlyProjectileDoesNotDamageSameFaction()
         {
             Entity enemy = Enemy(new float2(8, 0));

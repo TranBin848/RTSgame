@@ -17,6 +17,8 @@ MonoBehaviour:
   m_EnemyPrefabs:
   - {fileID: 2925490060328344811, guid: 3bd289a753d575e4cac9347588a6e5e6, type: 3}
   - {fileID: 2502138810622728140, guid: 540a644c92dfc2940b26a4acaa86602b, type: 3}
+  - {fileID: 2925490060328344811, guid: fbc47f961e6124045bd45cacd1933d30, type: 3}
+  - {fileID: 2502138810622728140, guid: e3796f9aa6f976e4bb5ef691727fb6a1, type: 3}
   m_BaseEnemyCountPerWave: 3
   m_AdditionalEnemiesPerWave: 1
   m_EnemyCountIncreasePerDay: 1.5

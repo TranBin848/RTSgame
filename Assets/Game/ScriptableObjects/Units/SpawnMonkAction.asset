@@ -15,7 +15,7 @@ MonoBehaviour:
   Icon: {fileID: 701801314, guid: e265fe0c125587f41820c99f0e662bb5, type: 3}
   ActionName: Monk
   Guid: a3bb3681-37b9-436d-b65c-9bceb1912f68
-  m_GoldCost: 20
+  m_GoldCost: 45
   m_WoodCost: 0
-  m_MeatCost: 30
+  m_MeatCost: 35
   m_TrainDuration: 8
