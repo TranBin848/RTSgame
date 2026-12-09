@@ -121,7 +121,10 @@ namespace RTS.DOTS
                 int2 start = math.clamp((int2)math.floor((body.Position - Origin) / CellSize), 0, Size - 1);
                 int2 goal = math.clamp((int2)math.floor((actor.Destination - Origin) / CellSize), 0, Size - 1);
                 if (!FindGoal(ref goal, actor.Destination, body.Radius))
-                { actor.PathDirty = 0; actor.Moving = 0; Actors[entity] = actor; continue; }
+                {
+                    actor.PathDirty = 0; actor.Moving = 0; actor.SuppressAcquire = 0; actor.State = GameplayState.Idle;
+                    Actors[entity] = actor; continue;
+                }
                 m_Goal = goal; m_HeapCount = 0;
                 for (int i = 0; i < Costs.Length; i++) { Costs[i] = int.MaxValue; Parents[i] = -1; HeapPositions[i] = -1; }
                 int first = SwarmMath.GridIndex(start, Size), last = SwarmMath.GridIndex(goal, Size);
@@ -152,7 +155,7 @@ namespace RTS.DOTS
                 if (nearest == last && SwarmMath.Fits(actor.Destination, body.Radius, Origin, CellSize, Size, Walkable))
                     path.Add(new GameplayWaypoint { Position = actor.Destination });
                 actor.PathDirty = 0; actor.RepathTimer = 0;
-                if (path.Length == 0) { actor.Moving = 0; actor.SuppressAcquire = 0; }
+                if (path.Length == 0) { actor.Moving = 0; actor.SuppressAcquire = 0; actor.State = GameplayState.Idle; }
                 Actors[entity] = actor;
             }
         }
@@ -219,6 +222,7 @@ namespace RTS.DOTS
         void Execute(Entity entity, ref GameplayActor actor, ref CombatBody body, DynamicBuffer<GameplayWaypoint> path)
         {
             body.PreviousPosition = body.Position;
+            actor.WalkSpeed = 0;
             if (actor.Kind == GameplayKind.Archer && Volley) actor.QuietSeconds = math.min(5, actor.QuietSeconds + DeltaTime);
             if (actor.Kind == GameplayKind.Soldier && Hold)
                 actor.HoldSeconds = actor.State == GameplayState.Attacking && actor.Moving == 0 ? math.min(2, actor.HoldSeconds + DeltaTime) : 0;
@@ -226,6 +230,15 @@ namespace RTS.DOTS
             { actor.State = GameplayState.Dead; actor.Moving = 0; actor.Target = Entity.Null; actor.Windup = -1; actor.Grazing = 0; body.Targetable = 0; path.Clear(); return; }
             if (body.Targetable == 0) return; // Sheltered workers retain ECS data but cannot act or be hit.
             actor.RangedBackdashCooldown = math.max(0, actor.RangedBackdashCooldown - DeltaTime);
+            if (actor.HitRecoilTime > 0)
+            {
+                float step = math.min(DeltaTime, actor.HitRecoilTime);
+                float recoilDistance = GameplayActor.HitRecoilDistance * (step / GameplayActor.HitRecoilDuration);
+                body.Position = SwarmMath.MoveOnGrid(body.Position, actor.HitRecoilDirection * recoilDistance,
+                    body.Radius, Origin, CellSize, Size, Walkable);
+                actor.HitRecoilTime = math.max(0, actor.HitRecoilTime - step);
+                return;
+            }
             if (actor.RangedBackdash > 0)
             {
                 float2 delta = actor.Destination - body.Position;
@@ -304,10 +317,16 @@ namespace RTS.DOTS
                     if (length > 0.001f && length < preferred) separation += delta / length * (preferred - length);
                 } while (Grid.TryGetNextValue(out n, ref iterator));
             }
-            float2 next = SwarmMath.MoveOnGrid(body.Position, math.normalizesafe(direction + separation) * math.min(distance, actor.Speed * (Road && actor.Kind == GameplayKind.Worker && actor.Task == GameplayTask.ReturnResource ? 1.2f : 1f) * DeltaTime), body.Radius, Origin, CellSize, Size, Walkable);
-            actor.RepathTimer = math.distancesq(next, body.Position) < 0.000001f ? actor.RepathTimer + DeltaTime : 0;
+            float speed = actor.Speed * (Road && actor.Kind == GameplayKind.Worker && actor.Task == GameplayTask.ReturnResource ? 1.2f : 1f);
+            float walkStep = math.min(distance, speed * DeltaTime);
+            float2 next = SwarmMath.MoveOnGrid(body.Position, SwarmMath.CrowdSteering(direction, separation, distance) * walkStep,
+                body.Radius, Origin, CellSize, Size, Walkable);
+            if (math.distancesq(next, destination) >= distance * distance)
+                next = SwarmMath.MoveOnGrid(body.Position, direction * walkStep, body.Radius, Origin, CellSize, Size, Walkable);
+            actor.WalkSpeed = math.distance(next, body.Position) / math.max(DeltaTime, .001f);
+            actor.RepathTimer = actor.WalkSpeed < SwarmMath.WalkAnimationMinSpeed ? actor.RepathTimer + DeltaTime : 0;
             if (actor.RepathTimer > 1) { actor.PathDirty = 1; actor.RepathTimer = 0; }
-            if (math.distancesq(next, body.Position) > .00000001f) actor.Facing = direction;
+            if (actor.WalkSpeed >= SwarmMath.WalkAnimationMinSpeed && distance > .18f) actor.Facing = direction;
             body.Position = next; actor.State = GameplayState.Moving;
         }
 

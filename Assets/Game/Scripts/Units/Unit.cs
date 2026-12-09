@@ -149,7 +149,7 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
             Target = m_Bridge.ViewFor(actor.Target);
             if (m_SpriteRenderer != null)
             {
-                if (actor.State == GameplayState.Moving && actor.Moving != 0)
+                if (actor.State == GameplayState.Moving && actor.WalkSpeed >= SwarmMath.WalkAnimationMinSpeed)
                     m_SpriteRenderer.flipX = SwarmMath.MovementFacing(m_SpriteRenderer.flipX ? -1 : 1,
                         actor.Facing.x, Time.deltaTime, ref m_MoveTurnTime) < 0;
                 else
@@ -161,7 +161,8 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
             }
             if (m_Animator != null)
             {
-                m_Animator.SetFloat("Speed", actor.RangedBackdash > 0 ? 1 : actor.Moving != 0 ? Mathf.Clamp01(actor.Speed) : 0);
+                m_Animator.SetFloat("Speed", actor.RangedBackdash > 0 ? 1 :
+                    actor.WalkSpeed >= SwarmMath.WalkAnimationMinSpeed ? Mathf.Clamp01(actor.WalkSpeed) : 0);
                 bool syncedArrow = actor.Kind == GameplayKind.Archer && this is RangerUnit archer && archer.ApplyDotsArrowTiming(actor);
                 bool syncedCombo = this is WarriorUnit warrior && warrior.ApplyDotsComboTiming(actor);
                 bool syncedThrust = actor.LancerThrust != 0 && this is LancerUnit;
@@ -181,7 +182,7 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
             if (ShouldFlashOnDamage())
             {
                 if (m_FlashCoroutine != null) StopCoroutine(m_FlashCoroutine);
-                m_FlashCoroutine = StartCoroutine(FlashEffect(m_DamageFlashColor, 1, 0.2f));
+                m_FlashCoroutine = StartCoroutine(FlashEffect(m_DamageFlashColor, 0.2f));
             }
         }
         m_ApplyingDotsSnapshot = false;
@@ -542,7 +543,7 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
             resetColor.a = m_SpriteRenderer.color.a;
             m_SpriteRenderer.color = resetColor;
         }
-        if (ShouldFlashOnDamage()) m_FlashCoroutine = StartCoroutine(FlashEffect(m_DamageFlashColor, 1, 0.2f));
+        if (ShouldFlashOnDamage()) m_FlashCoroutine = StartCoroutine(FlashEffect(m_DamageFlashColor, 0.2f));
 
         if (m_CurrentHealth <= 0)
         {
@@ -555,19 +556,11 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
         m_GameManager?.ShowAmountPopup(damage, Color.red, GetTopPosition(), transform.position, this, sizeScale: 0.85f);
     }
 
-    protected IEnumerator FlashEffect(Color color, int flashCount, float duration)
+    private IEnumerator FlashEffect(Color color, float duration)
     {
-        Color originalColor = m_SpriteRenderer.color;
-        for (int i = 0; i < flashCount; i++)
-        {
-            color.a = m_SpriteRenderer.color.a;
-            m_SpriteRenderer.color = color;
-            yield return new WaitForSeconds(duration / 2f);
-
-            originalColor.a = m_SpriteRenderer.color.a;
-            m_SpriteRenderer.color = originalColor;
-            yield return new WaitForSeconds(duration / 2f);
-        }
+        color.a = m_SpriteRenderer.color.a;
+        m_SpriteRenderer.color = color;
+        yield return new WaitForSeconds(duration);
 
         Color finalColor = m_OriginalColor;
         finalColor.a = m_SpriteRenderer.color.a;

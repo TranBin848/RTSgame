@@ -12,8 +12,10 @@ namespace RTS.DOTS
 
     public struct GameplayActor : IComponentData
     {
+        public const float HitRecoilDistance = .2f, HitRecoilDuration = .12f;
         public GameplayKind Kind;
         public bool IsFighter => Kind is GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Tower or GameplayKind.Monk;
+        public bool CanRecoil => Kind is GameplayKind.Worker or GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Monk;
         public GameplayState State;
         public GameplayTask Task;
         public Entity Target, LastDamager;
@@ -22,6 +24,9 @@ namespace RTS.DOTS
         public byte MonkHealingEnabled, MonkHealNext;
         public float MonkImpactRadius;
         public float2 Destination, Facing, ProjectileOffset;
+        public float2 HitRecoilDirection;
+        public float HitRecoilTime;
+        public float WalkSpeed;
         public float Speed, Range, Detection, Interval, Delay, Cooldown, Windup, ThinkTimer, RepathTimer;
         public float MinIdle, MaxIdle, MinGraze, MaxGraze, GrazeTimer, FleeDistance, FleeJitter;
         public int Damage, AttackSequence, DamageSequence;

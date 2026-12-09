@@ -20,7 +20,7 @@ public sealed class CombatTestArena : MonoBehaviour
     [SerializeField] EnvironmentPresentationDefinition m_Palette;
     [SerializeField] Canvas m_FeedbackCanvas;
     [SerializeField] TownHall m_Hall;
-    [SerializeField] EnemyUnit m_Skull, m_Gnoll;
+    [SerializeField] EnemyUnit m_Skull, m_Gnoll, m_EnemyLancer, m_Shaman;
     [SerializeField] GameObject m_Warrior, m_Archer, m_Lancer, m_Monk;
 
     GameManager m_Game;
@@ -28,7 +28,8 @@ public sealed class CombatTestArena : MonoBehaviour
     WorldDepthPresentation m_Depth;
     Tool m_Tool;
     int m_Ally;
-    bool m_Painting, m_UseGnoll;
+    int m_Enemy;
+    bool m_Painting;
     bool m_LightingApplied;
     float m_Hour = 12;
     float? m_BloomOverride;
@@ -140,7 +141,14 @@ public sealed class CombatTestArena : MonoBehaviour
             if (view != null) m_Depth.RegisterSpawnedUnit(view.GetComponent<Unit>());
             return;
         }
-        m_Bridge.SpawnEnemy((m_UseGnoll ? m_Gnoll : m_Skull).gameObject, point);
+        var enemy = m_Enemy switch
+        {
+            1 => m_Gnoll,
+            2 => m_EnemyLancer,
+            3 => m_Shaman,
+            _ => m_Skull
+        };
+        if (enemy != null) m_Bridge.SpawnEnemy(enemy.gameObject, point);
     }
 
     void ToggleEnemyAttack() => m_Bridge.Simulation.EnemiesHoldPosition = !m_Bridge.Simulation.EnemiesHoldPosition;
@@ -220,8 +228,10 @@ public sealed class CombatTestArena : MonoBehaviour
         if (Button(238, 70, 104, "Rải quân [3]", m_Tool == Tool.Allies)) SetTool(Tool.Allies);
         if (m_Tool == Tool.Enemies)
         {
-            if (Button(14, 106, 160, "Skull", !m_UseGnoll)) m_UseGnoll = false;
-            if (Button(182, 106, 160, "Gnoll", m_UseGnoll)) m_UseGnoll = true;
+            if (Button(14, 106, 66, "Skull", m_Enemy == 0)) m_Enemy = 0;
+            if (Button(86, 106, 66, "Gnoll", m_Enemy == 1)) m_Enemy = 1;
+            if (m_EnemyLancer != null && Button(158, 106, 106, "Spear Sentinel", m_Enemy == 2)) m_Enemy = 2;
+            if (m_Shaman != null && Button(272, 106, 70, "Shaman", m_Enemy == 3)) m_Enemy = 3;
         }
         else if (m_Tool == Tool.Allies)
         {

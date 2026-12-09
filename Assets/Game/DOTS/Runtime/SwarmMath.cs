@@ -8,6 +8,15 @@ namespace RTS.DOTS
     public static class SwarmMath
     {
         public const float SpatialCellSize = 1.5f;
+        public const float WalkAnimationMinSpeed = .12f;
+
+        public static float2 CrowdSteering(float2 direction, float2 separation, float distance)
+        {
+            // Keep forward progress and reduce avoidance corrections during the last part of a step.
+            if (math.lengthsq(direction) < .001f) return float2.zero;
+            separation /= math.max(1, math.length(separation) / .75f);
+            return math.normalizesafe(direction + separation * math.saturate(distance / .45f));
+        }
         public static float MovementFacing(float facing, float horizontal, float dt, ref float turnTime)
         {
             float desired = math.sign(horizontal);

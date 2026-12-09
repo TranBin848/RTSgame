@@ -30,7 +30,7 @@ public sealed class LancerUnit : WarriorUnit
             HideThrust();
             if (m_ThrustPlaying)
             {
-                m_Animator.Play(actor.Moving != 0 ? RunState : IdleState, 0, 0);
+                m_Animator.Play(actor.WalkSpeed >= SwarmMath.WalkAnimationMinSpeed ? RunState : IdleState, 0, 0);
                 m_Animator.Update(0);
             }
             m_ThrustPlaying = false;

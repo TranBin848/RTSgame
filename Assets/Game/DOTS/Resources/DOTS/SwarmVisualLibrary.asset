@@ -167,7 +167,7 @@ MonoBehaviour:
     Scale: 1
     FootOffset: -0.5
     RotateWithVelocity: 0
-  - Name: Enemy Lancer
+  - Name: Spear Sentinel
     Idle:
     - {fileID: 1898835653, guid: f168f12c54a6a5b4099704880943a34b, type: 3}
     - {fileID: 1598785471, guid: f168f12c54a6a5b4099704880943a34b, type: 3}

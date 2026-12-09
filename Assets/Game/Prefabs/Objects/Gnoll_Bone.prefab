@@ -193,7 +193,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df1df081bae64bc43a50c23ffc2605f8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Projectile
-  m_Speed: 2
+  m_Speed: 12.5
   m_ProjectileRotatable: 0
   m_UseArcTrajectory: 0
   m_ArcHeight: 1.5

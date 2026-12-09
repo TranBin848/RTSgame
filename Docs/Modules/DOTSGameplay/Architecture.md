@@ -73,7 +73,7 @@ Các stage có điểm `Complete()` rõ ràng để chuyển quyền truy cập 
 
 ### Điều hướng
 
-Khi dân, quân, cừu và quái di chuyển, sprite lấy hướng theo waypoint hoặc flow field trước khi cộng lực tránh nhau. Sprite giữ hướng khi đi gần thẳng đứng và chỉ lật sau 0,075 giây duy trì hướng ngang mới. Hướng đánh được cập nhật riêng khi vào đòn.
+Khi dân, quân, cừu và quái di chuyển, sprite lấy hướng theo waypoint hoặc flow field trước khi cộng lực tránh nhau. Lực tránh nhau được giới hạn và giảm khi gần waypoint để unit tiến về điểm cần tới. Nếu bước né của quân không rút ngắn khoảng cách tới waypoint, hệ thống thử bước thẳng đã qua kiểm tra lưới. Animation chạy dựa trên tốc độ di chuyển thực. Sprite giữ hướng khi đứng kẹt, sát waypoint hoặc đi gần thẳng đứng và chỉ lật sau 0,075 giây duy trì hướng ngang mới. Hướng đánh được cập nhật riêng khi vào đòn.
 
 Quái dùng flow field chung như module Swarm. Quân người chơi, dân và cừu cần destination riêng nên dùng A* bốn hướng với Manhattan heuristic và binary min-heap. `GameplayPathJob` dùng chung vùng nhớ scratch được cấp phát khi cấu hình grid; mặc định xử lý tối đa 16 yêu cầu/tick. Con trỏ luân phiên giới hạn việc một nhóm actor chiếm toàn bộ ngân sách. Đường lưu trong `DynamicBuffer<GameplayWaypoint>`; không tính lại toàn bản đồ trên từng frame cho từng actor.
 
@@ -81,12 +81,16 @@ Nếu đích nằm trong công trình/tài nguyên bị chặn, job tìm ô ti�
 
 ### Chiến đấu và vật lý
 
+Khi quân ta mất máu, sprite lóe đỏ trong 0,2 giây theo thời gian game. Nếu nguồn sát thương là quái, Worker và lính còn sống bị đẩy lùi tối đa 0,2 đơn vị trong 0,12 giây. Hướng đẩy lấy theo đạn, tâm nổ hoặc vị trí quái đánh cận chiến. Kiểm tra lưới đi được giới hạn điểm lùi cạnh vật cản. Lệnh đang thực hiện tiếp tục sau nhịp lùi. Công trình vẫn lóe khi mất máu và giữ vị trí.
+
 Khi wave sinh quái, `SwarmGameBridge` đọc thông số từ prefab. Skull áp sát còn Gnoll gây áp lực bằng đạn xương.
 
 | Quái | HP | Sát thương mỗi hit | Chu kỳ (giây) | Tốc độ chạy | Tầm đánh | Bán kính phát hiện |
 |---|---:|---:|---:|---:|---:|---:|
 | Skull | 110 | 10 | 1,5 | 2,1 | 0,5 | 3 |
 | Gnoll | 300 | 7 | 1,2 | 2,4 | 4,5 | 5 |
+
+Gnoll thả xương ở frame 6 của clip ném, tại 0,5 giây. ECS dùng cùng đồng hồ cho pose và thời điểm sinh đạn. Xương bay thẳng với tốc độ 12,5 đơn vị/giây.
 
 Trước khi giảm chu kỳ bắn của Gnoll từ 2 xuống 1,2 giây, ba lượt mô phỏng ProceduralGame với wave seed 8001 đều qua 5 đêm và sinh 76 quái mỗi lượt. Seed bản đồ 1 còn 850 HP TownHall khi ưu tiên quân và 474 HP khi ưu tiên kinh tế. Seed 1543 ưu tiên quân còn 323 HP. Với chỉ số trước đó, cùng ba lượt lần lượt còn 652 HP, thua ở đêm 4 và còn 824 HP. Đối chiếu dùng cùng chính sách cho từng cặp lượt và chưa bao phủ các wave seed khác.
 

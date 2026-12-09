@@ -332,7 +332,8 @@ namespace RTS.DOTS.Tests
             m_Combat.QueueDamage(ally, 10, enemy);
             Tick();
             Assert.That(EM.GetComponentData<CombatBody>(ally).Health, Is.EqualTo(90));
-            Tick(8);
+            for (int i = 0; i < 20 && EM.GetComponentData<GameplayActor>(ally).RangedBackdash > 0; i++)
+                Tick();
             var landing = EM.GetComponentData<CombatBody>(ally).Position;
             Assert.That(landing.x, Is.EqualTo(start.x - .96f).Within(.02f));
             var threat = EM.GetComponentData<CombatBody>(enemy);
@@ -342,6 +343,46 @@ namespace RTS.DOTS.Tests
             var actor = EM.GetComponentData<GameplayActor>(ally);
             Assert.That(actor.RangedBackdash, Is.Zero);
             Assert.That(actor.RangedBackdashCooldown, Is.Positive);
+        }
+
+        [TestCase(GameplayKind.Worker)]
+        [TestCase(GameplayKind.Soldier)]
+        [TestCase(GameplayKind.Archer)]
+        [TestCase(GameplayKind.Monk)]
+        [TestCase(GameplayKind.Building)]
+        public void EnemyDamagePushesMobilePlayerUnits(GameplayKind kind)
+        {
+            var origin = new float2(10);
+            var target = Actor(kind, origin, 0);
+            var enemy = Enemy(origin + new float2(2, 0));
+            m_Combat.QueueDamage(target, 10, enemy);
+            Tick(10);
+            var body = EM.GetComponentData<CombatBody>(target);
+            Assert.That(body.Health, Is.EqualTo(90));
+            float recoil = kind == GameplayKind.Building ? 0 : .2f;
+            Assert.That(math.distance(body.Position, origin - new float2(recoil, 0)), Is.LessThan(.02f));
+        }
+
+        [Test] public void CrowdedMoveOrdersFinishAtASharedDestination()
+        {
+            var units = new System.Collections.Generic.List<Entity>();
+            var destination = new float2(17.3f, 14.3f);
+            for (int y = 0; y < 7; y++)
+            for (int x = 0; x < 7; x++)
+            {
+                var body = m_Combat.CreateActorBody(0, new float2(7 + x * .5f, 12 + y * .53f), .42f, 100, 0);
+                m_Gameplay.AttachActor(body, new GameplayActor { Kind = GameplayKind.Soldier, Speed = 3, Interval = 1.5f });
+                m_Gameplay.SetDestination(body, destination, true);
+                units.Add(body);
+            }
+            Tick(600);
+            foreach (var entity in units)
+            {
+                var actor = EM.GetComponentData<GameplayActor>(entity);
+                Assert.That(actor.Moving, Is.Zero);
+                Assert.That(actor.WalkSpeed, Is.Zero);
+                Assert.That(math.distance(EM.GetComponentData<CombatBody>(entity).Position, destination), Is.LessThan(.081f));
+            }
         }
 
         [Test] public void SoldierWithoutWarriorFlagKeepsSingleTargetAttack()

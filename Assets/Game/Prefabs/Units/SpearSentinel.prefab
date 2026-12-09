@@ -17,7 +17,7 @@ GameObject:
   - component: {fileID: -7541716955649331598}
   - component: {fileID: 3114738477543863217}
   m_Layer: 6
-  m_Name: EnemyLancer
+  m_Name: SpearSentinel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

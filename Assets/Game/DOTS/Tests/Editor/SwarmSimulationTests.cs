@@ -359,8 +359,8 @@ namespace RTS.DOTS.Tests
             settings.AttackInterval = 2;
             settings.Speed = 0;
             settings.Damage = 14;
-            m_Simulation.SpawnEnemy(0, settings);
             m_Simulation.SetGoal(0, primary);
+            m_Simulation.SpawnEnemy(0, settings);
             Tick(24);
             m_Simulation.TryGetBody(primary, out var first);
             Assert.That(first.Health, Is.EqualTo(100));
@@ -377,9 +377,12 @@ namespace RTS.DOTS.Tests
         public void ShamanBoltExplodesOnceAgainstNearbyPlayerUnits()
         {
             var primary = m_Simulation.CreateActorBody(1, new float2(4, 0), .2f, 100, 0);
-            var secondary = m_Simulation.CreateActorBody(2, new float2(4, .9f), .2f, 100, 0);
+            var secondary = m_Simulation.CreateActorBody(2, new float2(4, 1.45f), .2f, 100, 0);
             var outside = m_Simulation.CreateActorBody(3, new float2(4, 2), .2f, 100, 0);
-            var friendly = Enemy(new float2(4, -.8f));
+            var passive = EnemySpawnSettings.Default;
+            passive.Speed = 0;
+            passive.Damage = 0;
+            var friendly = m_Simulation.SpawnEnemy(new float2(4, -.8f), passive);
             m_Simulation.SpawnProjectile(new ProjectileRequest { Position = 0, Aim = new float2(4, 0),
                 Target = primary, Faction = 1, Speed = 12, Damage = 12, VisualId = EnemyCombatVisuals.ShamanBolt });
             Tick(25);
@@ -395,6 +398,27 @@ namespace RTS.DOTS.Tests
             foreach (var item in m_Simulation.RenderData)
                 if (item.VisualId == EnemyCombatVisuals.ShamanImpact) explosions++;
             Assert.That(explosions, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void GnollReleasesBoneOnFrameSix()
+        {
+            var target = m_Simulation.CreateActorBody(1, new float2(4, 0), .2f, 100, 0);
+            m_Simulation.SetGoal(new float2(4, 0), target);
+            var settings = EnemySpawnSettings.Default;
+            settings.VisualId = EnemyCombatVisuals.Gnoll;
+            settings.Ranged = true;
+            settings.AttackRange = 4.5f;
+            settings.ProjectileVisualId = 3;
+            settings.Projectile = new ProjectileParameters { Speed = 12.5f };
+            m_Simulation.SpawnEnemy(0, settings);
+            Tick(30);
+            Assert.That(m_Simulation.ProjectileCount, Is.Zero);
+            Tick(2);
+            Assert.That(m_Simulation.ProjectileCount, Is.EqualTo(1));
+            Tick(24);
+            m_Simulation.TryGetBody(target, out var body);
+            Assert.That(body.Health, Is.EqualTo(90));
         }
 
         [Test] public void FriendlyProjectileDoesNotDamageSameFaction()

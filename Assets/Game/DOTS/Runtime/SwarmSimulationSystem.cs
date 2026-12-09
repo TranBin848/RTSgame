@@ -384,11 +384,12 @@ namespace RTS.DOTS
                 m_DamageTotals.TryGetValue(hit.Target, out int previous);
                 m_DamageTotals[hit.Target] = previous + hit.Amount;
                 m_DamageSources.TryAdd(hit.Target, hit.Source);
-                if (body.Faction == 1 && body.Health > 0 && hit.Amount > 0)
+                bool enemySource = hit.EnemyAttack != 0 || body.Faction == 0 && EntityManager.HasComponent<SwarmAgent>(hit.Source);
+                if ((body.Faction == 1 || body.Faction == 0 && enemySource) && body.Health > 0 && hit.Amount > 0)
                 {
                     float2 direction = hit.IncomingDirection;
-                    if (math.lengthsq(direction) < 1e-8f && TryGetBody(hit.Source, out var attackerBody))
-                        direction = body.Position - attackerBody.Position;
+                    if (math.lengthsq(direction) < 1e-8f && EntityManager.HasComponent<CombatBody>(hit.Source))
+                        direction = body.Position - EntityManager.GetComponentData<CombatBody>(hit.Source).Position;
                     m_HitDirections.TryGetValue(hit.Target, out var sum);
                     direction = math.normalizesafe(direction);
                     // A strong thrust keeps its direction when a normal hit lands in the same tick.
@@ -425,6 +426,12 @@ namespace RTS.DOTS
                 {
                     var actor = EntityManager.GetComponentData<GameplayActor>(entry.Key);
                     actor.LastDamager = source; actor.DamageSequence++;
+                    if (amount > 0 && body.Faction == 0 && body.Health > 0 && actor.CanRecoil &&
+                        m_HitDirections.TryGetValue(entry.Key, out var recoil) && math.lengthsq(recoil.xy) > .0001f)
+                    {
+                        actor.HitRecoilDirection = math.normalize(recoil.xy);
+                        actor.HitRecoilTime = GameplayActor.HitRecoilDuration;
+                    }
                     if (actor.IsFighter
                         && actor.Target == Entity.Null && TryGetBody(source, out var attacker) && attacker.Faction != body.Faction)
                         actor.Target = source;

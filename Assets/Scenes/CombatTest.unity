@@ -13700,6 +13700,8 @@ MonoBehaviour:
   m_Hall: {fileID: 386789357}
   m_Skull: {fileID: 6390653063655871277, guid: 3bd289a753d575e4cac9347588a6e5e6, type: 3}
   m_Gnoll: {fileID: 7728813451301581197, guid: 540a644c92dfc2940b26a4acaa86602b, type: 3}
+  m_EnemyLancer: {fileID: 6390653063655871277, guid: fbc47f961e6124045bd45cacd1933d30, type: 3}
+  m_Shaman: {fileID: 7728813451301581197, guid: e3796f9aa6f976e4bb5ef691727fb6a1, type: 3}
   m_Warrior: {fileID: 5633659407228824928, guid: 259183a3370284940a0a50673c3edb62, type: 3}
   m_Archer: {fileID: 5080062405969735481, guid: 888149af54526c24c9b283587e7918cf, type: 3}
   m_Lancer: {fileID: 8400462462454619776, guid: c7e6920a06ef0dc45a9d1674dff285e9, type: 3}

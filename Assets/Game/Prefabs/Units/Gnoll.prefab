@@ -195,10 +195,12 @@ MonoBehaviour:
   m_Health: 300
   m_DamageFlashColor: {r: 1, g: 0.27, b: 0.25, a: 1}
   isTargeted: 0
+  m_DotsVisualId: -1
+  m_DotsProjectileVisualId: 3
   m_ProjectilePrefab: {fileID: 3822240181381683003, guid: 1398d6628bbdc3644a152304939ddf09, type: 3}
   m_ProjectileSpawnPoint: {fileID: 0}
   m_MirrorSpawnPointWithFacing: 1
-  m_FireByAnimationEvent: 0
+  m_FireByAnimationEvent: 1
   m_FallbackShootDelay: 0.48
 --- !u!114 &-5092312109471541327
 MonoBehaviour:

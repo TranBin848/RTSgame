@@ -25,9 +25,10 @@ namespace RTS.DOTS
 
     public static class EnemyCombatVisuals
     {
-        public const int Lancer = 6, Shaman = 7, ShamanBolt = 8, ShamanImpact = 9;
+        public const int Gnoll = 1, Lancer = 6, Shaman = 7, ShamanBolt = 8, ShamanImpact = 9;
+        public const float GnollRelease = .5f;
         public const float LancerContact = .4f, ShamanRelease = .5f;
-        public const float ShamanRadius = 1.15f, ShamanImpactDuration = .9f;
+        public const float ShamanRadius = 1.6f, ShamanImpactDuration = .9f;
     }
 
     // Simulation coordinates are XY. Visual Z and ballistic height never enter collision queries.
@@ -57,6 +58,7 @@ namespace RTS.DOTS
         public float2 Velocity, RetreatGoal;
         public float FacingX;
         public float TurnTime;
+        public float WalkSpeed;
         public float2 HitDirection;
         public float HitDistance;
         public float HitTimeRemaining;
@@ -90,6 +92,7 @@ namespace RTS.DOTS
         public int Amount;
         public float2 IncomingDirection;
         public float KnockbackDistance;
+        public byte EnemyAttack;
     }
 
     public struct ProjectileRequest
