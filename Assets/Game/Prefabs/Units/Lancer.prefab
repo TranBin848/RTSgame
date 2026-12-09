@@ -187,13 +187,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 18ddca89fd1f9a443ba796e6047dc782, type: 2}
   - {fileID: 11400000, guid: fa60cb36040e87c4ebd2169bad49ee96, type: 2}
   m_UnitIcon: {fileID: 2074864939, guid: 61355cc4279021f4593497ab1a2a288b, type: 3}
-  m_ObjectDetectionRadius: 3
+  m_ObjectDetectionRadius: 6
   m_UnitDetectionCheckRate: 0.5
-  m_AttackRange: 1
+  m_AttackRange: 2.3
   m_AutoAttackFrequency: 1.5
   m_AutoAttackDamageDelay: 0.5
-  m_AutoAttackDamage: 10
-  m_Health: 200
+  m_AutoAttackDamage: 20
+  m_Health: 180
   m_DamageFlashColor: {r: 1, g: 0.27, b: 0.25, a: 1}
   isTargeted: 0
   m_ThrustSprite: {fileID: 21300000, guid: 17d4f6dd7a138774087f550d8160af92, type: 3}

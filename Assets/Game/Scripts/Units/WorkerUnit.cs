@@ -465,7 +465,7 @@ public class WorkerUnit : HumanoidUnit
         }
 
         float distanceToTarget = Vector2.Distance(transform.position, Target.transform.position);
-        if (distanceToTarget <= m_ObjectDetectionRadius)
+        if (distanceToTarget <= RTS.DOTS.GameplayWorker.ConstructionReach)
         {
             StartedBuilding(structure);
         }

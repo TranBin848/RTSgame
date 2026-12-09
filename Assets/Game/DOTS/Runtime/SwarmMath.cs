@@ -8,6 +8,22 @@ namespace RTS.DOTS
     public static class SwarmMath
     {
         public const float SpatialCellSize = 1.5f;
+        public static float MovementFacing(float facing, float horizontal, float dt, ref float turnTime)
+        {
+            float desired = math.sign(horizontal);
+            if (math.abs(horizontal) < .18f || desired == facing)
+                turnTime = 0;
+            else
+            {
+                turnTime += dt;
+                if (turnTime >= .075f)
+                {
+                    turnTime = 0;
+                    return desired;
+                }
+            }
+            return facing;
+        }
         public static int2 SpatialCell(float2 position) => (int2)math.floor(position / SpatialCellSize);
         public static int GridIndex(int2 cell, int2 size) => cell.y * size.x + cell.x;
         public static bool InBounds(int2 cell, int2 size) => math.all(cell >= 0) && math.all(cell < size);

@@ -100,6 +100,7 @@ namespace RTS.SaveLoad
         public bool Moving, Offensive, SuppressAcquire, Grazing;
         public bool WarriorCombo, LancerThrust;
         public float LancerBackdash;
+        public float RangedBackdash, RangedBackdashCooldown;
         public ProjectileParametersData Projectile;
     }
     [Serializable] public struct GatheringSaveData

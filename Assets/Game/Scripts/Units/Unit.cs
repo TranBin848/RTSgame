@@ -92,6 +92,7 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
     public bool IsDotsControlled => DotsEntity != Entity.Null && m_Bridge != null;
     bool m_ApplyingDotsSnapshot;
     int m_DotsAttackSequence;
+    float m_MoveTurnTime;
     public void BindDots(Entity entity)
     {
         if (!IsSceneInitialized || m_Bridge == null || !m_Bridge.Gameplay.EntityManager.Exists(entity))
@@ -146,10 +147,21 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
             CurrentState = (UnitState)actor.State; CurrentTask = (UnitTask)actor.Task;
             DotsTarget = actor.Target;
             Target = m_Bridge.ViewFor(actor.Target);
-            if (actor.LancerThrust == 0 && m_SpriteRenderer != null && Mathf.Abs(actor.Facing.x) > 0.001f) m_SpriteRenderer.flipX = actor.Facing.x < 0;
+            if (m_SpriteRenderer != null)
+            {
+                if (actor.State == GameplayState.Moving && actor.Moving != 0)
+                    m_SpriteRenderer.flipX = SwarmMath.MovementFacing(m_SpriteRenderer.flipX ? -1 : 1,
+                        actor.Facing.x, Time.deltaTime, ref m_MoveTurnTime) < 0;
+                else
+                {
+                    m_MoveTurnTime = 0;
+                    if ((actor.RangedBackdash > 0 || actor.State != GameplayState.Idle && actor.State != GameplayState.Moving) && Mathf.Abs(actor.Facing.x) > .001f)
+                        m_SpriteRenderer.flipX = actor.Facing.x < 0;
+                }
+            }
             if (m_Animator != null)
             {
-                m_Animator.SetFloat("Speed", actor.Moving != 0 ? Mathf.Clamp01(actor.Speed) : 0);
+                m_Animator.SetFloat("Speed", actor.RangedBackdash > 0 ? 1 : actor.Moving != 0 ? Mathf.Clamp01(actor.Speed) : 0);
                 bool syncedArrow = actor.Kind == GameplayKind.Archer && this is RangerUnit archer && archer.ApplyDotsArrowTiming(actor);
                 bool syncedCombo = this is WarriorUnit warrior && warrior.ApplyDotsComboTiming(actor);
                 bool syncedThrust = actor.LancerThrust != 0 && this is LancerUnit;
@@ -598,7 +610,7 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
     void TurnToPosition(Vector3 position)
     {
         var direction = (position - transform.position).normalized;
-        if (Mathf.Abs(direction.x) <= 0.001f)
+        if (Mathf.Abs(direction.x) < .18f)
         {
             return;
         }

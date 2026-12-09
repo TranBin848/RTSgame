@@ -2,7 +2,7 @@
 
 ## Lancer đâm theo mũi giáo
 
-Lancer ước lượng đầu quái ở 0,28 đơn vị trên tâm collider và dự báo vị trí từ độ dịch chuyển ở tick trước. Dự báo tối đa 1,25 đơn vị, với thời gian tới frame hit và thêm thời gian dash khi cần lùi. Ba góc đâm, mỗi góc có năm vị trí mũi giáo lệch dọc hoặc ngang, tạo tối đa 15 điểm đứng để so sánh. Lancer ưu tiên điểm đứng hợp lệ có thể đánh trúng nhiều quái nhất, có tính cả mục tiêu chính. Khi số quái bằng nhau, Lancer ưu tiên quãng di chuyển ngắn, góc và điểm ngắm gần phương hiện tại. Dash lùi thẳng hoặc chéo giữ một pose, tối đa 0,18 giây ở tốc độ 20 đơn vị/giây. Đường vòng dùng pathfinding. Khi chạy, sprite lật sau 0,05 giây duy trì hướng ngang mới.
+Lancer ước lượng đầu quái ở 0,28 đơn vị trên tâm collider và dự báo vị trí từ độ dịch chuyển ở tick trước. Dự báo tối đa 1,25 đơn vị, với thời gian tới frame hit và thêm thời gian dash khi cần lùi. Ba góc đâm, mỗi góc có năm vị trí mũi giáo lệch dọc hoặc ngang, tạo tối đa 15 điểm đứng để so sánh. Lancer ưu tiên điểm đứng hợp lệ có thể đánh trúng nhiều quái nhất, có tính cả mục tiêu chính. Khi số quái bằng nhau, Lancer ưu tiên quãng di chuyển ngắn, góc và điểm ngắm gần phương hiện tại. Dash lùi thẳng hoặc chéo giữ một pose, tối đa 0,18 giây ở tốc độ 20 đơn vị/giây. Đường vòng dùng pathfinding.
 
 Một đòn dài 0,24 giây, trong đó 0,08 giây đầu là pose Defence. Ở 0,14 giây, ECS dùng vị trí thực trong spatial hash để xác nhận vùng mũi giáo. Nếu vùng trống, ECS hủy đòn trước pose giáo vươn hết và cho Lancer căn lại ngay. Vùng hit là oval xoay theo hướng đâm, kích thước 1,65 × 1,02 đơn vị, có tính bán kính thân quái. Mỗi quái trong vùng nhận một hit với damage prefab và bị đẩy theo hướng giáo tối đa 1,35 đơn vị trên lưới đi được.
 
@@ -73,11 +73,27 @@ Các stage có điểm `Complete()` rõ ràng để chuyển quyền truy cập 
 
 ### Điều hướng
 
+Khi dân, quân, cừu và quái di chuyển, sprite lấy hướng theo waypoint hoặc flow field trước khi cộng lực tránh nhau. Sprite giữ hướng khi đi gần thẳng đứng và chỉ lật sau 0,075 giây duy trì hướng ngang mới. Hướng đánh được cập nhật riêng khi vào đòn.
+
 Quái dùng flow field chung như module Swarm. Quân người chơi, dân và cừu cần destination riêng nên dùng A* bốn hướng với Manhattan heuristic và binary min-heap. `GameplayPathJob` dùng chung vùng nhớ scratch được cấp phát khi cấu hình grid; mặc định xử lý tối đa 16 yêu cầu/tick. Con trỏ luân phiên giới hạn việc một nhóm actor chiếm toàn bộ ngân sách. Đường lưu trong `DynamicBuffer<GameplayWaypoint>`; không tính lại toàn bản đồ trên từng frame cho từng actor.
 
 Nếu đích nằm trong công trình/tài nguyên bị chặn, job tìm ô tiếp cận gần đích trong vùng giới hạn. Khi không tới được đích, đường dẫn có thể kết thúc ở ô đã duyệt gần nhất. Movement kiểm tra bán kính trên grid, trượt theo trục khi gặp vật cản và dùng spatial hash để tạo lực separation mềm. Đây không phải bảo đảm không chồng lấn tuyệt đối trong đám đông cực dày. Khi grid thay đổi, actor đang di chuyển được yêu cầu tính lại đường.
 
 ### Chiến đấu và vật lý
+
+Chỉ số cơ bản của quân huấn luyện lấy từ prefab. Chu kỳ tính bằng giây giữa hai lần bắt đầu đòn, trước nâng cấp.
+
+| Quân | HP | Sát thương mỗi hit | Chu kỳ | Tầm đánh | Bán kính phát hiện |
+|---|---:|---:|---:|---|---:|
+| Worker | 20 | 4 | 1,5 | 0,4 | 3 |
+| Warrior | 320 | 10 × 2 nhát | 1,5 | 1 | 5 |
+| Lancer | 180 | 20 | 1,5 | theo mũi giáo, ngang khoảng 2,3 | 6 |
+| Archer | 60 | 16 | 0,8 | 8 | 10 |
+| Monk | 100 | 32 mỗi quái trong vùng nổ | 2,4 | 6,5 | 8,5 |
+
+Worker đánh theo lệnh và tiếp cận công trình trong khoảng 0,75 để xây. Với Lancer, điểm trúng thực tế lấy theo hướng và khung hình của mũi giáo.
+
+Lancer đẩy quái 1,35 đơn vị. Archer và Monk tự lùi tối đa 0,96 đơn vị trong 0,12 giây khi mép collider quái cách tối đa 0,35 đơn vị. Nhịp lùi cần chỗ trống, diễn ra giữa các đòn và hồi sau 4 giây. Unit nhận sát thương bình thường trong lúc lùi. Lệnh di chuyển của người chơi ưu tiên hơn nhịp lùi tự động. Save giữ thời gian lùi và hồi chiêu còn lại.
 
 Lính và cung thủ tìm mục tiêu faction quái từ spatial hash; không tự tìm cừu. Tháp đứng yên. Stance Defensive cho phép đánh mục tiêu trong tầm nhưng không đuổi theo. Lệnh di chuyển của người chơi hủy mục tiêu/công việc và tạm ngăn tự tìm địch cho tới khi hoàn tất đường đi.
 

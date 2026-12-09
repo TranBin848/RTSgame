@@ -97,6 +97,11 @@ public sealed partial class SwarmGameBridge
                 if (actor.LancerThrust != 0) actor.Windup = math.min(actor.Windup, LancerThrust.Duration);
                 if (actor.LancerThrust != 0) actor.Windup = math.min(actor.Windup, LancerThrust.Duration);
                 actor.LancerBackdash = authored.LancerThrust != 0 ? item.Actor.LancerBackdash : 0;
+                if (authored.Kind is GameplayKind.Archer or GameplayKind.Monk)
+                {
+                    actor.RangedBackdash = item.Actor.RangedBackdash;
+                    actor.RangedBackdashCooldown = item.Actor.RangedBackdashCooldown;
+                }
                 state.Actor = actor;
             }
             if (item.Worker is { } w)

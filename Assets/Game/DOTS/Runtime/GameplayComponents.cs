@@ -31,6 +31,7 @@ namespace RTS.DOTS
         public byte Moving, PathDirty, Offensive, SuppressAcquire, Grazing;
         public byte WarriorCombo, LancerThrust;
         public float LancerBackdash;
+        public float RangedBackdash, RangedBackdashCooldown;
         public ProjectileParameters Projectile;
     }
 
@@ -39,6 +40,7 @@ namespace RTS.DOTS
 
     public struct GameplayWorker : IComponentData
     {
+        public const float ConstructionReach = .75f;
         public Entity Node, Depot, Structure, Shelter;
         public WorkPhase Phase;
         public int ResourceType, Carried;

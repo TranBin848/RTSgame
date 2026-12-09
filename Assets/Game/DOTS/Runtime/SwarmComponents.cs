@@ -49,6 +49,7 @@ namespace RTS.DOTS
         public Entity Target;
         public float2 Velocity, RetreatGoal;
         public float FacingX;
+        public float TurnTime;
         public float2 HitDirection;
         public float HitDistance;
         public float HitTimeRemaining;

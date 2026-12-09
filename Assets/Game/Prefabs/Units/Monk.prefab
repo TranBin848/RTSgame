@@ -309,12 +309,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonkUnit
   m_Actions: []
   m_UnitIcon: {fileID: 701801314, guid: e265fe0c125587f41820c99f0e662bb5, type: 3}
-  m_ObjectDetectionRadius: 6
+  m_ObjectDetectionRadius: 8.5
   m_UnitDetectionCheckRate: 0.5
-  m_AttackRange: 4.5
-  m_AutoAttackFrequency: 1.8
+  m_AttackRange: 6.5
+  m_AutoAttackFrequency: 2.4
   m_AutoAttackDamageDelay: 0.5
-  m_AutoAttackDamage: 12
+  m_AutoAttackDamage: 32
   m_Health: 100
   m_DamageFlashColor: {r: 1, g: 0.27, b: 0.25, a: 1}
   isTargeted: 0

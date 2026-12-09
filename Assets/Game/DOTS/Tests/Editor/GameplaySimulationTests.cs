@@ -320,6 +320,30 @@ namespace RTS.DOTS.Tests
             Assert.That(m_Gameplay.TryTakeEvent(out _), Is.False);
         }
 
+        [TestCase(GameplayKind.Archer)]
+        [TestCase(GameplayKind.Monk)]
+        public void RangedBackdashCreatesSpaceWithoutPreventingDamage(GameplayKind kind)
+        {
+            var start = new float2(10);
+            var ally = Actor(kind, start);
+            var enemy = Enemy(start + new float2(.6f, 0));
+            Tick();
+            Assert.That(EM.GetComponentData<GameplayActor>(ally).RangedBackdash, Is.Positive);
+            m_Combat.QueueDamage(ally, 10, enemy);
+            Tick();
+            Assert.That(EM.GetComponentData<CombatBody>(ally).Health, Is.EqualTo(90));
+            Tick(8);
+            var landing = EM.GetComponentData<CombatBody>(ally).Position;
+            Assert.That(landing.x, Is.EqualTo(start.x - .96f).Within(.02f));
+            var threat = EM.GetComponentData<CombatBody>(enemy);
+            threat.Position = threat.PreviousPosition = landing + new float2(.6f, 0);
+            EM.SetComponentData(enemy, threat);
+            Tick(3);
+            var actor = EM.GetComponentData<GameplayActor>(ally);
+            Assert.That(actor.RangedBackdash, Is.Zero);
+            Assert.That(actor.RangedBackdashCooldown, Is.Positive);
+        }
+
         [Test] public void SoldierWithoutWarriorFlagKeepsSingleTargetAttack()
         {
             var lancer = Actor(GameplayKind.Soldier, new float2(10), 0);

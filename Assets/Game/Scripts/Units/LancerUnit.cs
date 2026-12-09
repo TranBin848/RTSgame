@@ -13,21 +13,6 @@ public sealed class LancerUnit : WarriorUnit
     [SerializeField] Sprite m_ThrustSprite;
     SpriteRenderer m_ThrustEffect;
     bool m_ThrustPlaying;
-    float m_TurnStarted = -1;
-
-    void UpdateRunFacing(float horizontal, bool moving, float now)
-    {
-        // Ignore tiny horizontal corrections and one-frame reversals near waypoints.
-        if (!moving || Mathf.Abs(horizontal) < .18f || m_SpriteRenderer.flipX == (horizontal < 0))
-            m_TurnStarted = -1;
-        else if (m_TurnStarted < 0)
-            m_TurnStarted = now;
-        else if (now - m_TurnStarted >= .05f)
-        {
-            m_SpriteRenderer.flipX = horizontal < 0;
-            m_TurnStarted = -1;
-        }
-    }
 
     internal void ApplyThrust(in GameplayActor actor, in CombatBody body)
     {
@@ -35,7 +20,6 @@ public sealed class LancerUnit : WarriorUnit
         {
             HideThrust();
             m_ThrustPlaying = true;
-            m_TurnStarted = -1;
             m_SpriteRenderer.flipX = actor.Facing.x < 0;
             m_Animator.Play(DefenceStates[LancerThrust.Angle(actor.Facing) + 2], 0, 0);
             m_Animator.Update(0);
@@ -43,7 +27,6 @@ public sealed class LancerUnit : WarriorUnit
         }
         if (actor.Windup < 0 || actor.State != GameplayState.Attacking)
         {
-            UpdateRunFacing(actor.Facing.x, actor.Moving != 0, Time.time);
             HideThrust();
             if (m_ThrustPlaying)
             {
@@ -55,7 +38,6 @@ public sealed class LancerUnit : WarriorUnit
         }
 
         m_ThrustPlaying = true;
-        m_TurnStarted = -1;
         float elapsed = LancerThrust.Duration - actor.Windup;
         float thrustTime = elapsed - LancerThrust.Defence;
         int angle = LancerThrust.Angle(actor.Facing) + 2;

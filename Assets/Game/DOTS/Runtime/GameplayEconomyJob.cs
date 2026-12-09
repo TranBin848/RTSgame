@@ -69,7 +69,7 @@ namespace RTS.DOTS
                 {
                     if (!Alive(worker.Structure) || !Construction.HasComponent(worker.Structure) || Construction[worker.Structure].Active == 0)
                     { worker.Structure = Entity.Null; worker.Phase = WorkPhase.None; actor.Task = GameplayTask.None; actor.State = GameplayState.Idle; }
-                    else if (Distance(body, Bodies[worker.Structure]) <= math.max(0.7f, actor.Detection))
+                    else if (Distance(body, Bodies[worker.Structure]) <= GameplayWorker.ConstructionReach)
                     {
                         var build = Construction[worker.Structure];
                         if (build.Worker == Entity.Null || build.Worker == entity || !Alive(build.Worker))

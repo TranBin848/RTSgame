@@ -199,6 +199,7 @@ namespace RTS.DOTS
     [BurstCompile]
     public partial struct GameplayActorJob : IJobEntity
     {
+        const float RangedDashDuration = .12f, RangedDashSpeed = 8f, RangedDashCooldown = 4f;
         public NativeQueue<GameplayEvent>.ParallelWriter Events;
         public float TowerMultiplier;
         public bool Road, Hold, Volley, Beacon;
@@ -224,6 +225,23 @@ namespace RTS.DOTS
             if (body.Health <= 0)
             { actor.State = GameplayState.Dead; actor.Moving = 0; actor.Target = Entity.Null; actor.Windup = -1; actor.Grazing = 0; body.Targetable = 0; path.Clear(); return; }
             if (body.Targetable == 0) return; // Sheltered workers retain ECS data but cannot act or be hit.
+            actor.RangedBackdashCooldown = math.max(0, actor.RangedBackdashCooldown - DeltaTime);
+            if (actor.RangedBackdash > 0)
+            {
+                float2 delta = actor.Destination - body.Position;
+                float step = math.min(math.length(delta), RangedDashSpeed * math.min(DeltaTime, actor.RangedBackdash));
+                body.Position = SwarmMath.MoveOnGrid(body.Position, math.normalizesafe(delta) * step, body.Radius, Origin, CellSize, Size, Walkable);
+                actor.RangedBackdash = math.max(0, actor.RangedBackdash - DeltaTime);
+                actor.Cooldown = math.max(0, actor.Cooldown - DeltaTime);
+                return;
+            }
+            if (actor.Kind is GameplayKind.Archer or GameplayKind.Monk &&
+                actor.Speed > 0 && actor.SuppressAcquire == 0 && actor.Windup < 0 && actor.RangedBackdashCooldown <= 0 &&
+                TryRangedBackdash(ref actor, body))
+            {
+                path.Clear();
+                return;
+            }
             if (actor.Kind == GameplayKind.Sheep)
             {
                 if (actor.LastDamager != Entity.Null)
@@ -289,7 +307,8 @@ namespace RTS.DOTS
             float2 next = SwarmMath.MoveOnGrid(body.Position, math.normalizesafe(direction + separation) * math.min(distance, actor.Speed * (Road && actor.Kind == GameplayKind.Worker && actor.Task == GameplayTask.ReturnResource ? 1.2f : 1f) * DeltaTime), body.Radius, Origin, CellSize, Size, Walkable);
             actor.RepathTimer = math.distancesq(next, body.Position) < 0.000001f ? actor.RepathTimer + DeltaTime : 0;
             if (actor.RepathTimer > 1) { actor.PathDirty = 1; actor.RepathTimer = 0; }
-            actor.Facing = math.normalizesafe(next - body.Position, actor.Facing); body.Position = next; actor.State = GameplayState.Moving;
+            if (math.distancesq(next, body.Position) > .00000001f) actor.Facing = direction;
+            body.Position = next; actor.State = GameplayState.Moving;
         }
 
         float2 PredictHead(CombatBody target, float seconds)
@@ -344,6 +363,40 @@ namespace RTS.DOTS
                     facing = aim;
                 }
             }
+        }
+
+        bool TryRangedBackdash(ref GameplayActor actor, CombatBody body)
+        {
+            const float closeRange = .35f;
+            float2 away = default;
+            float nearest = closeRange;
+            int2 min = SwarmMath.SpatialCell(body.Position - (body.Radius + closeRange));
+            int2 max = SwarmMath.SpatialCell(body.Position + (body.Radius + closeRange));
+            for (int y = min.y; y <= max.y; y++)
+            for (int x = min.x; x <= max.x; x++)
+            {
+                if (!Grid.TryGetFirstValue(new int2(x, y), out var candidate, out var iterator)) continue;
+                do
+                {
+                    if (candidate.Body.Faction != 1) continue;
+                    float2 delta = body.Position - candidate.Body.Position;
+                    float distance = math.length(delta) - body.Radius - candidate.Body.Radius;
+                    if (distance >= nearest) continue;
+                    nearest = distance;
+                    away = math.normalizesafe(delta, -actor.Facing);
+                } while (Grid.TryGetNextValue(out candidate, ref iterator));
+            }
+            if (nearest >= closeRange) return false;
+            float2 landing = SwarmMath.MoveOnGrid(body.Position, away * (RangedDashSpeed * RangedDashDuration),
+                body.Radius, Origin, CellSize, Size, Walkable);
+            if (math.distancesq(landing, body.Position) < .35f * .35f) return false;
+            actor.Destination = landing;
+            actor.Facing = -away;
+            actor.RangedBackdash = RangedDashDuration;
+            actor.RangedBackdashCooldown = RangedDashCooldown;
+            actor.Moving = actor.PathDirty = 0;
+            actor.State = GameplayState.Moving;
+            return true;
         }
 
         void Combat(Entity entity, ref GameplayActor actor, CombatBody body, DynamicBuffer<GameplayWaypoint> path)

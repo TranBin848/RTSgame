@@ -44,7 +44,8 @@ namespace RTS.DOTS
             bool skullAttack = agent.VisualId == SkullAttackTiming.VisualId && agent.Ranged == 0;
             if (skullAttack) agent.AttackDelay = SkullAttackTiming.ImpactTime;
             body.PreviousPosition = body.Position;
-            if (agent.FacingX == 0) agent.FacingX = math.sign(agent.Velocity.x);
+            if (agent.FacingX == 0) agent.FacingX = agent.Velocity.x < 0 ? -1 : 1;
+            if (agent.State != SwarmState.Moving && agent.State != SwarmState.Retreating) agent.TurnTime = 0;
             float previousHitTime = agent.HitTimeRemaining;
             agent.HitTimeRemaining = math.max(0, agent.HitTimeRemaining - DeltaTime);
             if (body.Health <= 0)
@@ -209,7 +210,7 @@ namespace RTS.DOTS
             }
             float2 desired = math.normalizesafe(direction + separation * 2.5f) * agent.Speed;
             agent.Velocity = math.lerp(agent.Velocity, desired, math.saturate(DeltaTime * 12));
-            if (math.abs(agent.Velocity.x) > .001f) agent.FacingX = math.sign(agent.Velocity.x);
+            agent.FacingX = SwarmMath.MovementFacing(agent.FacingX, direction.x, DeltaTime, ref agent.TurnTime);
             body.Position = SwarmMath.MoveOnGrid(body.Position, agent.Velocity * DeltaTime, body.Radius, Origin, CellSize, Size, Walkable);
         }
     }

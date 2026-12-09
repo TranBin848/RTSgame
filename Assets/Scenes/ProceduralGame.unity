@@ -74265,10 +74265,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 1191455774626835223, guid: ace83e67ba4262c4c8915f81d582e29a, type: 3}
-      propertyPath: m_ObjectDetectionRadius
-      value: 0.77
-      objectReference: {fileID: 0}
     - target: {fileID: 4750845029135734271, guid: ace83e67ba4262c4c8915f81d582e29a, type: 3}
       propertyPath: m_LocalPosition.x
       value: -13.86
