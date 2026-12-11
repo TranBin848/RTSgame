@@ -94,6 +94,7 @@ namespace RTS.SaveLoad
         public SaveVector Destination, Facing, ProjectileOffset;
         public SaveVector HitRecoilDirection;
         public float HitRecoilTime;
+        public float HitRecoilDistanceOverride;
         public float Speed, Range, Detection, Interval, Delay, Cooldown, Windup, ThinkTimer, RepathTimer;
         public float MinIdle, MaxIdle, MinGraze, MaxGraze, GrazeTimer, FleeDistance, FleeJitter;
         public float HoldSeconds, QuietSeconds, MarkSeconds, BeaconCooldown;

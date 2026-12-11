@@ -71,6 +71,7 @@ namespace RTS.SaveLoad
                     Require(!a.LancerThrust || a.Kind == 1 && !a.WarriorCombo && a.Windup <= 0.9f, "Invalid Lancer thrust state.");
                     Require(a.LancerBackdash == 0 || a.LancerThrust && a.LancerBackdash > 0 && a.LancerBackdash <= .18f, "Invalid Lancer backdash state.");
                     Require(a.HitRecoilTime >= 0 && a.HitRecoilTime <= .12f &&
+                        a.HitRecoilDistanceOverride >= 0 && a.HitRecoilDistanceOverride <= 1.2f &&
                         a.HitRecoilDirection.X * a.HitRecoilDirection.X + a.HitRecoilDirection.Y * a.HitRecoilDirection.Y <= 1.001f,
                         "Invalid player hit recoil state.");
                     Require(a.RangedBackdash >= 0 && a.RangedBackdash <= .12f &&

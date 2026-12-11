@@ -228,9 +228,9 @@ namespace RTS.DOTS
                         case MonkSpellVisuals.Impact:
                             haloColor = new Color(1.15f, .1f, 2.2f); spellRadius = 8; break;
                         case EnemyCombatVisuals.ShamanBolt:
-                            haloColor = new Color(1.65f, .20f, 2.1f); spellRadius = 6; break;
+                            haloColor = new Color(.42f, .025f, .72f); spellRadius = 6; break;
                         case EnemyCombatVisuals.ShamanImpact:
-                            haloColor = new Color(2.0f, .30f, 2.4f); spellRadius = 8; break;
+                            haloColor = new Color(.56f, .035f, .9f); spellRadius = 8; break;
                     }
                 }
                 if (item.State == SwarmState.Dead) tint *= new Color(0.6f, 0.6f, 0.6f, Mathf.Clamp01(1 - item.Age / 0.8f));

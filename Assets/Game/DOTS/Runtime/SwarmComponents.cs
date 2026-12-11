@@ -29,6 +29,7 @@ namespace RTS.DOTS
         public const float GnollRelease = .5f;
         public const float LancerContact = .4f, ShamanRelease = .5f;
         public const float ShamanRadius = 1.6f, ShamanImpactDuration = .9f;
+        public const float ShamanKnockbackDistance = 1.2f;
     }
 
     // Simulation coordinates are XY. Visual Z and ballistic height never enter collision queries.

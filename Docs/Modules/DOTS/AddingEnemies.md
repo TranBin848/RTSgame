@@ -21,9 +21,23 @@ Quy trình này dùng cho quái được sinh từ wave hoặc qua `SwarmGameBri
 
 Spear Sentinel có 155 HP, tầm bắt đầu quơ 1,4 và chu kỳ 1,9 giây. Shaman có 140 HP, tầm cast 5 và chu kỳ 2,4 giây. Tactical Night Plan đưa Spear Sentinel vào một phần slot cận chiến từ đêm 2 và Shaman vào một phần slot bắn xa từ đêm 3. Hai bộ sprite hiện thiếu sheet chết riêng. Renderer dùng một pose đứng khi mờ dần.
 
+### Lực đẩy vụ nổ Shaman — 10/12/2026
+
+Vụ nổ Shaman đẩy Worker, Soldier (gồm Warrior/Lancer), Archer và Monk **1,2 world unit trong 0,12 giây**, thay cho phản ứng trúng đòn thường 0,2 unit. Mục tiêu lệch tâm bay ra khỏi tâm nổ; mục tiêu ở đúng tâm dùng hướng đạn tới. Công trình không bị đẩy. Damage 12 và bán kính nổ 1,6 giữ nguyên.
+
+`SwarmProjectileJob.MonkBlast` ghi `EnemyCombatVisuals.ShamanKnockbackDistance` vào `DamageEvent`. `ApplyDamage` chuyển khoảng đẩy vào `GameplayActor.HitRecoilDistanceOverride`; job actor dùng `MoveOnGrid` để di chuyển từng tick và chặn ô không đi được. Hit thường kế tiếp ghi lại override bằng 0, dùng lực 0,2 cũ. Khi nhiều hit cùng tick, quy tắc gom damage hiện có ưu tiên hướng của hit có khoảng đẩy lớn nhất. Save capture/restore lưu thêm override, validator giới hạn 0–1,2; save cũ thiếu trường này mặc định 0. Không đổi schema vì trường mới có giá trị mặc định tương thích.
+
+Kiểm nghiệm: test `ShamanBlastPushesPlayerUnitsAwayFromCenter` chạy cho bốn loại quân, kiểm hướng và khoảng đẩy, quân ngoài vùng nổ, công trình, damage một lần và hit thường sau phép; `ShamanKnockbackStopsBeforeBlockedCell` kiểm tường chắn; `PlayerKnockbackDistanceSurvivesSaveRoundTrip` kiểm encode/decode khoảng đẩy. Chưa nghiệm thu trận realtime, tải lớn hoặc chu trình lưu/khởi động lại Player cho lần chỉnh này. Nguồn đối chiếu là các class trên, `GameplayActorJob`, `BridgeSaveCapture`, `BridgeSaveRestore` và test tương ứng.
+
 ## Kiểm chứng
 
-Trong `CombatTest`, chọn **Rải quái [2]**, chọn **Spear Sentinel** hoặc **Shaman** rồi đặt quái. Bấm **Space** để bật tấn công. Cả hai dùng glow sprite của renderer DOTS theo ánh sáng ngày đêm và fog. Cầu phép và vụ nổ Shaman có glow hồng tím riêng. Để xem dễ hơn, chọn **Đêm** ở phần Ánh sáng và bật **Glow sprite**.
+Trong `CombatTest`, chọn **Rải quái [2]**, chọn **Spear Sentinel** hoặc **Shaman** rồi đặt quái. Bấm **Space** để bật tấn công. Cả hai dùng glow sprite của renderer DOTS theo ánh sáng ngày đêm và fog. Cầu phép và vụ nổ Shaman dùng tím tối, có glow tím giảm cường độ để phân biệt với phép tím sáng của Monk. Để xem dễ hơn, chọn **Đêm** ở phần Ánh sáng và bật **Glow sprite**.
+
+### Bảng màu Shaman — 10/12/2026
+
+Đã đổi trực tiếp RGB của năm sheet PNG trong `Assets/Game/Images/Tiny Swords/Enemy/Shaman`: `#A479CD` → `#39204F`, `#FDB2FC` → `#8246B0`, `#EBAAEA` → `#5B2D7A`. Riêng Projectile và Explosion đổi thêm lõi `#FFFFFF` → `#C9A3EE`; màu trắng trên nhân vật được giữ để bảo toàn chi tiết xương. Giữ alpha, kích thước sheet, sprite slicing, GUID và nhịp animation. `SwarmInstancedRenderer` giảm màu HDR halo của visual 8/9; không đổi sát thương, AI hoặc bán kính gameplay.
+
+Unity MCP đã nhập lại đủ 34 sprite (Attack 10, Explosion 9, Idle 8, Projectile 3, Run 4); đối chiếu pixel xác nhận alpha không đổi. Chưa nghiệm thu giao tranh realtime, ngày/đêm hoặc đo hiệu năng cho lần đổi màu này. File `Shaman.aseprite` vẫn là nguồn gốc ban đầu; nếu xuất lại từ file này cần áp dụng lại bảng màu trên cho PNG. Nguồn đối chiếu là các PNG và hai nhánh Shaman trong renderer.
 
 Trong sân thử, đặt hai quân sát cạnh nhau ở phía trước Spear Sentinel và một quân sau lưng. Kiểm máu giữ nguyên trước frame 5 rồi cả hai quân phía trước mất máu ở frame đó. Lặp lại bằng cách đổi bên. Với Shaman, kiểm đạn xuất hiện ở frame 6 và nổ đúng lúc chạm, quân ngoài bán kính giữ nguyên HP. Kiểm slot đêm 2 và đêm 3, kiểm thử EditMode và thử lưu lúc quái đang ra đòn hoặc đạn đang bay.
 

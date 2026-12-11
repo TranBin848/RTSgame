@@ -233,7 +233,8 @@ namespace RTS.DOTS
             if (actor.HitRecoilTime > 0)
             {
                 float step = math.min(DeltaTime, actor.HitRecoilTime);
-                float recoilDistance = GameplayActor.HitRecoilDistance * (step / GameplayActor.HitRecoilDuration);
+                float recoilDistance = math.max(GameplayActor.HitRecoilDistance, actor.HitRecoilDistanceOverride)
+                    * (step / GameplayActor.HitRecoilDuration);
                 body.Position = SwarmMath.MoveOnGrid(body.Position, actor.HitRecoilDirection * recoilDistance,
                     body.Radius, Origin, CellSize, Size, Walkable);
                 actor.HitRecoilTime = math.max(0, actor.HitRecoilTime - step);
@@ -326,7 +327,9 @@ namespace RTS.DOTS
             actor.WalkSpeed = math.distance(next, body.Position) / math.max(DeltaTime, .001f);
             actor.RepathTimer = actor.WalkSpeed < SwarmMath.WalkAnimationMinSpeed ? actor.RepathTimer + DeltaTime : 0;
             if (actor.RepathTimer > 1) { actor.PathDirty = 1; actor.RepathTimer = 0; }
-            if (actor.WalkSpeed >= SwarmMath.WalkAnimationMinSpeed && distance > .18f) actor.Facing = direction;
+            // Face along the route instead of alternating lateral corrections toward each waypoint.
+            if (actor.WalkSpeed >= SwarmMath.WalkAnimationMinSpeed && distance > .18f)
+                actor.Facing = path.Length > 2 ? math.normalizesafe(path[1].Position - destination, direction) : direction;
             body.Position = next; actor.State = GameplayState.Moving;
         }
 

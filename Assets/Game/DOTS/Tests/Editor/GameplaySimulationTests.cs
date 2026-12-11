@@ -59,6 +59,49 @@ namespace RTS.DOTS.Tests
             return entity;
         }
 
+        [TestCase(GameplayKind.Worker)]
+        [TestCase(GameplayKind.Soldier)]
+        [TestCase(GameplayKind.Archer)]
+        [TestCase(GameplayKind.Monk)]
+        public void ShamanBlastPushesPlayerUnitsAwayFromCenter(GameplayKind kind)
+        {
+            var primary = Actor(kind, new float2(10, 10), 0);
+            var secondary = Actor(kind, new float2(10, 11.3f), 0);
+            var building = Actor(GameplayKind.Building, new float2(10, 9), 0);
+            var outside = Actor(kind, new float2(10, 13), 0);
+            m_Combat.SpawnProjectile(new ProjectileRequest { Position = new float2(6, 10),
+                Aim = new float2(10, 10), Target = primary, Faction = 1, Speed = 12,
+                Damage = 12, VisualId = EnemyCombatVisuals.ShamanBolt });
+            Tick(40);
+            Assert.That(EM.GetComponentData<CombatBody>(primary).Position.x, Is.EqualTo(11.2f).Within(.001f));
+            Assert.That(EM.GetComponentData<CombatBody>(secondary).Position.y, Is.EqualTo(12.5f).Within(.001f));
+            Assert.That(EM.GetComponentData<CombatBody>(building).Position, Is.EqualTo(new float2(10, 9)));
+            Assert.That(EM.GetComponentData<CombatBody>(outside).Position, Is.EqualTo(new float2(10, 13)));
+            foreach (var target in new[] { primary, secondary, building })
+                Assert.That(EM.GetComponentData<CombatBody>(target).Health, Is.EqualTo(88));
+            Assert.That(EM.GetComponentData<CombatBody>(outside).Health, Is.EqualTo(100));
+            var enemy = Enemy(new float2(14, 10));
+            m_Combat.QueueDamage(primary, 10, enemy);
+            Tick(10);
+            Assert.That(EM.GetComponentData<CombatBody>(primary).Position.x, Is.EqualTo(11f).Within(.001f));
+        }
+
+        [Test]
+        public void ShamanKnockbackStopsBeforeBlockedCell()
+        {
+            var map = new byte[32 * 32]; System.Array.Fill(map, (byte)1);
+            for (int y = 0; y < 32; y++) map[y * 32 + 11] = 0;
+            Configure(map);
+            var target = Actor(GameplayKind.Soldier, new float2(10, 10), 0);
+            m_Combat.SpawnProjectile(new ProjectileRequest { Position = new float2(6, 10),
+                Aim = new float2(10, 10), Target = target, Faction = 1, Speed = 12,
+                Damage = 12, VisualId = EnemyCombatVisuals.ShamanBolt });
+            Tick(40);
+            var body = EM.GetComponentData<CombatBody>(target);
+            Assert.That(body.Position.x, Is.InRange(10.5f, 10.85f));
+            Assert.That(body.Health, Is.EqualTo(88));
+        }
+
         [TestCase(false)] [TestCase(true)]
         public void WarriorComboHitsEachNearbyEnemyOncePerSlashAndMirrors(bool left)
         {
@@ -382,6 +425,43 @@ namespace RTS.DOTS.Tests
                 Assert.That(actor.Moving, Is.Zero);
                 Assert.That(actor.WalkSpeed, Is.Zero);
                 Assert.That(math.distance(EM.GetComponentData<CombatBody>(entity).Position, destination), Is.LessThan(.081f));
+            }
+        }
+
+        [TestCase(1)]
+        [TestCase(-1)]
+        public void CrowdedLancersKeepFacingAlongTheirRoute(int side)
+        {
+            const int count = 32;
+            var units = new Entity[count];
+            var facing = new float[count];
+            var turnTime = new float[count];
+            var flips = new int[count];
+            for (int i = 0; i < count; i++)
+            {
+                float x = 9.6f + i % 4 * .32f;
+                units[i] = m_Combat.CreateActorBody(100 + i, new float2(side > 0 ? x : 32 - x, 5 + i / 4 * .32f), .4f, 100, 0);
+                m_Gameplay.AttachActor(units[i], new GameplayActor { Kind = GameplayKind.Soldier, Speed = 3,
+                    Interval = 2, Windup = -1, Facing = new float2(side, 0), LancerThrust = 1 });
+                m_Gameplay.SetDestination(units[i], new float2(side > 0 ? 15.2f : 16.8f, 22), true);
+                facing[i] = side;
+            }
+            for (int tick = 0; tick < 420; tick++)
+            {
+                Tick();
+                for (int i = 0; i < count; i++)
+                {
+                    var actor = EM.GetComponentData<GameplayActor>(units[i]);
+                    if (actor.State != GameplayState.Moving || actor.WalkSpeed < SwarmMath.WalkAnimationMinSpeed)
+                    { turnTime[i] = 0; continue; }
+                    float next = SwarmMath.MovementFacing(facing[i], actor.Facing.x, 1f / 60, ref turnTime[i]);
+                    if (next != facing[i]) { flips[i]++; facing[i] = next; }
+                }
+            }
+            for (int i = 0; i < count; i++)
+            {
+                Assert.That(flips[i], Is.LessThanOrEqualTo(1), $"Lancer {i} repeatedly reversed while following its route.");
+                Assert.That(EM.GetComponentData<CombatBody>(units[i]).Position.y, Is.GreaterThan(15));
             }
         }
 

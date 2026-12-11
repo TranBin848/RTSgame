@@ -26,6 +26,7 @@ namespace RTS.DOTS
         public float2 Destination, Facing, ProjectileOffset;
         public float2 HitRecoilDirection;
         public float HitRecoilTime;
+        public float HitRecoilDistanceOverride;
         public float WalkSpeed;
         public float Speed, Range, Detection, Interval, Delay, Cooldown, Windup, ThinkTimer, RepathTimer;
         public float MinIdle, MaxIdle, MinGraze, MaxGraze, GrazeTimer, FleeDistance, FleeJitter;

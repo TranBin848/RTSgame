@@ -14,6 +14,19 @@ namespace RTS.SaveLoad.Tests
         SaveCodec m_Codec;
         string m_Directory;
         string Primary => Path.Combine(m_Directory, "manual.json");
+
+        [TestCase(0f)]
+        [TestCase(1.2f)]
+        public void PlayerKnockbackDistanceSurvivesSaveRoundTrip(float distance)
+        {
+            var save = Fixture();
+            save.Objects[1].Actor.HitRecoilDirection = new SaveVector { X = 1 };
+            save.Objects[1].Actor.HitRecoilTime = .06f;
+            save.Objects[1].Actor.HitRecoilDistanceOverride = distance;
+            var restored = m_Codec.Decode(m_Codec.Encode(save));
+            Assert.That(restored.Objects[1].Actor.HitRecoilDistanceOverride, Is.EqualTo(distance));
+            Assert.That(restored.Objects[1].Actor.HitRecoilTime, Is.EqualTo(.06f));
+        }
         [SetUp] public void Setup()
         {
             m_Catalog = Catalog("{\"clock\":[60,30,45],\"research\":\"fixture\"}");

@@ -430,6 +430,7 @@ namespace RTS.DOTS
                         m_HitDirections.TryGetValue(entry.Key, out var recoil) && math.lengthsq(recoil.xy) > .0001f)
                     {
                         actor.HitRecoilDirection = math.normalize(recoil.xy);
+                        actor.HitRecoilDistanceOverride = recoil.z;
                         actor.HitRecoilTime = GameplayActor.HitRecoilDuration;
                     }
                     if (actor.IsFighter

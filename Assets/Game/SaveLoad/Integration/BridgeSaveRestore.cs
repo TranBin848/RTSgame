@@ -55,6 +55,7 @@ public sealed partial class SwarmGameBridge
                 MonkCastTarget = E(a.MonkCastTarget), MonkCast = (MonkCastKind)a.MonkCast, MonkHealNext = (byte)(a.MonkHealNext ? 1 : 0),
                 Destination = F(a.Destination), Facing = F(a.Facing), ProjectileOffset = F(a.ProjectileOffset), Speed = a.Speed, Range = a.Range,
                 HitRecoilDirection = F(a.HitRecoilDirection), HitRecoilTime = a.HitRecoilTime,
+                HitRecoilDistanceOverride = a.HitRecoilDistanceOverride,
                 Detection = a.Detection, Interval = a.Interval, Delay = a.Delay, Cooldown = a.Cooldown, Windup = a.Windup, ThinkTimer = a.ThinkTimer,
                 RepathTimer = a.RepathTimer, MinIdle = a.MinIdle, MaxIdle = a.MaxIdle, MinGraze = a.MinGraze, MaxGraze = a.MaxGraze,
                 GrazeTimer = a.GrazeTimer, FleeDistance = a.FleeDistance, FleeJitter = a.FleeJitter, Damage = a.Damage,

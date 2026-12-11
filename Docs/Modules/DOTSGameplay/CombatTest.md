@@ -28,6 +28,14 @@ Kiểm tra bổ sung trong Play Mode xác nhận bút rải được cả bốn 
 Đã kiểm trong Play Mode hai nút dọn đúng quân và đạn của từng phe, Town Hall giữ nguyên 1.200 HP. Ở 12:00, Bloom mặc định bằng 0. Ở 22:00, đèn Town Hall hoạt động và Bloom mặc định là 1,4. Đã kiểm override Bloom về 0, tắt quầng sprite độc lập và khôi phục theo giờ.
 
 Warrior và Archer dùng hai sắc đỏ của trang phục, Lancer dùng vàng, Monk dùng tím. Shader FootDepth dò các màu này trên frame hiện tại trước bước chỉnh màu toàn cảnh. Nút Glow sprite điều khiển cả phần màu nhấn và viền sáng theo màu quân. SpriteGlow lấy alpha của frame hiện tại để tạo quầng ngoài bán kính 4 pixel nguồn. Viền mạnh hơn về đêm và Bloom khuếch tán ánh viền. Phần thân giữ độ sáng gốc. Lúc Monk tấn công, sắc tím trên áo tăng nhẹ. Có thể đối chiếu cùng một nhóm quân ở 12:00 và 22:00 bằng cách bật/tắt Glow sprite.
+### Hướng nhìn khi đi theo nhóm — 10/12/2026
+
+Đã tái hiện Lancer đảo trái/phải tối đa 9 lần trong 420 tick (7 giây mô phỏng) khi 32 quân chen nhau đi chéo phải trên grid trống. Hướng nhìn cũ lấy vector từ body tới waypoint gần nhất; né nhau có thể đưa body lệch qua trục waypoint, khiến vector chỉnh ngang đảo dấu dù tuyến đường vẫn tiến về cùng một phía.
+
+`GameplayActorJob` lấy hướng đoạn từ waypoint hiện tại tới waypoint kế tiếp để cập nhật `Facing` khi đang đi; bước cuối dùng hướng tới đích như trước. Đây là đường di chuyển chung của actor, nên áp dụng cả quân khác dùng cùng job. Giữ nguyên A*, vị trí/né nhau, tốc độ, điểm đến, ngưỡng dừng và bộ lọc lật sprite `MovementFacing`. Khi ra đòn hoặc lùi lấy đà, Lancer vẫn dùng hướng ngắm do combat tính; không đổi hitbox hoặc nhịp đâm.
+
+Test `CrowdedLancersKeepFacingAlongTheirRoute` kiểm 32 Lancer trong 7 giây với hai tuyến đối xứng trái/phải: không lật lặp lại, vẫn tiến tới đích. Trong probe tuyến phải sau sửa, mỗi quân đổi hướng tối đa một lần ở đoạn cuối thay cho tối đa chín lần trước sửa. Unity MCP EditMode đạt **143/143 RTS.DOTS.Tests**, 0 fail/skip, 6,1370362 giây; gồm các test Lancer áp sát, lùi, hướng đâm và sát thương. Đây là fixture mô phỏng, không phải phép đo hiệu năng hoặc nghiệm thu toàn bộ trận realtime. Nguồn đối chiếu: `GameplayActorJobs.cs`, `SwarmMath.MovementFacing`, `Unit.ApplyDotsSnapshot` và test trên.
+
 ### Ánh sáng đạn và va chạm
 
 Trong PostProcessingPreview có thể chọn Arrow, Monk Bolt hoặc Monk Impact và tua frame để xem màu. Arrow dùng đỏ, hai phép dùng tím và vụ nổ có quầng rộng nhất. Mỗi prefab và mẫu trong gallery dùng chung material tương ứng trong `Assets/World-Glow/Materials`. Gameplay DOTS dựng sprite theo batch và áp màu và bán kính riêng cho quầng theo VisualId của đạn. Cả prefab lẫn DOTS dùng màu gốc của sprite ở phần thân. Trong CombatTest có thể rải Archer, Monk và một mục tiêu để quan sát khi đạn bay và khi va chạm.

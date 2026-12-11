@@ -288,7 +288,7 @@ namespace RTS.DOTS
                     if (owner != Entity.Null || amount > 0)
                         damage.Enqueue(new DamageEvent { Source = owner, Target = target.Entity, Amount = amount,
                             IncomingDirection = math.normalizesafe(body.Position - center, impactDirection),
-                            KnockbackDistance = targetFaction == 1 ? MonkSpellVisuals.ImpactKnockbackDistance : 0,
+                            KnockbackDistance = targetFaction == 1 ? MonkSpellVisuals.ImpactKnockbackDistance : EnemyCombatVisuals.ShamanKnockbackDistance,
                             EnemyAttack = (byte)(targetFaction == 0 ? 1 : 0) });
                 } while (grid.TryGetNextValue(out target, ref iterator));
             }
