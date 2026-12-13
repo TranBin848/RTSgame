@@ -46,7 +46,8 @@ public sealed partial class GameFlowMenu : MonoBehaviour
     void Awake()
     {
         InitializeSeedPanel();
-        Time.timeScale = MatchLoadBootstrap.IsLoading || ProceduralMapRuntime.HasFailed ? 0f : 1f;
+        if (gameObject.scene.name == "MainMenu") StartCoroutine(KingdomLoading.Warmup());
+        Time.timeScale = KingdomLoading.Active || MatchLoadBootstrap.IsLoading || ProceduralMapRuntime.HasFailed ? 0f : 1f;
         AudioListener.volume = PlayerPrefs.GetFloat(VolumeKey, 1f);
         if (m_VolumeSlider != null) m_VolumeSlider.SetValueWithoutNotify(AudioListener.volume);
         if (m_OptionsPanel != null) m_OptionsPanel.SetActive(false);
@@ -59,6 +60,7 @@ public sealed partial class GameFlowMenu : MonoBehaviour
 
     void Update()
     {
+        if (KingdomLoading.Active) return;
         UpdateSeedPanel();
         if (m_Match?.IsMatchOver == true || SaveOperationBlocksNavigation) return;
         if (m_ResearchTree != null && m_ResearchTree.BlocksGameplayInput) return;
@@ -70,7 +72,7 @@ public sealed partial class GameFlowMenu : MonoBehaviour
 
     void OnGUI()
     {
-        if (MatchLoadBootstrap.IsLoading) return;
+        if (KingdomLoading.Active || MatchLoadBootstrap.IsLoading) return;
         if (ProceduralMapRuntime.HasFailed)
         {
             GUILayout.BeginArea(new Rect((Screen.width-460)/2f,(Screen.height-230)/2f,460,230), GUI.skin.box);
@@ -151,11 +153,23 @@ public sealed partial class GameFlowMenu : MonoBehaviour
         ChangeScene("MainMenu");
     }
 
+    internal void LoadingFailed(string message)
+    {
+        m_SaveOperation = m_SceneChangeRequested = false;
+        s_LoadNotice = null;
+        SetSaveStatus(message);
+    }
+
     void ChangeScene(string scene)
     {
         m_SceneChangeRequested = true;
         Time.timeScale = 1f;
-        try { SceneManager.LoadScene(scene); }
+        try
+        {
+            if (scene == "ProceduralGame" && gameObject.scene.name == "MainMenu")
+                KingdomLoading.Begin(false);
+            else SceneManager.LoadScene(scene);
+        }
         catch (System.Exception error)
         {
             m_SceneChangeRequested = false;

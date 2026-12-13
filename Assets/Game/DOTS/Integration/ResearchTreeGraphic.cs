@@ -7,7 +7,29 @@ public sealed class ResearchTreeGraphic : MaskableGraphic
 {
     public enum Shape { Link, Backdrop, MouseDrag, MouseScroll }
     public Shape Form;
-    public Vector2 From, To;
+    public RectTransform Source, Destination;
+    [System.NonSerialized] public Vector2 From, To;
+
+    public void RefreshEndpoints()
+    {
+        if (!Source || !Destination) return;
+        Vector2 from = Source.anchoredPosition, to = Destination.anchoredPosition;
+        if (From == from && To == to) return;
+        From = from;
+        To = to;
+        SetVerticesDirty();
+    }
+
+    protected override void OnEnable()
+    {
+        base.OnEnable();
+        RefreshEndpoints();
+    }
+    bool m_Flowing;
+    public bool Flowing
+    {
+        set { if (m_Flowing != value) { m_Flowing = value; SetVerticesDirty(); } }
+    }
 
     static readonly string[] MousePixels =
     {
@@ -35,7 +57,8 @@ public sealed class ResearchTreeGraphic : MaskableGraphic
 
     void LateUpdate()
     {
-        if (Form == Shape.Backdrop) SetVerticesDirty();
+        if (Form == Shape.Link) RefreshEndpoints();
+        if (Form == Shape.Backdrop || m_Flowing) SetVerticesDirty();
     }
 
     protected override void OnPopulateMesh(VertexHelper mesh)
@@ -48,6 +71,13 @@ public sealed class ResearchTreeGraphic : MaskableGraphic
             Stroke(mesh, From, To, 15, Alpha(color, .14f));
             Stroke(mesh, From, To, 10, Alpha(color, .34f));
             Stroke(mesh, From, To, 5.8f, color);
+            if (m_Flowing)
+            {
+                float t = Mathf.Repeat(Time.unscaledTime * .8f, 1);
+                Vector2 point = Vector2.Lerp(From, To, t);
+                Halo(mesh, point, 28, new Color(1, .78f, .28f, .7f));
+                Stroke(mesh, Vector2.Lerp(From, To, t - .09f), point, 8, Color.white);
+            }
             return;
         }
         if (Form == Shape.Backdrop)
@@ -102,7 +132,7 @@ public sealed class ResearchTreeGraphic : MaskableGraphic
     {
         Color orange = new(1, .30f, .06f);
         Color gold = new(1, .78f, .23f);
-        for (int i = 0; i < 58; i++)
+        for (int i = 0; i < 23; i++)
         {
             float variation = EmberSeed(i, 0);
             float life = Mathf.Repeat(EmberSeed(i, 1) + time * Mathf.Lerp(34, 86, variation) / (rect.height + 30), 1);

@@ -1,5 +1,7 @@
 # Tech docs — tổng quan và bàn giao RTSgame2026
 
+**13/12 — [Cây công nghệ 50 node](Modules/Progression/EvolutionTree.md)** bổ sung 30 nâng cấp thường, 5 lựa chọn kết hợp, nền Liquid và checkpoint phiên bản 3.
+
 **04/12 — [Cây công nghệ 15 nút](Modules/Progression/SurvivalResearch.md)** tích hợp lựa chọn kết hợp, kiện hàng, tiếp đạn, sửa chữa, quân nhu và chỉ điểm vào ECS, UI và dữ liệu lưu trận. Cân bằng năm đêm đang chờ playtest.
 
 **30/11 — bóng silhouette đã vào gameplay:** nắng theo clock, bóng theo đèn công trình, batch cả sprite và enemy ECS; tắt ellipse cũ, mask đất/fog từng pixel, giữ flash/nghiêng/outline. Kiểm0/1/1543 và83/83DOTS đạt; CPU chỉ đo riêng8+1caster trong Editor, chưa Player/full-save-load/crowd GPU. [Cấu hình và bằng chứng](Modules/Lighting/GameplayIntegration.md).

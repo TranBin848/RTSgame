@@ -13,6 +13,7 @@ public sealed class LancerUnit : WarriorUnit
     [SerializeField] Sprite m_ThrustSprite;
     SpriteRenderer m_ThrustEffect;
     bool m_ThrustPlaying;
+    SpriteRenderer m_LeftSpear, m_RightSpear;
 
     internal void ApplyThrust(in GameplayActor actor, in CombatBody body)
     {
@@ -61,7 +62,8 @@ public sealed class LancerUnit : WarriorUnit
             HideThrust();
             return;
         }
-        var tip = body.Position + LancerThrust.Tip(actor.Facing, frame);
+        float reach = actor.AppearanceScale >= 1.5f ? 1.5f : actor.AppearanceScale > 1 ? 1.4f : 1;
+        var tip = body.Position + LancerThrust.Tip(actor.Facing, frame) * reach;
         Vector3 position = new(tip.x, tip.y, transform.position.z);
         if (SceneBridge?.Fog != null && !SceneBridge.Fog.IsWorldPositionVisible(position))
         {
@@ -80,15 +82,39 @@ public sealed class LancerUnit : WarriorUnit
         var size = m_ThrustSprite.bounds.size;
         m_ThrustEffect.transform.SetPositionAndRotation(position,
             Quaternion.Euler(0, 0, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg));
-        m_ThrustEffect.transform.localScale = new Vector3(LancerThrust.Length / size.x, LancerThrust.Width / size.y, 1);
+        m_ThrustEffect.transform.localScale = new Vector3(LancerThrust.Length / size.x / Mathf.Max(1, actor.AppearanceScale), LancerThrust.Width / size.y / Mathf.Max(1, actor.AppearanceScale), 1);
         m_ThrustEffect.sortingOrder = (int)Mathf.Min(short.MaxValue, m_SpriteRenderer.sortingOrder + 1);
         m_ThrustEffect.color = new Color(1, 1, 1, Mathf.Clamp01(actor.Windup / (LancerThrust.Duration - LancerThrust.Impact - Time.fixedDeltaTime)));
         m_ThrustEffect.enabled = true;
+        if (actor.HasPhantoms)
+        {
+            var offset = new Vector3(-direction.y, direction.x) * 1.05f;
+            DrawPhantom(ref m_LeftSpear, position - offset);
+            DrawPhantom(ref m_RightSpear, position + offset);
+        }
+    }
+
+    void DrawPhantom(ref SpriteRenderer phantom, Vector3 position)
+    {
+        if (phantom == null)
+        {
+            phantom = new GameObject("Phantom spear").AddComponent<SpriteRenderer>();
+            phantom.transform.SetParent(transform, false);
+            phantom.sprite = m_ThrustSprite;
+            phantom.sortingLayerID = m_ThrustEffect.sortingLayerID;
+        }
+        phantom.transform.SetPositionAndRotation(position, m_ThrustEffect.transform.rotation);
+        phantom.transform.localScale = m_ThrustEffect.transform.localScale;
+        phantom.sortingOrder = m_ThrustEffect.sortingOrder;
+        phantom.color = new Color(.35f, .86f, 1, .72f * m_ThrustEffect.color.a);
+        phantom.enabled = SceneBridge?.Fog == null || SceneBridge.Fog.IsWorldPositionVisible(position);
     }
 
     void HideThrust()
     {
         if (m_ThrustEffect != null) m_ThrustEffect.enabled = false;
+        if (m_LeftSpear != null) m_LeftSpear.enabled = false;
+        if (m_RightSpear != null) m_RightSpear.enabled = false;
     }
 
     protected override void RunDeadEffect()

@@ -154,7 +154,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
 
     void Update()
     {
-        if (SnapshotFenced) return;
+        if (KingdomLoading.Active || SnapshotFenced) return;
         if (IsMatchOver || (m_Composition != null && !m_Composition.IsReady) || ResearchTree?.BlocksGameplayInput == true) return;
         if (Input.GetKeyDown(KeyCode.F1))
         {

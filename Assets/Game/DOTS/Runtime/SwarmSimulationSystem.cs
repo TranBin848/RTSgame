@@ -240,6 +240,8 @@ namespace RTS.DOTS
                 Speed = speed, Radius = 0.08f, Duration = duration,
                 Lifetime = 12, Arc = request.Arc, ArcHeight = request.ArcHeight, VisualId = request.VisualId,
                 VisualScale = request.VisualScale > 0 ? request.VisualScale : 1, Spinning = request.Spinning,
+                Effects = request.Effects, Pierce = request.Pierce, Bounces = request.Bounces,
+                PreviousHit = request.PreviousHit, EarlierHit = request.EarlierHit, FirstHit = request.FirstHit,
                 MonkImpactRadius = request.MonkImpactRadius
             });
             return entity;
@@ -319,7 +321,7 @@ namespace RTS.DOTS
             spatial = new BuildSwarmSpatialJob { Grid = m_Grid.AsParallelWriter(), Targets = m_Targets.AsParallelWriter() }.ScheduleParallel(default(JobHandle));
             float deltaTime = math.min(SystemAPI.Time.DeltaTime, 0.05f);
             Dependency = new SwarmProjectileJob { Grid = m_Grid, Targets = m_Targets, Damage = m_Damage.AsParallelWriter(),
-                SpellImpacts = m_MonkImpactPositions.AsParallelWriter(),
+                FollowUps = m_Shots.AsParallelWriter(), SpellImpacts = m_MonkImpactPositions.AsParallelWriter(),
                 CastShape = m_ProjectileShape, DeltaTime = deltaTime }.ScheduleParallel(spatial);
             Dependency.Complete();
             ApplyDamage();
@@ -381,6 +383,20 @@ namespace RTS.DOTS
                 if (!TryGetBody(hit.Target, out var body) || body.Faction < 0) continue;
                 if (CapturePresentationImpacts && hit.Amount > 0 && body.Health > 0 && body.Targetable != 0 && m_PresentationImpacts.Count < 256)
                     m_PresentationImpacts.Enqueue(new PresentationImpact { Position = body.Position, Faction = body.Faction, Amount = hit.Amount, ExternalId = body.ExternalId });
+                if ((hit.Chill > 0 || hit.Pull > 0) && EntityManager.HasComponent<SwarmAgent>(hit.Target))
+                {
+                    var affected = EntityManager.GetComponentData<SwarmAgent>(hit.Target);
+                    affected.Chill = math.max(affected.Chill, hit.Chill);
+                    if (hit.Pull > 0)
+                    {
+                        affected.PullTime = hit.Pull;
+                        affected.PullCenter = hit.PullCenter;
+                        affected.CollapseDamage = hit.CollapseDamage;
+                        affected.HitTimeRemaining = 0;
+                    }
+                    EntityManager.SetComponentData(hit.Target, affected);
+                    if (hit.Amount == 0) continue;
+                }
                 m_DamageTotals.TryGetValue(hit.Target, out int previous);
                 m_DamageTotals[hit.Target] = previous + hit.Amount;
                 m_DamageSources.TryAdd(hit.Target, hit.Source);
@@ -417,11 +433,22 @@ namespace RTS.DOTS
                 {
                     var agent = EntityManager.GetComponentData<SwarmAgent>(entry.Key);
                     agent.HitDirection = math.lengthsq(hitDirection.xy) > .0001f ? math.normalize(hitDirection.xy) : float2.zero;
-                    agent.HitDistance = hitDirection.z;
+                    agent.HitDistance = agent.VisualId == EnemyCombatVisuals.Minotaur && hitDirection.z > 0
+                        ? hitDirection.z * .3f : hitDirection.z;
                     agent.HitTimeRemaining = SwarmAgent.HitReactionSeconds;
                     EntityManager.SetComponentData(entry.Key, agent);
                 }
                 m_DamageSources.TryGetValue(entry.Key, out var source);
+                if (body.Faction == 1 && body.Health <= 0 && body.Health + amount > 0 &&
+                    gameplay != null && gameplay.Upgrades.Has(Evolution.CrimsonLegion) && EntityManager.HasComponent<GameplayActor>(source))
+                {
+                    var killer = EntityManager.GetComponentData<GameplayActor>(source);
+                    if (killer.Kind == GameplayKind.Soldier)
+                    {
+                        killer.LegionStacks = math.min(5, killer.LegionStacks + 1);
+                        EntityManager.SetComponentData(source, killer);
+                    }
+                }
                 if (EntityManager.HasComponent<GameplayActor>(entry.Key))
                 {
                     var actor = EntityManager.GetComponentData<GameplayActor>(entry.Key);
@@ -431,7 +458,7 @@ namespace RTS.DOTS
                     {
                         actor.HitRecoilDirection = math.normalize(recoil.xy);
                         actor.HitRecoilDistanceOverride = recoil.z;
-                        actor.HitRecoilTime = GameplayActor.HitRecoilDuration;
+                        actor.HitRecoilTime = actor.CurrentRecoilDuration;
                     }
                     if (actor.IsFighter
                         && actor.Target == Entity.Null && TryGetBody(source, out var attacker) && attacker.Faction != body.Faction)

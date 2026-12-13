@@ -101,9 +101,55 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
         DotsEntity = entity;
         if (m_AIPawn != null) m_AIPawn.enabled = false;
     }
-    public void UnbindDots() { DotsEntity = Entity.Null; }
+    float m_AppliedSize = 1;
+    int m_PreUpgradeHealth;
+    SpriteRenderer m_SkillEcho;
+
+    void ApplyEvolutionVisuals(in GameplayActor actor)
+    {
+        if (actor.BaseHealth > 0)
+        {
+            m_PreUpgradeHealth = actor.BaseHealth;
+            m_Health = actor.MaxHealth;
+        }
+        float size = Mathf.Max(1, actor.AppearanceScale);
+        if (actor.HasGiantAxe && actor.State == GameplayState.Chopping) size = 1.15f;
+        if (m_AppliedSize != size)
+        {
+            transform.localScale *= size / m_AppliedSize;
+            m_AppliedSize = size;
+        }
+        bool rage = actor.LegionStacks == 5 || actor.Kind == GameplayKind.Soldier && actor.SkillTime > 0;
+        bool active = rage || actor.Rushing || actor.Kind == GameplayKind.Tower && actor.SkillTime > 0;
+        if (m_SkillEcho != null) m_SkillEcho.enabled = false;
+        if (!active || m_SpriteRenderer == null || !m_SpriteRenderer.enabled || actor.State == GameplayState.Dead) return;
+        if (m_SkillEcho == null)
+        {
+            m_SkillEcho = new GameObject("Research aura").AddComponent<SpriteRenderer>();
+            m_SkillEcho.transform.SetParent(transform, false);
+        }
+        m_SkillEcho.enabled = true;
+        m_SkillEcho.sprite = m_SpriteRenderer.sprite;
+        m_SkillEcho.flipX = m_SpriteRenderer.flipX;
+        m_SkillEcho.sortingLayerID = m_SpriteRenderer.sortingLayerID;
+        m_SkillEcho.sortingOrder = m_SpriteRenderer.sortingOrder - 1;
+        m_SkillEcho.color = rage ? new Color(1, .08f, .03f, .7f) : new Color(1, .79f, .23f, .55f);
+        m_SkillEcho.transform.localScale = Vector3.one * (1.1f + .03f * Mathf.Sin(Time.time * 10));
+        m_SkillEcho.transform.localPosition = actor.Rushing ? new Vector3(-actor.Facing.x * .2f, 0) : Vector3.zero;
+    }
+
+    public void UnbindDots()
+    {
+        DotsEntity = Entity.Null;
+        if (m_PreUpgradeHealth > 0) m_Health = m_PreUpgradeHealth;
+        m_PreUpgradeHealth = 0;
+        transform.localScale /= m_AppliedSize;
+        m_AppliedSize = 1;
+        if (m_SkillEcho != null) m_SkillEcho.enabled = false;
+    }
     public void HydratePresentation(GameplayActor actor, CombatBody body, Vector2 offset, int maxHealth)
     {
+        ApplyEvolutionVisuals(actor);
         m_Health = maxHealth; m_CurrentHealth = Mathf.Max(0, Mathf.CeilToInt(body.Health));
         CurrentState = (UnitState)actor.State; CurrentTask = (UnitTask)actor.Task; m_DotsAttackSequence = actor.AttackSequence;
         DotsTarget = actor.Target; Target = m_Bridge.ViewFor(actor.Target);
@@ -132,6 +178,7 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
     public void ApplyDotsSnapshot(GameplayActor actor, CombatBody body, Vector2 offset)
     {
         m_ApplyingDotsSnapshot = true;
+        ApplyEvolutionVisuals(actor);
         transform.position = new Vector3(body.Position.x - offset.x, body.Position.y - offset.y, transform.position.z);
         int previousHealth = m_CurrentHealth;
         m_CurrentHealth = Mathf.Max(0, Mathf.CeilToInt(body.Health));

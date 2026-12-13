@@ -28,7 +28,7 @@ public sealed class ResearchTreeBloom : MonoBehaviour
     {
         public Image Frame;
         public Image HoverFace;
-        public GameObject Reveal;
+        public Image Reveal;
         public Selectable Control;
         public RTS.UIGlow.UIGlowImage Fallback;
         public SpriteRenderer Renderer;
@@ -97,7 +97,7 @@ public sealed class ResearchTreeBloom : MonoBehaviour
         else if (m_Hovered == frame) m_Hovered = null;
     }
 
-    public void AddFrame(Image frame, GameObject reveal = null, Selectable control = null,
+    public void AddFrame(Image frame, Image reveal = null, Selectable control = null,
         RTS.UIGlow.UIGlowImage fallback = null, Image hoverFace = null)
     {
         if (!IsAvailable) return;
@@ -155,7 +155,7 @@ public sealed class ResearchTreeBloom : MonoBehaviour
             var frame = source.rectTransform;
             var local = m_Viewport.InverseTransformPoint(frame.TransformPoint(frame.rect.center));
             bool control = emitter.Control != null;
-            bool revealed = emitter.Frame.isActiveAndEnabled && (emitter.Reveal == null || emitter.Reveal.activeInHierarchy)
+            bool revealed = emitter.Frame.isActiveAndEnabled && (emitter.Reveal == null || emitter.Reveal.isActiveAndEnabled && emitter.Reveal.color.a >= .99f)
                 && (!control || emitter.Control.IsInteractable());
             emitter.Renderer.enabled = revealed;
             if (!emitter.Renderer.enabled) continue;

@@ -30,6 +30,9 @@ namespace RTS.DOTS
         public const float LancerContact = .4f, ShamanRelease = .5f;
         public const float ShamanRadius = 1.6f, ShamanImpactDuration = .9f;
         public const float ShamanKnockbackDistance = 1.2f;
+        public const int Minotaur = 10;
+        public const float MinotaurContact = .6f;
+        public const float MinotaurKnockbackDistance = 2.4f;
     }
 
     // Simulation coordinates are XY. Visual Z and ballistic height never enter collision queries.
@@ -62,7 +65,9 @@ namespace RTS.DOTS
         public float WalkSpeed;
         public float2 HitDirection;
         public float HitDistance;
-        public float HitTimeRemaining;
+        public float HitTimeRemaining, Chill, PullTime;
+        public float2 PullCenter;
+        public int CollapseDamage;
         public float Speed, AttackRange, DetectionRange, AttackInterval, AttackDelay;
         public float Cooldown, Windup, ThinkTimer, StateTimer, VisualScale;
         public int Damage, VisualId, ProjectileVisualId;
@@ -78,6 +83,9 @@ namespace RTS.DOTS
         public float2 Position, Start, Aim, PreviousPosition;
         public float Speed, Radius, Lifetime, Age, Duration, ArcHeight, VisualScale, MonkImpactRadius;
         public int Damage, Faction, VisualId;
+        public ShotEffect Effects;
+        public byte Pierce, Bounces;
+        public Entity PreviousHit, EarlierHit, FirstHit;
         public byte Arc, Consumed, Spinning;
     }
 
@@ -92,7 +100,9 @@ namespace RTS.DOTS
         public Entity Target, Source;
         public int Amount;
         public float2 IncomingDirection;
-        public float KnockbackDistance;
+        public float KnockbackDistance, Chill, Pull;
+        public float2 PullCenter;
+        public int CollapseDamage;
         public byte EnemyAttack;
     }
 
@@ -102,6 +112,9 @@ namespace RTS.DOTS
         public Entity Owner, Target;
         public float2 Position, Aim;
         public int Damage, Faction, VisualId;
+        public ShotEffect Effects;
+        public byte Pierce, Bounces;
+        public Entity PreviousHit, EarlierHit, FirstHit;
         public float Speed, ArcHeight, VisualScale, MonkImpactRadius;
         public byte Arc;
         public byte Spinning;
@@ -113,6 +126,7 @@ namespace RTS.DOTS
         public Entity Entity;
         public float2 Position, Direction;
         public float Height, Age, Health, VisualScale;
+        public ShotEffect Effects;
         public float HitFlash;
         public float HitPose;
         public float2 HitDirection;

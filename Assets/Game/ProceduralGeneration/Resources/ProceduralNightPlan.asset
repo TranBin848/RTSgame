@@ -17,39 +17,40 @@ MonoBehaviour:
   RangedPrefab: {fileID: 2502138810622728140, guid: 540a644c92dfc2940b26a4acaa86602b, type: 3}
   LancerPrefab: {fileID: 2925490060328344811, guid: fbc47f961e6124045bd45cacd1933d30, type: 3}
   ShamanPrefab: {fileID: 2502138810622728140, guid: e3796f9aa6f976e4bb5ef691727fb6a1, type: 3}
+  MinotaurPrefab: {fileID: 2925490060328344811, guid: 6e39265353914527a19d86b30000001f, type: 3}
   Nights:
   - Title: First defence
     Briefing: Melee pressure from one approach
-    Counts: 030000000400000005000000
-    SpawnInterval: 2.2
+    Counts: 030000000300000004000000
+    SpawnInterval: 2.4
     Delay: 8
     RangedEvery: 0
     Approach: 0
   - Title: Split the defence
     Briefing: Successive waves alternate approaches
-    Counts: 040000000500000006000000
-    SpawnInterval: 1.9
+    Counts: 030000000400000005000000
+    SpawnInterval: 2.1
     Delay: 8
     RangedEvery: 0
     Approach: 1
   - Title: Cover against ranged support
     Briefing: Melee backed by ranged attackers
-    Counts: 040000000500000006000000
-    SpawnInterval: 1.7
+    Counts: 040000000500000005000000
+    SpawnInterval: 1.9
     Delay: 7
     RangedEvery: 3
     Approach: 2
   - Title: Protect the expansion side
     Briefing: Pressure from the landmark-side route
     Counts: 050000000500000006000000
-    SpawnInterval: 1.6
+    SpawnInterval: 1.7
     Delay: 6
     RangedEvery: 4
     Approach: 3
-  - Title: Combined defence
-    Briefing: Mixed units and alternating reinforcements
-    Counts: 04000000040000000500000005000000
-    SpawnInterval: 1.25
+  - Title: The Minotaur
+    Briefing: Minotaur leads the final wave. Spread out before the hammer sweep.
+    Counts: 030000000400000005000000
+    SpawnInterval: 1.65
     Delay: 5
     RangedEvery: 2
     Approach: 4

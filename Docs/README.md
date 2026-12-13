@@ -1,3 +1,5 @@
+**13/12 — [Cây công nghệ 50 node](Modules/Progression/EvolutionTree.md)** bổ sung 30 nâng cấp thường, 5 lựa chọn kết hợp, nền Liquid và checkpoint phiên bản 3. [Chỉnh giao diện bằng prefab và kiểm thử](Modules/Progression/ResearchTreeUI.md).
+
 **08/12 — Warrior combo:** Attack1 → Attack2, hai hit diện rộng theo thời gian ECS. [Thiết kế, tích hợp và kiểm chứng](Modules/DOTSGameplay/WarriorCombo.md).
 
 **08/12 — Lancer:** chỉnh khoảng đứng theo mũi giáo, slash lớn dần và đẩy quái theo hướng đâm. [Thiết kế và kiểm chứng](Modules/DOTSGameplay/Architecture.md#lancer-đâm-theo-mũi-giáo).
@@ -116,6 +118,7 @@ S0 có [hợp đồng kiến trúc](Modules/Progression/Architecture.md), [cách
 | Progression S3 | [S3 Evidence](Modules/Progression/S3-Evidence-2026-11-11.md) · [Catalog S3a lịch sử](Modules/Progression/S3a-Catalog.md) | Sáu tech, modifiers, gates và UI ba nhánh; 58/58 tests và kiểm tích hợp/ảnh |
 | DOTS / Swarm | [Kiến trúc](Modules/DOTS/Architecture.md) | ECS, Jobs, Burst, flow field, spatial hash, collision, rendering và cầu nối gameplay |
 | Thêm quái DOTS | [Quy trình thêm quái](Modules/DOTS/AddingEnemies.md) | Sprite sheet, frame gây sát thương, prefab, wave và save |
+| Minotaur | [Boss và cân bằng năm đêm](Modules/DOTS/Minotaur.md) | Cú quét, lịch spawn và cách kiểm thử |
 | DOTS / Swarm | [Hướng dẫn chạy](Modules/DOTS/Usage.md) | Scene mô phỏng, điều khiển, test và build |
 | DOTS / Swarm | [Kiểm thử và đo hiệu năng](Modules/DOTS/Validation.md) | Tiêu chí, bằng chứng thực thi và phương pháp benchmark |
 | DOTS / Swarm | [Dữ liệu kiểm chứng](Modules/DOTS/Evidence/README.md) | CSV, JSON, ảnh Player và NUnit XML |
@@ -130,7 +133,7 @@ S0 có [hợp đồng kiến trúc](Modules/Progression/Architecture.md), [cách
 | Procedural Generation | [Kiến trúc](Modules/ProceduralGeneration/Architecture.md) · [Cách chạy](Modules/ProceduralGeneration/Usage.md) · [Kiểm chứng](Modules/ProceduralGeneration/Validation.md) | Core xác định theo seed, scene integration, quét 1.000 seed và phần còn phải kiểm chứng trong Unity |
 | Procedural Generation / S4 | [Regions + preview](Modules/ProceduralGeneration/S4-Regions.md) | StrategicRegions v2, graph ba vùng/hai cửa/landmark, preview không sửa scene; 10/10 tests, 128 seed mỗi preset |
 | Procedural Generation / S5 | [Resources/topology](Modules/ProceduralGeneration/S5-ResourcesTopology.md) · [Log seedcheck](Modules/ProceduralGeneration/S5-SeedCheck-2026-11-12.txt) | Strategic v3, budget vùng/3 vàng landmark/clearance; 17/17 tests,1000 seed mỗi preset không lỗi; gameplay chờ S6 |
-| Game Flow | [Kiến trúc](Modules/GameFlow/Architecture.md) · [Cách chạy](Modules/GameFlow/Usage.md) · [Kiểm chứng](Modules/GameFlow/Validation.md) | Khởi đầu MainMenu, nhập/random seed trước trận, vào ProceduralGame, tạm dừng, tùy chọn âm lượng và thoát |
+| Game Flow | [Màn hình tải trận](Modules/GameFlow/Loading.md) · [Kiến trúc](Modules/GameFlow/Architecture.md) · [Cách chạy](Modules/GameFlow/Usage.md) · [Kiểm chứng](Modules/GameFlow/Validation.md) | Khởi đầu MainMenu, nhập/random seed trước trận, vào ProceduralGame, tạm dừng, tùy chọn âm lượng và thoát |
 | UI Glow | [Cách gắn component và chỉnh preset](../Assets/UI-Glow/README.md) | Glow dùng lại cho UGUI Image và TextMeshPro SDF |
 | Placement Preview | [Lưới đặt công trình và cách kiểm chứng](Modules/GameExperience/PlacementPreview.md) | Lưới dấu cộng, footprint và chuyển động của bản xem trước |
 | World Sprite Glow | [Cách gắn, tích hợp và giới hạn](Modules/GameExperience/WorldSpriteGlow.md) | Glow URP theo màu sprite hoặc màu tùy chỉnh, có fog mask trong ProceduralGame |

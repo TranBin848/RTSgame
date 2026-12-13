@@ -101,6 +101,10 @@ MonoBehaviour:
     Prefab: {fileID: 8400462462454619776, guid: c7e6920a06ef0dc45a9d1674dff285e9, type: 3}
     Capabilities: 3
     NativeVisualId: -1
+  - Id: minotaur
+    Prefab: {fileID: 2925490060328344811, guid: 6e39265353914527a19d86b30000001f, type: 3}
+    Capabilities: 129
+    NativeVisualId: 10
   - Id: monk
     Prefab: {fileID: 8812242776339475413, guid: 5ac822b699e198242a640917acdb2722, type: 3}
     Capabilities: 3
@@ -148,4 +152,4 @@ MonoBehaviour:
     Action: {fileID: 11400000, guid: fa60cb36040e87c4ebd2169bad49ee96, type: 2}
   Research: {fileID: 11400000, guid: ceea08bb0a1d30345b2918bdaa8b644d, type: 2}
   Clock: {fileID: 11400000, guid: 1c2bc4486e305c941bf3e314290c45c7, type: 2}
-  m_ContentHash: 88f45f89ece3c5246af41ddb82f4974c773c4af594e0a6de0fdd1dabbb141f8a
+  m_ContentHash: c1168c794eaaf40cfe9e730fe0e14c4cc431838f8df388d48609fb215a79e13f

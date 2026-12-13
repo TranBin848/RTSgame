@@ -286,3 +286,49 @@ MonoBehaviour:
     Scale: 1
     FootOffset: 0
     RotateWithVelocity: 0
+  - Name: Minotaur
+    Idle:
+    - {fileID: 100000100, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    - {fileID: 100000101, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    - {fileID: 100000102, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    - {fileID: 100000103, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    - {fileID: 100000104, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    - {fileID: 100000105, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    - {fileID: 100000106, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    - {fileID: 100000107, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    - {fileID: 100000108, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    - {fileID: 100000109, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    - {fileID: 100000110, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    - {fileID: 100000111, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    - {fileID: 100000112, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    - {fileID: 100000113, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    - {fileID: 100000114, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    - {fileID: 100000115, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    Move:
+    - {fileID: 100000200, guid: e20b0689f402bf2489aefc7b61406b65, type: 3}
+    - {fileID: 100000201, guid: e20b0689f402bf2489aefc7b61406b65, type: 3}
+    - {fileID: 100000202, guid: e20b0689f402bf2489aefc7b61406b65, type: 3}
+    - {fileID: 100000203, guid: e20b0689f402bf2489aefc7b61406b65, type: 3}
+    - {fileID: 100000204, guid: e20b0689f402bf2489aefc7b61406b65, type: 3}
+    - {fileID: 100000205, guid: e20b0689f402bf2489aefc7b61406b65, type: 3}
+    - {fileID: 100000206, guid: e20b0689f402bf2489aefc7b61406b65, type: 3}
+    - {fileID: 100000207, guid: e20b0689f402bf2489aefc7b61406b65, type: 3}
+    Attack:
+    - {fileID: 100000000, guid: 90386570df071194cb1a02f17b903106, type: 3}
+    - {fileID: 100000001, guid: 90386570df071194cb1a02f17b903106, type: 3}
+    - {fileID: 100000002, guid: 90386570df071194cb1a02f17b903106, type: 3}
+    - {fileID: 100000003, guid: 90386570df071194cb1a02f17b903106, type: 3}
+    - {fileID: 100000004, guid: 90386570df071194cb1a02f17b903106, type: 3}
+    - {fileID: 100000005, guid: 90386570df071194cb1a02f17b903106, type: 3}
+    - {fileID: 100000006, guid: 90386570df071194cb1a02f17b903106, type: 3}
+    - {fileID: 100000007, guid: 90386570df071194cb1a02f17b903106, type: 3}
+    - {fileID: 100000008, guid: 90386570df071194cb1a02f17b903106, type: 3}
+    - {fileID: 100000009, guid: 90386570df071194cb1a02f17b903106, type: 3}
+    - {fileID: 100000010, guid: 90386570df071194cb1a02f17b903106, type: 3}
+    - {fileID: 100000011, guid: 90386570df071194cb1a02f17b903106, type: 3}
+    Dead:
+    - {fileID: 100000100, guid: e1266106dccd5de408f87ea0fbb64de1, type: 3}
+    FramesPerSecond: 10
+    Scale: 1
+    FootOffset: -0.55
+    RotateWithVelocity: 0

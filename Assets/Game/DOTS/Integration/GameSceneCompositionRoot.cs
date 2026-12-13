@@ -77,7 +77,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
                 m_Match.ShowLoadedPause(m_Camera);
                 m_FinalizeLoad = true;
             }
-            else { m_Waves.CaptureProceduralStartingRange(); m_Game.BeginGameplay(); m_Bridge.Simulation.Paused = false; }
+            else { m_Waves.CaptureProceduralStartingRange(); m_Game.BeginGameplay(); m_Bridge.Simulation.Paused = KingdomLoading.Active; }
             m_MapPresentation.InitializeBushDecor(m_Game);
             BindMilliseconds = timer.Elapsed.TotalMilliseconds;
             if (!m_FinalizeLoad) PublishReady();
@@ -90,6 +90,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         IsReady = true;
         ProceduralMapRuntime.CompleteComposition();
         ReadyRealtime = Time.realtimeSinceStartupAsDouble;
+        KingdomLoading.Ready(this, m_Generator, m_Bridge.Simulation);
     }
 
     void Fail(Exception error)

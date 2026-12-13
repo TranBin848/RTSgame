@@ -310,6 +310,11 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
         foreach (var node in m_ResourceEntities.Keys)
             if (node != null && node is ResourceNodeBase resource) resource.Unbind(this);
         if (m_Fog != null) m_Fog.OnFogUpdated -= RefreshFog;
+        if (m_GuardianSprite != null)
+        {
+            Destroy(m_GuardianSprite.texture);
+            Destroy(m_GuardianSprite);
+        }
         if (m_FogTexture != null) Destroy(m_FogTexture);
         if (Simulation != null && Simulation.World != null && Simulation.World.IsCreated)
         {

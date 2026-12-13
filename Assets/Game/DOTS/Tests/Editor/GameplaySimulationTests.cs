@@ -50,6 +50,131 @@ namespace RTS.DOTS.Tests
         Entity Enemy(float2 position)
         { var settings = EnemySpawnSettings.Default; settings.Speed = 0; settings.Damage = 0; return m_Combat.SpawnEnemy(position, settings); }
 
+        void UnlockEffects(params string[] upgrades)
+        {
+            var hall = Building(new float2(20));
+            var catalog = new System.Collections.Generic.List<ResearchDefinition>
+            {
+                new ResearchDefinition { Id = "economy_tools", Duration = .01f, WoodMultiplier = 1 }
+            };
+            foreach (string id in upgrades)
+                catalog.Add(new ResearchDefinition { Id = id, Duration = .01f, WoodMultiplier = 1 });
+            m_Gameplay.ConfigureResearchCatalog(catalog.ToArray());
+            foreach (string id in upgrades)
+            {
+                Assert.That(m_Gameplay.StartResearch(id, hall), Is.EqualTo(ResearchResult.Started));
+                Tick();
+            }
+        }
+
+        [Test] public void HighTechnologyBitsDoNotUnlockLowerNodes()
+        {
+            string[] ids = { "triple_shot",
+                "piercing_arrow",
+                "ricochet",
+                "explosive_arrow",
+                "arrow_rain",
+                "arcane_split",
+                "chain_magic",
+                "arcane_giant",
+                "gravity_orb",
+                "magic_nova",
+                "titan_blood",
+                "wide_slash",
+                "blade_wave",
+                "earth_splitter",
+                "berserker",
+                "giant_spear",
+                "skewer",
+                "phantom_spear",
+                "impaling_charge",
+                "shockwave",
+                "twin_turret",
+                "giant_ballista",
+                "frost_tower",
+                "thunder_tower",
+                "overdrive",
+                "giant_axe",
+                "golden_fever",
+                "treasure_hunter",
+                "adrenaline_rush",
+                "battle_workers",
+                "army_of_giants",
+                "arcane_cataclysm",
+                "endless_barrage",
+                "crimson_legion",
+                "natures_wrath" };
+            var catalog = new ResearchDefinition[ids.Length + 1];
+            catalog[0] = new ResearchDefinition { Id = "economy_tools", Duration = .01f, WoodMultiplier = 1 };
+            for (int i = 0; i < ids.Length; i++)
+                catalog[i + 1] = new ResearchDefinition { Id = ids[i], Duration = .01f, WoodMultiplier = 1 };
+            m_Gameplay.ConfigureResearchCatalog(catalog);
+            var hall = Building(new float2(20));
+            Assert.That(m_Gameplay.StartResearch("natures_wrath", hall), Is.EqualTo(ResearchResult.Started));
+            Tick();
+            Assert.That(m_Gameplay.Research.UnlockMask, Is.EqualTo(1UL << 35));
+            Assert.That(m_Gameplay.IsTechnologyUnlocked("ricochet"), Is.False);
+        }
+
+        [TestCase(GameplayKind.Archer, "triple_shot", 3)]
+        [TestCase(GameplayKind.Monk, "arcane_split", 3)]
+        [TestCase(GameplayKind.Tower, "twin_turret", 2)]
+        public void UpgradedVolleyEmitsExpectedProjectileCount(GameplayKind kind, string id, int count)
+        {
+            UnlockEffects(id);
+            var unit = Actor(kind, new float2(5), 0);
+            var actor = EM.GetComponentData<GameplayActor>(unit);
+            actor.Range = actor.Detection = 8;
+            actor.Interval = 10;
+            actor.Projectile.Speed = 1;
+            EM.SetComponentData(unit, actor);
+            for (int i = -1; i <= 1; i++) Enemy(new float2(10, 5 + i));
+            for (int i = 0; i < 180 && m_Combat.ProjectileCount == 0; i++) Tick();
+            Assert.That(m_Combat.ProjectileCount, Is.EqualTo(count));
+        }
+
+        [Test] public void GiantsApplyOnceToCurrentAndNewSoldiers()
+        {
+            var first = ComboWarrior(new float2(4));
+            UnlockEffects("titan_blood", "giant_spear", "army_of_giants");
+            var second = ComboWarrior(new float2(6));
+            Tick(10);
+            foreach (var unit in new[] { first, second })
+            {
+                Assert.That(EM.GetComponentData<CombatBody>(unit).Health, Is.EqualTo(140));
+                Assert.That(EM.GetComponentData<GameplayActor>(unit).AppearanceScale, Is.EqualTo(1.5f));
+            }
+        }
+
+        [Test] public void PiercingShotsAreBoundedAndDoNotHitTheSameEnemyTwice()
+        {
+            var enemies = new Entity[5];
+            for (int i = 0; i < enemies.Length; i++) enemies[i] = Enemy(new float2(6 + i * 1.5f, 5));
+            m_Combat.SpawnProjectile(new ProjectileRequest { Position = new float2(4,5), Target = enemies[0],
+                Aim = new float2(6,5), VisualId = 2, Speed = 14, Damage = 20, Pierce = 3 });
+            Tick(90);
+            for (int i = 0; i < enemies.Length; i++)
+                Assert.That(EM.GetComponentData<CombatBody>(enemies[i]).Health, Is.EqualTo(new[] { 80,85,89,92,100 }[i]));
+            Assert.That(m_Combat.ProjectileCount, Is.Zero);
+        }
+
+        [Test] public void GravityAndChillExpireAndCollapseOnlyOnce()
+        {
+            var owner = Actor(GameplayKind.Worker, new float2(3,5), 0);
+            var enemy = Enemy(new float2(6,5));
+            var side = Enemy(new float2(6,6));
+            m_Combat.SpawnProjectile(new ProjectileRequest { Owner = owner, Position = new float2(4,5), Target = enemy,
+                Aim = new float2(6,5), VisualId = 2, Speed = 12, Damage = 10,
+                Effects = ShotEffect.Frost | ShotEffect.Gravity | ShotEffect.Collapse });
+            Tick(20);
+            var agent = EM.GetComponentData<SwarmAgent>(side);
+            Assert.That(agent.Chill, Is.Positive);
+            Assert.That(agent.PullTime, Is.Positive);
+            Tick(120);
+            Assert.That(EM.GetComponentData<SwarmAgent>(side).PullTime, Is.Zero);
+            Assert.That(EM.GetComponentData<CombatBody>(side).Health, Is.EqualTo(90));
+        }
+
         Entity ComboWarrior(float2 position)
         {
             var entity = Actor(GameplayKind.Soldier, position, 0);
@@ -57,6 +182,38 @@ namespace RTS.DOTS.Tests
             actor.WarriorCombo = 1; actor.Interval = 10;
             EM.SetComponentData(entity, actor);
             return entity;
+        }
+
+        [TestCase(1, false)]
+        [TestCase(-1, false)]
+        [TestCase(1, true)]
+        public void MinotaurSweepLaunchesUnitsAtContact(int facing, bool wall)
+        {
+            var start = new float2(10, 10);
+            if (wall)
+            {
+                var map = new byte[32 * 32]; System.Array.Fill(map, (byte)1);
+                for (int y = 0; y < 32; y++) map[y * 32 + 12] = 0;
+                Configure(map);
+            }
+            var victim = Actor(GameplayKind.Worker, start, 0);
+            var origin = start - new float2(facing, 0);
+            var settings = EnemySpawnSettings.Default;
+            settings.VisualId = EnemyCombatVisuals.Minotaur;
+            settings.AttackRange = 1.45f; settings.AttackInterval = 2.5f;
+            settings.Damage = 28; settings.Speed = 0;
+            m_Combat.SetGoal(start, victim);
+            m_Combat.SpawnEnemy(origin, settings);
+            Tick(36);
+            Assert.That(EM.GetComponentData<CombatBody>(victim).Position, Is.EqualTo(start));
+            Assert.That(EM.GetComponentData<CombatBody>(victim).Health, Is.EqualTo(100));
+            Tick(2);
+            Assert.That(EM.GetComponentData<CombatBody>(victim).Health, Is.EqualTo(72));
+            Tick(12);
+            float travel = (EM.GetComponentData<CombatBody>(victim).Position.x - start.x) * facing;
+            TestContext.WriteLine($"Displacement {travel:F3} (wall={wall}, facing={facing})");
+            if (wall) Assert.That(travel, Is.InRange(1.5f, 1.86f));
+            else Assert.That(travel, Is.EqualTo(2.4f).Within(.001f));
         }
 
         [TestCase(GameplayKind.Worker)]
@@ -426,6 +583,26 @@ namespace RTS.DOTS.Tests
                 Assert.That(actor.WalkSpeed, Is.Zero);
                 Assert.That(math.distance(EM.GetComponentData<CombatBody>(entity).Position, destination), Is.LessThan(.081f));
             }
+        }
+
+        [TestCase(1)]
+        [TestCase(-1)]
+        public void LancerStopsAtClickWithoutDoublingBackInsideFinalCell(int side)
+        {
+            var origin = new float2(10.5f, 10.5f);
+            var goal = origin + new float2(3.7f * side, 0);
+            var lancer = Actor(GameplayKind.Soldier, origin);
+            var actor = EM.GetComponentData<GameplayActor>(lancer);
+            actor.LancerThrust = 1;
+            EM.SetComponentData(lancer, actor);
+            m_Gameplay.SetDestination(lancer, goal, true);
+            for (int tick = 0; tick < 100; tick++)
+            {
+                Tick();
+                var body = EM.GetComponentData<CombatBody>(lancer);
+                Assert.That((body.Position.x - goal.x) * side, Is.LessThan(.001f));
+            }
+            Assert.That(math.distance(EM.GetComponentData<CombatBody>(lancer).Position, goal), Is.LessThan(.081f));
         }
 
         [TestCase(1)]

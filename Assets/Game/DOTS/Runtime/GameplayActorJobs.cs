@@ -56,10 +56,10 @@ namespace RTS.DOTS
         public const float ClipDuration = 0.4f, Duration = 0.8f, FirstHit = 0.2f, SecondHit = 0.6f;
         public static float2 Center(float2 position, float2 facing) => position + new float2(facing.x < 0 ? -0.1f : 0.1f, -0.12f);
         public static float2 HalfSize => new float2(0.95f, 0.8f);
-        public static bool Overlaps(float2 center, CombatBody target)
+        public static bool Overlaps(float2 center, CombatBody target, float scale = 1)
         {
             // Expand by the enemy body's radius so contact with the edge counts as a hit.
-            float2 normalized = (target.Position - center) / (HalfSize + target.Radius);
+            float2 normalized = (target.Position - center) / (HalfSize * scale + target.Radius);
             return math.lengthsq(normalized) <= 1;
         }
     }
@@ -229,12 +229,13 @@ namespace RTS.DOTS
             if (body.Health <= 0)
             { actor.State = GameplayState.Dead; actor.Moving = 0; actor.Target = Entity.Null; actor.Windup = -1; actor.Grazing = 0; body.Targetable = 0; path.Clear(); return; }
             if (body.Targetable == 0) return; // Sheltered workers retain ECS data but cannot act or be hit.
+            if (Effects != 0) UpdateSkills(entity, ref actor, ref body);
             actor.RangedBackdashCooldown = math.max(0, actor.RangedBackdashCooldown - DeltaTime);
             if (actor.HitRecoilTime > 0)
             {
                 float step = math.min(DeltaTime, actor.HitRecoilTime);
                 float recoilDistance = math.max(GameplayActor.HitRecoilDistance, actor.HitRecoilDistanceOverride)
-                    * (step / GameplayActor.HitRecoilDuration);
+                    * (step / actor.CurrentRecoilDuration);
                 body.Position = SwarmMath.MoveOnGrid(body.Position, actor.HitRecoilDirection * recoilDistance,
                     body.Radius, Origin, CellSize, Size, Walkable);
                 actor.HitRecoilTime = math.max(0, actor.HitRecoilTime - step);
@@ -292,6 +293,10 @@ namespace RTS.DOTS
 
             if (actor.Moving == 0 || actor.Speed <= 0) return;
             if (actor.PathDirty != 0 || path.Length == 0) { actor.State = GameplayState.Moving; return; }
+            // Once inside the destination cell, finish at the click without walking past it to the cell center.
+            if (actor.LancerThrust != 0 && path.Length == 2 && math.all(path[1].Position == actor.Destination)
+                && math.all(math.floor((body.Position - Origin) / CellSize) == math.floor((actor.Destination - Origin) / CellSize)))
+                path.RemoveAt(0);
             float2 destination = path[0].Position;
             float distance = math.distance(body.Position, destination);
             if (distance <= 0.08f)
@@ -318,7 +323,7 @@ namespace RTS.DOTS
                     if (length > 0.001f && length < preferred) separation += delta / length * (preferred - length);
                 } while (Grid.TryGetNextValue(out n, ref iterator));
             }
-            float speed = actor.Speed * (Road && actor.Kind == GameplayKind.Worker && actor.Task == GameplayTask.ReturnResource ? 1.2f : 1f);
+            float speed = actor.Speed * (actor.Rushing ? 1.6f : 1) * (Road && actor.Kind == GameplayKind.Worker && actor.Task == GameplayTask.ReturnResource ? 1.2f : 1f);
             float walkStep = math.min(distance, speed * DeltaTime);
             float2 next = SwarmMath.MoveOnGrid(body.Position, SwarmMath.CrowdSteering(direction, separation, distance) * walkStep,
                 body.Radius, Origin, CellSize, Size, Walkable);
@@ -329,7 +334,16 @@ namespace RTS.DOTS
             if (actor.RepathTimer > 1) { actor.PathDirty = 1; actor.RepathTimer = 0; }
             // Face along the route instead of alternating lateral corrections toward each waypoint.
             if (actor.WalkSpeed >= SwarmMath.WalkAnimationMinSpeed && distance > .18f)
-                actor.Facing = path.Length > 2 ? math.normalizesafe(path[1].Position - destination, direction) : direction;
+            {
+                if (actor.LancerThrust == 0 || path.Length == 1)
+                    actor.Facing = direction;
+                else
+                {
+                    // The last waypoint is the click inside the cell, which can lie behind its center.
+                    float2 from = path.Length == 2 ? body.Position : destination;
+                    actor.Facing = math.normalizesafe(path[1].Position - from, direction);
+                }
+            }
             body.Position = next; actor.State = GameplayState.Moving;
         }
 
@@ -344,7 +358,7 @@ namespace RTS.DOTS
             bool dash, out float2 landing, out float2 facing)
         {
             float2 head = PredictHead(target.Body, leadTime);
-            landing = head - LancerThrust.Tip(forward, LancerThrust.ExtendedFrame);
+            landing = head - LancerThrust.Tip(forward, LancerThrust.ExtendedFrame) * SpearScale;
             facing = forward;
             int bestHits = 0;
             float bestCost = float.MaxValue;
@@ -353,7 +367,7 @@ namespace RTS.DOTS
             {
                 float2 aim = forward + side * turn;
                 float2 direction = LancerThrust.Direction(aim);
-                float2 tip = LancerThrust.Tip(aim, LancerThrust.ExtendedFrame);
+                float2 tip = LancerThrust.Tip(aim, LancerThrust.ExtendedFrame) * SpearScale;
                 float2 lateral = new float2(-direction.y, direction.x);
                 for (int offset = 0; offset < 5; offset++)
                 {
@@ -424,7 +438,7 @@ namespace RTS.DOTS
         void Combat(Entity entity, ref GameplayActor actor, CombatBody body, DynamicBuffer<GameplayWaypoint> path)
         {
             if (Construction.HasComponent(entity) && Construction[entity].Active != 0) return;
-            actor.Cooldown = math.max(0, actor.Cooldown - DeltaTime); actor.ThinkTimer -= DeltaTime;
+            actor.Cooldown = math.max(0, actor.Cooldown - DeltaTime * AttackSpeed(actor)); actor.ThinkTimer -= DeltaTime;
             if (actor.Kind == GameplayKind.Monk)
             {
                 MonkCombat(entity, ref actor, body, path);
@@ -436,8 +450,28 @@ namespace RTS.DOTS
                 float contact = LancerThrust.Duration - LancerThrust.Impact;
                 if (actor.Windup > contact && remaining <= contact)
                 {
-                    float2 tip = body.Position + LancerThrust.Tip(actor.Facing, LancerThrust.ExtendedFrame);
-                    if (QueryThrust(entity, actor.Target, tip, LancerThrust.Direction(actor.Facing), 0, actor.Damage) == 0)
+                    float2 tip = body.Position + LancerThrust.Tip(actor.Facing, LancerThrust.ExtendedFrame) * SpearScale;
+                    float2 forward = LancerThrust.Direction(actor.Facing);
+                    int hits = QueryThrust(entity, actor.Target, tip, forward, 0, actor.Damage);
+                    if (Effects.Has(Evolution.PhantomSpear))
+                    {
+                        float2 side = new float2(-forward.y, forward.x) * 1.05f;
+                        int amount = math.max(1, (int)math.round(actor.Damage * .45f));
+                        hits += QueryThrust(entity, actor.Target, tip + side, forward, 0, amount);
+                        hits += QueryThrust(entity, actor.Target, tip - side, forward, 0, amount);
+                    }
+                    if (hits > 0)
+                    {
+                        actor.Strikes++;
+                        if (Effects.Has(Evolution.Shockwave))
+                            SwarmProjectileJob.MonkBlast(Grid, tip + forward, 1.3f, entity, math.max(1, actor.Damage / 4), Damage, forward);
+                        if (Effects.Has(Evolution.ImpalingCharge) && actor.Strikes % 4 == 0)
+                        {
+                            actor.ChargeRemaining = 2.6f;
+                            QueryThrust(entity, actor.Target, tip + forward * 1.8f, forward, 0, actor.Damage);
+                        }
+                    }
+                    else
                     {
                         actor.Windup = -1;
                         actor.Cooldown = 0;
@@ -513,12 +547,12 @@ namespace RTS.DOTS
                     path.Clear();
                     return;
                 }
-                float2 direct = head - LancerThrust.Tip(aim, LancerThrust.ExtendedFrame);
+                float2 direct = head - LancerThrust.Tip(aim, LancerThrust.ExtendedFrame) * SpearScale;
                 bool canMove = actor.Speed > 0 && actor.Offensive != 0;
                 bool retreat = canMove && math.dot(direct - body.Position, direction) < -.24f;
                 float leadTime = LancerThrust.Impact + (retreat ? LancerThrust.BackdashTime : 0);
                 ChooseThrust(body, target, aim, leadTime, retreat, out float2 goal, out float2 facing);
-                float2 tip = body.Position + LancerThrust.Tip(facing, LancerThrust.ExtendedFrame);
+                float2 tip = body.Position + LancerThrust.Tip(facing, LancerThrust.ExtendedFrame) * SpearScale;
                 bool inReach = LancerThrust.Overlaps(head, tip, LancerThrust.Direction(facing), target.Body.Radius) &&
                     QueryThrust(Entity.Null, actor.Target, tip, LancerThrust.Direction(facing), LancerThrust.Impact, 0) > 0;
                 if (!inReach || canMove && math.distancesq(goal, body.Position) > .24f * .24f)
@@ -557,9 +591,9 @@ namespace RTS.DOTS
                 return;
             }
             float distance = GameplayMath.DistanceToBody(body.Position, target.Body);
-            bool inRange = distance <= actor.Range;
+            bool inRange = distance <= actor.Range * (actor.WarriorCombo != 0 ? SlashScale : 1);
             if (actor.WarriorCombo != 0)
-                inRange &= WarriorMelee.Overlaps(WarriorMelee.Center(body.Position, target.Body.Position - body.Position), target.Body);
+                inRange &= WarriorMelee.Overlaps(WarriorMelee.Center(body.Position, target.Body.Position - body.Position), target.Body, SlashScale);
             if (actor.Windup >= 0)
             {
                 actor.Windup -= DeltaTime;
@@ -578,7 +612,7 @@ namespace RTS.DOTS
                                 VisualId = 2,
                                 Speed = p.Speed, Arc = p.Arc, ArcHeight = p.ArcHeight, Spinning = p.Spinning, VisualScale = p.VisualScale,
                                 MinDuration = p.MinDuration, MaxDuration = p.MaxDuration, DurationFactor = p.DurationFactor };
-                            Shots.Enqueue(shot);
+                            Fire(ref actor, body, ref shot);
                             if (opening || actor.AmmoShots > 0)
                             {
                                 shot.Position.y += 0.14f;
@@ -615,7 +649,16 @@ namespace RTS.DOTS
             actor.Moving = 0; path.Clear(); actor.State = GameplayState.Attacking; actor.Task = GameplayTask.Attack;
             // Keep the committed facing even if the primary target dies or runs behind the Warrior.
             if (before > WarriorMelee.Duration - WarriorMelee.FirstHit && after <= WarriorMelee.Duration - WarriorMelee.FirstHit) Sweep(entity, actor, body);
-            if (before > WarriorMelee.Duration - WarriorMelee.SecondHit && after <= WarriorMelee.Duration - WarriorMelee.SecondHit) Sweep(entity, actor, body);
+            if (before > WarriorMelee.Duration - WarriorMelee.SecondHit && after <= WarriorMelee.Duration - WarriorMelee.SecondHit)
+            {
+                Sweep(entity, actor, body);
+                if (Effects.Has(Evolution.BladeWave))
+                    Shots.Enqueue(new ProjectileRequest { Owner = entity, Position = body.Position,
+                        Aim = body.Position + actor.Facing * 5, Speed = 9, VisualScale = 1.6f, VisualId = MonkSpellVisuals.Bolt,
+                        Damage = math.max(1, actor.Damage / 2), Pierce = 3, Effects = ShotEffect.Wave });
+                if (Effects.Has(Evolution.EarthSplitter))
+                    SwarmProjectileJob.MonkBlast(Grid, body.Position, 2.2f, entity, math.max(1, actor.Damage / 3), Damage);
+            }
             actor.Windup = after <= 0 ? -1 : after;
         }
 
@@ -642,7 +685,7 @@ namespace RTS.DOTS
                     var p = actor.Projectile;
                     float2 offset = actor.ProjectileOffset;
                     offset.x = math.abs(offset.x) * (actor.Facing.x < 0 ? -1 : 1);
-                    Shots.Enqueue(new ProjectileRequest { Owner = entity, Target = target.Entity,
+                    Cast(ref actor, body, new ProjectileRequest { Owner = entity, Target = target.Entity,
                         Position = body.Position + offset, Aim = target.Body.Position, Damage = actor.Damage,
                         Faction = body.Faction, VisualId = MonkSpellVisuals.Bolt, Speed = p.Speed,
                         MonkImpactRadius = actor.MonkImpactRadius,
@@ -740,8 +783,10 @@ namespace RTS.DOTS
         int QueryThrust(Entity source, Entity primary, float2 tip, float2 direction, float leadTime, int damage)
         {
             int hits = 0;
+            bool skewer = Effects.Has(Evolution.Skewer) && source != Entity.Null;
             float2 center = tip - LancerThrust.HeadOffset;
-            float extent = LancerThrust.Length * .5f + (leadTime > 0 ? LancerThrust.MaxLead : 0);
+            if (skewer) center += direction * 1.25f;
+            float extent = (skewer ? 1.25f : 0) + LancerThrust.Length * .5f + (leadTime > 0 ? LancerThrust.MaxLead : 0);
             int2 min = SwarmMath.SpatialCell(center - extent), max = SwarmMath.SpatialCell(center + extent);
             for (int y = min.y; y <= max.y; y++)
             for (int x = min.x; x <= max.x; x++)
@@ -753,11 +798,15 @@ namespace RTS.DOTS
                     bool selectedSheep = target.Body.Faction == 2 && target.Entity == primary;
                     if ((!selectedSheep && target.Body.Faction != 1) || target.Body.Health <= 0 || target.Body.Targetable == 0) continue;
                     int2 first = math.max(min, SwarmMath.SpatialCell(math.min(target.Body.PreviousPosition, target.Body.Position) - target.Body.Radius));
-                    if (!math.all(cell == first) || !LancerThrust.Overlaps(PredictHead(target.Body, leadTime), tip, direction, target.Body.Radius)) continue;
+                    if (!math.all(cell == first)) continue;
+                    float2 head = PredictHead(target.Body, leadTime);
+                    float along = skewer ? math.clamp(math.dot(head - tip, direction), 0, 2.5f) : 0;
+                    if (!LancerThrust.Overlaps(head, tip + direction * along, direction, target.Body.Radius)) continue;
                     hits++;
                     if (source != Entity.Null)
                         Damage.Enqueue(new DamageEvent { Source = source, Target = target.Entity, Amount = damage,
                             IncomingDirection = direction, KnockbackDistance = LancerThrust.Recoil });
+                    if (skewer && hits >= 4) return hits;
                 } while (Grid.TryGetNextValue(out target, ref iterator));
             }
             return hits;
@@ -766,8 +815,8 @@ namespace RTS.DOTS
         void Sweep(Entity source, GameplayActor actor, CombatBody body)
         {
             float2 center = WarriorMelee.Center(body.Position, actor.Facing);
-            int2 min = SwarmMath.SpatialCell(center - WarriorMelee.HalfSize);
-            int2 max = SwarmMath.SpatialCell(center + WarriorMelee.HalfSize);
+            int2 min = SwarmMath.SpatialCell(center - WarriorMelee.HalfSize * SlashScale);
+            int2 max = SwarmMath.SpatialCell(center + WarriorMelee.HalfSize * SlashScale);
             for (int y = min.y; y <= max.y; y++)
             for (int x = min.x; x <= max.x; x++)
             {
@@ -779,8 +828,9 @@ namespace RTS.DOTS
                     // A body occupies several hash cells. Process only its first cell inside this query.
                     int2 first = math.max(min, SwarmMath.SpatialCell(math.min(target.Body.PreviousPosition, target.Body.Position) - target.Body.Radius));
                     if (!math.all(cell == first)) continue;
-                    if (!WarriorMelee.Overlaps(center, target.Body)) continue;
-                    Damage.Enqueue(new DamageEvent { Source = source, Target = target.Entity, Amount = actor.Damage });
+                    if (!WarriorMelee.Overlaps(center, target.Body, SlashScale)) continue;
+                    Damage.Enqueue(new DamageEvent { Source = source, Target = target.Entity, Amount = actor.Damage,
+                        KnockbackDistance = Effects.Has(Evolution.ArmyOfGiants) ? .75f : 0 });
                 } while (Grid.TryGetNextValue(out target, ref iterator));
             }
         }

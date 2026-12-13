@@ -51,7 +51,7 @@ public sealed partial class SwarmGameBridge
             string definition = state.Projectile.HasValue ? catalog.NativeDefinition(state.Projectile.Value.VisualId, true)
                 : state.Enemy.HasValue ? catalog.NativeDefinition(state.Enemy.Value.VisualId, false)
                 : catalog.DefinitionFor(view != null ? view.gameObject : null);
-            var value = new ObjectSaveData { Id = state.Id, DefinitionId = definition, MaxHealth = unit != null ? unit.MaxHealth : 0 };
+            var value = new ObjectSaveData { Id = state.Id, DefinitionId = definition, MaxHealth = state.Actor is { MaxHealth: > 0 } actor ? actor.MaxHealth : unit != null ? unit.MaxHealth : 0 };
             if (state.Body is { } b)
             {
                 value.Body = new BodySaveData { Position = V(b.Position), PreviousPosition = V(b.PreviousPosition), Radius = b.Radius,
@@ -68,7 +68,9 @@ public sealed partial class SwarmGameBridge
                 Speed = a.Speed, Range = a.Range, Detection = a.Detection, Interval = a.Interval, Delay = a.Delay,
                 Cooldown = a.Cooldown, Windup = a.Windup, ThinkTimer = a.ThinkTimer, RepathTimer = a.RepathTimer,
                 MinIdle = a.MinIdle, MaxIdle = a.MaxIdle, MinGraze = a.MinGraze, MaxGraze = a.MaxGraze, GrazeTimer = a.GrazeTimer,
-                FleeDistance = a.FleeDistance, FleeJitter = a.FleeJitter, HoldSeconds = a.HoldSeconds, QuietSeconds = a.QuietSeconds, MarkSeconds = a.MarkSeconds, BeaconCooldown = a.BeaconCooldown, AmmoShots = a.AmmoShots, LastBonusDay = a.LastBonusDay,
+                FleeDistance = a.FleeDistance, FleeJitter = a.FleeJitter, BaseHealth = a.BaseHealth, LegionStacks = a.LegionStacks, Strikes = a.Strikes, Enraged = a.Enraged,
+                SkillTime = a.SkillTime, SkillCooldown = a.SkillCooldown, BarrageClock = a.BarrageClock, ChargeRemaining = a.ChargeRemaining,
+                HoldSeconds = a.HoldSeconds, QuietSeconds = a.QuietSeconds, MarkSeconds = a.MarkSeconds, BeaconCooldown = a.BeaconCooldown, AmmoShots = a.AmmoShots, LastBonusDay = a.LastBonusDay,
                 Damage = a.Damage, AttackSequence = a.AttackSequence,
                 DamageSequence = a.DamageSequence, RandomSeed = a.RandomSeed, Moving = a.Moving != 0, Offensive = a.Offensive != 0,
                 SuppressAcquire = a.SuppressAcquire != 0, Grazing = a.Grazing != 0, WarriorCombo = a.WarriorCombo != 0,
@@ -85,7 +87,8 @@ public sealed partial class SwarmGameBridge
                         { ResourceType = p.ResourceType, Amount = p.Amount, Capacity = p.Capacity, TickTime = p.TickTime, State = (int)p.State, Task = (int)p.Task }).ToArray() };
             }
             if (state.Resource is { } r) value.Resource = new ResourceSaveData { Position = V(r.Position), Radius = r.Radius,
-                Type = r.Type, Claims = r.Claims, Capacity = r.Capacity, RequiresKill = r.RequiresKill != 0 };
+                Type = r.Type, Harvests = r.Harvests, GuardianDay = r.GuardianDay, GuardianCooldown = r.GuardianCooldown,
+                Claims = r.Claims, Capacity = r.Capacity, RequiresKill = r.RequiresKill != 0 };
             if (state.Depot is { } d) value.Depot = new DepotSaveData { Stored = d.Stored, Crates = d.Crates, Rations = d.Rations, SupplyDay = d.SupplyDay, RationsUsed = d.RationsUsed, LastRepairDay = d.LastRepairDay, LastMealDay = d.LastMealDay, ResourceMask = d.ResourceMask, TownHall = d.TownHall != 0 };
             if (state.Construction is { } c)
             {
@@ -109,6 +112,7 @@ public sealed partial class SwarmGameBridge
             }
             if (state.Enemy is { } e) value.Enemy = new EnemySaveData
             {
+                Chill = e.Chill, PullTime = e.PullTime, PullCenter = V(e.PullCenter), CollapseDamage = e.CollapseDamage,
                 Target = Id(e.Target), Velocity = V(e.Velocity), RetreatGoal = V(e.RetreatGoal), Speed = e.Speed,
                 AttackRange = e.AttackRange, DetectionRange = e.DetectionRange, AttackInterval = e.AttackInterval, AttackDelay = e.AttackDelay,
                 Cooldown = e.Cooldown, Windup = e.Windup, ThinkTimer = e.ThinkTimer, StateTimer = e.StateTimer, VisualScale = e.VisualScale,
@@ -119,6 +123,8 @@ public sealed partial class SwarmGameBridge
             {
                 Owner = Id(s.Owner), Target = Id(s.Target), Position = V(s.Position), Start = V(s.Start), Aim = V(s.Aim), PreviousPosition = V(s.PreviousPosition),
                 Speed = s.Speed, Radius = s.Radius, Lifetime = s.Lifetime, Age = s.Age, Duration = s.Duration, ArcHeight = s.ArcHeight, VisualScale = s.VisualScale,
+                Effects = (int)s.Effects, Pierce = s.Pierce, Bounces = s.Bounces,
+                PreviousHit = Id(s.PreviousHit), EarlierHit = Id(s.EarlierHit), FirstHit = Id(s.FirstHit),
                 MonkImpactRadius = s.MonkImpactRadius,
                 Damage = s.Damage, Faction = s.Faction, VisualId = s.VisualId, Arc = s.Arc != 0, Consumed = s.Consumed != 0, Spinning = s.Spinning != 0
             };

@@ -174,10 +174,17 @@ namespace RTS.DOTS
             if ((node.RequiresKill != 0 && hasBody && targetBody.Health > 0) || !IsGatherInRange(body, node, point))
                 return false;
 
-            foreach (var profile in EntityManager.GetBuffer<GatheringProfileData>(entity))
+            foreach (var candidate in EntityManager.GetBuffer<GatheringProfileData>(entity))
             {
+                var profile = candidate;
                 if (profile.ResourceType != resourceType || actor.State != profile.State || actor.Task != profile.Task) continue;
                 float woodMultiplier = Research.Unlocked != 0 ? m_ResearchDefinition.WoodMultiplier : 1;
+                using var trees = Upgrades.Has(Evolution.GiantAxe) && node.Type == 0
+                    ? m_Resources.ToEntityArray(Allocator.Temp) : default;
+                var extra = GameplayEconomyJob.HarvestBonus(Upgrades, worker.Node, ref node, ref profile,
+                    trees, GetComponentLookup<GameplayResource>(), m_Events, entity);
+                EntityManager.SetComponentData(worker.Node, node);
+                if (extra > 0) AddResources(0, extra, 0);
                 gather = CollectResource(entity, ref worker, ref actor, profile, point, woodMultiplier, CargoMultiplier);
                 EntityManager.SetComponentData(entity, worker);
                 EntityManager.SetComponentData(entity, actor);
@@ -311,6 +318,41 @@ namespace RTS.DOTS
             Outcome = MatchOutcome.Running; SurvivalNights = 0;
         }
 
+        void GuardTrees(float dt, NativeArray<Entity> depots)
+        {
+            using var resources = m_Resources.ToEntityArray(Allocator.Temp);
+            int active = 0;
+            foreach (var entity in resources)
+            {
+                var tree = EntityManager.GetComponentData<GameplayResource>(entity);
+                if (tree.Type != 0 || tree.Harvests == 0) continue;
+                if (tree.GuardianDay != ResearchDay)
+                {
+                    if (math.hash(new int2(tree.Harvests, ResearchDay) + (int2)math.round(tree.Position * 10)) % 100 >= 65) continue;
+                    bool nearBase = false;
+                    foreach (var depot in depots)
+                    {
+                        var body = EntityManager.GetComponentData<CombatBody>(depot);
+                        if (body.Health > 0 && math.distancesq(tree.Position, body.Position) <= 225) { nearBase = true; break; }
+                    }
+                    if (!nearBase) continue;
+                    tree.GuardianDay = ResearchDay;
+                    tree.GuardianCooldown = 0;
+                }
+                tree.GuardianCooldown -= dt;
+                if (tree.GuardianCooldown <= 0)
+                {
+                    var enemy = EvolutionTargets.Nearest(m_Spatial, tree.Position, 6, default, out _);
+                    tree.GuardianCooldown = enemy.Entity == Entity.Null ? .25f : 1.4f;
+                    if (enemy.Entity != Entity.Null)
+                        m_Shots.Enqueue(new ProjectileRequest { Position = tree.Position, Aim = enemy.Body.Position,
+                            Target = enemy.Entity, Speed = 8, VisualId = MonkSpellVisuals.Bolt, Damage = 14, MonkImpactRadius = .7f });
+                }
+                EntityManager.SetComponentData(entity, tree);
+                if (++active >= 3) break;
+            }
+        }
+
         protected override void OnUpdate()
         {
             if (!IsConfigured || IsMatchOver || SnapshotFenced) return;
@@ -318,13 +360,16 @@ namespace RTS.DOTS
             if (m_Combat.Paused) return;
             float dt = math.min(SystemAPI.Time.DeltaTime, 0.05f);
             TickResearch(dt);
+            Evolution effects = Upgrades;
             var beforeEconomy = Wallet;
             using var workers = m_Workers.ToEntityArray(Allocator.TempJob);
             using var buildings = m_Buildings.ToEntityArray(Allocator.TempJob);
             using var depots = m_Depots.ToEntityArray(Allocator.TempJob);
+            using var trees = !GatherOnImpact && effects.Has(Evolution.GiantAxe)
+                ? m_Resources.ToEntityArray(Allocator.TempJob) : new NativeArray<Entity>(0, Allocator.TempJob);
             Dependency = new GameplayEconomyJob
             {
-                Workers = workers, Buildings = buildings, Depots = depots,
+                Effects = effects, Trees = trees, Workers = workers, Buildings = buildings, Depots = depots,
                 Actors = GetComponentLookup<GameplayActor>(), WorkerData = GetComponentLookup<GameplayWorker>(),
                 Resources = GetComponentLookup<GameplayResource>(), Bodies = GetComponentLookup<CombatBody>(),
                 Construction = GetComponentLookup<GameplayConstruction>(), Producers = GetComponentLookup<GameplayProducer>(),
@@ -368,7 +413,7 @@ namespace RTS.DOTS
             Dependency = new BuildSwarmSpatialJob { Targets = m_Targets.AsParallelWriter(), Grid = m_Spatial.AsParallelWriter() }.ScheduleParallel(Dependency);
             Dependency = new GameplayActorJob
             {
-                Events = m_Events.AsParallelWriter(), TowerMultiplier = TowerMultiplier, MarkedTargets = m_MarkedTargets.AsArray(),
+                Effects = effects, Events = m_Events.AsParallelWriter(), TowerMultiplier = TowerMultiplier, MarkedTargets = m_MarkedTargets.AsArray(),
                 Road = IsTechnologyUnlocked("economy_road"), Hold = IsTechnologyUnlocked("military_hold"),
                 Volley = IsTechnologyUnlocked("military_volley"), Beacon = IsTechnologyUnlocked("expansion_beacon"),
                 Targets = m_Targets, Grid = m_Spatial, Resources = GetComponentLookup<GameplayResource>(true),
@@ -377,6 +422,8 @@ namespace RTS.DOTS
                 DeltaTime = dt, CellSize = m_CellSize, Origin = m_Origin, Size = m_Size
             }.ScheduleParallel(Dependency);
             Dependency.Complete();
+            if (effects.Has(Evolution.NaturesWrath) && ResearchPhase == 2)
+                GuardTrees(dt, depots);
             Dependency = new GameplayPathJob
             {
                 Entities = actors, Bodies = GetComponentLookup<CombatBody>(true), Actors = GetComponentLookup<GameplayActor>(), Paths = GetBufferLookup<GameplayWaypoint>(),

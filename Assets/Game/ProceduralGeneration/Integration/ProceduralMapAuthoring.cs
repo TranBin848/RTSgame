@@ -157,7 +157,9 @@ public sealed partial class ProceduralMapAuthoring : MonoBehaviour
         data.Preset = BenchmarkPresetOverride ?? data.Preset;
         RequestedSeed = data.Seed;
         MapData map = null;
-        bool generated = !BenchmarkForceExhaustion && generator.TryGenerate(data, out map, out error);
+        double workerTime = 0;
+        bool prepared = !BenchmarkForceExhaustion && KingdomLoading.TakeMap(m_Settings, data, out map, out workerTime);
+        bool generated = prepared || (!BenchmarkForceExhaustion && generator.TryGenerate(data, out map, out error));
         if (!generated)
         {
             if (data.Preset != MapLayoutPreset.FourFrontiers || MapGenerationSettingsValidator.Validate(data) != null) return false;
@@ -171,7 +173,7 @@ public sealed partial class ProceduralMapAuthoring : MonoBehaviour
             }
             catch (Exception failure) { error += " Fallback rejected: " + failure.Message; return false; }
         }
-        CoreMilliseconds = timer.Elapsed.TotalMilliseconds;
+        CoreMilliseconds = prepared ? workerTime : timer.Elapsed.TotalMilliseconds;
 
         DisableLegacyResourceSpawner();
         GeneratedMap = map;
@@ -287,7 +289,9 @@ public sealed partial class ProceduralMapAuthoring : MonoBehaviour
             };
             if (prefab == null) continue;
             Vector3Int cell = m_Origin + new Vector3Int(placement.X, placement.Y, 0);
-            m_SavePlacementViews[placementIndex] = Instantiate(prefab, walkable.GetCellCenterWorld(cell), Quaternion.identity, m_GeneratedResourceRoot);
+            var position = walkable.GetCellCenterWorld(cell);
+            m_SavePlacementViews[placementIndex] = KingdomLoading.TakeView(placementIndex, prefab, position, m_GeneratedResourceRoot)
+                ?? Instantiate(prefab, position, Quaternion.identity, m_GeneratedResourceRoot);
         }
     }
 

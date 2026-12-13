@@ -16,7 +16,7 @@ public sealed class TacticalNightPlan : ScriptableObject
     }
     public int WaveSeed = 8001;
     public GameObject MeleePrefab, RangedPrefab;
-    public GameObject LancerPrefab, ShamanPrefab;
+    public GameObject LancerPrefab, ShamanPrefab, MinotaurPrefab;
     public Night[] Nights;
     public Night ForDay(int day) => Nights[Mathf.Clamp(day - 1, 0, Nights.Length - 1)];
     public void Validate()
@@ -25,7 +25,9 @@ public sealed class TacticalNightPlan : ScriptableObject
             || RangedPrefab.GetComponent<EnemyRangerUnit>() == null || Nights == null || Nights.Length != 5)
             throw new InvalidOperationException("Tactical plan requires existing melee/ranged prefabs and exactly five nights.");
         if (LancerPrefab != null && !LancerPrefab.TryGetComponent<EnemyUnit>(out _) ||
-            ShamanPrefab != null && !ShamanPrefab.TryGetComponent<EnemyRangerUnit>(out _))
+            ShamanPrefab != null && !ShamanPrefab.TryGetComponent<EnemyRangerUnit>(out _) ||
+            MinotaurPrefab != null && (!MinotaurPrefab.TryGetComponent<EnemyUnit>(out var boss) ||
+                boss is EnemyRangerUnit || boss.DotsVisualId != RTS.DOTS.EnemyCombatVisuals.Minotaur))
             throw new InvalidOperationException("Optional tactical enemies require matching melee or ranged components.");
         foreach (var night in Nights)
         {
@@ -38,7 +40,9 @@ public sealed class TacticalNightPlan : ScriptableObject
     }
     public int PrefabSlot(int day, int wave, int ordinal)
     {
-        int every = ForDay(day).RangedEvery;
+        var night = ForDay(day);
+        if (day == 5 && wave == night.Counts.Length - 1 && ordinal == 0 && MinotaurPrefab != null) return 4;
+        int every = night.RangedEvery;
         int index = ordinal + wave;
         if (every > 0 && index % every == every - 1)
             return day >= 3 && ShamanPrefab != null && (index / every + day) % 2 == 0 ? 3 : 1;
@@ -50,6 +54,7 @@ public sealed class TacticalNightPlan : ScriptableObject
         1 => RangedPrefab,
         2 => LancerPrefab,
         3 => ShamanPrefab,
+        4 => MinotaurPrefab,
         _ => MeleePrefab
     };
     // Integer hash is independent of UnityEngine.Random, VFX, camera and UI callback order.

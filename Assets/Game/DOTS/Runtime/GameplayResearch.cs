@@ -30,7 +30,7 @@ namespace RTS.DOTS
         public Entity TownHall;
         public float Elapsed;
         public byte Active, Unlocked;
-        public uint UnlockMask;
+        public ulong UnlockMask;
         public int Technology;
     }
 
@@ -66,13 +66,14 @@ namespace RTS.DOTS
             ValidateResearchCatalog(definitions);
             Dependency.Complete();
             if (m_ResearchConfigured) throw new InvalidOperationException("Research is already configured for this match.");
+            m_LastMask = 0; m_Effects = 0;
             m_ResearchCatalog = (ResearchDefinition[])definitions.Clone();
             m_ResearchDefinition = m_ResearchCatalog[FindTechnology(EconomyToolsId)]; m_ResearchConfigured = true;
         }
         public static void ValidateResearchCatalog(ResearchDefinition[] definitions)
         {
-            if (definitions == null || definitions.Length == 0 || definitions.Length > 32)
-                throw new ArgumentException("Research catalog must contain 1 to 32 supported technologies.");
+            if (definitions == null || definitions.Length == 0 || definitions.Length > 64)
+                throw new ArgumentException("Research catalog must contain 1 to 64 supported technologies.");
             var ids = new System.Collections.Generic.Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var definition in definitions)
             {
@@ -86,9 +87,9 @@ namespace RTS.DOTS
             {
                 Visit(i, 0);
             }
-            void Visit(int index, uint path)
+            void Visit(int index, ulong path)
             {
-                uint bit = 1u << index;
+                ulong bit = 1UL << index;
                 if ((path & bit) != 0) throw new ArgumentException("Cyclic research prerequisites.");
                 foreach (var parent in new[] { definitions[index].Prerequisite, definitions[index].SecondPrerequisite })
                 {
@@ -108,7 +109,23 @@ namespace RTS.DOTS
             || id == "expansion_supply"
             || id == "combo_ammo"
             || id == "combo_focus"
-            || id == "combo_rations";
+            || id == "combo_rations" || EvolutionTree.Find(id) != 0;
+        ulong m_LastMask;
+        Evolution m_Effects;
+        internal Evolution Upgrades
+        {
+            get
+            {
+                if (!m_ResearchConfigured) return 0;
+                ulong mask = Research.UnlockMask;
+                if (m_LastMask == mask) return m_Effects;
+                m_LastMask = mask;
+                m_Effects = 0;
+                for (int i = 0; i < m_ResearchCatalog.Length; i++)
+                    if ((mask & (1UL << i)) != 0) m_Effects |= EvolutionTree.Find(m_ResearchCatalog[i].Id);
+                return m_Effects;
+            }
+        }
         int FindTechnology(string id)
         {
             if (m_ResearchCatalog != null) for (int i = 0; i < m_ResearchCatalog.Length; i++) if (m_ResearchCatalog[i].Id == id) return i;
@@ -124,7 +141,7 @@ namespace RTS.DOTS
         public bool IsTechnologyUnlocked(string id)
         {
             int index = FindTechnology(id);
-            return index >= 0 && (Research.UnlockMask & (1u << index)) != 0;
+            return index >= 0 && (Research.UnlockMask & (1UL << index)) != 0;
         }
         public string GetTechnologyId(int index) => m_ResearchCatalog != null && index >= 0 && index < m_ResearchCatalog.Length ? m_ResearchCatalog[index].Id : null;
         public ResearchResult StartResearch(string id, Entity townHall)
@@ -177,7 +194,7 @@ namespace RTS.DOTS
                 state.Elapsed = math.min(duration, state.Elapsed + deltaTime);
                 if (state.Elapsed >= duration)
                 {
-                    state.Active = 0; state.UnlockMask |= 1u << state.Technology;
+                    state.Active = 0; state.UnlockMask |= 1UL << state.Technology;
                     var stats = Statistics; stats.ResearchCompleted++; EntityManager.SetComponentData(WalletEntity, stats);
                     m_Events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.ResearchComplete, Entity = state.TownHall,
                         RequestId = state.Technology, Position = EntityManager.GetComponentData<CombatBody>(state.TownHall).Position });

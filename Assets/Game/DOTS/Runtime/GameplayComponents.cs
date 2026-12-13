@@ -27,12 +27,19 @@ namespace RTS.DOTS
         public float2 HitRecoilDirection;
         public float HitRecoilTime;
         public float HitRecoilDistanceOverride;
+        public float CurrentRecoilDuration => HitRecoilDistanceOverride >= EnemyCombatVisuals.MinotaurKnockbackDistance
+            ? .20f : HitRecoilDuration;
         public float WalkSpeed;
         public float Speed, Range, Detection, Interval, Delay, Cooldown, Windup, ThinkTimer, RepathTimer;
         public float MinIdle, MaxIdle, MinGraze, MaxGraze, GrazeTimer, FleeDistance, FleeJitter;
         public int Damage, AttackSequence, DamageSequence;
         public float HoldSeconds, QuietSeconds, MarkSeconds, BeaconCooldown;
         public int AmmoShots, LastBonusDay;
+        public int BaseHealth, LegionStacks, Strikes;
+        public float SkillTime, SkillCooldown, BarrageClock, ChargeRemaining;
+        public float AppearanceScale;
+        public byte Enraged;
+        public bool HasPhantoms, HasGiantAxe, Rushing;
         public int MaxHealth, RandomSeed;
         public byte Moving, PathDirty, Offensive, SuppressAcquire, Grazing;
         public byte WarriorCombo, LancerThrust;
@@ -67,6 +74,8 @@ namespace RTS.DOTS
         public float2 Position;
         public float Radius;
         public int Type, Claims, Capacity, ExternalId;
+        public int Harvests, GuardianDay;
+        public float GuardianCooldown;
         public byte RequiresKill;
     }
 
@@ -97,7 +106,7 @@ namespace RTS.DOTS
         }
     }
 
-    public enum GameplayEventKind : byte { Deposit, TrainComplete, ConstructionMiddle, ConstructionComplete, Gather, ResearchComplete, BeaconMark, MonkHeal }
+    public enum GameplayEventKind : byte { Deposit, TrainComplete, ConstructionMiddle, ConstructionComplete, Gather, ResearchComplete, BeaconMark, MonkHeal, Treasure, ExtraTree }
     public struct MonkHealRequest { public Entity Caster, Target; }
     public struct GameplayEvent
     {

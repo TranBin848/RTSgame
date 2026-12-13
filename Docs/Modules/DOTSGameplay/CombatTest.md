@@ -32,9 +32,9 @@ Warrior và Archer dùng hai sắc đỏ của trang phục, Lancer dùng vàng,
 
 Đã tái hiện Lancer đảo trái/phải tối đa 9 lần trong 420 tick (7 giây mô phỏng) khi 32 quân chen nhau đi chéo phải trên grid trống. Hướng nhìn cũ lấy vector từ body tới waypoint gần nhất; né nhau có thể đưa body lệch qua trục waypoint, khiến vector chỉnh ngang đảo dấu dù tuyến đường vẫn tiến về cùng một phía.
 
-`GameplayActorJob` lấy hướng đoạn từ waypoint hiện tại tới waypoint kế tiếp để cập nhật `Facing` khi đang đi; bước cuối dùng hướng tới đích như trước. Đây là đường di chuyển chung của actor, nên áp dụng cả quân khác dùng cùng job. Giữ nguyên A*, vị trí/né nhau, tốc độ, điểm đến, ngưỡng dừng và bộ lọc lật sprite `MovementFacing`. Khi ra đòn hoặc lùi lấy đà, Lancer vẫn dùng hướng ngắm do combat tính; không đổi hitbox hoặc nhịp đâm.
+Riêng Lancer lấy hướng đoạn đường kế tiếp khi đi giữa các waypoint. Ở đoạn cuối, Lancer nhìn về đích và đi thẳng tới điểm bấm khi đã vào ô đích. Trước đây Lancer có thể đi qua điểm bấm tới tâm ô rồi đi ngược lại. Đòn đâm vẫn lấy hướng từ mục tiêu. Clip chạy có sáu sprite cùng hướng và pivot.
 
-Test `CrowdedLancersKeepFacingAlongTheirRoute` kiểm 32 Lancer trong 7 giây với hai tuyến đối xứng trái/phải: không lật lặp lại, vẫn tiến tới đích. Trong probe tuyến phải sau sửa, mỗi quân đổi hướng tối đa một lần ở đoạn cuối thay cho tối đa chín lần trước sửa. Unity MCP EditMode đạt **143/143 RTS.DOTS.Tests**, 0 fail/skip, 6,1370362 giây; gồm các test Lancer áp sát, lùi, hướng đâm và sát thương. Đây là fixture mô phỏng, không phải phép đo hiệu năng hoặc nghiệm thu toàn bộ trận realtime. Nguồn đối chiếu: `GameplayActorJobs.cs`, `SwarmMath.MovementFacing`, `Unit.ApplyDotsSnapshot` và test trên.
+Test `CrowdedLancersKeepFacingAlongTheirRoute` kiểm hai tuyến đối xứng với nhóm 32 Lancer. Test `LancerStopsAtClickWithoutDoublingBackInsideFinalCell` kiểm hai lệnh ngang có điểm bấm trước tâm ô cuối. Trong CombatTest có thể đặt nhóm Lancer, bấm điểm chéo rồi đổi hướng để đối chiếu với lúc chúng áp sát quái.
 
 ### Ánh sáng đạn và va chạm
 

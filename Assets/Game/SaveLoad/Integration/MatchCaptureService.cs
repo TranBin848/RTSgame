@@ -120,7 +120,7 @@ public sealed class MatchCaptureService : MonoBehaviour
                 GameplayTicks = native.GameplayTicks, SwarmTicks = native.SwarmTicks, TotalSpawned = native.TotalSpawned, TotalHits = native.TotalHits,
                 Map = CaptureMap(), Objects = m_Bridge.ConvertSaveObjects(native, m_Content),
                 Player = new PlayerSaveData { Wallet = new ResourceAmounts { Wood = native.Wallet.Wood, Gold = native.Wallet.Gold, Meat = native.Wallet.Meat },
-                    UnlockedTechnologyIds = m_Content.Research.ToCatalog().Where((_, index) => (state.UnlockMask & (1u << index)) != 0).Select(x => x.Id).ToArray(),
+                    UnlockedTechnologyIds = m_Content.Research.ToCatalog().Where((_, index) => (state.UnlockMask & (1UL << index)) != 0).Select(x => x.Id).ToArray(),
                     ActiveTechnologyId = state.Active != 0 ? m_Bridge.Gameplay.GetTechnologyId(state.Technology) : null,
                     ResearchTownHall = state.Active != 0 ? Id(state.TownHall) : 0, ResearchElapsed = state.Elapsed,
                     SurvivalNights = native.SurvivalNights, Statistics = Stats(native.Statistics) },

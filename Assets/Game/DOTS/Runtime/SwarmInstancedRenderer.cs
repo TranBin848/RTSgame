@@ -79,7 +79,24 @@ namespace RTS.DOTS
         Shader m_Shader;
         Material m_HaloMaterial;
         MaterialPropertyBlock m_HaloProperties;
-        Texture2D m_White;
+        Texture2D m_White, m_BladeWave;
+
+        static Texture2D CreateCrescent()
+        {
+            var wave = new Texture2D(32, 64, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            for (int y = 0; y < 64; y++)
+            for (int x = 0; x < 32; x++)
+            {
+                float t = (y - 31.5f) / 32;
+                float edge = 1 - t * t;
+                float d = edge * 29 - x;
+                Color c = Color.Lerp(Color.white, new Color(.08f,.53f,1), d / 8);
+                c.a = d < 0 ? 0 : Mathf.Clamp01(edge * 13 - d);
+                wave.SetPixel(x,y,c);
+            }
+            wave.Apply(false, true);
+            return wave;
+        }
         Camera m_Camera;
         static readonly int UVId = Shader.PropertyToID("_UVRect"), ColorId = Shader.PropertyToID("_InstanceColor");
         static readonly int BrightnessId = Shader.PropertyToID("_InstanceBrightnessBoost");
@@ -105,6 +122,8 @@ namespace RTS.DOTS
                 foreach (var visual in Library.Visuals)
                 { Cache(visual.Idle); Cache(visual.Move); Cache(visual.Attack); Cache(visual.Dead); }
             EnsureBatch(m_White);
+            m_BladeWave = CreateCrescent();
+            EnsureBatch(m_BladeWave);
         }
         void Cache(Sprite[] frames)
         {
@@ -167,6 +186,8 @@ namespace RTS.DOTS
                 Sprite sprite = visual?.Frame(item.State, item.Age, item.State == SwarmState.Attacking ? 0 : item.Entity.Index % 7);
                 FrameInfo frame = sprite != null && m_Frames.TryGetValue(sprite, out var info) ? info : new FrameInfo
                 { Texture = m_White, UV = new Vector4(0, 0, 1, 1), Size = Vector2.one * (item.Projectile != 0 ? 0.16f : 0.5f) };
+                bool blade = (item.Effects & ShotEffect.Wave) != 0;
+                if (blade) frame = new FrameInfo { Texture = m_BladeWave, UV = new Vector4(0,0,1,1), Size = new Vector2(.53f, 1.18f) };
                 if (!m_Batches.TryGetValue(frame.Texture, out var batch)) continue;
                 if (batch.Count == 1023) Flush(batch);
                 float scale = (visual?.Scale ?? 1) * (item.VisualScale > 0 ? item.VisualScale : 1);
@@ -179,7 +200,7 @@ namespace RTS.DOTS
                         Quaternion.Euler(0, 0, -20), new Vector3(width * ContactStretch, width * .32f, 1));
                     ContactInstances++;
                 }
-                bool rotate = visual != null && visual.RotateWithVelocity;
+                bool rotate = blade || visual != null && visual.RotateWithVelocity;
                 float angle = item.Spinning != 0 ? item.Age * 720 : rotate ? math.degrees(math.atan2(item.Direction.y, item.Direction.x)) : 0;
                 float flip = !rotate && item.Direction.x < 0 ? -1 : 1;
                 if (EmitShadowSprites && sprite != null && item.Projectile == 0 && item.State != SwarmState.Dead && m_ShadowSprites.Count < 1023)
@@ -233,6 +254,11 @@ namespace RTS.DOTS
                             haloColor = new Color(.56f, .035f, .9f); spellRadius = 8; break;
                     }
                 }
+                if (item.Projectile == 0 && (item.Effects & ShotEffect.Gravity) != 0) tint = new Color(.85f,.48f,1);
+                if (item.Projectile == 0 && (item.Effects & ShotEffect.Frost) != 0) tint = new Color(.44f,.82f,1);
+                if ((item.Effects & ShotEffect.Frost) != 0) haloColor = new Color(.08f, 1.4f, 2.5f);
+                if ((item.Effects & ShotEffect.Blast) != 0) haloColor = new Color(3, .8f, .1f);
+                if ((item.Effects & ShotEffect.Wave) != 0) haloColor = new Color(.2f, 1, 2.5f);
                 if (item.State == SwarmState.Dead) tint *= new Color(0.6f, 0.6f, 0.6f, Mathf.Clamp01(1 - item.Age / 0.8f));
                 batch.Colors[n] = tint;
                 batch.HaloColors[n] = spellRadius > 0 ? haloColor : tint;
@@ -312,6 +338,7 @@ namespace RTS.DOTS
             foreach (var batch in m_Batches.Values) if (batch.Material != null) Destroy(batch.Material);
             if (m_Quad != null) Destroy(m_Quad);
             if (m_HaloMaterial != null) Destroy(m_HaloMaterial);
+            if (m_BladeWave != null) Destroy(m_BladeWave);
             if (m_White != null) Destroy(m_White);
         }
     }

@@ -4,12 +4,12 @@ using UnityEngine.EventSystems;
 public sealed class ResearchTreeViewport : MonoBehaviour, IBeginDragHandler, IDragHandler,
     IEndDragHandler, IScrollHandler, IInitializePotentialDragHandler
 {
-    public RectTransform Content { get; set; }
-    public RectTransform NavigationArea { get; set; }
-    public Vector2 FitPadding { get; set; }
+    public RectTransform Content;
+    public RectTransform NavigationArea;
+    public Vector2 FitPadding;
     public float Zoom => m_Zoom;
     public bool IsDragging { get; private set; }
-    public const float MinZoom = .45f, MaxZoom = 1.6f;
+    public const float MinZoom = .16f, MaxZoom = 1.6f;
     float m_Zoom = 1;
     Vector2 m_Position, m_LastPointer;
     RectTransform View => (RectTransform)transform;

@@ -373,6 +373,36 @@ namespace RTS.DOTS.Tests
             Assert.That(untouched.Health, Is.EqualTo(100));
         }
 
+        [TestCase(1)]
+        [TestCase(-1)]
+        public void MinotaurHammerHitsOnceOnContactAndMirrors(int facing)
+        {
+            var primary = m_Simulation.CreateActorBody(1, new float2(facing, 0), .2f, 100, 0);
+            var secondary = m_Simulation.CreateActorBody(2, new float2(1.9f * facing, .65f), .2f, 100, 0);
+            var behind = m_Simulation.CreateActorBody(3, new float2(-1.2f * facing, 0), .2f, 100, 0);
+            var settings = EnemySpawnSettings.Default;
+            settings.VisualId = EnemyCombatVisuals.Minotaur;
+            settings.AttackRange = 1.45f;
+            settings.AttackInterval = 2.5f;
+            settings.Speed = 0;
+            settings.Damage = 28;
+            m_Simulation.SetGoal(0, primary);
+            m_Simulation.SpawnEnemy(0, settings);
+            Tick(36);
+            m_Simulation.TryGetBody(primary, out var body);
+            Assert.That(body.Health, Is.EqualTo(100));
+            Tick(2);
+            m_Simulation.TryGetBody(primary, out body);
+            Assert.That(body.Health, Is.EqualTo(72));
+            Tick(45);
+            m_Simulation.TryGetBody(primary, out body);
+            m_Simulation.TryGetBody(secondary, out var nearby);
+            m_Simulation.TryGetBody(behind, out var untouched);
+            Assert.That(body.Health, Is.EqualTo(72));
+            Assert.That(nearby.Health, Is.EqualTo(72));
+            Assert.That(untouched.Health, Is.EqualTo(100));
+        }
+
         [Test]
         public void ShamanBoltExplodesOnceAgainstNearbyPlayerUnits()
         {

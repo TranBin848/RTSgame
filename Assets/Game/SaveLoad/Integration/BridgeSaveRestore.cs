@@ -59,6 +59,8 @@ public sealed partial class SwarmGameBridge
                 Detection = a.Detection, Interval = a.Interval, Delay = a.Delay, Cooldown = a.Cooldown, Windup = a.Windup, ThinkTimer = a.ThinkTimer,
                 RepathTimer = a.RepathTimer, MinIdle = a.MinIdle, MaxIdle = a.MaxIdle, MinGraze = a.MinGraze, MaxGraze = a.MaxGraze,
                 GrazeTimer = a.GrazeTimer, FleeDistance = a.FleeDistance, FleeJitter = a.FleeJitter, Damage = a.Damage,
+                BaseHealth = a.BaseHealth, LegionStacks = a.LegionStacks, Strikes = a.Strikes, Enraged = (byte)a.Enraged,
+                SkillTime = a.SkillTime, SkillCooldown = a.SkillCooldown, BarrageClock = a.BarrageClock, ChargeRemaining = a.ChargeRemaining,
                 HoldSeconds = a.HoldSeconds, QuietSeconds = a.QuietSeconds, MarkSeconds = a.MarkSeconds, BeaconCooldown = a.BeaconCooldown, AmmoShots = a.AmmoShots, LastBonusDay = a.LastBonusDay, MaxHealth = item.MaxHealth,
                 AttackSequence = a.AttackSequence, DamageSequence = a.DamageSequence, RandomSeed = a.RandomSeed,
                 Moving = (byte)(a.Moving ? 1 : 0), Offensive = (byte)(a.Offensive ? 1 : 0), SuppressAcquire = (byte)(a.SuppressAcquire ? 1 : 0),
@@ -114,6 +116,7 @@ public sealed partial class SwarmGameBridge
                     TickTime = p.TickTime, State = (GameplayState)p.State, Task = (GameplayTask)p.Task }).ToArray();
             }
             if (item.Resource is { } r) state.Resource = new GameplayResource { Position = F(r.Position), Radius = r.Radius, Type = r.Type,
+                Harvests = r.Harvests, GuardianDay = r.GuardianDay, GuardianCooldown = r.GuardianCooldown,
                 Claims = r.Claims, Capacity = r.Capacity, RequiresKill = (byte)(r.RequiresKill ? 1 : 0) };
             if (item.Depot is { } d) state.Depot = new GameplayDepot { Stored = d.Stored, Crates = d.Crates, Rations = d.Rations, SupplyDay = d.SupplyDay, RationsUsed = d.RationsUsed, LastRepairDay = d.LastRepairDay, LastMealDay = d.LastMealDay, ResourceMask = d.ResourceMask, TownHall = (byte)(d.TownHall ? 1 : 0) };
             if (item.Construction is { } c) state.Construction = new GameplayConstruction { Worker = E(c.Worker), Duration = c.Duration, Elapsed = c.Elapsed,
@@ -125,6 +128,7 @@ public sealed partial class SwarmGameBridge
             }
             if (item.Enemy is { } e) state.Enemy = new SwarmAgent
             {
+                Chill = e.Chill, PullTime = e.PullTime, PullCenter = F(e.PullCenter), CollapseDamage = e.CollapseDamage,
                 Target = E(e.Target), Velocity = F(e.Velocity), RetreatGoal = F(e.RetreatGoal), Speed = e.Speed, AttackRange = e.AttackRange,
                 DetectionRange = e.DetectionRange, AttackInterval = e.AttackInterval, AttackDelay = e.AttackDelay, Cooldown = e.Cooldown,
                 Windup = e.Windup, ThinkTimer = e.ThinkTimer, StateTimer = e.StateTimer, VisualScale = e.VisualScale, Damage = e.Damage,
@@ -136,6 +140,8 @@ public sealed partial class SwarmGameBridge
                 Owner = E(shot.Owner), Target = E(shot.Target), Position = F(shot.Position), Start = F(shot.Start),
                 Aim = F(shot.Aim), PreviousPosition = F(shot.PreviousPosition), Speed = shot.Speed, Radius = shot.Radius,
                 Lifetime = shot.Lifetime, Age = shot.Age, Duration = shot.Duration, ArcHeight = shot.ArcHeight, VisualScale = shot.VisualScale,
+                Effects = (ShotEffect)shot.Effects, Pierce = (byte)shot.Pierce, Bounces = (byte)shot.Bounces,
+                PreviousHit = E(shot.PreviousHit), EarlierHit = E(shot.EarlierHit), FirstHit = E(shot.FirstHit),
                 MonkImpactRadius = shot.MonkImpactRadius,
                 Damage = shot.Damage, Faction = shot.Faction, VisualId = shot.VisualId,
                 Arc = (byte)(shot.Arc ? 1 : 0), Consumed = (byte)(shot.Consumed ? 1 : 0), Spinning = (byte)(shot.Spinning ? 1 : 0)
@@ -191,9 +197,9 @@ public sealed partial class SwarmGameBridge
         }
         for (int i = 0; i < saved.Map.Placements.Length; i++)
             if (views.TryGetValue(saved.Map.Placements[i].ObjectId, out var view)) generator.BindSavedPlacement(i, view);
-        uint mask = 0;
+        ulong mask = 0;
         var technologies = content.Research.ToCatalog();
-        for (int i = 0; i < technologies.Length; i++) if (saved.Player.UnlockedTechnologyIds.Contains(technologies[i].Id)) mask |= 1u << i;
+        for (int i = 0; i < technologies.Length; i++) if (saved.Player.UnlockedTechnologyIds.Contains(technologies[i].Id)) mask |= 1UL << i;
         int activeTechnology = Array.FindIndex(technologies, tech => tech.Id == saved.Player.ActiveTechnologyId);
         var research = new PlayerResearch { UnlockMask = mask, Unlocked = (byte)(saved.Player.UnlockedTechnologyIds.Contains(GameplaySimulationSystem.EconomyToolsId) ? 1 : 0),
             Elapsed = saved.Player.ResearchElapsed, Active = (byte)(activeTechnology >= 0 ? 1 : 0),

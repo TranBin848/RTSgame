@@ -29,7 +29,36 @@ namespace RTS.DOTS
         public float DeltaTime;
         public float WoodMultiplier;
         public float CargoMultiplier;
+        public Evolution Effects;
+        [ReadOnly] public NativeArray<Entity> Trees;
         public bool GatherOnImpact;
+
+        internal static int HarvestBonus(Evolution effects, Entity source, ref GameplayResource node,
+            ref GatheringProfileData profile, NativeArray<Entity> trees, ComponentLookup<GameplayResource> resources,
+            NativeQueue<GameplayEvent> events, Entity worker)
+        {
+            if (node.Type > 1) return 0;
+            node.Harvests++;
+            uint roll = math.hash(new int3((int2)math.round(node.Position * 100), node.Harvests));
+            if (node.Type == 1 && effects.Has(Evolution.GoldenFever) && roll % 100 < 15) profile.Amount *= 2;
+            if (node.Type == 0 && effects.Has(Evolution.GiantAxe))
+            {
+                foreach (var other in trees)
+                {
+                    if (source == other) continue;
+                    var tree = resources[other];
+                    if (tree.Type != 0 || math.distancesq(node.Position, tree.Position) > 6.25f) continue;
+                    tree.Harvests++;
+                    resources[other] = tree;
+                    profile.Amount *= 2;
+                    events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.ExtraTree, Entity = worker, ResourceNode = other });
+                    break;
+                }
+            }
+            if (!effects.Has(Evolution.TreasureHunter) || node.Harvests % 10 != 0 || (roll >> 16) % 4 != 0) return 0;
+            events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.Treasure, Entity = worker, Position = node.Position, Amount = 20 });
+            return 20;
+        }
         [ReadOnly] public NativeArray<byte> Walkable;
         public float2 Origin;
         public float CellSize;
@@ -159,6 +188,14 @@ namespace RTS.DOTS
                                     if (worker.Timer >= interval)
                                     {
                                         worker.Timer -= interval;
+                                        int gold = HarvestBonus(Effects, worker.Node, ref node, ref profile, Trees, Resources, Events, entity);
+                                        Resources[worker.Node] = node;
+                                        if (gold > 0)
+                                        {
+                                            var reward = Wallets[Wallet];
+                                            reward.Gold += gold;
+                                            Wallets[Wallet] = reward;
+                                        }
                                         Events.Enqueue(GameplaySimulationSystem.CollectResource(entity, ref worker, ref actor,
                                             profile, point, WoodMultiplier, CargoMultiplier));
                                     }

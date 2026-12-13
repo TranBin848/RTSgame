@@ -8,7 +8,7 @@ namespace RTS.SaveLoad
 {
     public static class SaveValidator
     {
-        public const int SchemaVersion = 2, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
+        public const int SchemaVersion = 3, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
         public const int MaxFileBytes = 64 * 1024 * 1024;
         internal static void Require(bool condition, string message)
         { if (!condition) throw new SaveValidationException(message); }
@@ -70,14 +70,18 @@ namespace RTS.SaveLoad
                     Require(!a.WarriorCombo || a.Kind == 1 && a.Windup <= 0.8f, "Invalid Warrior combo state.");
                     Require(!a.LancerThrust || a.Kind == 1 && !a.WarriorCombo && a.Windup <= 0.9f, "Invalid Lancer thrust state.");
                     Require(a.LancerBackdash == 0 || a.LancerThrust && a.LancerBackdash > 0 && a.LancerBackdash <= .18f, "Invalid Lancer backdash state.");
-                    Require(a.HitRecoilTime >= 0 && a.HitRecoilTime <= .12f &&
-                        a.HitRecoilDistanceOverride >= 0 && a.HitRecoilDistanceOverride <= 1.2f &&
+                    Require(a.HitRecoilTime >= 0 && a.HitRecoilTime <= (a.HitRecoilDistanceOverride == 2.4f ? .2f : .12f) &&
+                        a.HitRecoilDistanceOverride >= 0 && a.HitRecoilDistanceOverride <= 2.4f &&
                         a.HitRecoilDirection.X * a.HitRecoilDirection.X + a.HitRecoilDirection.Y * a.HitRecoilDirection.Y <= 1.001f,
                         "Invalid player hit recoil state.");
                     Require(a.RangedBackdash >= 0 && a.RangedBackdash <= .12f &&
                         a.RangedBackdashCooldown >= 0 && a.RangedBackdashCooldown <= 4f &&
                         (a.Kind is 2 or 6 || a.RangedBackdash == 0 && a.RangedBackdashCooldown == 0), "Invalid ranged backdash state.");
                     Require(a.Kind >= 0 && a.Kind <= 6 && a.State >= 0 && a.State <= 7 && a.Task >= 0 && a.Task <= 6
+                        && a.BaseHealth >= 0 && a.LegionStacks >= 0 && a.LegionStacks <= 5 && a.Strikes >= 0
+                        && a.SkillTime >= 0 && a.SkillTime <= 5 && a.SkillCooldown >= 0 && a.SkillCooldown <= 15
+                        && a.BarrageClock >= 0 && a.BarrageClock < 10 && a.Enraged >= 0 && a.Enraged <= 1
+                        && a.ChargeRemaining >= 0 && a.ChargeRemaining <= 2.6f
                         && a.AmmoShots >= 0 && a.AmmoShots <= 3 && a.LastBonusDay >= 0
                         && a.HoldSeconds >= 0 && a.HoldSeconds <= 2 && a.QuietSeconds >= 0 && a.QuietSeconds <= 5
                         && a.MarkSeconds >= 0 && a.MarkSeconds <= 4 && a.BeaconCooldown >= 0 && a.BeaconCooldown <= 8
@@ -105,7 +109,7 @@ namespace RTS.SaveLoad
                     Ref(w.ResumeResource, SaveCapability.Resource); Ref(w.ResumeConstruction, SaveCapability.Construction);
                 }
                 if (obj.Resource is { } r)
-                    Require(r.Type >= 0 && r.Type <= 2 && r.Radius >= 0 && r.Capacity > 0 && r.Claims >= 0 && r.Claims <= r.Capacity, "Invalid resource/claims.");
+                    Require(r.Harvests >= 0 && r.GuardianDay >= 0 && r.GuardianCooldown >= 0 && r.Type >= 0 && r.Type <= 2 && r.Radius >= 0 && r.Capacity > 0 && r.Claims >= 0 && r.Claims <= r.Capacity, "Invalid resource/claims.");
                 if (obj.Depot is { } depot) Require(depot.ResourceMask >= 0 && depot.ResourceMask <= 7
                     && depot.Stored >= 0 && depot.Stored < 40 && depot.Crates >= 0 && depot.Crates <= 3
                     && depot.Rations >= 0 && depot.Rations <= 3 && depot.RationsUsed >= 0 && depot.RationsUsed <= 3 - depot.Rations
@@ -134,14 +138,17 @@ namespace RTS.SaveLoad
                 }
                 if (obj.Enemy is { } e)
                 {
-                    Require(e.State >= 0 && e.State <= 3 && e.Speed >= 0 && e.AttackRange > 0 && e.DetectionRange > 0
+                    Require(e.Chill >= 0 && e.Chill <= 1.5f && e.PullTime >= 0 && e.PullTime <= 1.5f && e.CollapseDamage >= 0
+                        && e.State >= 0 && e.State <= 3 && e.Speed >= 0 && e.AttackRange > 0 && e.DetectionRange > 0
                         && e.AttackInterval > 0 && e.AttackDelay >= 0 && e.Windup >= -1 && e.Damage >= 0
                         && e.VisualId >= 0 && e.ProjectileVisualId >= 0 && e.RandomSeed >= 0 && e.VisualScale > 0, "Invalid enemy.");
                     Ref(e.Target, SaveCapability.Body); Parameters(e.Projectile);
                 }
                 if (obj.Projectile is { } shot)
                 {
-                    Require(shot.Speed > 0 && shot.Radius > 0 && shot.Lifetime > 0 && shot.Age >= 0 && shot.Duration > 0
+                    Ref(shot.PreviousHit, SaveCapability.Body); Ref(shot.EarlierHit, SaveCapability.Body); Ref(shot.FirstHit, SaveCapability.Body);
+                    Require(shot.Effects >= 0 && shot.Effects <= 255 && shot.Pierce >= 0 && shot.Pierce <= 3 && shot.Bounces >= 0 && shot.Bounces <= 2
+                        && shot.Speed > 0 && shot.Radius > 0 && shot.Lifetime > 0 && shot.Age >= 0 && shot.Duration > 0
                         && shot.VisualScale > 0 && shot.MonkImpactRadius >= 0 && shot.Damage >= 0
                         && shot.Faction >= 0 && shot.Faction <= 2 && shot.VisualId >= 0, "Invalid projectile.");
                     Ref(shot.Owner, SaveCapability.Body); Ref(shot.Target, SaveCapability.Body);
@@ -150,7 +157,7 @@ namespace RTS.SaveLoad
             foreach (var p in save.Map.Placements) Ref(p.ObjectId, SaveCapability.Resource);
             var player = save.Player;
             Require(player != null && player.SurvivalNights > 0 && player.UnlockedTechnologyIds != null
-                && player.UnlockedTechnologyIds.Length <= 32 && player.ResearchElapsed >= 0, "Invalid player/research state.");
+                && player.UnlockedTechnologyIds.Length <= 64 && player.ResearchElapsed >= 0, "Invalid player/research state.");
             Amounts(player.Wallet); Stats(player.Statistics);
             var unlocked = new HashSet<string>(StringComparer.Ordinal);
             foreach (string tech in player.UnlockedTechnologyIds)

@@ -17,16 +17,36 @@ namespace RTS.SaveLoad.Tests
 
         [TestCase(0f)]
         [TestCase(1.2f)]
+        [TestCase(2.4f)]
         public void PlayerKnockbackDistanceSurvivesSaveRoundTrip(float distance)
         {
             var save = Fixture();
             save.Objects[1].Actor.HitRecoilDirection = new SaveVector { X = 1 };
-            save.Objects[1].Actor.HitRecoilTime = .06f;
+            float remaining = distance == 2.4f ? .18f : .06f;
+            save.Objects[1].Actor.HitRecoilTime = remaining;
             save.Objects[1].Actor.HitRecoilDistanceOverride = distance;
             var restored = m_Codec.Decode(m_Codec.Encode(save));
             Assert.That(restored.Objects[1].Actor.HitRecoilDistanceOverride, Is.EqualTo(distance));
-            Assert.That(restored.Objects[1].Actor.HitRecoilTime, Is.EqualTo(.06f));
+            Assert.That(restored.Objects[1].Actor.HitRecoilTime, Is.EqualTo(remaining));
         }
+        [Test] public void EvolutionCountersAndPiercingHistorySurviveSaveRoundTrip()
+        {
+            var match = Fixture();
+            match.Objects[1].Actor.Strikes = 17;
+            match.Objects[1].Actor.SkillCooldown = 2.5f;
+            var shot = match.Objects.Single(o => o.Projectile != null).Projectile;
+            shot.Pierce = 2;
+            shot.PreviousHit = 1;
+            shot.Effects = 4;
+            var restored = m_Codec.Decode(m_Codec.Encode(match));
+            Assert.That(restored.Objects[1].Actor.Strikes, Is.EqualTo(17));
+            Assert.That(restored.Objects[1].Actor.SkillCooldown, Is.EqualTo(2.5f));
+            var projectile = restored.Objects.Single(o => o.Projectile != null).Projectile;
+            Assert.That(projectile.Pierce, Is.EqualTo(2));
+            Assert.That(projectile.PreviousHit, Is.EqualTo(1));
+            Assert.That(projectile.Effects, Is.EqualTo(4));
+        }
+
         [SetUp] public void Setup()
         {
             m_Catalog = Catalog("{\"clock\":[60,30,45],\"research\":\"fixture\"}");

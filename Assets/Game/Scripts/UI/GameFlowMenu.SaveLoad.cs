@@ -41,7 +41,7 @@ public sealed partial class GameFlowMenu
             : DateTimeOffset.Parse(Manual.Snapshot.CapturedUtc) >= DateTimeOffset.Parse(Dawn.Snapshot.CapturedUtc) ? Manual : Dawn;
     }
 
-    internal bool SaveOperationBlocksNavigation => m_SaveOperation || m_SceneChangeRequested || MatchLoadBootstrap.IsLoading;
+    internal bool SaveOperationBlocksNavigation => KingdomLoading.Active || m_SaveOperation || m_SceneChangeRequested || MatchLoadBootstrap.IsLoading;
 
     internal void InitializeSaveMenu(MatchCaptureService capture, MatchReportService reports, SaveContentCatalog content)
     {
@@ -186,6 +186,7 @@ public sealed partial class GameFlowMenu
     IEnumerator LoadSlot(SaveSlot? slot)
     {
         m_SaveOperation = true;
+        if (m_Capture == null) KingdomLoading.Show();
         SetSaveStatus("Đang đọc bản lưu…");
         var storage = m_Slots;
         var read = Task.Run(() => ReadSlots(storage));
@@ -204,6 +205,7 @@ public sealed partial class GameFlowMenu
         catch (Exception error)
         {
             m_SaveOperation = false;
+            if (m_Capture == null) KingdomLoading.Cancel();
             SetSaveStatus("Tải thất bại. " + error.Message);
             yield break;
         }

@@ -1,5 +1,7 @@
 # Cây công nghệ trong trận sinh tồn
 
+**13/12 — [Cây công nghệ 50 node](EvolutionTree.md)** bổ sung 30 nâng cấp thường, 5 lựa chọn kết hợp, nền Liquid và checkpoint phiên bản 3.
+
 ## Mục tiêu và phạm vi
 
 Trong ProceduralGame, người chơi phân bổ gỗ, vàng, thịt và thời gian của TownHall giữa khai thác, xây dựng, huấn luyện và một trong ba hướng kết hợp. Mỗi trận có ba gốc, chín công nghệ chuyên sâu và ba kết hợp. Sáu ID cũ giữ vị trí đầu catalog. Mục tiêu cân bằng để thử là 5–7 lượt mua trong năm đêm.

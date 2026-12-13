@@ -99,6 +99,8 @@ namespace RTS.SaveLoad
         public float MinIdle, MaxIdle, MinGraze, MaxGraze, GrazeTimer, FleeDistance, FleeJitter;
         public float HoldSeconds, QuietSeconds, MarkSeconds, BeaconCooldown;
         public int AmmoShots, LastBonusDay;
+        public int BaseHealth, LegionStacks, Strikes, Enraged;
+        public float SkillTime, SkillCooldown, BarrageClock, ChargeRemaining;
         public int Damage, AttackSequence, DamageSequence, RandomSeed;
         public bool Moving, Offensive, SuppressAcquire, Grazing;
         public bool WarriorCombo, LancerThrust;
@@ -122,7 +124,8 @@ namespace RTS.SaveLoad
     {
         public SaveVector Position;
         public float Radius;
-        public int Type, Claims, Capacity;
+        public int Type, Claims, Capacity, Harvests, GuardianDay;
+        public float GuardianCooldown;
         public bool RequiresKill;
     }
     [Serializable] public sealed class DepotSaveData { public int Stored, Crates, Rations, SupplyDay, RationsUsed, LastRepairDay, LastMealDay; public int ResourceMask; public bool TownHall; }
@@ -150,7 +153,9 @@ namespace RTS.SaveLoad
     [Serializable] public sealed class EnemySaveData
     {
         public long Target;
-        public SaveVector Velocity, RetreatGoal;
+        public SaveVector Velocity, RetreatGoal, PullCenter;
+        public float Chill, PullTime;
+        public int CollapseDamage;
         public float Speed, AttackRange, DetectionRange, AttackInterval, AttackDelay;
         public float Cooldown, Windup, ThinkTimer, StateTimer, VisualScale;
         public int Damage, VisualId, ProjectileVisualId, State, RandomSeed;
@@ -159,7 +164,8 @@ namespace RTS.SaveLoad
     }
     [Serializable] public sealed class ProjectileSaveData
     {
-        public long Owner, Target;
+        public long Owner, Target, PreviousHit, EarlierHit, FirstHit;
+        public int Effects, Pierce, Bounces;
         public SaveVector Position, Start, Aim, PreviousPosition;
         public float Speed, Radius, Lifetime, Age, Duration, ArcHeight, VisualScale, MonkImpactRadius;
         public int Damage, Faction, VisualId;

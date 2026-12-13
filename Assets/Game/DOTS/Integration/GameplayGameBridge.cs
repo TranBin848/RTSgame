@@ -164,12 +164,20 @@ public sealed partial class SwarmGameBridge
 
     void SynchronizeResourceClaims()
     {
+        int guardians = 0;
         m_DeletedResources.Clear();
         foreach (var pair in m_ResourceEntities)
         {
             if (pair.Key == null) { m_DeletedResources.Add(pair.Key); continue; }
-            if (pair.Key is ResourceNodeBase resource && Gameplay.TryGetResource(pair.Value, out var data)) resource.ApplyDotsClaims(data.Claims);
+            if (pair.Key is ResourceNodeBase resource && Gameplay.TryGetResource(pair.Value, out var data))
+            {
+                resource.ApplyDotsClaims(data.Claims);
+                if (guardians < 3 && Gameplay.ResearchPhase == 2 && data.GuardianDay > 0 && data.GuardianDay == Gameplay.ResearchDay)
+                    ShowTreeSpirit(guardians++, resource.transform.position);
+            }
         }
+        for (int i = guardians; i < m_TreeSpirits.Length; i++)
+            if (m_TreeSpirits[i] != null) m_TreeSpirits[i].enabled = false;
         foreach (var deleted in m_DeletedResources) UnregisterResource(deleted);
     }
     public event System.Action<GameplayEvent> PresentationEvent;
@@ -192,6 +200,9 @@ public sealed partial class SwarmGameBridge
         while (Gameplay.TryTakeEvent(out var evt))
         {
             PresentationEvent?.Invoke(evt);
+            if (evt.Kind == GameplayEventKind.ExtraTree) FlashResource(evt.ResourceNode);
+            if (evt.Kind == GameplayEventKind.Treasure && ViewFor(evt.Entity) is WorkerUnit finder)
+                m_Game.ShowGatherPopup(evt.Amount, ResourceType.Gold, new Vector3(evt.Position.x, evt.Position.y), finder);
             if (evt.Kind == GameplayEventKind.MonkHeal && ViewFor(evt.Source) is MonkUnit monk && ViewFor(evt.Entity) is Unit recipient)
                 monk.PlayHealEffect(recipient);
             else if (evt.Kind == GameplayEventKind.TrainComplete && m_TrainingViews.Remove(evt.RequestId, out var request))

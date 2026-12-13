@@ -1,5 +1,49 @@
 # Giao diện cây công nghệ toàn màn hình
 
+## Chỉnh giao diện bằng prefab
+
+Trong `ProceduralGame`, tìm `ResearchTree` dưới HUD. Object này là instance của [ResearchTree.prefab](../../../Assets/Game/Prefabs/UI/ResearchTree.prefab). Mở prefab trong Prefab Mode và bật `SkillTreeOverlay` để xem trước. Bật thêm `Tooltip` nếu cần căn chỉnh bảng mô tả. Tắt lại hai object khi xong để giữ trạng thái ban đầu trong Editor. Khi chạy, panel tự đóng trước khi nhận input.
+
+```text
+ResearchTree
+├── Open research tree
+└── SkillTreeOverlay
+    ├── Background
+    │   ├── LiquidBackground
+    │   └── Particles
+    ├── Tech tree bloom
+    ├── SkillTreeViewport
+    │   ├── Tree navigation area
+    │   └── Tree content
+    │       ├── Connections
+    │       └── Nodes
+    ├── Header
+    │   ├── Wallet
+    │   └── CloseButton
+    ├── ResearchControls
+    ├── Controls guide
+    └── Tooltip
+```
+
+- Chỉnh khung, vùng click và bố cục chung trong [SkillNode.prefab](../../../Assets/Game/Prefabs/UI/SkillNode.prefab). Có 50 instance và một Town Hall riêng trong Nodes. Các thuộc tính đã override trên instance được ưu tiên.
+- Kéo RectTransform gốc từng instance để dời node. Giữ hai nhóm Nodes và Connections cùng hệ tọa độ, điểm neo giữa. ResearchTreeGraphic cập nhật hai đầu từ anchoredPosition. Các nút kết hợp có thêm SecondaryConnection. Pan và zoom tác động lên Tree content.
+- Trên SkillNodeView, sửa Description và BranchColor. Đổi ảnh riêng tại Visual/Icon. TechnologyId phải duy nhất và trùng khóa của catalog. Thay đổi ID hoặc thêm công nghệ cần cập nhật dữ liệu, điều kiện, đường nối và hành vi tương ứng. Dữ liệu nâng cấp và bản lưu vẫn thuộc các module cũ.
+- Sửa font, màu và cỡ chữ trên Text. Với Best Fit, kiểm tra cả Max Size. Các số lượng, trạng thái, màu khóa, tiêu đề và chi phí do code cập nhật. Nền Liquid và Bloom chạy khi chơi. `SkillIcons.asset` chứa các sprite pixel vẽ sẵn cho 35 nâng cấp mới.
+
+### Luồng xử lý
+
+GameSceneCompositionRoot truyền service vào ResearchTreePanel.Initialize. BindView gắn listener một lần, tra định nghĩa theo ID và khởi tạo hiệu ứng. Mở bằng T, đóng bằng Esc hoặc CloseButton. Kích thước hiển thị được tính lại ở lần mở đầu. Thay đổi trong Play Mode chỉ có hiệu lực tạm thời.
+
+### Kiểm chứng
+
+Để đo chi phí mở cây, so sánh frame khởi tạo scene và frame mở lần đầu trong Profiler, xem CPU Timeline và GC Alloc. Chưa đo chênh lệch hiệu năng trên Player.
+
+Unity MCP đã xác nhận 50 ID riêng biệt, đủ icon và 58 liên kết. Trong Play Mode đã kiểm tra tooltip, chọn Gathering Tools, đóng và mở lại ở zoom 0,7, tiến độ 13,7/20 giây và kết quả 1/50. Dời node thử nghiệm rồi kiểm tra lại đầu nối. [Ảnh Game View](../../../Screenshots/ResearchTreePreview/skill-tree-prefab.png).
+
+## Lịch sử các phiên bản trước
+
+**13/12 — [Cây công nghệ 50 node](EvolutionTree.md)** bổ sung 30 nâng cấp thường, 5 lựa chọn kết hợp, nền Liquid và checkpoint phiên bản 3.
+
 **04/12.** Cây hiện tại có 15 công nghệ. Town Hall nằm ở tâm, ba nút gốc nằm trên một tam giác đều, cùng bán kính và cách nhau 120°. Ba nhánh dùng chung bố cục với các tọa độ xoay quanh tâm. Ba nút kết hợp nằm giữa các cặp nhánh, với hai đường nối theo điều kiện thực tế. Khi mở lần đầu, viewport căn tâm và tính mức zoom từ kích thước vùng cây.
 
 Toàn bộ giao diện dùng tiếng Anh và font `Ticketing`. Node dùng sprite `ResearchNodeOctagon.png`, là khung gần vuông với bốn góc vát ngắn. Node khóa hiển thị dấu `?` và tắt quầng sáng. Công nghệ đã hoàn thành hoặc đã đủ điều kiện tiên quyết hiện icon. Công nghệ còn khóa ẩn tên, hiệu ứng và chi phí, kể cả khi rê chuột.

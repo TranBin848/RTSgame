@@ -178,9 +178,15 @@ public static class MatchLoadBootstrap
             var save = read();
             ValidateSnapshot(save, content);
             Pending = save;
-            SceneManager.LoadScene("ProceduralGame");
+            KingdomLoading.Begin(true);
         }
         catch (Exception error) { ClearTransaction(); LastError = error.Message; throw; }
+    }
+
+    internal static void AbortMenuLoad(string message)
+    {
+        ClearTransaction();
+        LastError = message;
     }
 
     internal static void LoadOverMatch(MatchSaveData incoming, MatchSaveData checkpoint, MatchPauseState pause)

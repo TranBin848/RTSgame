@@ -42,7 +42,7 @@ public class CameraController : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (LockCamera || m_MainCamera == null)
+        if (KingdomLoading.Active || LockCamera || m_MainCamera == null)
         {
             return;
         }
