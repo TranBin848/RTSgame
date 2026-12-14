@@ -112,7 +112,7 @@ public sealed partial class GameFlowMenu : MonoBehaviour
 
     public void Pause()
     {
-        if (m_Match?.IsMatchOver == true) return;
+        if (m_Match?.IsMatchOver == true || (KingdomLoading.Active && !MatchLoadBootstrap.IsLoading)) return;
         if (m_PausePanel == null) return;
         Time.timeScale = 0f;
         m_PausePanel.SetActive(true);

@@ -22,6 +22,7 @@ public sealed class KingdomLoading : MonoBehaviour
     LoadingArt art;
     LoadingScreen screen;
     double start;
+    const float HoldSeconds = .55f;
     float age, elapsed, exitTime;
     bool ready, restoring;
     bool started, taken;
@@ -112,13 +113,14 @@ public sealed class KingdomLoading : MonoBehaviour
         // Let the backdrop cover scene activation. On slow loads start the stories anyway.
         if (age >= screen.EntranceSeconds && (ready || age >= screen.EntranceSeconds + 1.5f))
         {
+            if (elapsed == 0) screen.StartStories((float)(Time.realtimeSinceStartupAsDouble - start), HoldSeconds);
             float limit = ready ? screen.Duration : screen.Duration * .94f;
             elapsed = Mathf.Min(limit, elapsed + dt);
         }
         float t = elapsed / screen.Duration;
         float progress = .65f * t + .35f * Mathf.SmoothStep(0, 1, t);
         if (ready && t >= 1) exitTime += dt;
-        float exit = Mathf.SmoothStep(0, 1, (exitTime - .55f) / screen.ExitSeconds);
+        float exit = Mathf.SmoothStep(0, 1, (exitTime - HoldSeconds) / screen.ExitSeconds);
         screen.Draw(age, elapsed, entrance * (1 - exit), progress, Caption(progress));
     }
 
@@ -178,7 +180,7 @@ public sealed class KingdomLoading : MonoBehaviour
         if (ProceduralMapRuntime.HasFailed) { Cancel(); yield break; }
         Debug.Log($"[KingdomLoading] restore={restore} ready={Time.realtimeSinceStartupAsDouble-start:F3}s activation through first frame={(Time.realtimeSinceStartupAsDouble-activation)*1000:F1}ms views={(taken ? views?.Length : 0)}");
         ready = true;
-        while (exitTime < .55f + screen.ExitSeconds) yield return null;
+        while (exitTime < HoldSeconds + screen.ExitSeconds) yield return null;
         yield return null;
         Debug.Log($"[KingdomLoading] stories={screen.StoryCount} duration={screen.Duration:F1}s total={Time.realtimeSinceStartupAsDouble-start:F2}s");
         if (!restore) { Time.timeScale = 1; simulation.Paused = false; }

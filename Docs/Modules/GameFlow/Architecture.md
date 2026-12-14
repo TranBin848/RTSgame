@@ -1,3 +1,15 @@
+## Menu tạm dừng trong trận
+
+[Ảnh Pause](../../../Screenshots/GameFlow/PauseMenu.png) · [Ảnh Settings](../../../Screenshots/GameFlow/PauseSettings.png)
+
+Trong ProceduralGame, GameFlowCanvas là instance của [PauseMenu.prefab](../../../Assets/Game/Prefabs/UI/PauseMenu.prefab). Mở prefab, bật PausePanel hoặc OptionsPanel riêng để chỉnh khung, hình lâu đài, chữ Ticketing và nút. Tắt cả hai sau khi xem trước. PauseButton trên HUD là nút mở. Nút Resume và phím Esc quay lại trận, Settings mở âm lượng và Back quay lại Pause.
+
+Các nút SaveManual, LoadManual, LoadDawn và SaveStatus đã được lưu trong prefab. GameFlowMenu.SaveLoad gắn sự kiện tại Start và dùng các slot Manual, Dawn của SaveSlotStorage. Nút tải mờ đi và không nhận click khi chưa có slot tương ứng. Khi đang chuyển từ MainMenu, lớp loading che HUD. Continue khôi phục trận ở trạng thái Pause. Main Menu và Quit Game giữ hành vi cũ.
+
+Để kiểm tra, dùng một thư mục lưu thử riêng, bấm Pause, lưu, tải thủ công, thử Settings ở hai đầu và giữa thanh âm lượng, trở về rồi Resume. Kiểm tra thêm Continue từ menu chính. Trong Editor 1920 × 1080, Fill đo được 0, 216 và 432 đơn vị ở mức 0%, 50% và 100% trên thanh rộng 432. Chưa đo thời gian dựng giao diện trên Player. [Chuyển từ MainMenu sang trận](Loading.md).
+
+Lưu ý khi đổi UI, SaveContentCatalogEditor.ComputeFingerprint tính cả file scene, script, prefab phụ thuộc và tài nguyên. Một bản lưu tạo trước khi sửa bị từ chối vì khác cấu hình. Các lượt kiểm tra dùng thư mục riêng trong Temp và không bỏ qua kiểm tra phiên bản.
+
 #MainMenu dùng 12 prefab instance trong root `Menu Resource Prefabs`: 6 cây từ `Tree.prefab`, 2 cụm vàng từ `GoldStone3/GoldStone1.prefab` và 4 bụi cỏ `Bush1–Bush4.prefab`. SpriteRenderer và Animator của prefab chạy trực tiếp; cây/vàng không còn lấy frame qua Image riêng. Instance menu tắt resource behavior, collider và fog behavior bằng override; prefab gameplay vẫn giữ nguyên các chức năng đó. Hai worker vẫn dùng Image, nhưng gửi nhịp hit qua `MenuVignetteActor.m_SpriteHitTarget` đến `SpriteHitFlash` trên prefab.
 
 Material `Assets/World-Glow/Materials/Pine Emission.mat` và `Gold Emission.mat` được dùng chung bởi menu và gameplay. Bụi cỏ là decoration thuần SpriteRenderer + Animator, cũng được rải sau sinh map gameplay bởi ProceduralMapPresentation. Xem [prefab, glow và kiểm chứng](../GameExperience/ResourceDecorationPrefabs.md).
@@ -32,7 +44,7 @@ Một bản build bắt đầu ở `MainMenu`; người chơi bấm **Chơi** đ
 
 ## Dữ liệu và luồng xử lý
 
-`Assets/Game/Scripts/UI/GameFlowMenu.cs` là MonoBehaviour gắn trên `MenuCanvas` và `GameFlowCanvas`. Các bảng UI và `Slider` được nối qua serialized fields. Button dùng `UnityEvent` trong scene. Nút Chơi gọi `ShowNewGame()` trong partial `GameFlowMenu.NewGame.cs`; bảng UGUI được tạo một lần, dùng lại các helper UI của partial SaveLoad. `StartNewGame()` kiểm tra seed rồi gọi `Play()`. `Play()` và `ReturnToMenu()` gọi `SceneManager.LoadScene` theo tên scene. API `Play()` trực tiếp vẫn được giữ cho các công cụ smoke đang có. `Pause()` đặt `Time.timeScale = 0`; `Resume()`, chuyển scene và `Awake()` đặt lại `1`. `Escape` đóng bảng seed hoặc Options trước, sau đó đổi trạng thái Pause. Canvas gameplay có sorting order 100 để nút và bảng hiện phía trên HUD.
+`Assets/Game/Scripts/UI/GameFlowMenu.cs` là MonoBehaviour gắn trên `MenuCanvas` và `GameFlowCanvas`. Các bảng UI và `Slider` được nối qua serialized fields. Button dùng `UnityEvent` trong scene. Nút Chơi gọi `ShowNewGame()` trong partial `GameFlowMenu.NewGame.cs`; bảng UGUI được tạo một lần, dùng lại các helper UI của partial SaveLoad. `StartNewGame()` kiểm tra seed rồi gọi `Play()`. `Play()` từ MainMenu gọi KingdomLoading, còn `ReturnToMenu()` gọi `SceneManager.LoadScene`. API `Play()` trực tiếp vẫn được giữ cho các công cụ smoke đang có. `Pause()` đặt `Time.timeScale = 0`; `Resume()`, chuyển scene và `Awake()` đặt lại `1`. `Escape` đóng bảng seed hoặc Options trước, sau đó đổi trạng thái Pause. Canvas gameplay có sorting order 100 để nút và bảng hiện phía trên HUD.
 
 Seed nhập được parse bằng `int.TryParse` với `InvariantCulture`; số không hợp lệ hoặc vượt miền Int32 giữ người chơi tại bảng và hiển thị lỗi. Ô trống chọn `Guid.NewGuid().GetHashCode() & int.MaxValue`, không thay đổi global `UnityEngine.Random`. Seed ngẫu nhiên có thể trùng, không có cam kết duy nhất. Nút Ngẫu nhiên điền seed để người chơi xem/sao chép trước khi bắt đầu. Cùng seed và cấu hình/version generator cho cùng MapData; thao tác gameplay về sau không được cam kết giống hệt.
 

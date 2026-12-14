@@ -6162,8 +6162,9 @@ MonoBehaviour:
   Percentage: {fileID: 8488818694363005240}
   Island: {fileID: 8682517089741391059}
   ProgressBar: {fileID: 185577819797186661}
-  MinimumStories: 4
-  MaximumStories: 5
+  MinimumStories: 3
+  MaximumStories: 4
+  TargetSeconds: {x: 15.2, y: 17.8}
   EntranceSeconds: 0.85
   ExitSeconds: 1.1
   StorySeconds: 4.5

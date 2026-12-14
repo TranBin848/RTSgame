@@ -9,12 +9,23 @@ public sealed class LoadingScreen : MonoBehaviour
     public RectTransform Particles, StoryDeck, Fill, Spark;
     public Text Status, Percentage;
     public CanvasGroup Island, ProgressBar;
-    [Min(1)] public int MinimumStories = 4, MaximumStories = 5;
+    [Min(1)] public int MinimumStories = 3, MaximumStories = 4;
+    [Tooltip("Approximate time from Play to gameplay for the minimum and maximum story counts.")]
+    public Vector2 TargetSeconds = new Vector2(15.2f, 17.8f);
     [Min(.1f)] public float EntranceSeconds = .85f, ExitSeconds = 1.1f;
     [Min(.1f)] public float StorySeconds = 4.5f;
     [Min(.01f)] public float FadeSeconds = .85f;
     public int StoryCount { get; private set; }
-    public float Duration => StoryCount * StorySeconds;
+    float interval;
+    public float Duration => StoryCount * interval;
+
+    public void StartStories(float setupSeconds, float holdSeconds)
+    {
+        float fraction = Mathf.InverseLerp(MinimumStories, MaximumStories, StoryCount);
+        float remaining = Mathf.Lerp(TargetSeconds.x, TargetSeconds.y, fraction) - setupSeconds - holdSeconds - ExitSeconds;
+        // Preserve reading time even when activation takes longer on a slow machine.
+        interval = Mathf.Clamp(remaining / StoryCount, Mathf.Min(2.75f, StorySeconds), StorySeconds);
+    }
 
     CanvasGroup group;
     Material liquid;
@@ -35,6 +46,7 @@ public sealed class LoadingScreen : MonoBehaviour
         width = Fill.sizeDelta.x;
         stories = StoryDeck.GetComponentsInChildren<LoadingStory>(true);
         if (stories.Length == 0) throw new System.InvalidOperationException("Loading screen needs at least one story.");
+        interval = StorySeconds;
         var random = new System.Random();
         first = random.Next(stories.Length);
         int minimum = Mathf.Clamp(MinimumStories, 1, stories.Length);
@@ -68,12 +80,12 @@ public sealed class LoadingScreen : MonoBehaviour
         liquid.SetVector("_Flow", new Vector4(age, alpha * .4f, 0, 0));
         liquid.SetVector("_Focus", new Vector4(-3, -3, 10, (float)Screen.width / Screen.height));
         // Hold the final illustration through the 100% pause and the fade to gameplay.
-        int page = Mathf.Min(Mathf.FloorToInt(elapsed / StorySeconds), StoryCount - 1);
+        int page = Mathf.Min(Mathf.FloorToInt(elapsed / interval), StoryCount - 1);
         int current = (first + page) % stories.Length;
         int next = (current + 1) % stories.Length;
-        float fade = Mathf.Min(FadeSeconds, StorySeconds);
+        float fade = Mathf.Min(FadeSeconds, interval);
         float blend = page == StoryCount - 1 ? 0 :
-            Mathf.SmoothStep(0, 1, 1 - (StorySeconds - elapsed % StorySeconds) / fade);
+            Mathf.SmoothStep(0, 1, 1 - (interval - elapsed % interval) / fade);
         for (int i = 0; i < stories.Length; i++)
             stories[i].Draw(age, (i == current ? 1 - blend : 0) + (i == next ? blend : 0));
 

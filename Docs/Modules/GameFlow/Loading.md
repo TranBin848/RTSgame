@@ -13,13 +13,13 @@ Mở [LoadingScreen.prefab](../../../Assets/Game/Resources/LoadingScreen.prefab)
 - `Island/Terrain` là nền đảo dùng chung. `Island/StoryDeck` chứa tám instance của [các prefab minh họa](../../../Assets/Game/Prefabs/UI/LoadingStories). Khi xem trước, bật một instance và tắt các instance còn lại. Lúc chạy, LoadingScreen lấy cả instance đang tắt và điều khiển độ trong suốt theo thứ tự Hierarchy.
 - Mở prefab con để kéo nhân vật trong Characters, chỉnh Decorations và Foreground, hoặc thay Text ở StoryContent/Title và StoryContent/Description. Nếu muốn xem vị trí so với đảo, chỉnh trong prefab chính và áp dụng override lên prefab con khi cần.
 - Trên LoadingActor, Clip chọn chuỗi frame và Cycle quy định số giây mỗi vòng. Travel là độ dời từ vị trí tác giả đặt. Tia phép dùng thêm FlightPeriod, LaunchPhase và FlightFraction. Game cập nhật texture và UV của các RawImage gắn LoadingActor.
-- Muốn thêm cảnh, nhân đôi một prefab con rồi thả bản mới vào StoryDeck. Muốn bỏ cảnh, gỡ instance khỏi StoryDeck. Luôn giữ ít nhất một cảnh. StorySeconds là độ dài mỗi lượt, bao gồm FadeSeconds cuối lượt. Không cần sửa code hay chạy lại công cụ tạo dữ liệu để thay bố cục hoặc câu chuyện.
+- Muốn thêm cảnh, nhân đôi một prefab con rồi thả bản mới vào StoryDeck. Muốn bỏ cảnh, gỡ instance khỏi StoryDeck. Luôn giữ ít nhất một cảnh. StorySeconds là giới hạn trên của mỗi lượt, bao gồm FadeSeconds cuối lượt. Không cần sửa code hay chạy lại công cụ tạo dữ liệu để thay bố cục hoặc câu chuyện.
 
 ## Dữ liệu và hình ảnh
 
 - `LoadingArt.asset` chứa tham chiếu texture, UV từng frame, vùng bao pixel có alpha của toàn clip, font Ticketing, shader ResearchLiquid, settings và prefab tài nguyên lấy từ ProceduralGame.
 - Trong Unity chọn **Tools > Game > Rebuild Loading Art** sau khi thay các clip hoặc prefab. `LoadingArtBuilder` lấy thứ tự sprite theo key của clip, đọc PNG gốc để tính vùng bao và dùng preview scene để đọc cấu hình. Sprite Shaman được xếp theo trục X. Cách này giả định sheet không bị thu nhỏ khi import, các frame cùng kích thước và cùng điểm neo. Nhịp phát được đặt riêng cho cảnh minh họa.
-- LoadingScreen chọn ngẫu nhiên vị trí bắt đầu và số cảnh từ MinimumStories đến MaximumStories (mặc định 4–5), giới hạn theo số prefab có sẵn. System.Random độc lập với seed gameplay. Mỗi cảnh chiếm 4,5 giây, bao gồm 0,85 giây hòa sang cảnh kế. Cảnh cuối giữ nguyên đến khi vào trận. Animation và hạt vẫn tiếp tục chạy.
+- LoadingScreen chọn ngẫu nhiên vị trí bắt đầu và số cảnh từ MinimumStories đến MaximumStories (mặc định 3–4), giới hạn theo số prefab có sẵn. System.Random độc lập với seed gameplay. Mỗi cảnh gồm thời gian đọc và 0,85 giây hòa sang cảnh kế. Cảnh cuối giữ nguyên đến khi vào trận. Animation và hạt vẫn tiếp tục chạy.
 
 ## Luồng xử lý
 
@@ -28,7 +28,7 @@ Mở [LoadingScreen.prefab](../../../Assets/Game/Resources/LoadingScreen.prefab)
 3. ProceduralMapAuthoring chỉ lấy kết quả đã chuẩn bị khi settings, seed và preset khớp. Mỗi view được kiểm tra theo prefab và chỉ số placement, đặt vào tọa độ thật rồi chuyển sang root của scene. Nếu thiếu, dùng Instantiate tại chỗ. Khi tác vụ không trả map, hoặc WebGL ngoài Editor, dùng đường sinh và fallback hiện có.
 4. Continue đọc và kiểm tra bản lưu trước khi chuyển scene. Nếu đọc lỗi, hủy lớp phủ và trả thông báo về menu. Khi hợp lệ, bootstrap dùng bản đồ và snapshot đã lưu, bỏ qua bước sinh mới.
 5. Scene kích hoạt dưới nền đã hiện đầy đủ. GameSceneCompositionRoot báo IsReady sau khi bind hoặc hoàn tất phục hồi trong LateUpdate. Đảo và thanh tiến độ hiện dần trong 0,7 giây khi đã sẵn sàng, hoặc sau 1,5 giây chờ kể từ lúc nền phủ kín nếu tải chậm.
-6. Thanh biểu thị tiến độ trình chiếu. Thời lượng mặc định là 18 hoặc 22,5 giây. Đồng hồ dùng unscaledDeltaTime, giới hạn 50 ms mỗi frame để tránh nhảy sau frame dài. Với t là tỷ lệ thời gian đã chạy, tỷ lệ lấp đầy bằng 0,65 × t + 0,35 × SmoothStep(0, 1, t). Nếu chờ gameplay quá lâu, chặn đồng hồ ở 94% thời lượng. Khi sẵn sàng, tiếp tục từ đó. Chữ mô tả theo nhịp trình chiếu, không phải số liệu đọc tệp.
+6. Thanh biểu thị tiến độ trình chiếu. TargetSeconds đặt mục tiêu tổng 15,2 giây cho 3 cảnh và 17,8 giây cho 4 cảnh. Khi bắt đầu trình chiếu, StartStories trừ thời gian đã dùng để chuẩn bị, khoảng giữ 100% và thời gian mờ cuối rồi chia đều phần còn lại cho số cảnh. Mỗi cảnh được giới hạn trong 2,75–4,5 giây ở cấu hình mặc định. Máy chậm có thể vượt mục tiêu vì cần đợi gameplay. Đồng hồ dùng unscaledDeltaTime, giới hạn 50 ms mỗi frame để tránh nhảy sau frame dài. Với t là tỷ lệ thời gian đã chạy, tỷ lệ lấp đầy bằng 0,65 × t + 0,35 × SmoothStep(0, 1, t). Nếu chờ gameplay quá lâu, chặn đồng hồ ở 94% thời lượng. Khi sẵn sàng, tiếp tục từ đó. Chữ mô tả theo nhịp trình chiếu, không phải số liệu đọc tệp.
 7. Giữ 100% trong 0,55 giây rồi mờ dần trong ExitSeconds (1,1 giây). Camera và thao tác chọn quân bị chặn trong lúc trình chiếu. Sau khi lớp phủ trong suốt, New Game khởi động lại timeScale và SwarmSimulationSystem. Continue vẫn ở Pause. Nếu tạo trận lỗi, lớp phủ nhường chỗ cho UI lỗi của scene.
 
 ## Kiểm thử và giới hạn
@@ -37,7 +37,16 @@ Mở MainMenu trong Play Mode. Chọn New Game, nhập seed, kiểm tra log seed
 
 Kích hoạt scene, áp Tilemap, tạo navigation và bind ECS vẫn chạy trên main thread. Trong một frame dài, animation và thanh tải có thể đứng tạm thời. Thời gian từ activation đến sau frame đầu gồm nhiều công đoạn, không phải số đo độ dài frame tệ nhất. Không suy diễn mức cải thiện FPS từ log này.
 
-### Kiểm tra chuyển cảnh 4–5 lượt bằng Unity MCP
+### Kiểm tra 3 và 4 cảnh
+
+Unity MCP, Play Mode, New Game. Đặt số cảnh trên từng instance thử để đo hai đầu khoảng. Theo dõi độ rộng Fill mỗi frame qua EditorApplication.update. Cả hai lần thanh đạt 100%, không ghi nhận bước lùi và game giữ timeScale bằng 0 khi hiển thị các cảnh.
+
+| Số cảnh | Tổng thời gian | Số mẫu | Bước tăng lớn nhất (điểm %) |
+|---|---:|---:|---:|
+| 3 | 15,15 s | 1984 | 0,287 |
+| 4 | 17,76 s | 2353 | 0,237 |
+
+### Kết quả cũ trước khi rút xuống 3–4 lượt
 
 Trong Editor, đếm từng cảnh khi alpha vượt 0,99, lấy mẫu độ rộng Fill từ EditorApplication.update tối đa một lần mỗi frame và so sánh các mẫu liên tiếp. New Game chọn ngẫu nhiên 4 cảnh. Đặt riêng instance Continue thành 5 trong Play Mode để kiểm tra nhánh còn lại. Dùng thư mục tạm cho bản lưu.
 

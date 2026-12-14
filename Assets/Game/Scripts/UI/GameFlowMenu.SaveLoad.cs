@@ -4,21 +4,21 @@ using System.IO;
 using System.Threading.Tasks;
 using RTS.SaveLoad;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.UI;
 
 public sealed partial class GameFlowMenu
 {
     static string s_LoadNotice;
     static bool s_QuitAfterSave;
-    const string HoldMessage = "Đang xử lý bản lưu…";
+    const string HoldMessage = "Saving game...";
     const string NoSaveMessage = "Chưa có bản lưu.";
     SaveSlotStorage m_Slots;
     SaveContentCatalog m_SaveContent;
     MatchCaptureService m_Capture;
     MatchReportService m_Reports;
-    Button m_ContinueSave, m_SaveManual, m_LoadManual, m_LoadDawn;
-    Text m_SaveStatus;
+    Button m_ContinueSave;
+    [SerializeField] Button m_SaveManual, m_LoadManual, m_LoadDawn;
+    [SerializeField] Text m_SaveStatus;
     [SerializeField] Button m_MainContinueButton;
     [SerializeField] TMPro.TMP_Text m_MainSaveStatus;
     bool m_SaveOperation, m_SceneChangeRequested;
@@ -55,8 +55,7 @@ public sealed partial class GameFlowMenu
     {
         bool main = gameObject.scene.name == "MainMenu" && m_MainPanel != null;
         if (!main && (m_Capture == null || m_PausePanel == null)) return;
-        var container = main ? m_MainPanel : m_PausePanel;
-        BuildSaveButtons(container.transform, main);
+        BindSaveButtons(main);
         try
         {
             if (main) m_SaveContent = Resources.Load<SaveContentCatalog>("ProceduralSaveCatalog");
@@ -85,7 +84,7 @@ public sealed partial class GameFlowMenu
         if (s_LoadNotice != null && (MatchLoadBootstrap.LastLoadSucceeded || MatchLoadBootstrap.LastRollbackSucceeded))
         {
             SetSaveStatus(MatchLoadBootstrap.LastRollbackSucceeded
-                ? "Tải thất bại. Trận trước đã được khôi phục. " + MatchLoadBootstrap.LastError
+                ? "Previous match restored. " + MatchLoadBootstrap.LastError
                 : s_LoadNotice);
             s_LoadNotice = null;
         }
@@ -144,6 +143,13 @@ public sealed partial class GameFlowMenu
         {
             m_Available = read.Result;
             if (m_Available.Error != null) SetSaveStatus(m_Available.Error);
+            else if (m_SaveStatus && m_Available.Latest == null) SetSaveStatus("No saved games yet.");
+            else if (m_SaveStatus && string.IsNullOrEmpty(m_SaveStatus.text))
+            {
+                string manual = m_Available.Manual == null ? "-" : "Day " + m_Available.Manual.Snapshot.Clock.Day;
+                string dawn = m_Available.Dawn == null ? "-" : "Day " + m_Available.Dawn.Snapshot.Clock.Day;
+                SetSaveStatus($"Manual  {manual}   |   Autosave  {dawn}");
+            }
             else if (m_ContinueSave != null) SetSaveStatus(m_Available.Latest == null ? NoSaveMessage : "Có bản lưu ngày " + m_Available.Latest.Snapshot.Clock.Day + ".");
         }
         m_SaveOperation = false;
@@ -153,13 +159,13 @@ public sealed partial class GameFlowMenu
     IEnumerator WriteSlot(SaveSlot slot, int dawn)
     {
         m_SaveOperation = true;
-        SetSaveStatus(dawn == 0 ? HoldMessage : "Đang lưu bình minh…");
+        SetSaveStatus(dawn == 0 ? HoldMessage : "Saving at dawn...");
         var previous = slot == SaveSlot.Manual ? m_Available.Manual : m_Available.Dawn;
         long generation = (previous?.Snapshot.Generation ?? 0) + 1;
         if (!m_Capture.RequestCapture(generation))
         {
             m_SaveOperation = false;
-            SetSaveStatus("Trận hiện chưa thể lưu.");
+            SetSaveStatus("Cannot save this match yet.");
             yield break;
         }
         while (m_Capture.IsPending || m_Capture.IsCapturing) yield return null;
@@ -167,18 +173,18 @@ public sealed partial class GameFlowMenu
         if (snapshot == null)
         {
             m_SaveOperation = false;
-            SetSaveStatus("Không thể chụp trận. " + m_Capture.LastError);
+            SetSaveStatus("Could not capture the match. " + m_Capture.LastError);
             yield break;
         }
         if (dawn > 0) snapshot.Reports.LastAutosavedNight = dawn;
         var storage = m_Slots;
         var write = Task.Run(() => storage.Write(slot, snapshot));
         while (!write.IsCompleted) yield return null;
-        if (write.IsFaulted) SetSaveStatus("Lưu thất bại. " + write.Exception.GetBaseException().Message);
+        if (write.IsFaulted) SetSaveStatus("Save failed. " + write.Exception.GetBaseException().Message);
         else
         {
             if (dawn > 0) m_Capture.LastAutosavedNight = dawn;
-            SetSaveStatus(dawn == 0 ? "Đã lưu trận." : "Đã lưu bình minh ngày " + snapshot.Clock.Day + ".");
+            SetSaveStatus(dawn == 0 ? "Game saved." : "Dawn save complete. Day " + snapshot.Clock.Day + ".");
         }
         yield return RefreshSlots();
     }
@@ -187,7 +193,7 @@ public sealed partial class GameFlowMenu
     {
         m_SaveOperation = true;
         if (m_Capture == null) KingdomLoading.Show();
-        SetSaveStatus("Đang đọc bản lưu…");
+        SetSaveStatus(m_Capture == null ? "Đang đọc bản lưu…" : "Loading game...");
         var storage = m_Slots;
         var read = Task.Run(() => ReadSlots(storage));
         while (!read.IsCompleted) yield return null;
@@ -199,21 +205,21 @@ public sealed partial class GameFlowMenu
             var snapshot = result.Snapshot;
             string when = DateTimeOffset.Parse(snapshot.CapturedUtc).ToLocalTime().ToString("dd/MM/yyyy HH:mm");
             if (m_Capture == null) MatchLoadBootstrap.LoadFromMenu(snapshot, m_SaveContent);
-            else if (!m_Capture.RequestLoad(snapshot)) throw new InvalidOperationException(m_Capture.LastError ?? "Trận hiện chưa thể tải.");
-            s_LoadNotice = result.UsedBackup ? "Đã tải bản dự phòng lúc " + when + "." : "Đã tải bản lưu lúc " + when + ".";
+            else if (!m_Capture.RequestLoad(snapshot)) throw new InvalidOperationException(m_Capture.LastError ?? "Cannot load this match yet.");
+            s_LoadNotice = result.UsedBackup ? "Backup loaded at " + when + "." : "Game loaded at " + when + ".";
         }
         catch (Exception error)
         {
             m_SaveOperation = false;
             if (m_Capture == null) KingdomLoading.Cancel();
-            SetSaveStatus("Tải thất bại. " + error.Message);
+            SetSaveStatus((m_Capture == null ? "Tải thất bại. " : "Load failed. ") + error.Message);
             yield break;
         }
         if (m_Capture == null) yield break;
         while (m_Capture.IsPending || m_Capture.IsCapturing || MatchLoadBootstrap.IsLoading) yield return null;
         m_SaveOperation = false;
         s_LoadNotice = null;
-        SetSaveStatus("Tải thất bại. " + m_Capture.LastError);
+        SetSaveStatus("Load failed. " + m_Capture.LastError);
     }
 
     void SetSaveStatus(string value)
@@ -228,78 +234,36 @@ public sealed partial class GameFlowMenu
         bool available = m_Slots != null && !SaveOperationBlocksNavigation
             && (m_Capture == null || !m_Capture.IsCapturing && !m_Capture.IsPending && m_Match?.IsMatchOver == false);
         if (m_ContinueSave != null) m_ContinueSave.interactable = available && m_Available.Latest != null;
-        if (m_SaveManual != null) m_SaveManual.interactable = available;
-        if (m_LoadManual != null) m_LoadManual.interactable = available && m_Available.Manual != null;
-        if (m_LoadDawn != null) m_LoadDawn.interactable = available && m_Available.Dawn != null;
+        SetAvailable(m_SaveManual, available);
+        SetAvailable(m_LoadManual, available && m_Available.Manual != null);
+        SetAvailable(m_LoadDawn, available && m_Available.Dawn != null);
     }
 
-    void BuildSaveButtons(Transform parent, bool main)
+    static void SetAvailable(Button button, bool available)
     {
-        if (main && m_MainContinueButton != null)
+        if (!button || button.interactable == available) return;
+        button.interactable = available;
+        if (button.TryGetComponent<CanvasGroup>(out var group)) group.alpha = available ? 1f : .48f;
+    }
+
+    void BindSaveButtons(bool main)
+    {
+        if (main)
         {
             m_ContinueSave = m_MainContinueButton;
-            m_ContinueSave.onClick.AddListener(() => BeginLoad(null));
+            if (m_ContinueSave) m_ContinueSave.onClick.AddListener(() => BeginLoad(null));
             return;
         }
-
-        var panel = SaveRect(parent, "Save options", new Vector2(330, main ? 170 : 276), new Vector2(-60, 0));
-        panel.anchorMin = panel.anchorMax = new Vector2(1, .5f);
-        panel.pivot = new Vector2(1, .5f);
-        panel.anchoredPosition = new Vector2(-60, 0);
-        panel.gameObject.AddComponent<Image>().color = new Color(.025f, .065f, .075f, .97f);
-        if (main)
-            m_ContinueSave = SaveButton(panel, "SaveContinue", "Tiếp tục bản lưu", 48, () => BeginLoad(null));
-        else
+        m_SaveManual.onClick.AddListener(() =>
         {
-            m_SaveManual = SaveButton(panel, "SaveManual", "Lưu trận", 101, () =>
-            { if (!SaveOperationBlocksNavigation && m_Slots != null) StartCoroutine(WriteSlot(SaveSlot.Manual, 0)); });
-            m_LoadManual = SaveButton(panel, "LoadManual", "Tải bản thủ công", 47, () => BeginLoad(SaveSlot.Manual));
-            m_LoadDawn = SaveButton(panel, "LoadDawn", "Tải bản bình minh", -7, () => BeginLoad(SaveSlot.Dawn));
-        }
-        m_SaveStatus = SaveLabel(SaveRect(panel, "SaveStatus", new Vector2(294, 91), new Vector2(0, main ? -24 : -78)), 20);
+            if (!SaveOperationBlocksNavigation && m_Slots != null) StartCoroutine(WriteSlot(SaveSlot.Manual, 0));
+        });
+        m_LoadManual.onClick.AddListener(() => BeginLoad(SaveSlot.Manual));
+        m_LoadDawn.onClick.AddListener(() => BeginLoad(SaveSlot.Dawn));
     }
 
     void BeginLoad(SaveSlot? slot)
     {
         if (!SaveOperationBlocksNavigation && m_Slots != null) StartCoroutine(LoadSlot(slot));
-    }
-
-    static Button SaveButton(Transform parent, string name, string text, float y, UnityAction action)
-    {
-        var rect = SaveRect(parent, name, new Vector2(294, 45), new Vector2(0, y));
-        var image = rect.gameObject.AddComponent<Image>();
-        var button = rect.gameObject.AddComponent<Button>();
-        button.targetGraphic = image;
-        var colors = button.colors;
-        colors.normalColor = new Color(.08f, .25f, .26f);
-        colors.highlightedColor = new Color(.12f, .38f, .37f);
-        colors.selectedColor = colors.highlightedColor;
-        colors.pressedColor = new Color(.08f, .19f, .20f);
-        colors.disabledColor = new Color(.14f, .17f, .18f);
-        button.colors = colors;
-        button.onClick.AddListener(action);
-        SaveLabel(SaveRect(rect, "Label", rect.sizeDelta, Vector2.zero), 24).text = text;
-        return button;
-    }
-
-    static RectTransform SaveRect(Transform parent, string name, Vector2 size, Vector2 position)
-    {
-        var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-        rect.sizeDelta = size;
-        rect.anchoredPosition = position;
-        return rect;
-    }
-
-    static Text SaveLabel(RectTransform rect, int fontSize)
-    {
-        var label = rect.gameObject.AddComponent<Text>();
-        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        label.fontSize = fontSize;
-        label.alignment = TextAnchor.MiddleCenter;
-        label.supportRichText = false;
-        label.color = new Color(.92f, .96f, .92f);
-        label.raycastTarget = false;
-        return label;
     }
 }
