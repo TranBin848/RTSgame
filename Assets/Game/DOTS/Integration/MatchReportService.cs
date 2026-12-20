@@ -66,7 +66,7 @@ public static class MatchReportText
     {
         var s = report.Statistics;
         return $"Nộp kho:  {Resources(s.Deposited)}\nChi phí:  {Resources(s.Spent)}\n"
-            + $"Dân / quân mất:  {s.UnitsLost}\nSát thương TownHall đã nhận:  {s.TownHallDamage:0.##}\n"
+            + $"Dân / quân mất:  {s.UnitsLost}   ·   Quái bị hạ:  {s.EnemiesKilled}\nSát thương TownHall đã nhận:  {s.TownHallDamage:0.##}\n"
             + $"Nghiên cứu hoàn tất:  {s.ResearchCompleted}\nÔ mới khám phá:  {report.ExploredCells}\n"
             + (s.IssuedCrates == 0 && s.SupplyArrows == 0 ? "" : $"Kiện cấp đạn: {s.IssuedCrates} · Tên bắn thêm: {s.SupplyArrows}\n")
             + $"Đầu trận / cấp thêm (riêng):  {Resources(s.Granted)}";

@@ -160,6 +160,7 @@ public static class MatchLoadBootstrap
     static bool Within(ResourceAmounts a, ResourceAmounts b) => a.Wood <= b.Wood && a.Gold <= b.Gold && a.Meat <= b.Meat;
     static bool Within(StatisticsSaveData a, StatisticsSaveData b) => Within(a.Deposited, b.Deposited)
         && Within(a.Spent, b.Spent) && Within(a.Granted, b.Granted) && a.UnitsLost <= b.UnitsLost
+        && a.WorkersLost <= b.WorkersLost && a.EnemiesKilled <= b.EnemiesKilled
         && a.SupplyArrows <= b.SupplyArrows && a.IssuedCrates <= b.IssuedCrates && a.ResearchCompleted <= b.ResearchCompleted && a.TownHallDamage <= b.TownHallDamage;
 
     public static void LoadFromMenu(byte[] encoded, SaveContentCatalog content)

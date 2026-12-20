@@ -82,12 +82,12 @@ public sealed class GameplaySilhouetteShadows : MonoBehaviour
     {
         MonoCasters = NativeCasters = SunShadows = TorchShadows = ActiveBatches = 0;
         if (!IsInitialized || !isActiveAndEnabled) return;
-        SetOwnership(m_Settings.Enabled);
+        SetOwnership(m_Settings.Enabled && GameFlowMenu.Shadows);
         foreach (var b in m_Batches.Values)
         {
             b.View.enabled = false; b.Vertices.Clear(); b.Uv.Clear(); b.Lamps.Clear(); b.Colors.Clear(); b.Indices.Clear();
         }
-        if (!m_Settings.Enabled || !m_Fog.IsInitialized) return;
+        if (!m_Settings.Enabled || !GameFlowMenu.Shadows || !m_Fog.IsInitialized) return;
         EvaluateSun();
         m_Night.CopyShadowLights(m_Lights);
         m_Sources.Clear(); m_Depth.CollectShadowSprites(m_Sources);

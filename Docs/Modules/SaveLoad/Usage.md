@@ -1,10 +1,12 @@
-# Cách chạy Save/Load trong giai đoạn nền tảng
+# Lưu và tải trận
 
-## Giao diện SL7
+## Ba slot trong MainMenu
 
-Mở MainMenu và chọn **Tiếp tục bản lưu** để tải checkpoint hợp lệ có thời điểm capture mới nhất. Khi chưa có slot, nút bị vô hiệu hóa. Trong ProceduralGame, nhấn Escape rồi chọn **Lưu trận**, **Tải bản thủ công** hoặc **Tải bản bình minh**. Đợi trạng thái **Đã lưu trận** trước khi đối chiếu checkpoint. Nếu thoát bằng menu trong lúc ghi, game chờ thao tác hoàn tất.
+Chọn **New Game → Enter Game**, chọn một trong ba slot và xác nhận nếu đã có dữ liệu. **Continue** hiển thị ngày, seed và loại bản lưu mới nhất của từng slot theo CapturedUtc. Slot trống hoặc không đọc được bị khóa khi tải. Trong trận, nhấn Esc để dùng **Save Game**, **Load Manual** hoặc **Load Autosave** của slot hiện tại. Tải xong chọn Resume. Game tự lưu lúc bình minh nếu trận còn tiếp tục.
 
-Tải xong giữ pause. Menu cho biết thời điểm lưu và việc đã dùng backup nếu file chính hỏng. Chọn Resume để tiếp tục. Game tự tạo slot Dawn sau đêm đã hoàn tất, trừ checkpoint terminal. Bắt đầu trận mới giữ hai slot cũ. [Luồng SL7](SL7-Report.md)
+GameFlowMenu.SaveLoad dùng SaveSlotStorage với manual.json, dawn.json và backup riêng. Slot 1 đọc trực tiếp Saves để giữ dữ liệu cũ, slot 2 và 3 dùng Saves/Slot2 và Saves/Slot3. Khi thay trận trong slot có dữ liệu, game tạo thư mục Run- theo thời điểm UTC. Menu chọn thư mục mới nhất có file đã ghi, bỏ qua thư mục chỉ có file tạm. Trận cũ vẫn chiếm dung lượng đĩa. Nếu thoát trước lần lưu đầu, Continue vẫn mở trận cũ. SaveCodec đọc thống kê cũ bằng cách đặt hai bộ đếm mới về 0 khi thiếu cả hai. Không thể tách các tổn thất xảy ra trước bản cập nhật.
+
+Kiểm tra bằng cách chơi hai seed khác nhau ở hai slot, lưu tay trước khi qua đêm rồi tải lại từng bản ở Pause. Dùng Unity Profiler để đo thời gian quét slot, bộ nhớ khi giữ các snapshot và chi phí ghi file. Chưa đo trên Player cho phiên bản này. [Luồng SL7 ban đầu](SL7-Report.md)
 
 **25/11 — SL6.** `LoadFromMenu` nhận snapshot Day/Dusk/Night của trận tactical còn chạy. Tại ProceduralGame, gọi `root.SaveCapture.RequestLoad(encodedBytes)` để preflight rồi xếp hàng tạo checkpoint ở cuối frame. Nếu request trả false, đọc `SaveCapture.LastError`. Nếu tạo checkpoint lỗi, scene hiện tại vẫn giữ và lỗi cũng nằm ở service này. Sau khi đổi scene, đọc `MatchLoadBootstrap.IsLoading`, `LastLoadSucceeded`, `LastRollbackSucceeded` và `LastError`. Tải thành công mở pause như SL4. Rollback khôi phục trạng thái pause cũ. [Cách chạy fixture SL6](SL6-Report.md)
 

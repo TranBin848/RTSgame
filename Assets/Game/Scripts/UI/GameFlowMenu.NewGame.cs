@@ -71,7 +71,7 @@ public sealed partial class GameFlowMenu
 
     void StartNewGame()
     {
-        if (SaveOperationBlocksNavigation || !m_SeedOpen) return;
+        if (SaveOperationBlocksNavigation || m_Dialog || !m_SeedOpen) return;
         string input = m_SeedInput.text.Trim();
         int seed;
         if (input.Length == 0) seed = RandomMapSeed();
@@ -82,7 +82,15 @@ public sealed partial class GameFlowMenu
             return;
         }
 
-        ProceduralMapAuthoring.NextMatchSeed = seed;
+        m_SelectedSeed = seed;
+        PickSlot(true);
+    }
+
+    int m_SelectedSeed;
+
+    void StartSelectedGame()
+    {
+        ProceduralMapAuthoring.NextMatchSeed = m_SelectedSeed;
         Play();
         if (!m_SceneChangeRequested) ProceduralMapAuthoring.NextMatchSeed = null;
     }

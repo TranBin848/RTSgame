@@ -600,6 +600,7 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
 
     private void ShowDamagePopup(int damage)
     {
+        if (!GameFlowMenu.DamageNumbers) return;
         m_GameManager?.ShowAmountPopup(damage, Color.red, GetTopPosition(), transform.position, this, sizeScale: 0.85f);
     }
 

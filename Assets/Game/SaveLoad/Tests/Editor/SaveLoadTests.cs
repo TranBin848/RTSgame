@@ -185,11 +185,28 @@ namespace RTS.SaveLoad.Tests
         byte[] Repack(Action<JObject> mutate)
         {
             var envelope = JObject.Parse(Encoding.UTF8.GetString(m_Codec.Encode(Fixture())));
-            var payload = JObject.Parse((string)envelope["payload"]); mutate(payload);
+            using var reader = new JsonTextReader(new StringReader((string)envelope["payload"]))
+                { DateParseHandling = DateParseHandling.None };
+            var payload = JObject.Load(reader);
+            mutate(payload);
             string text = payload.ToString(Formatting.None); var bytes = Encoding.UTF8.GetBytes(text);
             envelope["payload"] = text; envelope["payloadBytes"] = bytes.Length; envelope["checksum"] = SaveCatalog.Hash(bytes);
             return Encoding.UTF8.GetBytes(envelope.ToString(Formatting.None));
         }
+        [Test] public void LegacyStatisticsHaveNoEnemyOrWorkerBreakdown()
+        {
+            var saved = m_Codec.Decode(Repack(x =>
+            {
+                foreach (JObject stats in x.SelectTokens("$..Statistics"))
+                {
+                    stats.Remove("EnemiesKilled");
+                    stats.Remove("WorkersLost");
+                }
+            }));
+            Assert.That(saved.Player.Statistics.EnemiesKilled, Is.Zero);
+            Assert.That(saved.Player.Statistics.WorkersLost, Is.Zero);
+        }
+
         [Test] public void MissingFieldDoesNotSilentlyDefault() => Assert.Throws<SaveValidationException>(() => m_Codec.Decode(Repack(x => x.Remove("Clock"))));
         [Test] public void UnknownAndTypeMetadataRejected() => Assert.Throws<SaveValidationException>(() => m_Codec.Decode(Repack(x => x["$type"] = "System.IO.FileInfo")));
         [Test] public void ChecksumDoesNotReplaceSemanticValidation() => Assert.Throws<SaveValidationException>(() => m_Codec.Decode(Repack(x => x["Objects"][1]["Id"] = 1)));

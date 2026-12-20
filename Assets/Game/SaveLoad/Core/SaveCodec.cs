@@ -105,6 +105,13 @@ namespace RTS.SaveLoad
                 SaveValidator.Require(type != typeof(int) || value >= int.MinValue && value <= int.MaxValue, "Integer out of range.");
                 return;
             }
+            // Older saves predate the worker breakdown and enemy counter.
+            if (type == typeof(StatisticsSaveData) && token is JObject stats
+                && stats["WorkersLost"] == null && stats["EnemiesKilled"] == null)
+            {
+                stats["WorkersLost"] = 0;
+                stats["EnemiesKilled"] = 0;
+            }
             if (type == typeof(float))
             { SaveValidator.Require(token.Type == JTokenType.Float || token.Type == JTokenType.Integer, "Expected JSON number."); return; }
             if (type == typeof(byte[]))

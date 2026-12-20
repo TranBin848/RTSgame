@@ -21,8 +21,9 @@ public sealed class ResearchTreeBloom : MonoBehaviour
     Material m_EmitterMaterial, m_CompositeMaterial;
     RenderTexture m_Target;
     Image m_Hovered;
+    bool m_Menu;
 
-    public bool IsAvailable => m_Camera != null && m_Output.enabled;
+    public bool IsAvailable => m_Camera != null && (m_Menu || m_Output.enabled);
 
     sealed class Emitter
     {
@@ -32,11 +33,13 @@ public sealed class ResearchTreeBloom : MonoBehaviour
         public Selectable Control;
         public RTS.UIGlow.UIGlowImage Fallback;
         public SpriteRenderer Renderer;
+        public MainMenuButtonMotion Motion;
         public bool Focused;
     }
 
-    public void Initialize(RawImage output, RectTransform viewport)
+    public void Initialize(RawImage output, RectTransform viewport, bool menu = false)
     {
+        m_Menu = menu;
         int layer = LayerMask.NameToLayer("UI");
         var emission = Resources.Load<Shader>("SpriteEmission");
         var composite = Resources.Load<Shader>("ResearchTreeBloomComposite");
@@ -55,7 +58,7 @@ public sealed class ResearchTreeBloom : MonoBehaviour
         m_Output.material = m_CompositeMaterial;
 
         // A separate camera and local volume keep the mount away from gameplay geometry and volume stacks.
-        m_Stage = new GameObject("Tech tree bloom stage") { layer = layer, hideFlags = HideFlags.DontSave };
+        m_Stage = new GameObject(menu ? "Menu bloom stage" : "Tech tree bloom stage") { layer = layer, hideFlags = HideFlags.DontSave };
         m_Stage.transform.position = CameraOrigin;
         var bounds = m_Stage.AddComponent<BoxCollider>();
         bounds.isTrigger = true;
@@ -73,7 +76,7 @@ public sealed class ResearchTreeBloom : MonoBehaviour
 
         m_Camera = m_Stage.AddComponent<Camera>();
         m_Camera.enabled = false;
-        m_Camera.transform.position = CameraOrigin - Vector3.forward * 10;
+        m_Camera.transform.position = CameraOrigin + (menu ? Vector3.right * 5000 : Vector3.zero) - Vector3.forward * 10;
         bounds.center = Vector3.forward * 10;
         m_Camera.orthographic = true;
         m_Camera.nearClipPlane = .1f;
@@ -112,6 +115,7 @@ public sealed class ResearchTreeBloom : MonoBehaviour
         {
             Frame = frame, HoverFace = hoverFace, Reveal = reveal, Control = control, Fallback = fallback, Renderer = renderer
         };
+        if (m_Menu) emitter.Motion = control.GetComponent<MainMenuButtonMotion>();
         SetIntensity(emitter);
         m_Emitters.Add(emitter);
     }
@@ -119,6 +123,28 @@ public sealed class ResearchTreeBloom : MonoBehaviour
     void LateUpdate()
     {
         if (!IsAvailable) return;
+        int topOrder = int.MinValue;
+        if (m_Menu)
+        {
+            for (int i = m_Emitters.Count - 1; i >= 0; i--)
+            {
+                var item = m_Emitters[i];
+                if (!item.Frame)
+                {
+                    Destroy(item.Renderer.gameObject);
+                    m_Emitters.RemoveAt(i);
+                }
+                else if (item.Frame.isActiveAndEnabled && item.Control.IsInteractable())
+                    topOrder = Mathf.Max(topOrder, item.Frame.canvas.sortingOrder);
+            }
+            bool visible = GameFlowMenu.PostEffects && topOrder != int.MinValue;
+            if (m_Output.enabled != visible) m_Output.enabled = visible;
+            if (!visible)
+            {
+                m_Camera.enabled = false;
+                return;
+            }
+        }
         var rect = m_Viewport.rect;
         if (rect.width < 1 || rect.height < 1) return;
         var pixels = m_Viewport.TransformVector(new Vector3(rect.width, rect.height));
@@ -136,6 +162,7 @@ public sealed class ResearchTreeBloom : MonoBehaviour
             };
             if (!m_Target.Create())
             {
+                m_Menu = false;
                 m_Output.enabled = false;
                 foreach (var emitter in m_Emitters)
                     if (emitter.Fallback != null) emitter.Fallback.enabled = true;
@@ -150,14 +177,14 @@ public sealed class ResearchTreeBloom : MonoBehaviour
         var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
         foreach (var emitter in m_Emitters)
         {
-            bool hovered = m_Hovered == emitter.Frame;
+            bool hovered = m_Menu ? emitter.Motion && emitter.Motion.Hovered : m_Hovered == emitter.Frame;
             var source = hovered && emitter.HoverFace != null ? emitter.HoverFace : emitter.Frame;
             var frame = source.rectTransform;
             var local = m_Viewport.InverseTransformPoint(frame.TransformPoint(frame.rect.center));
             bool control = emitter.Control != null;
             bool revealed = emitter.Frame.isActiveAndEnabled && (emitter.Reveal == null || emitter.Reveal.isActiveAndEnabled && emitter.Reveal.color.a >= .99f)
                 && (!control || emitter.Control.IsInteractable());
-            emitter.Renderer.enabled = revealed;
+            emitter.Renderer.enabled = revealed && (!m_Menu || emitter.Frame.canvas.sortingOrder == topOrder);
             if (!emitter.Renderer.enabled) continue;
             if (emitter.Renderer.sprite != source.sprite) emitter.Renderer.sprite = source.sprite;
             Vector3 horizontal = m_Viewport.InverseTransformVector(frame.TransformVector(Vector3.right));
@@ -193,6 +220,7 @@ public sealed class ResearchTreeBloom : MonoBehaviour
     {
         emitter.Renderer.GetPropertyBlock(m_Emission);
         float intensity = emitter.Control != null ? (emitter.Focused ? .65f : .2f) : (emitter.Focused ? 4.65f : 3.1f);
+        if (m_Menu) intensity = emitter.Focused ? 3.2f : 1.45f;
         m_Emission.SetFloat(EmissionIntensity, intensity);
         emitter.Renderer.SetPropertyBlock(m_Emission);
     }

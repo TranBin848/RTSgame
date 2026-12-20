@@ -28,6 +28,8 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
     Material m_Material;
     TextMeshProUGUI m_Toast;
     float m_ToastRemaining;
+    SharedActionBar m_Bar;
+    PhaseWarningTextMotion m_ToastMotion;
     public int ImpactCount { get; private set; }
     public int GatherCount { get; private set; }
     public int DepositCount { get; private set; }
@@ -61,12 +63,17 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         m_Badges = new SpriteRenderer[128];
         for (int i = 0; i < m_Badges.Length; i++) m_Badges[i] = NewView("Cargo or fortification");
         var rect = new GameObject("Research completed", typeof(RectTransform)).GetComponent<RectTransform>();
-        rect.SetParent(canvas.transform, false); rect.anchorMin = rect.anchorMax = new Vector2(.5f, 1);
-        rect.pivot = new Vector2(.5f, 1); rect.anchoredPosition = new Vector2(0, -245); rect.sizeDelta = new Vector2(620, 64);
-        var notificationCanvas = rect.gameObject.AddComponent<Canvas>();
-        notificationCanvas.overrideSorting = true; notificationCanvas.sortingOrder = 3100;
+        m_Bar = canvas.GetComponentInChildren<SharedActionBar>(true);
+        rect.SetParent(m_Bar != null ? m_Bar.transform : canvas.transform, false);
+        rect.sizeDelta = new Vector2(670, 48);
         m_Toast = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        m_Toast.font = TMP_Settings.defaultFontAsset; m_Toast.fontSize = 21; m_Toast.alignment = TextAlignmentOptions.Center;
+        m_Toast.font = m_Bar != null ? m_Bar.LabelFont : TMP_Settings.defaultFontAsset;
+        m_Toast.fontSize = 26;
+        m_Toast.enableAutoSizing = true;
+        m_Toast.fontSizeMin = 16;
+        m_Toast.fontSizeMax = 26;
+        m_Toast.alignment = TextAlignmentOptions.Center;
+        m_ToastMotion = rect.gameObject.AddComponent<PhaseWarningTextMotion>();
         m_Toast.text = ""; m_Toast.color = new Color(.6f, 1, .85f); m_Toast.raycastTarget = false; m_Toast.gameObject.SetActive(false);
         bridge.Simulation.ClearPresentationImpacts(); bridge.Simulation.CapturePresentationImpacts = true;
         bridge.PresentationEvent += OnEvent;
@@ -132,21 +139,13 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
             case GameplayEventKind.ResearchComplete:
                 ResearchCount++;
                 var id = m_Bridge.Gameplay.GetTechnologyId(value.RequestId);
-                m_Toast.text = ResearchMessage(id); m_ToastRemaining = 5; m_Toast.gameObject.SetActive(true);
+                m_Toast.text = "RESEARCHED  /  " + ResearchTreePanel.Title(id);
+                m_ToastRemaining = 4;
+                m_Toast.gameObject.SetActive(true);
+                m_ToastMotion.Play();
                 Emit(position, m_Ring, m_Toast.color, 1.1f, .9f); break;
         }
     }
-
-    static string ResearchMessage(string id) => id switch
-    {
-        "economy_tools" => "RESEARCH COMPLETE · Improved gathering tools",
-        "economy_cargo" => "RESEARCH COMPLETE · Larger carrying loads",
-        "military_archery" => "UNLOCKED · Archery Range and Archers",
-        "military_training" => "RESEARCH COMPLETE · Faster training for new orders",
-        "expansion_tower" => "UNLOCKED · Outposts / defensive towers",
-        "expansion_fortify" => "RESEARCH COMPLETE · Fortified tower shots",
-        _ => "RESEARCH COMPLETE · " + ResearchTreePanel.Title(id)
-    };
 
     void LateUpdate() => RefreshPresentation(Time.deltaTime);
 
@@ -159,11 +158,12 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         while (m_Bridge.Simulation.TryTakePresentationImpact(out var impact))
         {
             ImpactCount++;
-            if (impact.Faction == 1 && impact.ExternalId == 0 && impact.Amount > 0)
+            if (GameFlowMenu.DamageNumbers && impact.Faction == 1 && impact.ExternalId == 0 && impact.Amount > 0)
             {
                 var position = new Vector3(impact.Position.x, impact.Position.y, 0);
                 m_Game.ShowAmountPopup(impact.Amount, Color.white, position + Vector3.up * .8f, position, null, sizeScale: .85f);
             }
+            if (!GameFlowMenu.HitEffects) continue;
             Emit(new Vector3(impact.Position.x, impact.Position.y), m_Impact,
                 impact.Faction == 0 ? new Color(.45f, .85f, 1) : new Color(1, .4f, .22f), .32f, .23f);
         }
@@ -183,6 +183,8 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
             var color = Color.Lerp(Color.white, pulse.Tint, Mathf.Min(1, t * 5)); color.a = 1 - t;
             pulse.View.color = color;
         }
+        if (m_ToastRemaining > 0)
+            m_Toast.rectTransform.anchoredPosition = new Vector2(0, (m_Bar != null ? m_Bar.WarningHeight : 180) + 47);
         m_ToastRemaining = Mathf.Max(0, m_ToastRemaining - dt); m_Toast.gameObject.SetActive(m_ToastRemaining > 0);
         BadgeCount = 0;
         foreach (var unit in m_Game.GetFriendlyUnits(true)) Badge(unit);

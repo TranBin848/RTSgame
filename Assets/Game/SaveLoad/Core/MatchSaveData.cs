@@ -181,7 +181,7 @@ namespace RTS.SaveLoad
     [Serializable] public struct StatisticsSaveData
     {
         public ResourceAmounts Deposited, Spent, Granted;
-        public int UnitsLost, ResearchCompleted, SupplyArrows, IssuedCrates;
+        public int UnitsLost, WorkersLost, EnemiesKilled, ResearchCompleted, SupplyArrows, IssuedCrates;
         public float TownHallDamage;
     }
     [Serializable] public struct ReportSnapshotData { public StatisticsSaveData Statistics; public int ExploredCells; }

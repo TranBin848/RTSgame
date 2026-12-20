@@ -189,9 +189,21 @@ namespace RTS.UIGlow
             base.OnDisable();
             m_Hovered = m_Selected = false;
             if (m_View == null) return;
-            m_View.gameObject.SetActive(false);
-            if (Application.IsPlaying(gameObject)) Destroy(m_View.gameObject); else DestroyImmediate(m_View.gameObject);
+            var view = m_View.gameObject;
             m_View = null;
+            view.SetActive(false);
+#if UNITY_EDITOR
+            // A prefab preview may still be deactivating the parent hierarchy.
+            if (!Application.IsPlaying(gameObject))
+            {
+                UnityEditor.EditorApplication.delayCall += () =>
+                {
+                    if (view) DestroyImmediate(view);
+                };
+                return;
+            }
+#endif
+            Destroy(view);
         }
     }
 }

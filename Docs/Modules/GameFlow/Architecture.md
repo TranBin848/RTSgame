@@ -1,3 +1,23 @@
+## Settings dùng chung cho MainMenu và Pause
+
+Trong [Resources/UI](../../../Assets/Game/Resources/UI), mở SettingsPanel.prefab để sửa bốn tab và các tham chiếu của SettingsView. Trong MainMenu.unity, MenuCanvas chứa sẵn SettingsPanel, SlotPicker, ReplaceSlot và MenuBloom. Ba bảng mặc định tắt, có thể bật riêng từng bảng để xem trong Editor. GameFlowMenu dùng lại tham chiếu đã lưu, gỡ listener tạm khi đóng hộp thoại. Pause vẫn tạo SettingsPanel khi chạy. Giữ thứ tự các nhóm Game, Video, Graphics, Audio. SlotPicker, ReplaceSlot và NightReport dùng MatchDialogView. RecallButton chứa cả nhãn trạng thái gọi dân.
+
+MenuButton chứa MenuFace dùng chung. Bốn nút chính và hai nút trong SeedPanel là instance MenuButton trong scene. Pause và kết quả trận nhận MenuFace qua MenuPlate.Style. Ba sprite 9-slice nằm ở [Art/Menu](../../../Assets/Game/Art/Menu). Sửa MenuFace để đổi hình và viền, sửa ColorBlock trên từng nút để đổi màu theo trạng thái. MainMenuButtonMotion dùng thời gian thực khi tạm dừng.
+
+MenuBloom dùng ResearchTreeBloom với camera HDR riêng và Volume URP cục bộ. Mỗi Canvas gốc có nút dùng chung một lớp cộng sáng. Sprite MenuRim đi theo vị trí, góc và kích thước nút. Mức phát sáng tăng khi rê chuột hoặc chọn nút. Khi tắt Post processing hoặc không còn nút tương tác, camera và ảnh ghép dừng hiển thị. Máy thiếu HDR hoặc ARGBHalf vẫn hiển thị sprite gốc. Kiểm tra bằng Frame Debugger khi đổi tab, mở hộp thoại, tắt và bật lại hiệu ứng. Chưa đo chi phí GPU trên Player.
+
+Game lưu lựa chọn trong PlayerPrefs. Game bật hoặc tắt phần truyện khi tải, hiệu ứng trúng đòn, số khai thác và số sát thương. Các tùy chọn chỉ chi phối phần trình bày. Graphics điều khiển bóng chiếu và post processing trên camera chính sau bước kiểm tra cấu hình scene. Audio giữ khóa MasterVolume, bổ sung hệ số riêng cho tiếng chuông bình minh, hoàng hôn và tắt âm khi mất focus. Video dùng Screen.GetDisplayLayout và Screen.resolutions để lập danh sách. Apply áp dụng VSync và trên Player chuyển cửa sổ, chọn chế độ, độ phân giải. Automatic lấy kích thước màn hình, chế độ cửa sổ dùng 80% mỗi chiều. Quay lại khi chưa Apply sẽ bỏ thay đổi Video.
+
+Để kiểm tra, mở Settings từ MainMenu và Pause, chuyển bốn tab, thử hai đầu thanh âm lượng, chuyển tab rồi Back hoặc Esc. Trong bản desktop kiểm thêm máy nhiều màn hình. Có thể dùng Unity Profiler theo dõi Canvas.BuildBatch và GC khi rê chuột, kéo âm lượng và chuyển tab. Chưa đo chi phí trên Player. Xem GameFlowMenu.Settings.cs, GameFlowMenu.Video.cs và MenuPlate.cs trong Assets/Game/Scripts/UI.
+
+## Chọn trận và tổng kết bình minh
+
+GameFlowMenu.Dialogs tạo bảng chọn [ba slot](../SaveLoad/Usage.md) và bảng tổng kết bằng UGUI, dùng font Ticketing từ menu. Khi tạo bản đồ hoặc khôi phục thất bại, game đợi xử lý rollback và loading kết thúc rồi trở về MainMenu nếu scene vẫn lỗi. Bản đồ dự phòng hợp lệ tiếp tục chạy. Ba hộp OnGUI cũ đã được bỏ.
+
+Khi NightClosed phát tín hiệu, GameFlowMenu đóng cây nghiên cứu, giữ trạng thái camera và mô phỏng, khóa camera, dừng thời gian và SwarmSimulationSystem. Next phục hồi các giá trị trước đó. Đêm cuối đi thẳng tới kết quả trận. MatchReportService.LatestNight lấy chênh lệch giữa hai bình minh, gồm cả ban ngày. MatchStatistics đếm SwarmAgent địch nhận sát thương chí mạng một lần, tách dân khỏi tổng số đơn vị mất để tính quân mất. Các số này được lưu trong Player và snapshot báo cáo.
+
+Khi Expansion HUD đầy đủ đang ẩn, Recall villagers gọi ExpansionCommandService.RecallWorkers. ActionFeedbackPresentation đặt thông báo nghiên cứu phía trên cảnh báo pha trong bốn giây. DuskWarningPresentation dùng vùng mặt của frame Skull đầu tiên và ApproachBadge vẽ vòng, mũi tên xoay theo hướng cổng đã khám phá trong Dusk/Night. Nếu thay sprite sheet cần kiểm tra lại vùng cắt. Thử ở Game View bằng cách gọi dân, nghiên cứu, khám phá cổng, đợi bình minh và nhấn Next. Kiểm thời gian và camera trước và sau Next.
+
 ## Menu tạm dừng trong trận
 
 [Ảnh Pause](../../../Screenshots/GameFlow/PauseMenu.png) · [Ảnh Settings](../../../Screenshots/GameFlow/PauseSettings.png)
@@ -34,7 +54,7 @@ Material `Main Menu Title Glow.mat` dùng Underlay của TMP SDF với offset b�
 
 ## MainMenu Crown Wake
 
-Scene `MainMenu` hiển thị Crown Wake bằng font Ticketing. Material riêng `Main Menu Title Glow.mat` dùng atlas SDF tạo từ font Ticketing, với viền đen và quầng sáng trắng bám nét chữ. Bốn nút New Game, Continue, Settings và Quit nằm trong `Menu Buttons`; chỉnh `Vertical Layout Group > Spacing` để đổi khoảng cách (hiện là 30). Nhãn trạng thái nằm sau nút Quit trong cùng nhóm để giữ khoảng cách theo layout. Mặt nút bo góc, quầng sáng trắng và các trạng thái màu dùng thang xám. `MainMenuButtonMotion` bắt đầu một nhịp phóng nhẹ và sóng theo ký tự ngay khi rê chuột. Sóng chữ cũng chạy cách quãng theo thời gian unscaled. Nút Back ở Settings có cùng hiệu ứng. Grid `Vinland terrain` ghép RuleTile cỏ, tile nước và bọt nước từ gameplay thành ba Tilemap. `MenuDusk.png` phủ sắc tối lên phong cảnh.
+Scene `MainMenu` hiển thị Crown Wake bằng font Ticketing. Material riêng `Main Menu Title Glow.mat` dùng atlas SDF tạo từ font Ticketing, với viền đen và quầng sáng trắng bám nét chữ. Bốn nút New Game, Continue, Settings và Quit nằm trong `Menu Buttons`; chỉnh `Vertical Layout Group > Spacing` để đổi khoảng cách (hiện là 30). Nhãn trạng thái nằm sau nút Quit trong cùng nhóm để giữ khoảng cách theo layout. Mặt nút màu kem và vàng, viền pixel nhận Bloom khi chạy. `MainMenuButtonMotion` bắt đầu một nhịp phóng nhẹ và sóng theo ký tự ngay khi rê chuột. Sóng chữ cũng chạy cách quãng theo thời gian unscaled. Nút Back ở Settings có cùng hiệu ứng. Grid `Vinland terrain` ghép RuleTile cỏ, tile nước và bọt nước từ gameplay thành ba Tilemap. `MenuDusk.png` phủ sắc tối lên phong cảnh.
 
 Cảnh làng dùng các sprite có sẵn của dự án. `MenuVignetteActor` phát sprite frame từ các clip Pawn, Warrior, Archer và Sheep theo thời gian thực. Các nhân vật di chuyển qua lại hoặc lặp hoạt ảnh tại chỗ. Khi chặt cây hoặc đào vàng, thời điểm `TriggerGatherHit` đã lấy từ clip điều khiển shader `VignetteFlash` trên sprite tài nguyên. Flash giảm dần trong 0,15 giây. Bảy `MenuFirefly` bay và thay đổi alpha theo các chu kỳ lệch nhau. Các hiệu ứng dùng UGUI và chỉ chạy ở menu. Nút Continue và nhãn tình trạng bản lưu được nối trong scene, còn nội dung và thao tác tải vẫn do `GameFlowMenu.SaveLoad` xử lý.
 

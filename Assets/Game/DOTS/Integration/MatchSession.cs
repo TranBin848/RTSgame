@@ -18,8 +18,8 @@ public sealed class MatchSession : MonoBehaviour
     GameManager m_Game;
     bool m_ResultShown;
     public void ShowLoadedPause(CameraController camera) { m_Menu.PauseLoaded(camera); }
-    internal void InitializeSaveMenu(MatchCaptureService capture, MatchReportService reports, SaveContentCatalog content)
-        => m_Menu.InitializeSaveMenu(capture, reports, content);
+    internal void InitializeSaveMenu(MatchCaptureService capture, MatchReportService reports, SaveContentCatalog content, CameraController camera)
+        => m_Menu.InitializeSaveMenu(capture, reports, content, camera);
     internal MatchPauseState CapturePauseState(CameraController camera) => m_Menu.CapturePauseState(camera);
     internal void RestorePauseState(CameraController camera, MatchPauseState pause) => m_Menu.RestorePauseState(camera, pause);
     MatchReportService m_Reports;
@@ -59,6 +59,8 @@ public sealed class MatchSession : MonoBehaviour
         day.InitializeMatch(gameplay);
         m_ResultPanel.SetActive(false);
         m_ReplayButton.onClick.AddListener(m_Menu.Play);
+        MenuPlate.Style(m_ReplayButton, true);
+        MenuPlate.Style(m_MenuButton);
         m_MenuButton.onClick.AddListener(m_Menu.ReturnToMenu);
         if (m_ObjectiveLabel != null)
         {

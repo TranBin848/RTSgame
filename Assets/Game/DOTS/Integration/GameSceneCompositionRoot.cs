@@ -177,7 +177,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         var saveContent = Resources.Load<SaveContentCatalog>("ProceduralSaveCatalog");
         SaveCapture = gameObject.AddComponent<MatchCaptureService>();
         SaveCapture.Initialize(this, m_Bridge, m_Generator, m_Map, m_Game, m_DayNight, m_Waves, m_Fog, m_Camera, Reports, saveContent);
-        m_Match.InitializeSaveMenu(SaveCapture, Reports, saveContent);
+        m_Match.InitializeSaveMenu(SaveCapture, Reports, saveContent, m_Camera);
         IsInitialized = true;
     }
 
@@ -228,7 +228,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
                     case IdleWorkerPanelUI ui: ui.Initialize(game, camera); break;
                     case MinimapFogUI ui: ui.Initialize(fog, map, camera, viewCamera, bridge); break;
                     case CursorManager cursor: cursor.Initialize(game, bridge, viewCamera); break;
-                    case GameFlowMenu menu: menu.InitializeResearchTree(game.ResearchTree); menu.InitializeMapStatus(generator); break;
+                    case GameFlowMenu menu: menu.InitializeResearchTree(game.ResearchTree); break;
                 }
         }
     }

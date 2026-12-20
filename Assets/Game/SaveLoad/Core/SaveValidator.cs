@@ -194,7 +194,7 @@ namespace RTS.SaveLoad
         static void Amounts(ResourceAmounts value)
         { Require(value.Wood >= 0 && value.Gold >= 0 && value.Meat >= 0, "Negative resource totals."); }
         static void Stats(StatisticsSaveData s)
-        { Amounts(s.Deposited); Amounts(s.Spent); Amounts(s.Granted); Require(s.IssuedCrates >= 0 && s.SupplyArrows >= 0 && s.UnitsLost >= 0 && s.ResearchCompleted >= 0 && s.TownHallDamage >= 0, "Invalid statistics."); }
+        { Amounts(s.Deposited); Amounts(s.Spent); Amounts(s.Granted); Require(s.IssuedCrates >= 0 && s.SupplyArrows >= 0 && s.EnemiesKilled >= 0 && s.WorkersLost >= 0 && s.UnitsLost >= s.WorkersLost && s.ResearchCompleted >= 0 && s.TownHallDamage >= 0, "Invalid statistics."); }
         static void Map(MapSaveData map)
         {
             Require(map != null && map.Width >= 32 && map.Height >= 32 && map.Width <= MaxDimension && map.Height <= MaxDimension

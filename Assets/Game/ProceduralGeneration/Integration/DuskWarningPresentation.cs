@@ -65,7 +65,7 @@ public sealed class DuskWarningPresentation : MonoBehaviour
         if (phase == DayNightPhase.Dusk)
         {
             DuskSignalCount++;
-            if (isActiveAndEnabled) m_Audio.Play();
+            if (isActiveAndEnabled) m_Audio.PlayOneShot(m_Bell, GameFlowMenu.AlertVolume);
         }
         RefreshPresentation();
     }
@@ -134,14 +134,24 @@ public sealed class DuskWarningPresentation : MonoBehaviour
         m_Detail = Label("Warning details", panel, new Vector2(550, 43), new Vector2(0, -16), 16);
         m_Detail.gameObject.SetActive(false);
         m_Markers = new RectTransform[m_Map.GatewayCount]; m_Arrows = new RectTransform[m_Markers.Length];
+        var library = Resources.Load<RTS.DOTS.SwarmVisualLibrary>("DOTS/SwarmVisualLibrary");
+        var skull = library == null ? null : Array.Find(library.Visuals, visual => visual?.Name == "Skull")
+            ?.Frame(RTS.DOTS.SwarmState.Idle, 0, 0);
         for (int i = 0; i < m_Markers.Length; i++)
         {
-            var marker = NewRect("Known possible approach", m_Canvas, new Vector2(150, 65));
-            var arrow = Label("Direction", marker, new Vector2(36, 28), new Vector2(0, 20), 30);
-            arrow.text = "^"; arrow.color = m_Title.color; m_Arrows[i] = arrow.rectTransform;
-            var label = Label("Approach label", marker, new Vector2(150, 40), new Vector2(0, -12), 15);
-            label.text = "! POSSIBLE\nAPPROACH"; label.color = m_Title.color;
+            var marker = NewRect("Known possible approach", m_Canvas, new Vector2(90, 90));
+            var arrow = NewRect("Bearing", marker, marker.sizeDelta);
+            arrow.gameObject.AddComponent<ApproachBadge>().raycastTarget = false;
+            m_Arrows[i] = arrow;
+            // Crop only the skull from the first 192 px idle frame.
             m_Markers[i] = marker;
+            if (skull == null) continue;
+            var face = NewRect("Skull", marker, new Vector2(36, 32)).gameObject.AddComponent<RawImage>();
+            face.raycastTarget = false;
+            face.texture = skull.texture;
+            var frame = skull.rect;
+            face.uvRect = new Rect((frame.x + 83) / face.texture.width, (frame.y + 101) / face.texture.height,
+                38f / face.texture.width, 32f / face.texture.height);
         }
     }
 

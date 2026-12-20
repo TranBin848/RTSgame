@@ -98,6 +98,8 @@ Các tài liệu này phục vụ phát triển tiếp dự án, bàn giao và g
 
 ## Tài liệu module
 
+- [Danh sách SFX và nhạc theo tính năng, kèm từ khóa tìm kiếm](Modules/AudioChecklist.md)
+
 - [Glow cho HUD và sprite](Modules/Glow/Design.md) — cách tạo preset, phân cấp thị giác và kiểm thử.
 
 [D4 Validation và ngoại lệ DI17/11](Modules/DependencyInjection/D4-Validation.md) là trạng thái mới nhất; S8 đã được người dùng xác nhận checklist, S9 đang build/đo. Giữ các ghi chú draft bên dưới như lịch sử.

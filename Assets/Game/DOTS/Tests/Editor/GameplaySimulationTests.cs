@@ -888,11 +888,15 @@ namespace RTS.DOTS.Tests
 
         [Test] public void MatchLedgerCountsResolvedDamageAndDeathsDespiteHealingOrVisualDrops()
         {
+            var enemy = Enemy(new float2(25));
+            m_Combat.QueueDamage(enemy, 10000);
             var hall = Building(new float2(15)); var worker = Actor(GameplayKind.Worker, new float2(5));
             m_Combat.QueueDamage(hall, 30); m_Combat.QueueDamage(worker, 120); Tick();
             Assert.That(m_Gameplay.Statistics.TownHallDamage, Is.EqualTo(30)); Assert.That(m_Gameplay.Statistics.UnitsLost, Is.EqualTo(1));
             var body = EM.GetComponentData<CombatBody>(hall); body.Health = 100; EM.SetComponentData(hall, body);
             m_Combat.QueueDamage(hall, 20); m_Combat.QueueDamage(worker, 10); Tick();
+            Assert.That(m_Gameplay.Statistics.EnemiesKilled, Is.EqualTo(1));
+            Assert.That(m_Gameplay.Statistics.WorkersLost, Is.EqualTo(1));
             Assert.That(m_Gameplay.Statistics.TownHallDamage, Is.EqualTo(50)); Assert.That(m_Gameplay.Statistics.UnitsLost, Is.EqualTo(1));
             m_Combat.QueueDamage(hall, 1000); Tick();
             Assert.That(m_Gameplay.Statistics.TownHallDamage, Is.EqualTo(130), "overkill must be capped to pre-hit HP");

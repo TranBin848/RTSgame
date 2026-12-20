@@ -46,21 +46,31 @@ public sealed partial class GameFlowMenu : MonoBehaviour
     void Awake()
     {
         InitializeSeedPanel();
+        if (gameObject.scene.name == "MainMenu" || gameObject.scene.name == "ProceduralGame")
+            InitializeSettings();
         if (gameObject.scene.name == "MainMenu") StartCoroutine(KingdomLoading.Warmup());
         Time.timeScale = KingdomLoading.Active || MatchLoadBootstrap.IsLoading || ProceduralMapRuntime.HasFailed ? 0f : 1f;
-        AudioListener.volume = PlayerPrefs.GetFloat(VolumeKey, 1f);
+        RefreshVolume();
         if (m_VolumeSlider != null) m_VolumeSlider.SetValueWithoutNotify(AudioListener.volume);
         if (m_OptionsPanel != null) m_OptionsPanel.SetActive(false);
         if (m_PausePanel != null) m_PausePanel.SetActive(false);
     }
 
-    ProceduralMapAuthoring m_MapStatus;
-    public void InitializeMapStatus(ProceduralMapAuthoring map) => m_MapStatus = map;
-    bool m_FallbackNoticeClosed;
-
     void Update()
     {
         if (KingdomLoading.Active) return;
+        if (m_SettingsFrame && m_OptionsPanel.activeSelf) FitSettings();
+        if (gameObject.scene.name == "ProceduralGame" && ProceduralMapRuntime.HasFailed && !MatchLoadBootstrap.IsLoading)
+        {
+            ReturnToMenu();
+            return;
+        }
+        if (m_Dialog)
+        {
+            FitDialog();
+            if (!m_ShowingNight && Input.GetKeyDown(KeyCode.Escape)) DismissDialog();
+            return;
+        }
         UpdateSeedPanel();
         if (m_Match?.IsMatchOver == true || SaveOperationBlocksNavigation) return;
         if (m_ResearchTree != null && m_ResearchTree.BlocksGameplayInput) return;
@@ -68,33 +78,6 @@ public sealed partial class GameFlowMenu : MonoBehaviour
         if (m_SeedOpen && m_NewGamePanel.gameObject.activeInHierarchy) { CancelNewGame(); return; }
         if (m_OptionsPanel != null && m_OptionsPanel.activeSelf) Back();
         else if (m_PausePanel != null) { if (m_PausePanel.activeSelf) Resume(); else Pause(); }
-    }
-
-    void OnGUI()
-    {
-        if (KingdomLoading.Active || MatchLoadBootstrap.IsLoading) return;
-        if (ProceduralMapRuntime.HasFailed)
-        {
-            GUILayout.BeginArea(new Rect((Screen.width-460)/2f,(Screen.height-230)/2f,460,230), GUI.skin.box);
-            string loadError = MatchLoadBootstrap.HasUnrecoverableFailure ? MatchLoadBootstrap.LastError : null;
-            GUILayout.Label(loadError != null ? "Không thể khôi phục trận đấu" : "Không thể chuẩn bị bản đồ");
-            GUILayout.Label(loadError ?? "Trận đấu chưa bắt đầu. Bạn có thể thử lại hoặc trở về menu.");
-            if(loadError == null && GUILayout.Button("Thử lại"))Play();
-            if(GUILayout.Button("Về menu"))ReturnToMenu();
-            if(GUILayout.Button("Thoát"))Exit();
-            GUILayout.EndArea();
-        }
-        else if(!m_FallbackNoticeClosed && SceneManager.GetActiveScene().name=="ProceduralGame")
-        {
-            var generator=m_MapStatus;
-            if(generator!=null && generator.UsedFallback)
-            {
-                GUILayout.BeginArea(new Rect((Screen.width-460)/2f,Screen.height-125,460,74),GUI.skin.box);
-                GUILayout.Label("Đã dùng bản đồ dự phòng cùng bố cục và tài nguyên.");
-                if(GUILayout.Button("Đã hiểu"))m_FallbackNoticeClosed=true;
-                GUILayout.EndArea();
-            }
-        }
     }
 
     public void Play()
@@ -113,7 +96,7 @@ public sealed partial class GameFlowMenu : MonoBehaviour
     public void Pause()
     {
         if (m_Match?.IsMatchOver == true || (KingdomLoading.Active && !MatchLoadBootstrap.IsLoading)) return;
-        if (m_PausePanel == null) return;
+        if (m_ShowingNight || m_PausePanel == null) return;
         Time.timeScale = 0f;
         m_PausePanel.SetActive(true);
     }
@@ -132,6 +115,7 @@ public sealed partial class GameFlowMenu : MonoBehaviour
     public void ShowOptions()
     {
         if (m_Match?.IsMatchOver == true || SaveOperationBlocksNavigation) return;
+        if (m_SettingsFrame) OpenSettings();
         if (m_MainPanel != null) m_MainPanel.SetActive(false);
         if (m_PausePanel != null) m_PausePanel.SetActive(false);
         if (m_OptionsPanel != null) m_OptionsPanel.SetActive(true);
@@ -140,6 +124,7 @@ public sealed partial class GameFlowMenu : MonoBehaviour
     public void Back()
     {
         if (m_Match?.IsMatchOver == true) return;
+        PlayerPrefs.Save();
         if (m_OptionsPanel != null) m_OptionsPanel.SetActive(false);
         if (m_PausePanel != null) m_PausePanel.SetActive(true);
         else if (m_MainPanel != null) m_MainPanel.SetActive(true);
@@ -157,7 +142,8 @@ public sealed partial class GameFlowMenu : MonoBehaviour
     {
         m_SaveOperation = m_SceneChangeRequested = false;
         s_LoadNotice = null;
-        SetSaveStatus(message);
+        Debug.LogWarning(message);
+        SetSaveStatus("Could not start the match.");
     }
 
     void ChangeScene(string scene)
@@ -173,14 +159,15 @@ public sealed partial class GameFlowMenu : MonoBehaviour
         catch (System.Exception error)
         {
             m_SceneChangeRequested = false;
-            SetSaveStatus(error.Message);
+            Debug.LogException(error);
+            SetSaveStatus("Could not open the scene.");
         }
     }
 
     public void SetVolume(float value)
     {
-        AudioListener.volume = value;
         PlayerPrefs.SetFloat(VolumeKey, value);
+        RefreshVolume();
     }
 
     public void Exit()

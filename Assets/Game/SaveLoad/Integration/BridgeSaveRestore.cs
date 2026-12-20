@@ -221,5 +221,6 @@ public sealed partial class SwarmGameBridge
         MinDuration = p.MinDuration, MaxDuration = p.MaxDuration, DurationFactor = p.DurationFactor, Arc = (byte)(p.Arc ? 1 : 0), Spinning = (byte)(p.Spinning ? 1 : 0) };
     static ResourceTotals TotalsFromSave(ResourceAmounts x) => new() { Wood = x.Wood, Gold = x.Gold, Meat = x.Meat };
     internal static MatchStatistics StatsFromSave(StatisticsSaveData s) => new() { Deposited = TotalsFromSave(s.Deposited), Spent = TotalsFromSave(s.Spent), Granted = TotalsFromSave(s.Granted),
+        EnemiesKilled = s.EnemiesKilled, WorkersLost = s.WorkersLost,
         UnitsLost = s.UnitsLost, ResearchCompleted = s.ResearchCompleted, IssuedCrates = s.IssuedCrates, SupplyArrows = s.SupplyArrows, TownHallDamage = s.TownHallDamage };
 }

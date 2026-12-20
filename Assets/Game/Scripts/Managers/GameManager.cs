@@ -339,7 +339,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
 
     public void ShowGatherPopup(int amount, ResourceType resource, Vector3 position, Unit worker)
     {
-        if (amount <= 0) return;
+        if (!GameFlowMenu.GatherNumbers || amount <= 0) return;
         Color color;
         switch (resource)
         {

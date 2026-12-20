@@ -21,6 +21,11 @@ public sealed class LoadingScreen : MonoBehaviour
 
     public void StartStories(float setupSeconds, float holdSeconds)
     {
+        if (!GameFlowMenu.LoadingStories)
+        {
+            interval = 1f / StoryCount;
+            return;
+        }
         float fraction = Mathf.InverseLerp(MinimumStories, MaximumStories, StoryCount);
         float remaining = Mathf.Lerp(TargetSeconds.x, TargetSeconds.y, fraction) - setupSeconds - holdSeconds - ExitSeconds;
         // Preserve reading time even when activation takes longer on a slow machine.
@@ -75,7 +80,7 @@ public sealed class LoadingScreen : MonoBehaviour
     {
         group.alpha = alpha;
         float reveal = Mathf.SmoothStep(0, 1, elapsed / .7f);
-        Island.alpha = reveal;
+        Island.alpha = GameFlowMenu.LoadingStories ? reveal : 0;
         ProgressBar.alpha = reveal;
         liquid.SetVector("_Flow", new Vector4(age, alpha * .4f, 0, 0));
         liquid.SetVector("_Focus", new Vector4(-3, -3, 10, (float)Screen.width / Screen.height));

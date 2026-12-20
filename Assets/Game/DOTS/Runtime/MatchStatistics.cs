@@ -15,11 +15,12 @@ namespace RTS.DOTS
     public struct MatchStatistics : IComponentData
     {
         public ResourceTotals Deposited, Spent, Granted;
-        public int UnitsLost, ResearchCompleted, SupplyArrows, IssuedCrates;
+        public int UnitsLost, WorkersLost, EnemiesKilled, ResearchCompleted, SupplyArrows, IssuedCrates;
         public float TownHallDamage;
         public static MatchStatistics operator -(MatchStatistics a, MatchStatistics b) => new()
         {
             Deposited = a.Deposited - b.Deposited, Spent = a.Spent - b.Spent, Granted = a.Granted - b.Granted,
+            WorkersLost = a.WorkersLost - b.WorkersLost, EnemiesKilled = a.EnemiesKilled - b.EnemiesKilled,
             UnitsLost = a.UnitsLost - b.UnitsLost, ResearchCompleted = a.ResearchCompleted - b.ResearchCompleted,
             IssuedCrates = a.IssuedCrates - b.IssuedCrates, SupplyArrows = a.SupplyArrows - b.SupplyArrows,
             TownHallDamage = a.TownHallDamage - b.TownHallDamage
@@ -40,13 +41,24 @@ namespace RTS.DOTS
         // Called once per resolved damage batch, before writing health; healing cannot erase this counter.
         internal void RecordCombatStatistics(Entity target, CombatBody before, int damage)
         {
-            if (damage <= 0 || before.Health <= 0 || before.Faction != 0 || !EntityManager.HasComponent<GameplayActor>(target)) return;
+            if (damage <= 0 || before.Health <= 0) return;
+            if (before.Faction == 1 && before.Health <= damage && EntityManager.HasComponent<SwarmAgent>(target))
+            {
+                var totals = Statistics;
+                totals.EnemiesKilled++;
+                EntityManager.SetComponentData(WalletEntity, totals);
+                return;
+            }
+            if (before.Faction != 0 || !EntityManager.HasComponent<GameplayActor>(target)) return;
             var actor = EntityManager.GetComponentData<GameplayActor>(target);
             var stats = Statistics;
             if (EntityManager.HasComponent<GameplayDepot>(target) && EntityManager.GetComponentData<GameplayDepot>(target).TownHall != 0)
                 stats.TownHallDamage += math.min(before.Health, damage);
-            if (before.Health <= damage && (actor.Kind == GameplayKind.Worker || actor.Kind == GameplayKind.Soldier || actor.Kind == GameplayKind.Archer))
+            if (before.Health <= damage && (actor.Kind == GameplayKind.Worker || actor.Kind == GameplayKind.Soldier || actor.Kind == GameplayKind.Archer || actor.Kind == GameplayKind.Monk))
+            {
                 stats.UnitsLost++;
+                if (actor.Kind == GameplayKind.Worker) stats.WorkersLost++;
+            }
             EntityManager.SetComponentData(WalletEntity, stats);
         }
     }

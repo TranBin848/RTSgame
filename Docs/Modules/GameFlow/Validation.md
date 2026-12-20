@@ -1,5 +1,15 @@
 # Kiểm chứng Game Flow
 
+## Settings và nút pixel, 20/12/2026
+
+Ở 1920 × 1080 trong Play Mode, MainMenu nhận raycast đúng vào bốn tab. Mỗi lần chọn chỉ một trang hoạt động. Đã kiểm bật tắt Damage numbers, duyệt Windowed sang Fullscreen rồi quay lại, kiểm hai thanh Audio tại 50% có Fill rộng 260 trên 520. Trong ProceduralGame, tab Video hiển thị khi timeScale bằng 0, Post processing đổi được trên camera và được trả về giá trị ban đầu. Back mở lại Pause, timeScale vẫn bằng 0. Đã xem Game View ở MainMenu, Game, Audio, Video và Pause. Chưa thử chuyển màn hình hoặc đổi độ phân giải trong bản desktop.
+
+## Ba slot và tổng kết đêm, 20/12/2026
+
+Unity MCP, Game View 1920 × 1080, thư mục thử riêng trong Temp. Chọn New Game, seed 1543, slot 2. Đã thấy manual.json khi lưu tay và dawn.json sau khi chuyển pha qua API tới ngày 2. Bảng Night 1 survived giữ timeScale bằng 0. Next trả về 1. Continue cho chọn slot 2 với Day 2, seed 1543 và Autosave, khóa hai slot trống. Nút Recall villagers trả về 3 dân nhận lệnh. Đã xem thông báo Gathering Tools bằng sự kiện thử và kiểm tra mesh viền cùng mũi tên bằng marker đặt tạm trong Play Mode.
+
+EditMode đạt 172/172 trong hai nhóm RTS.SaveLoad.Tests và GameplaySimulationTests, gồm đọc dữ liệu thiếu hai bộ đếm mới và kiểm sát thương chí mạng. Chưa kiểm bản Player, toàn bộ năm đêm theo thời gian thật, lỗi ổ đĩa trong UI và thay trận nhiều lần.
+
 **Cập nhật prefab 30/11:** đã thay các Image tài nguyên bằng 12 prefab instance. Kiểm Play ghi đủ 8 frame trên 6 cây và 4 bụi cỏ, đủ 6 frame trên 2 cụm vàng; flash nhận ở cả cây chặt và vàng đào. Kiểm gameplay: 132 resource được khởi tạo và giữ Emission, đổi intensity/radius trên material có tác dụng, flash bật/tắt và ba shader không có lỗi biên dịch. [Chi tiết và giới hạn](../GameExperience/ResourceDecorationPrefabs.md). Đoạn kiểm Image bên dưới là phiên bản trước.
 
 Ngày 30/11, kiểm animation tài nguyên nền MainMenu trong Play Mode trong 2 giây: cả sáu cây đổi qua 8 sprite khác nhau; `Gold seam` và `Small gold seam` đều đổi qua 6 sprite khác nhau. Dữ liệu frame được lấy từ `Tree1Idle`, `GoldStone3` và `GoldStone1`, lưu trên các Image trong scene. Script kiểm tạm đã gỡ sau khi đạt. Chưa kiểm bản Player cho thay đổi animation này.

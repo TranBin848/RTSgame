@@ -10,7 +10,9 @@ public sealed class ExpansionHud : MonoBehaviour
     Camera m_Camera;
     GameObject m_Root;
     TextMeshProUGUI m_Preview, m_Result;
-    Button m_ResumeWorkers;
+    Button m_ResumeWorkers, m_Recall;
+    TextMeshProUGUI m_RecallStatus;
+    float m_StatusUntil;
     float m_NextRefresh;
     public string PreviewText => m_Preview != null ? m_Preview.text : "";
     public string ResultText => m_Result != null ? m_Result.text : "";
@@ -33,6 +35,18 @@ public sealed class ExpansionHud : MonoBehaviour
         panel.gameObject.SetActive(false);
         Refresh();
         m_Root.SetActive(showHud);
+        if (!showHud) BuildRecall(canvas);
+    }
+
+    void BuildRecall(Canvas canvas)
+    {
+        var bar = canvas.GetComponentInChildren<SharedActionBar>(true);
+        m_Recall = UnityEngine.Object.Instantiate(Resources.Load<Button>("UI/RecallButton"), canvas.transform);
+        m_Recall.onClick.AddListener(Recall);
+        var label = m_Recall.transform.Find("Recall").GetComponent<TextMeshProUGUI>();
+        label.color = MenuPlate.Ink;
+        m_RecallStatus = m_Recall.transform.Find("Recall status").GetComponent<TextMeshProUGUI>();
+        if (bar != null) label.font = m_RecallStatus.font = bar.LabelFont;
     }
     RectTransform Rect(string name, Transform parent, Vector2 size, Vector2 pos)
     {
@@ -50,7 +64,14 @@ public sealed class ExpansionHud : MonoBehaviour
         var label = Text(title, r.sizeDelta, Vector2.zero, 19); label.rectTransform.SetParent(r, false); label.alignment = TextAlignmentOptions.Center; label.text = title;
         return button;
     }
-    public void Recall() => m_Result.text = "Trú đến bình minh; có thể cho đi làm ban ngày.\n" + m_Service.RecallWorkers();
+    public void Recall()
+    {
+        var summary = m_Service.RecallWorkers();
+        m_Result.text = $"Returning {summary.Accepted}   Safe or returning {summary.AlreadyReturning}   Unable {summary.Rejected}";
+        if (m_RecallStatus == null) return;
+        m_RecallStatus.text = m_Result.text;
+        m_StatusUntil = Time.time + 4;
+    }
     public void ResumeWorkers()
     {
         var result = m_Service.ResumeWorkers();
@@ -59,7 +80,19 @@ public sealed class ExpansionHud : MonoBehaviour
             : "Chỉ cho dân đi làm vào ban ngày khi trận đang chạy.";
     }
     public void Rally() => m_Result.text = "Quanh tâm ±2 ô · " + m_Service.RallyArmy(m_Camera.transform.position);
-    void Update() { if (m_Root != null && m_Root.activeInHierarchy && Time.unscaledTime >= m_NextRefresh) { m_NextRefresh = Time.unscaledTime + .35f; Refresh(); } }
+    void Update()
+    {
+        if (m_Recall != null)
+        {
+            m_Recall.interactable = Time.timeScale > 0 && !m_Game.IsMatchOver && m_Game.CurrentPlacement == null;
+            if (Time.time >= m_StatusUntil && m_RecallStatus.text.Length > 0) m_RecallStatus.text = "";
+        }
+        if (m_Root != null && m_Root.activeInHierarchy && Time.unscaledTime >= m_NextRefresh)
+        {
+            m_NextRefresh = Time.unscaledTime + .35f;
+            Refresh();
+        }
+    }
     public void Refresh()
     {
         if (m_Service == null) return;
@@ -67,5 +100,9 @@ public sealed class ExpansionHud : MonoBehaviour
         m_Preview.transform.parent.gameObject.SetActive(m_Game.CurrentPlacement != null);
         if (m_Game.CurrentPlacement != null) m_Preview.text = m_Service.Preview(m_Game.CurrentPlacement);
     }
-    void OnDestroy() { if (m_Root != null) Destroy(m_Root); }
+    void OnDestroy()
+    {
+        if (m_Root != null) Destroy(m_Root);
+        if (m_Recall != null) Destroy(m_Recall.gameObject);
+    }
 }

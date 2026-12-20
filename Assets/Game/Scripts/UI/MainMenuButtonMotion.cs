@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 [RequireComponent(typeof(Button))]
-public sealed class MainMenuButtonMotion : MonoBehaviour, IPointerEnterHandler
+public sealed class MainMenuButtonMotion : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
     const float PunchDuration = 0.30f;
     const float WaveDuration = 0.90f;
@@ -15,12 +15,44 @@ public sealed class MainMenuButtonMotion : MonoBehaviour, IPointerEnterHandler
     float m_Punch = PunchDuration;
     float m_Wave = WaveDuration;
     float m_NextWave;
+    bool m_Hover;
+    Quaternion m_Rest;
+    float m_Tilt;
 
     void Awake()
     {
         m_Button = GetComponent<Button>();
         m_Label = GetComponentInChildren<TMP_Text>(true);
         m_BaseScale = transform.localScale;
+        m_Rest = transform.localRotation;
+    }
+
+    public bool Hovered => m_Hover;
+
+    void Start()
+    {
+        if (!m_Button.image) return;
+        var border = m_Button.image.transform.Find("Bloom rim");
+        if (!border) return;
+        var canvas = m_Button.image.canvas.rootCanvas;
+        var overlay = canvas.transform.Find("MenuBloom");
+        ResearchTreeBloom bloom;
+        if (overlay)
+        {
+            bloom = overlay.GetComponent<ResearchTreeBloom>();
+            if (!overlay.gameObject.activeSelf)
+            {
+                overlay.gameObject.SetActive(true);
+                bloom.Initialize(bloom.GetComponent<RawImage>(), (RectTransform)overlay, true);
+            }
+        }
+        else
+        {
+            bloom = Instantiate(Resources.Load<ResearchTreeBloom>("UI/MenuBloom"), canvas.transform);
+            bloom.name = "MenuBloom";
+            bloom.Initialize(bloom.GetComponent<RawImage>(), (RectTransform)bloom.transform, true);
+        }
+        bloom.AddFrame(border.GetComponent<Image>(), control: m_Button);
     }
 
     void OnEnable() => m_NextWave = Time.unscaledTime + Random.Range(3f, 7f);
@@ -28,12 +60,21 @@ public sealed class MainMenuButtonMotion : MonoBehaviour, IPointerEnterHandler
     public void OnPointerEnter(PointerEventData eventData)
     {
         if (!m_Button.IsInteractable()) return;
+        m_Hover = true;
         m_Punch = 0f;
         m_Wave = 0f;
     }
 
+    public void OnPointerExit(PointerEventData eventData) => m_Hover = false;
+
     void LateUpdate()
     {
+        float tilt = m_Hover && m_Button.IsInteractable() ? Mathf.Min(4, 700f / Mathf.Max(1, ((RectTransform)transform).rect.width)) : 0;
+        if (m_Tilt != tilt)
+        {
+            m_Tilt = Mathf.MoveTowards(m_Tilt, tilt, Time.unscaledDeltaTime * 36);
+            transform.localRotation = m_Rest * Quaternion.Euler(0, 0, m_Tilt);
+        }
         if (!m_Button.IsInteractable())
         {
             if (m_Punch < PunchDuration) ResetPunch();
@@ -92,6 +133,9 @@ public sealed class MainMenuButtonMotion : MonoBehaviour, IPointerEnterHandler
 
     void OnDisable()
     {
+        m_Hover = false;
+        m_Tilt = 0;
+        transform.localRotation = m_Rest;
         ResetPunch();
         ResetWave();
     }
