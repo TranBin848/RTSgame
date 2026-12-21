@@ -22,7 +22,9 @@ Khi Expansion HUD đầy đủ đang ẩn, Recall villagers gọi ExpansionComma
 
 [Ảnh Pause](../../../Screenshots/GameFlow/PauseMenu.png) · [Ảnh Settings](../../../Screenshots/GameFlow/PauseSettings.png)
 
-Trong ProceduralGame, GameFlowCanvas là instance của [PauseMenu.prefab](../../../Assets/Game/Prefabs/UI/PauseMenu.prefab). Mở prefab, bật PausePanel hoặc OptionsPanel riêng để chỉnh khung, hình lâu đài, chữ Ticketing và nút. Tắt cả hai sau khi xem trước. PauseButton trên HUD là nút mở. Nút Resume và phím Esc quay lại trận, Settings mở âm lượng và Back quay lại Pause.
+Trong ProceduralGame, GameFlowCanvas là instance của [PauseMenu.prefab](../../../Assets/Game/Prefabs/UI/PauseMenu.prefab). PauseButton dùng MenuButton với hai thanh vàng từ sprite MenuPanel. Nút 58 × 58 nằm bên trái minimap, cùng lề trên 24 và cách bản đồ 16 đơn vị ở độ phân giải chuẩn 1920 × 1080. GameFlowCanvas và HUD cùng co giãn theo chiều cao. Khi chỉnh kích thước minimap cần kiểm tra lại khoảng cách này.
+
+GameFlowMenu ẩn nút khi tải, tạm dừng, mở Settings, mở cây nghiên cứu chặn thao tác, hiện tổng kết hoặc kết thúc trận. Kiểm tra bằng cách bấm Pause rồi Resume, thử Esc và mở Settings rồi Back. Để chỉnh bố cục, mở PausePanel trong prefab và tắt lại sau khi xem trước.
 
 Các nút SaveManual, LoadManual, LoadDawn và SaveStatus đã được lưu trong prefab. GameFlowMenu.SaveLoad gắn sự kiện tại Start và dùng các slot Manual, Dawn của SaveSlotStorage. Nút tải mờ đi và không nhận click khi chưa có slot tương ứng. Khi đang chuyển từ MainMenu, lớp loading che HUD. Continue khôi phục trận ở trạng thái Pause. Main Menu và Quit Game giữ hành vi cũ.
 
@@ -54,7 +56,9 @@ Material `Main Menu Title Glow.mat` dùng Underlay của TMP SDF với offset b�
 
 ## MainMenu Crown Wake
 
-Scene `MainMenu` hiển thị Crown Wake bằng font Ticketing. Material riêng `Main Menu Title Glow.mat` dùng atlas SDF tạo từ font Ticketing, với viền đen và quầng sáng trắng bám nét chữ. Bốn nút New Game, Continue, Settings và Quit nằm trong `Menu Buttons`; chỉnh `Vertical Layout Group > Spacing` để đổi khoảng cách (hiện là 30). Nhãn trạng thái nằm sau nút Quit trong cùng nhóm để giữ khoảng cách theo layout. Mặt nút màu kem và vàng, viền pixel nhận Bloom khi chạy. `MainMenuButtonMotion` bắt đầu một nhịp phóng nhẹ và sóng theo ký tự ngay khi rê chuột. Sóng chữ cũng chạy cách quãng theo thời gian unscaled. Nút Back ở Settings có cùng hiệu ứng. Grid `Vinland terrain` ghép RuleTile cỏ, tile nước và bọt nước từ gameplay thành ba Tilemap. `MenuDusk.png` phủ sắc tối lên phong cảnh.
+Scene `MainMenu` hiển thị Crown Wake bằng font Ticketing. Tiêu đề dùng material gốc của font. Trong MenuCanvas > MenuBloom, trường Menu Title trỏ đến chữ Crown Wake. Shader MenuTitleEmission lấy nét chữ từ atlas SDF và đưa vào camera HDR chung. Chỉnh Title Emission để đổi cường độ và màu Bloom. Tắt Post processing hoặc mở Settings để kiểm tra quầng sáng biến mất. Bốn nút New Game, Continue, Settings và Quit nằm trong `Menu Buttons`; chỉnh `Vertical Layout Group > Spacing` để đổi khoảng cách (hiện là 30). Nhãn trạng thái nằm sau nút Quit trong cùng nhóm để giữ khoảng cách theo layout. Mặt nút màu kem và vàng, viền pixel nhận Bloom khi chạy. `MainMenuButtonMotion` bắt đầu một nhịp phóng nhẹ và sóng theo ký tự ngay khi rê chuột. Sóng chữ cũng chạy cách quãng theo thời gian unscaled. Nút Back ở Settings có cùng hiệu ứng. Grid `Vinland terrain` ghép RuleTile cỏ, tile nước và bọt nước từ gameplay thành ba Tilemap. `MenuDusk.png` phủ sắc tối lên phong cảnh.
+
+Trong trận, PauseButton và RecallButton (184 × 42, dùng cho cả Recall và Release) tắt đối tượng con `MenuFace/Bloom rim` trong prefab. Hai nút vẫn đổi màu và nghiêng khi rê chuột. MainMenuButtonMotion bỏ qua đăng ký Bloom khi viền bị tắt.
 
 Cảnh làng dùng các sprite có sẵn của dự án. `MenuVignetteActor` phát sprite frame từ các clip Pawn, Warrior, Archer và Sheep theo thời gian thực. Các nhân vật di chuyển qua lại hoặc lặp hoạt ảnh tại chỗ. Khi chặt cây hoặc đào vàng, thời điểm `TriggerGatherHit` đã lấy từ clip điều khiển shader `VignetteFlash` trên sprite tài nguyên. Flash giảm dần trong 0,15 giây. Bảy `MenuFirefly` bay và thay đổi alpha theo các chu kỳ lệch nhau. Các hiệu ứng dùng UGUI và chỉ chạy ở menu. Nút Continue và nhãn tình trạng bản lưu được nối trong scene, còn nội dung và thao tác tải vẫn do `GameFlowMenu.SaveLoad` xử lý.
 

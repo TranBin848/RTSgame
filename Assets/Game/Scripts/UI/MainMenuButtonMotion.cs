@@ -33,7 +33,7 @@ public sealed class MainMenuButtonMotion : MonoBehaviour, IPointerEnterHandler, 
     {
         if (!m_Button.image) return;
         var border = m_Button.image.transform.Find("Bloom rim");
-        if (!border) return;
+        if (!border || !border.gameObject.activeSelf) return;
         var canvas = m_Button.image.canvas.rootCanvas;
         var overlay = canvas.transform.Find("MenuBloom");
         ResearchTreeBloom bloom;

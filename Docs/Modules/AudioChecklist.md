@@ -1,5 +1,7 @@
 # Crown Wake • Danh sách tìm SFX và nhạc
 
+**21/12/2026** — [Triển khai, giới hạn và checklist nghe thử](Audio/README.md) · [69 file đã nhập, prompt và mã bản thu](Audio/ElevenLabs.csv). Các bảng bên dưới mô tả mục tiêu thiết kế ban đầu. Hai mục ghi “đã có” là chuông tổng hợp bằng code.
+
 **Chất âm** — Fantasy trung cổ, ấm và mộc vào ban ngày, nặng và căng vào ban đêm. Ưu tiên tiếng ngắn, rõ khi nhiều quân cùng đánh. Nhạc không lời để nghe được lệnh và cảnh báo.
 
 **Tìm trước** — Nhạc ngày và đêm, tiếng bấm, nhận lệnh, báo lỗi, khai thác, xây dựng, vũ khí, quái và báo nguy Nhà chính. Sau đó bổ sung nhạc menu, âm nền và biến thể nâng cấp.

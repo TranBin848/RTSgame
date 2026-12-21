@@ -263,6 +263,7 @@ public class EnemyWaveManager : MonoBehaviour
         m_StartedWaveCount = waveIndex + 1;
         using var sample = WaveStartedMarker.Auto();
         OnWaveStarted.Invoke(waveIndex);
+        CrownAudio.Play("Horn", .3f);
     }
 
     public float GetWaveStartNormalized(int waveIndex)

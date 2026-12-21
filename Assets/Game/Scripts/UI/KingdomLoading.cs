@@ -120,8 +120,8 @@ public sealed class KingdomLoading : MonoBehaviour
         float t = elapsed / screen.Duration;
         float progress = .65f * t + .35f * Mathf.SmoothStep(0, 1, t);
         if (ready && t >= 1) exitTime += dt;
-        float exit = Mathf.SmoothStep(0, 1, (exitTime - HoldSeconds) / screen.ExitSeconds);
-        screen.Draw(age, elapsed, entrance * (1 - exit), progress, Caption(progress));
+        float exit = Mathf.Clamp01((exitTime - HoldSeconds) / screen.ExitSeconds);
+        screen.Draw(age, elapsed, entrance, progress, Caption(progress), exit);
     }
 
     IEnumerator Load(bool restore)

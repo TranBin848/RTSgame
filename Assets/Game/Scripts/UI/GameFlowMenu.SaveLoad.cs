@@ -243,6 +243,7 @@ public sealed partial class GameFlowMenu
         {
             m_SaveOperation = false;
             SetSaveStatus("Cannot save this match yet.");
+            if (dawn == 0) CrownAudio.Play("Deny");
             yield break;
         }
         while (m_Capture.IsPending || m_Capture.IsCapturing) yield return null;
@@ -251,17 +252,24 @@ public sealed partial class GameFlowMenu
         {
             m_SaveOperation = false;
             SetSaveStatus("Could not capture the match.");
+            if (dawn == 0) CrownAudio.Play("Deny");
             yield break;
         }
         if (dawn > 0) snapshot.Reports.LastAutosavedNight = dawn;
         var storage = m_Slots;
         var write = Task.Run(() => storage.Write(slot, snapshot));
         while (!write.IsCompleted) yield return null;
-        if (write.IsFaulted) { Debug.LogException(write.Exception); SetSaveStatus("Save failed."); }
+        if (write.IsFaulted)
+        {
+            if (dawn == 0) CrownAudio.Play("Deny");
+            Debug.LogException(write.Exception);
+            SetSaveStatus("Save failed.");
+        }
         else
         {
             if (dawn > 0) m_Capture.LastAutosavedNight = dawn;
             SetSaveStatus(dawn == 0 ? "Game saved." : "Dawn save complete. Day " + snapshot.Clock.Day + ".");
+            if (dawn == 0) CrownAudio.Play("Paper");
         }
         yield return RefreshSlots();
     }

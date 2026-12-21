@@ -75,6 +75,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
     public void Toggle() { if (IsOpen) Close(); else Open(); }
     public void Open()
     {
+        CrownAudio.Play("Scroll");
         if (m_Research == null || IsOpen || m_Game.IsMatchOver || ProceduralMapRuntime.IsCompositionBlocked || Time.timeScale <= 0) return;
         m_Game.CancelBuildProcess();
         m_Game.ResetSelectionGesture();
@@ -161,6 +162,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
     }
     void Select(Node node)
     {
+        CrownAudio.Play("Splash", .13f);
         Pulse(node);
         m_Selected = node; m_Feedback = null;
         Refresh();

@@ -184,6 +184,7 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
         m_CurrentHealth = Mathf.Max(0, Mathf.CeilToInt(body.Health));
         // Death unregisters the unit from the scene services used by the damage popup.
         if (m_CurrentHealth < previousHealth) ShowDamagePopup(previousHealth - m_CurrentHealth);
+        CrownAudio.Actor(this, actor, m_CurrentHealth < previousHealth, body.Health <= 0, actor.AttackSequence != m_DotsAttackSequence);
         if (body.Health <= 0 && CurrentState != UnitState.Dead)
         {
             if (m_Collider != null && this is not SheepUnit) m_Collider.enabled = false;

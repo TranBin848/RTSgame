@@ -30,6 +30,19 @@ public sealed class ExpansionCommandService : IDisposable
     bool Known(Vector2 p) => m_Fog.IsInitialized && m_Fog.TryGetCellState(m_Fog.FogTilemap.WorldToCell(p), out var state, out _) && state != FogCellState.Unexplored;
     bool Allowed => Time.timeScale > 0 && m_Bridge.IsSceneBound && !m_Bridge.Simulation.Paused && !m_Bridge.Gameplay.IsMatchOver && !ProceduralMapRuntime.IsCompositionBlocked;
     public bool CanResumeWorkers => Allowed && m_Clock.CurrentPhase == DayNightPhase.Day;
+    public bool HasRecalledWorkers()
+    {
+        if (m_Disposed || !m_Bridge.IsSceneBound) return false;
+        foreach (var unit in m_Game.GetFriendlyUnits(true))
+        {
+            if (unit is not WorkerUnit worker || !worker || !worker.isActiveAndEnabled || !worker.IsDotsControlled) continue;
+            if (m_Bridge.Gameplay.TryGetWorker(worker.DotsEntity, out var state)
+                && (state.Phase == WorkPhase.ReturningToShelter || state.Phase == WorkPhase.Sheltered)
+                && m_Bridge.Gameplay.TryGetActor(worker.DotsEntity, out _, out var body) && body.Health > 0)
+                return true;
+        }
+        return false;
+    }
     public GroupCommandSummary ResumeWorkers()
     {
         var result = new GroupCommandSummary(); m_Group.Clear();

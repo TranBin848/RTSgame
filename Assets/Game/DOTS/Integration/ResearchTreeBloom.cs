@@ -22,6 +22,10 @@ public sealed class ResearchTreeBloom : MonoBehaviour
     RenderTexture m_Target;
     Image m_Hovered;
     bool m_Menu;
+    [SerializeField] TMPro.TextMeshProUGUI m_MenuTitle;
+    [SerializeField, ColorUsage(false, true)] Color m_TitleEmission = new(2f, 1.65f, 1.1f);
+    MeshRenderer m_TitleRenderer;
+    Material m_TitleMaterial;
 
     public bool IsAvailable => m_Camera != null && (m_Menu || m_Output.enabled);
 
@@ -91,7 +95,25 @@ public sealed class ResearchTreeBloom : MonoBehaviour
         data.volumeLayerMask = 1 << layer;
         data.renderPostProcessing = true;
         data.renderShadows = false;
+        if (menu && m_MenuTitle) InitializeTitle();
         m_Output.enabled = true;
+    }
+
+    void InitializeTitle()
+    {
+        var shader = Resources.Load<Shader>("MenuTitleEmission");
+        if (!shader || !shader.isSupported) return;
+        // Share TMP's live glyph mesh. Only its SDF fill enters the HDR camera.
+        m_MenuTitle.ForceMeshUpdate();
+        var proxy = new GameObject("Title emission") { layer = m_Stage.layer };
+        proxy.transform.SetParent(m_Stage.transform, false);
+        proxy.AddComponent<MeshFilter>().sharedMesh = m_MenuTitle.mesh;
+        m_TitleMaterial = new Material(shader) { mainTexture = m_MenuTitle.font.atlasTexture };
+        m_TitleMaterial.SetColor("_Emission", m_TitleEmission);
+        m_TitleRenderer = proxy.AddComponent<MeshRenderer>();
+        m_TitleRenderer.sharedMaterial = m_TitleMaterial;
+        m_TitleRenderer.shadowCastingMode = ShadowCastingMode.Off;
+        m_TitleRenderer.enabled = false;
     }
 
     public void SetHover(Image frame, bool hovered)
@@ -126,6 +148,8 @@ public sealed class ResearchTreeBloom : MonoBehaviour
         int topOrder = int.MinValue;
         if (m_Menu)
         {
+            bool showTitle = m_TitleRenderer && m_MenuTitle && m_MenuTitle.isActiveAndEnabled;
+            if (showTitle) topOrder = m_MenuTitle.canvas.sortingOrder;
             for (int i = m_Emitters.Count - 1; i >= 0; i--)
             {
                 var item = m_Emitters[i];
@@ -138,6 +162,19 @@ public sealed class ResearchTreeBloom : MonoBehaviour
                     topOrder = Mathf.Max(topOrder, item.Frame.canvas.sortingOrder);
             }
             bool visible = GameFlowMenu.PostEffects && topOrder != int.MinValue;
+            if (m_TitleRenderer)
+            {
+                m_TitleRenderer.enabled = visible && showTitle && topOrder == m_MenuTitle.canvas.sortingOrder;
+                if (m_TitleRenderer.enabled)
+                {
+                    var source = m_MenuTitle.rectTransform;
+                    var proxy = m_TitleRenderer.transform;
+                    var local = m_Viewport.InverseTransformPoint(source.position);
+                    proxy.localPosition = new Vector3(local.x, local.y, 10);
+                    proxy.localRotation = Quaternion.Inverse(m_Viewport.rotation) * source.rotation;
+                    proxy.localScale = m_Viewport.InverseTransformVector(source.TransformVector(Vector3.one));
+                }
+            }
             if (m_Output.enabled != visible) m_Output.enabled = visible;
             if (!visible)
             {
@@ -249,5 +286,6 @@ public sealed class ResearchTreeBloom : MonoBehaviour
         if (m_Profile != null) Destroy(m_Profile);
         if (m_EmitterMaterial != null) Destroy(m_EmitterMaterial);
         if (m_CompositeMaterial != null) Destroy(m_CompositeMaterial);
+        if (m_TitleMaterial != null) Destroy(m_TitleMaterial);
     }
 }

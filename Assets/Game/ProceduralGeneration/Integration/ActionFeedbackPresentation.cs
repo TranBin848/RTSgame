@@ -131,14 +131,31 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         switch (value.Kind)
         {
             case GameplayEventKind.Gather:
+                if (Visible(position)) CrownAudio.World(value.ResourceType == 0 ? "Chop" : value.ResourceType == 1 ? "Mine" : "Sack", position);
                 GatherCount++; break;
             case GameplayEventKind.Deposit:
+                CrownAudio.World(value.ResourceType == 1 ? "Coins" : value.ResourceType == 0 ? "Stake" : "Sack", position);
                 DepositCount++; Emit(position, m_Ring, new Color(1, .85f, .2f), .7f, .6f); break;
+            case GameplayEventKind.TrainComplete:
+                CrownAudio.Play("Ready"); break;
+            case GameplayEventKind.ConstructionMiddle:
+                CrownAudio.Play("Build"); break;
+            case GameplayEventKind.ConstructionComplete:
+                CrownAudio.Play("Complete"); break;
+            case GameplayEventKind.Treasure:
+                CrownAudio.Play("Coins"); break;
+            case GameplayEventKind.ExtraTree:
+                CrownAudio.Play("Fall"); break;
+            case GameplayEventKind.MonkHeal:
+                CrownAudio.Play("Heal", .14f, .6f); break;
             case GameplayEventKind.BeaconMark:
+                CrownAudio.World("Splash", position);
                 Emit(position, m_Ring, new Color(1, .38f, .08f), .9f, .8f); break;
             case GameplayEventKind.ResearchComplete:
                 ResearchCount++;
                 var id = m_Bridge.Gameplay.GetTechnologyId(value.RequestId);
+                if (id == "natures_wrath") CrownAudio.Play("Root");
+                CrownAudio.Play(id.StartsWith("combo_") ? "Unlock" : "Research");
                 m_Toast.text = "RESEARCHED  /  " + ResearchTreePanel.Title(id);
                 m_ToastRemaining = 4;
                 m_Toast.gameObject.SetActive(true);
@@ -147,7 +164,45 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         }
     }
 
-    void LateUpdate() => RefreshPresentation(Time.deltaTime);
+    float nextCombatSound;
+    void LateUpdate()
+    {
+        RefreshPresentation(Time.deltaTime);
+        if (!IsInitialized || !m_Bridge.IsSceneBound || Time.timeScale <= 0 || Time.time < nextCombatSound) return;
+        nextCombatSound = Time.time + .1f;
+        var data = m_Bridge.Simulation.RenderData;
+        for (int i = 0; i < data.Length; i++)
+        {
+            var item = data[i];
+            if (item.Age > .15f) continue;
+            var point = new Vector3(item.Position.x, item.Position.y);
+            if (item.Projectile != 0)
+            {
+                string cue = item.Effects switch
+                {
+                    var flags when (flags & ShotEffect.Lightning) != 0 => "Zap",
+                    var flags when (flags & ShotEffect.Frost) != 0 => "Ice",
+                    var flags when (flags & ShotEffect.Blast) != 0 => "Fire",
+                    var flags when (flags & (ShotEffect.Gravity | ShotEffect.Collapse)) != 0 => "Burst",
+                    var flags when (flags & (ShotEffect.Wave | ShotEffect.Rain)) != 0 => "Wind",
+                    _ => item.VisualId == MonkSpellVisuals.Bolt ? "Burst" : null
+                };
+                if (cue != null && Visible(point)) CrownAudio.World(cue, point, .15f, .32f);
+            }
+            else if (item.Faction == 1 && item.State is SwarmState.Attacking or SwarmState.Dead && Visible(point))
+            {
+                string cue = item.VisualId switch
+                {
+                    EnemyCombatVisuals.Gnoll => "Gnoll",
+                    EnemyCombatVisuals.Lancer => "Sentinel",
+                    EnemyCombatVisuals.Shaman => "Shaman",
+                    EnemyCombatVisuals.Minotaur => "Minotaur",
+                    _ => "Skull"
+                };
+                CrownAudio.World(cue, point, .18f, cue == "Minotaur" ? 5 : .65f);
+            }
+        }
+    }
 
     public void RefreshPresentation(float deltaTime)
     {
@@ -163,6 +218,8 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
                 var position = new Vector3(impact.Position.x, impact.Position.y, 0);
                 m_Game.ShowAmountPopup(impact.Amount, Color.white, position + Vector3.up * .8f, position, null, sizeScale: .85f);
             }
+            var point = new Vector3(impact.Position.x, impact.Position.y);
+            if (impact.Faction == 1 && Visible(point)) CrownAudio.World("Hit", point, .11f);
             if (!GameFlowMenu.HitEffects) continue;
             Emit(new Vector3(impact.Position.x, impact.Position.y), m_Impact,
                 impact.Faction == 0 ? new Color(.45f, .85f, 1) : new Color(1, .4f, .22f), .32f, .23f);

@@ -262,6 +262,7 @@ public class MinimapFogUI : MonoBehaviour, IPointerDownHandler, IDragHandler
         float normalizedY = Mathf.InverseLerp(rect.yMin, rect.yMax, localPoint.y);
         Vector3 worldPosition = GetWorldPositionFromNormalized(new Vector2(normalizedX, normalizedY));
         m_CameraController.FocusWorldPosition(worldPosition);
+        if (!eventData.dragging) CrownAudio.Play("Splash", .13f);
         UpdateCameraViewportRect();
     }
 

@@ -1,0 +1,57 @@
+# Âm thanh Crown Wake
+
+[Danh sách yêu cầu](../AudioChecklist.md) · [Bản thu và prompt](ElevenLabs.csv) · [Flow ElevenLabs](https://elevenlabs.io/app/flows/TW2bb1kBn0F6vHv6mBTX)
+
+## Phạm vi và dữ liệu
+
+Âm thanh offline cho MainMenu và ProceduralGame. Trong [CrownAudio](../../../Assets/Game/Resources/CrownAudio) có 5 bản nhạc dài MP3, 3 nhạc hiệu WAV, 4 âm nền WAV và 57 WAV hiệu ứng gồm 6 biến thể B. Tên file bỏ đuôi là khóa phát. Hai âm báo pha do DuskWarningPresentation và DawnReportPresentation tổng hợp riêng.
+
+Nguồn là ElevenLabs Music v2.5 và Sound Effects v3, tạo ngày 21/12/2026. CSV lưu generation_id và prompt của từng file đã chọn. WAV được giải mã từ MP3 đã tạo, PCM 16 bit, chuẩn hóa đỉnh 0,32 cho môi trường và 0,72 cho hiệu ứng và nhạc hiệu trước import. Dự toán 3.797 credit cho Flow, chưa đối soát phí thực tế. Đợt đầu có một số biến thể bị từ chối vì giới hạn hàng đợi. Tất cả 63 mục có bản thu. Khi phát hành cần đối chiếu quyền sử dụng và ghi công theo gói tại thời điểm tạo, xem [điều khoản ElevenLabs](https://elevenlabs.io/terms-of-use).
+
+## Luồng xử lý
+
+[GameFlowMenu](../../../Assets/Game/Scripts/UI/GameFlowMenu.cs) và [GameManager](../../../Assets/Game/Scripts/Managers/GameManager.cs) gắn [CrownAudio.cs](../../../Assets/Game/Scripts/UI/CrownAudio.cs) khi mở menu hoặc bắt đầu trận. Mỗi scene nạp clip trong Resources một lần. AudioListener dùng MasterVolume hiện có. Nhạc giảm dần trước khi đổi bài và hạ còn 28% khi pause, tải hoặc mở cây nghiên cứu. Nhạc Boss phủ lên nhạc đêm khi Minotaur trong tầm nhìn tấn công hoặc chết. MatchSession dừng nền và phát kết quả.
+
+[ActionFeedbackPresentation](../../../Assets/Game/ProceduralGeneration/Integration/ActionFeedbackPresentation.cs) nhận PresentationEvent cho thu hoạch, nộp kho, nghiên cứu, xây và huấn luyện. Unit so sánh HP và AttackSequence khi áp snapshot. Mỗi 0,1 giây đọc RenderData để tìm trạng thái mới của quái và đạn trong tầm nhìn. Lọc theo fog cho quái, theo camera cho âm thế giới. Giới hạn theo từng tên tiếng và dùng chung 12 nguồn, thêm nguồn ưu tiên cho Nhà chính và kết quả. Clip B phát xen kẽ, thay đổi cao độ theo bộ đếm cục bộ. Gameplay và file save không cần lưu bộ đếm này.
+
+## Đối chiếu checklist với file đã gắn
+
+| Tình huống | Clip và cách phát |
+| --- | --- |
+| Menu, tải truyện, chọn seed | Menu, Paper khi chuyển trang, Dice theo tên nút. Nhạc thuộc từng scene nên có thể ngắt giữa lúc tải. |
+| Chu kỳ, kết quả | Day, Dusk, Night, Boss, Relief, Retreat, Victory, Defeat. Relief và Retreat phát khi Night chuyển về Day. |
+| Môi trường | Forest và Dark lặp theo pha. Shore và Torch phát theo gợn nước và đèn lọt vào màn hình. |
+| UI, điều quân | Click, Cancel, Deny, Select, Move, Attack, Recall, Resume, Splash. Phản hồi theo nhóm dùng thời gian chờ chung. |
+| Lưu, tải, nghiên cứu | Quill, Paper, Scroll, Splash, Research, Unlock, Root. Lưu tay báo hoàn thành hoặc Deny nếu lỗi. Tự lưu không gọi âm xác nhận. |
+| Dân và tài nguyên | Step, Chop, Mine, Sack, Coins, Sheep. Fall theo ExtraTree. Stake dùng lại cho gỗ, xếp hàng và móng. |
+| Công trình | Build, Complete, Ready, Alarm, Damage, Collapse và Rubble. Báo Nhà chính có thời gian chờ 6 giây. |
+| Quân | Sword, Spear, Bow, Hit, Magic, Burst, Heal, Hurt, Death. Biến thể cao độ cho tháp, dùng chung Hit cho va chạm địch. |
+| Quái | Horn theo wave. Skull, Gnoll, Sentinel, Shaman và Minotaur theo animation state. |
+| Nâng cấp | Zap, Ice, Fire, Burst, Wind theo cờ ShotEffect. Ưu tiên một âm khi đạn mang nhiều cờ. |
+
+## Kiểm tra ngày 21/12/2026
+
+- Unity Test Runner EditMode qua 247/247 test trong cả hai lần chạy. Lần cuối sau khi gắn phản hồi lưu và minimap mất 100,54 giây, 0 lỗi và 0 bỏ qua. Đây là bộ hồi quy có sẵn của dự án.
+
+- Unity đọc được 69/69 clip bằng AudioClip.GetData, tổng 262,57 giây, đỉnh tuyệt đối từng clip từ 0,319 đến 0,990. Đã đối chiếu 69 mã riêng biệt và đủ file .meta. Chuông tạo bằng code nằm ngoài số này.
+- Trong Play Mode, MainMenu phát Menu. Đi qua luồng bắt đầu trận seed 1, bỏ qua thao tác ghi đè slot. ProceduralGame phát Day và Forest. Gọi SetPhase để rút ngắn thời gian chờ. Đã quan sát Dusk, Night, Dark, Torch, Skull, Horn, Hit, Hurt và Step. Pause giảm nhạc từ 0,16 xuống 0,0448 và Resume trả về 0,16. Kiểm tra chuyển pha này diễn ra trước bước cân âm.
+- Sau cân âm đã mở lại menu và trận seed 1, gọi OnPointerDown của minimap và thấy Splash phát. Gọi trực tiếp 58 khóa clip ngắn, cả 58 đều có AudioSource đang phát. Đã quan sát hai bản Chop xen kẽ. Gọi EndMatch(true) dừng nhạc và chọn Victory. Chưa chơi tự nhiên tới thắng hoặc thua, chưa ghi đè save để thử âm lưu tay.
+- Mức âm đo bằng dữ liệu mẫu và trạng thái AudioSource. Chưa nghiệm thu bằng tai, kiểm đủ từng trigger trong một trận hoặc đo trên Player.
+
+## Chạy và nghe lại
+
+Mở MainMenu, Play, chọn seed 1 và vào trận ở slot trống. Dùng checklist sau cho lần nghe trên máy người chơi.
+
+- [ ] Menu, đổi tab, chuyển seed, tải truyện, kéo âm lượng, mất focus. Kiểm tra cả khi thao tác bằng bàn phím.
+- [ ] Chọn một dân rồi một nhóm, ra lệnh, gọi về và thả ra. Thử đặt móng sai và thiếu tài nguyên.
+- [ ] Chặt, đào, xây, nộp kho, huấn luyện, hoàn tất nghiên cứu. So sánh hai biến thể khi nghe lặp.
+- [ ] Dusk, Night, tù và, chuông, Nhà chính bị đánh, bình minh. Kiểm tra nhạc có che cảnh báo và điểm nối vòng lặp.
+- [ ] Nghe lúc đông quân, từng loại quái, phép và nâng cấp. Kiểm tra ngoài camera và sau fog.
+- [ ] Pause, Resume, tải lại checkpoint, thắng, thua và trở về menu. Kiểm tra trùng nhạc, âm lịch sử và mất âm.
+
+## Giới hạn và đo hiệu năng
+
+Âm UI chung dùng Selectable dưới chuột và tên nút. Một số hành động dùng chung âm, gồm xác nhận, vị trí và hàng đợi. Phản hồi chọn quân dùng giáp và bước chân. Chưa có thoại thu riêng, định hướng tù và theo gateway, bản phối riêng cho từng tổ hợp nâng cấp, hoặc sự kiện riêng cho mọi thao tác lưu, hủy, minimap và cạn tài nguyên. Đạn cây và Monk dùng chung visual. Âm rễ phát khi mở Nature’s Wrath. Kiểm tra lại độ trễ và cân bằng bằng tai vì chuẩn hóa đỉnh chưa bảo đảm độ lớn cảm nhận. Các đoạn lặp dùng AudioSource.loop, chưa căn lại phách nhạc từng bài.
+
+Trong Profiler, so cùng seed, camera và đợt quái, ghi Audio Voices, DSP CPU, Total Audio Memory, GC Alloc và thời gian LateUpdate trong bản Player. Chú ý chi phí nạp toàn bộ clip khi vào scene và duyệt RenderData. Chưa đo hiệu năng Player.
+

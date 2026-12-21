@@ -99,6 +99,7 @@ Các tài liệu này phục vụ phát triển tiếp dự án, bàn giao và g
 ## Tài liệu module
 
 - [Danh sách SFX và nhạc theo tính năng, kèm từ khóa tìm kiếm](Modules/AudioChecklist.md)
+- [Âm thanh ElevenLabs trong Unity, bản thu và checklist nghe thử](Modules/Audio/README.md)
 
 - [Glow cho HUD và sprite](Modules/Glow/Design.md) — cách tạo preset, phân cấp thị giác và kiểm thử.
 

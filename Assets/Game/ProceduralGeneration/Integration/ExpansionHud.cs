@@ -11,7 +11,8 @@ public sealed class ExpansionHud : MonoBehaviour
     GameObject m_Root;
     TextMeshProUGUI m_Preview, m_Result;
     Button m_ResumeWorkers, m_Recall;
-    TextMeshProUGUI m_RecallStatus;
+    TextMeshProUGUI m_RecallLabel, m_RecallStatus;
+    bool m_Release;
     float m_StatusUntil;
     float m_NextRefresh;
     public string PreviewText => m_Preview != null ? m_Preview.text : "";
@@ -42,11 +43,30 @@ public sealed class ExpansionHud : MonoBehaviour
     {
         var bar = canvas.GetComponentInChildren<SharedActionBar>(true);
         m_Recall = UnityEngine.Object.Instantiate(Resources.Load<Button>("UI/RecallButton"), canvas.transform);
-        m_Recall.onClick.AddListener(Recall);
-        var label = m_Recall.transform.Find("Recall").GetComponent<TextMeshProUGUI>();
-        label.color = MenuPlate.Ink;
+        m_Recall.onClick.AddListener(ToggleRecall);
+        m_RecallLabel = m_Recall.transform.Find("Recall").GetComponent<TextMeshProUGUI>();
         m_RecallStatus = m_Recall.transform.Find("Recall status").GetComponent<TextMeshProUGUI>();
-        if (bar != null) label.font = m_RecallStatus.font = bar.LabelFont;
+        if (bar != null) m_RecallStatus.font = bar.LabelFont;
+        RefreshRecall();
+    }
+
+    void ToggleRecall()
+    {
+        // Ignore a stale click if dawn or a direct order changed the workers' state.
+        bool release = m_Release;
+        RefreshRecall();
+        if (release != m_Release || !m_Recall.interactable) return;
+        if (release) ResumeWorkers();
+        else Recall();
+    }
+
+    void RefreshRecall()
+    {
+        m_NextRefresh = Time.unscaledTime + .25f;
+        m_Release = m_Service.HasRecalledWorkers();
+        m_RecallLabel.text = m_Release ? "Release" : "Recall";
+        m_Recall.interactable = Time.timeScale > 0 && !m_Game.IsMatchOver && m_Game.CurrentPlacement == null
+            && (!m_Release || m_Service.CanResumeWorkers);
     }
     RectTransform Rect(string name, Transform parent, Vector2 size, Vector2 pos)
     {
@@ -67,24 +87,34 @@ public sealed class ExpansionHud : MonoBehaviour
     public void Recall()
     {
         var summary = m_Service.RecallWorkers();
+        CrownAudio.Play(summary.Accepted > 0 ? "Recall" : "Deny");
         m_Result.text = $"Returning {summary.Accepted}   Safe or returning {summary.AlreadyReturning}   Unable {summary.Rejected}";
         if (m_RecallStatus == null) return;
-        m_RecallStatus.text = m_Result.text;
+        RefreshRecall();
+        m_RecallStatus.text = m_Release && !m_Service.CanResumeWorkers ? "Release at dawn"
+            : summary.Accepted > 0 ? $"Returning: {summary.Accepted}" : "No workers available";
         m_StatusUntil = Time.time + 4;
     }
     public void ResumeWorkers()
     {
         var result = m_Service.ResumeWorkers();
+        CrownAudio.Play(result.Accepted > 0 ? "Resume" : "Deny");
         m_Result.text = m_Service.CanResumeWorkers
             ? $"Cho dân đi làm · Nhận {result.Accepted} · Từ chối {result.Rejected}"
             : "Chỉ cho dân đi làm vào ban ngày khi trận đang chạy.";
+        if (m_Recall == null) return;
+        RefreshRecall();
+        m_RecallStatus.text = $"Released: {result.Accepted}";
+        m_StatusUntil = Time.time + 4;
     }
     public void Rally() => m_Result.text = "Quanh tâm ±2 ô · " + m_Service.RallyArmy(m_Camera.transform.position);
     void Update()
     {
         if (m_Recall != null)
         {
-            m_Recall.interactable = Time.timeScale > 0 && !m_Game.IsMatchOver && m_Game.CurrentPlacement == null;
+            if (Time.unscaledTime >= m_NextRefresh) RefreshRecall();
+            if (Time.timeScale <= 0 || m_Game.IsMatchOver || m_Game.CurrentPlacement != null)
+                m_Recall.interactable = false;
             if (Time.time >= m_StatusUntil && m_RecallStatus.text.Length > 0) m_RecallStatus.text = "";
         }
         if (m_Root != null && m_Root.activeInHierarchy && Time.unscaledTime >= m_NextRefresh)

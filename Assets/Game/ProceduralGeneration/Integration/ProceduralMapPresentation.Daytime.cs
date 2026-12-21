@@ -134,6 +134,7 @@ public sealed partial class ProceduralMapPresentation
             else
             {
                 float pulse = Mathf.Sin(t * 1.4f) * .5f + .5f;
+                if (Time.frameCount % 30 == 0) CrownAudio.World("Shore", a.Home, .09f, 6);
                 a.Renderer.transform.localScale = new Vector3(.8f + pulse * .5f, .8f + pulse * .2f, 1);
                 a.Renderer.color = new Color(1, 1, 1, .18f + pulse * .35f);
             }

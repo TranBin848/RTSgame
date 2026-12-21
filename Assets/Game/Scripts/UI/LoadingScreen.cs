@@ -47,6 +47,8 @@ public sealed class LoadingScreen : MonoBehaviour
         group.blocksRaycasts = false;
         liquid = new Material(Art.Liquid);
         LiquidBackground.material = liquid;
+        // The backdrop still renders via _Flow while the root group is transparent.
+        LiquidBackground.canvasRenderer.cullTransparentMesh = false;
         LiquidBackground.color = Color.white;
         width = Fill.sizeDelta.x;
         stories = StoryDeck.GetComponentsInChildren<LoadingStory>(true);
@@ -76,16 +78,22 @@ public sealed class LoadingScreen : MonoBehaviour
 
     public void Begin() => group.blocksRaycasts = true;
 
-    public void Draw(float age, float elapsed, float alpha, float amount, string message)
+    int lastAudioPage;
+    public void Draw(float age, float elapsed, float alpha, float amount, string message, float exit = 0)
     {
-        group.alpha = alpha;
+        // ResearchLiquid reads _Flow.y directly, independent of CanvasGroup alpha.
+        // Keep it opaque until every illustration and label has disappeared.
+        group.alpha = alpha * (1 - Mathf.SmoothStep(0, 1, exit / .4f));
+        float backdrop = alpha * (1 - Mathf.SmoothStep(0, 1, (exit - .5f) / .5f));
         float reveal = Mathf.SmoothStep(0, 1, elapsed / .7f);
         Island.alpha = GameFlowMenu.LoadingStories ? reveal : 0;
         ProgressBar.alpha = reveal;
-        liquid.SetVector("_Flow", new Vector4(age, alpha * .4f, 0, 0));
+        liquid.SetVector("_Flow", new Vector4(age, backdrop * .4f, 0, 0));
         liquid.SetVector("_Focus", new Vector4(-3, -3, 10, (float)Screen.width / Screen.height));
-        // Hold the final illustration through the 100% pause and the fade to gameplay.
+        // Hold the final illustration through the 100% pause.
         int page = Mathf.Min(Mathf.FloorToInt(elapsed / interval), StoryCount - 1);
+        if (page > lastAudioPage && GameFlowMenu.LoadingStories) CrownAudio.Play("Paper", .15f);
+        lastAudioPage = page;
         int current = (first + page) % stories.Length;
         int next = (current + 1) % stories.Length;
         float fade = Mathf.Min(FadeSeconds, interval);

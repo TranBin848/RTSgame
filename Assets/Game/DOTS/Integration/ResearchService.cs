@@ -41,6 +41,8 @@ public sealed class ResearchService : IResearchService
     {
         if (ProceduralMapRuntime.IsCompositionBlocked || !m_Bridge.IsSceneBound) return ResearchResult.Unavailable;
         if (townHall == null || !townHall.IsDotsControlled) return ResearchResult.InvalidTownHall;
-        return m_Bridge.Gameplay.StartResearch(technologyId, townHall.DotsEntity);
+        var result = m_Bridge.Gameplay.StartResearch(technologyId, townHall.DotsEntity);
+        CrownAudio.Play(result == ResearchResult.Started ? "Quill" : "Deny");
+        return result;
     }
 }

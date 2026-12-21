@@ -1,5 +1,13 @@
 # E8 — mở rộng và chuẩn bị phòng thủ
 
+## Nút Recall và Release trong trận
+
+Khi Release hoặc tự ra lúc bình minh, dân đã trú rời cùng cửa nhưng mỗi người nhận một điểm đến riêng theo cách chọn vị trí của đơn vị mới huấn luyện. ProductionBuilding kiểm tra nền đi được và khoảng cách tối thiểu 1,2 đơn vị giữa các điểm đặt trước. Mỗi khung hình chỉ dọn danh sách một lần để giữ chỗ cho cả nhóm trước khi đồng bộ vị trí. Nếu cả 40 lần thử đều thất bại, dùng điểm ra mặc định. Dân có công việc cũ hợp lệ vẫn ưu tiên quay lại làm việc. Để kiểm tra, gọi ít nhất ba dân rảnh về, đợi tất cả vào nhà, thả ra rồi so sánh vị trí khi dừng.
+
+HUD gọn dùng [RecallButton.prefab](../../../Assets/Game/Resources/UI/RecallButton.prefab). Nhãn căn giữa theo nét chữ và dịch lên 3 đơn vị để trừ phần bóng dưới nút. Bấm **Recall** để gọi dân về. Khi có dân đang về hoặc đã trú, nút đổi thành **Release**. Bấm lần nữa vào ban ngày để hủy lệnh về hoặc cho dân ra làm tiếp. Lúc chạng vạng và ban đêm, Release bị khóa cho đến bình minh.
+
+ExpansionHud đọc trạng thái dân qua ExpansionCommandService mỗi 0,25 giây và kiểm tra lại khi bấm. Không lưu thêm cờ vào file save. Khi thử, kiểm tra cả lúc dân đang đi, khi đã vào nhà, sau khi tải trận và sau bình minh. Hai nút riêng bên dưới thuộc HUD mở rộng.
+
 ## Bổ sung cho dân đi làm ban ngày — 29/11/2026
 
 **Đã triển khai và kiểm trong Unity Editor:** nút **CHO DÂN ĐI LÀM** dưới nút GỌI DÂN VỀ cho phép người chơi hủy lệnh trú trong cùng ban ngày. Chỉ xử lý worker thuộc registry quân ta đang `ReturningToShelter` hoặc `Sheltered`, còn sống và đang active. Worker đang làm việc bình thường không bị đổi lệnh. Nút bị khóa trong Dusk/Night, pause hoặc trận kết thúc; service cũng kiểm điều kiện khi được gọi trực tiếp.

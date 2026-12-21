@@ -220,7 +220,10 @@ public class WorkerUnit : HumanoidUnit
             if (!m_Bridge.Gameplay.TryGetActor(DotsEntity, out _, out var self) || self.Health <= 0 || !m_Bridge.Gameplay.TryGetWorker(DotsEntity, out var worker)
                 || (worker.Phase != WorkPhase.Sheltered && worker.Phase != WorkPhase.ReturningToShelter)) return;
             if (worker.Phase == WorkPhase.Sheltered && m_ShelterTownHall != null)
-                m_Bridge.Gameplay.LeaveShelter(DotsEntity, (Vector2)m_ShelterTownHall.GetSpawnOrigin(), (Vector2)m_ShelterTownHall.GetSpawnExitDestination());
+            {
+                var exit = m_ShelterTownHall.ChooseDoorDestination(this, m_ShelterTownHall.GetSpawnExitDestination());
+                m_Bridge.Gameplay.LeaveShelter(DotsEntity, (Vector2)m_ShelterTownHall.GetSpawnOrigin(), (Vector2)exit);
+            }
             else m_Bridge.Gameplay.CancelWork(DotsEntity);
             if (m_ResumeConstruction != Entity.Null && m_Bridge.Gameplay.TryGetActor(m_ResumeConstruction, out _, out var buildBody) && buildBody.Health > 0
                 && m_Bridge.Gameplay.EntityManager.HasComponent<GameplayConstruction>(m_ResumeConstruction)
@@ -238,7 +241,7 @@ public class WorkerUnit : HumanoidUnit
         ShowFromShelter();
         m_IsReturningToShelter = false;
         transform.position = m_ShelterTownHall.GetSpawnOrigin();
-        MoveTo(m_ShelterTownHall.GetSpawnExitDestination());
+        MoveTo(m_ShelterTownHall.ChooseDoorDestination(this, m_ShelterTownHall.GetSpawnExitDestination()));
     }
 
     public bool TryAssignResourceNode(IResourceNode resourceNode)

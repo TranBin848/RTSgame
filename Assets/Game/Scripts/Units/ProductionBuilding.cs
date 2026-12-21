@@ -14,6 +14,7 @@ public abstract class ProductionBuilding : StructureUnit
     private float m_CurrentSpawnTimer;
     private int m_SpawnSequence;
     readonly System.Collections.Generic.Dictionary<Unit, Vector3> m_ExitDestinations = new();
+    int m_LastExitCleanupFrame = -1;
     readonly System.Collections.Generic.List<Unit> m_ReleasedExits = new();
     public int SaveSpawnSequence => m_SpawnSequence;
     public void RestoreSpawnSequence(int value) { m_SpawnSequence = value; }
@@ -85,6 +86,7 @@ public abstract class ProductionBuilding : StructureUnit
             m_SpawnQueue.Enqueue(new ProductionRequest(unitPrefab, trainDuration, queueUiId, completionMessage));
         }
         m_LastQueuedFrame = Time.frameCount;
+        CrownAudio.Play("Stake", .14f);
         return true;
     }
 
@@ -200,8 +202,11 @@ public abstract class ProductionBuilding : StructureUnit
     protected virtual void OnUnitSpawned() { }
     protected virtual bool UsesDoorExit => false;
 
-    Vector3 ChooseDoorDestination(Unit unit, Vector3 fallback)
+    void ClearVacatedExits()
     {
+        // Views still show the shelter until the next bridge sync. Keep this batch's reservations.
+        if (m_LastExitCleanupFrame == Time.frameCount) return;
+        m_LastExitCleanupFrame = Time.frameCount;
         foreach (var entry in m_ExitDestinations)
             if (entry.Key == null || !entry.Key.isActiveAndEnabled || entry.Key.CurrentState == UnitState.Dead
                 || (entry.Key.CurrentState != UnitState.Moving
@@ -209,8 +214,14 @@ public abstract class ProductionBuilding : StructureUnit
                 m_ReleasedExits.Add(entry.Key);
         foreach (var released in m_ReleasedExits) m_ExitDestinations.Remove(released);
         m_ReleasedExits.Clear();
+    }
 
-        // Sample the open half around the doorway, with a different phase for each birth.
+    internal Vector3 ChooseDoorDestination(Unit unit, Vector3 fallback)
+    {
+        if (!IsProductionInitialized) return fallback;
+        ClearVacatedExits();
+        m_ExitDestinations.Remove(unit);
+        // Sample the open half around the doorway, with a different phase for each unit.
         int sequence = m_SpawnSequence++;
         Vector3 forward = GetDefaultSpawnDirection();
         Vector3 side = new(-forward.y, forward.x, 0);

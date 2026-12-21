@@ -1,3 +1,6 @@
+[mcp_servers.elevenlabs-rtsgame2026]
+url = "https://api.elevenlabs.io/v1/mcp"
+
 [mcp_servers.ai-game-developer]
 enabled = true
 http_headers = { "Authorization" = "Bearer agd_pk_oq2ntYdFp9LeF7Y9cOZAO1OSa1eAAcicJjwBswkb0lY" }

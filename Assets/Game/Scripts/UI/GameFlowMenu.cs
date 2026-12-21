@@ -8,6 +8,7 @@ public sealed partial class GameFlowMenu : MonoBehaviour
 
     [SerializeField] GameObject m_MainPanel;
     [SerializeField] GameObject m_PausePanel;
+    [SerializeField] GameObject m_PauseButton;
     [SerializeField] GameObject m_OptionsPanel;
     [SerializeField] Slider m_VolumeSlider;
 
@@ -15,7 +16,12 @@ public sealed partial class GameFlowMenu : MonoBehaviour
     ResearchTreePanel m_ResearchTree;
     CameraController m_LoadedCamera;
     public void PauseLoaded(CameraController camera)
-    { m_LoadedCamera = camera; camera.LockCamera = true; Pause(); }
+    {
+        m_LoadedCamera = camera;
+        camera.LockCamera = true;
+        Pause();
+        CrownAudio.Play("Paper");
+    }
 
     internal MatchPauseState CapturePauseState(CameraController camera) => new()
     {
@@ -45,6 +51,7 @@ public sealed partial class GameFlowMenu : MonoBehaviour
 
     void Awake()
     {
+        if (gameObject.scene.name == "MainMenu") CrownAudio.Attach(gameObject);
         InitializeSeedPanel();
         if (gameObject.scene.name == "MainMenu" || gameObject.scene.name == "ProceduralGame")
             InitializeSettings();
@@ -56,8 +63,18 @@ public sealed partial class GameFlowMenu : MonoBehaviour
         if (m_PausePanel != null) m_PausePanel.SetActive(false);
     }
 
+    void RefreshPauseButton()
+    {
+        if (!m_PauseButton) return;
+        bool visible = !KingdomLoading.Active && !m_Dialog && !m_PausePanel.activeSelf
+            && !m_OptionsPanel.activeSelf && m_Match?.IsMatchOver != true
+            && (m_ResearchTree == null || !m_ResearchTree.BlocksGameplayInput);
+        if (m_PauseButton.activeSelf != visible) m_PauseButton.SetActive(visible);
+    }
+
     void Update()
     {
+        RefreshPauseButton();
         if (KingdomLoading.Active) return;
         if (m_SettingsFrame && m_OptionsPanel.activeSelf) FitSettings();
         if (gameObject.scene.name == "ProceduralGame" && ProceduralMapRuntime.HasFailed && !MatchLoadBootstrap.IsLoading)

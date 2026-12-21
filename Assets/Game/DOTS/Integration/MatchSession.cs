@@ -74,6 +74,7 @@ public sealed class MatchSession : MonoBehaviour
         if (m_Gameplay == null || !ProceduralMapRuntime.IsReady || ProceduralMapRuntime.IsCompositionBlocked || m_ResultShown) return;
         var outcome = m_Gameplay.EvaluateMatch(m_Day.CurrentDay);
         if (outcome == MatchOutcome.Running) return;
+        CrownAudio.EndMatch(outcome == MatchOutcome.Victory);
         m_ResultShown = true;
         m_Game.CancelBuildProcess();
         m_Menu.ClosePausePanels();

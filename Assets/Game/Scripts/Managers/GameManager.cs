@@ -122,6 +122,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         if (m_Composition != null && (!IsInitialized || m_Bridge == null || !m_Bridge.IsSceneBound))
             throw new System.InvalidOperationException("Gameplay must begin after scene dependencies and actors are bound.");
         m_SharedActionBar?.Bind(this);
+        CrownAudio.Attach(gameObject, this, m_DayNightCycleManager, ViewCamera);
         if (grantStartingResources) AddResources(100, 100, 100);
         if (m_DayNightCycleManager != null)
             m_DayNightCycleManager.OnPhaseChanged += HandleDayNightPhaseChanged;
@@ -562,6 +563,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         if (m_Bridge == null || !m_Bridge.TryFindEnemy(worldPoint, 0.65f, out var enemy)) return false;
         foreach (var selected in m_SelectedUnits)
             if (selected != null && selected.IsSelectable) selected.SetDotsTarget(enemy);
+        CrownAudio.Play("Attack");
         DisplayClickEffect(worldPoint);
         return true;
     }
@@ -598,6 +600,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         if (m_SelectedUnits.Count > 1)
         {
             MoveSelectedUnits(resolvedDestination);
+            CrownAudio.Play("Move");
             DisplayClickEffect(resolvedDestination);
             return;
         }
@@ -606,6 +609,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         {
             DisplayClickEffect(resolvedDestination);
             ActiveUnit.MoveTo(resolvedDestination, DestinationSource.PlayerClick);
+            CrownAudio.Play("Move");
         }
     }
     void handleClickOnPlayerUnit(Unit unit)
@@ -818,6 +822,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
             if (!m_SelectedUnits.Contains(unit))
             {
                 m_SelectedUnits.Add(unit);
+                if (!SnapshotFenced && Time.timeScale > 0) CrownAudio.Play(unit is ProductionBuilding ? "Stake" : "Select");
                 unit.Select();
             }
         }
@@ -1041,18 +1046,21 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
 
         if (!m_PlacementProcess.TryGetPlacementPosition(out Vector3 buildPosition))
         {
+            CrownAudio.Play("Deny");
             m_PlacementProcess.Shake();
             return;
         }
 
         if (!TryDeductResources(m_PlacementProcess.GoldCost, m_PlacementProcess.WoodCost))
         {
+            CrownAudio.Play("Deny");
             m_PlacementProcess.Shake();
             ShowTextPopup("Thiếu gỗ hoặc vàng", Color.red, buildPosition);
             return;
         }
 
         m_PlacementProcess.CleanUp();
+        CrownAudio.Play("Stake");
         new BuildingProcess(
             m_PlacementProcess.BuildAction,
             buildPosition,

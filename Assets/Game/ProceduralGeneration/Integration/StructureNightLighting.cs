@@ -146,6 +146,8 @@ public sealed class StructureNightLighting : MonoBehaviour
             emitter.Light.intensity = .45f * strength * flicker;
             emitter.Light.enabled = ActiveLocalLights < m_Definition.LocalLightBudget;
             if (emitter.Light.enabled) ActiveLocalLights++;
+            if (emitter.Light.enabled && Time.frameCount % 30 == 0)
+                CrownAudio.World("Torch", emitter.Light.transform.position, .08f * strength, 5);
         }
     }
 
