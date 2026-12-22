@@ -36,6 +36,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
     public ExpansionCommandService Expansion { get; private set; }
     public ExpansionHud ExpansionView { get; private set; }
     public MatchCaptureService SaveCapture { get; private set; }
+    internal TutorialDirector Guide { get; private set; }
     bool m_FinalizeLoad, m_RecoverLoad;
     SwarmGameBridge m_Bridge;
     SceneResourceNodeLocator m_Nodes;
@@ -79,6 +80,16 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
             }
             else { m_Waves.CaptureProceduralStartingRange(); m_Game.BeginGameplay(); m_Bridge.Simulation.Paused = KingdomLoading.Active; }
             m_MapPresentation.InitializeBushDecor(m_Game);
+            var progress = MatchLoadBootstrap.IsLoading ? MatchLoadBootstrap.Pending.TutorialStep
+                : GameFlowMenu.GuideRequested ? "Town" : "";
+            GameFlowMenu.GuideRequested = false;
+            var sequence = Resources.Load<TutorialSequence>("FirstDay");
+            if (sequence && sequence.Steps.Length > 0)
+            {
+                Guide = gameObject.AddComponent<TutorialDirector>();
+                Guide.Initialize(sequence, progress, m_Game, m_Camera, m_DayNight, m_Waves, m_Bridge, m_Generator.GeneratedResourceRoot, m_Fog,
+                    m_Minimap.GetComponentInParent<Canvas>(true));
+            }
             BindMilliseconds = timer.Elapsed.TotalMilliseconds;
             if (!m_FinalizeLoad) PublishReady();
         }
@@ -143,6 +154,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         if (tacticalPlan == null) throw new InvalidOperationException("ProceduralNightPlan resource is required.");
         m_Waves.InitializeTacticalPlan(tacticalPlan);
         m_Waves.Initialize(m_Game, m_Map, m_DayNight, m_Bridge, m_Generator);
+        m_Match.InitializeBestiary(m_Waves);
         m_MapPresentation.InitializeDaytimeClock(m_DayNight);
         m_MapPresentation.Initialize(m_Generator.GeneratedMap,m_Map,m_Generator.OriginCell,m_Fog);
         m_Minimap.InitializeLandmarks(m_MapPresentation);

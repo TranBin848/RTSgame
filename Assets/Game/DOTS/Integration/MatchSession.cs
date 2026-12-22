@@ -17,7 +17,11 @@ public sealed class MatchSession : MonoBehaviour
     DayNightCycleManager m_Day;
     GameManager m_Game;
     bool m_ResultShown;
+    RectTransform m_DefeatTitle;
+    Vector2 m_TitleOrigin;
+    float m_DefeatTime;
     public void ShowLoadedPause(CameraController camera) { m_Menu.PauseLoaded(camera); }
+    internal void InitializeBestiary(EnemyWaveManager waves) => m_Menu.InitializeBestiary(waves);
     internal void InitializeSaveMenu(MatchCaptureService capture, MatchReportService reports, SaveContentCatalog content, CameraController camera)
         => m_Menu.InitializeSaveMenu(capture, reports, content, camera);
     internal MatchPauseState CapturePauseState(CameraController camera) => m_Menu.CapturePauseState(camera);
@@ -71,6 +75,13 @@ public sealed class MatchSession : MonoBehaviour
 
     void LateUpdate()
     {
+        if (m_DefeatTitle != null)
+        {
+            float phase = (Time.unscaledTime - m_DefeatTime) * 2.8f;
+            m_DefeatTitle.localRotation = Quaternion.Euler(0, 0, 2.5f * Mathf.Sin(phase));
+            m_DefeatTitle.anchoredPosition = m_TitleOrigin + Vector2.up * (3f * Mathf.Sin(phase * 2));
+            return;
+        }
         if (m_Gameplay == null || !ProceduralMapRuntime.IsReady || ProceduralMapRuntime.IsCompositionBlocked || m_ResultShown) return;
         var outcome = m_Gameplay.EvaluateMatch(m_Day.CurrentDay);
         if (outcome == MatchOutcome.Running) return;
@@ -78,11 +89,30 @@ public sealed class MatchSession : MonoBehaviour
         m_ResultShown = true;
         m_Game.CancelBuildProcess();
         m_Menu.ClosePausePanels();
-        m_ResultLabel.text = outcome == MatchOutcome.Victory
-            ? $"VICTORY\nSurvived {m_SurvivalNights} nights!"
-            : $"DEFEAT\nYour last TownHall fell on day {m_Day.CurrentDay}.";
+        m_Reports?.Freeze();
+        if (outcome == MatchOutcome.Defeat)
+            ShowDefeat(m_Reports?.CompletedNight ?? Mathf.Max(0, m_Day.CurrentDay - 1));
+        else
+        {
+            m_ResultLabel.text = $"VICTORY\nSurvived {m_SurvivalNights} nights!";
+            if (m_Reports != null) m_ResultStatistics.text = "TỔNG TRẬN\n" + MatchReportText.Format(m_Reports.Total);
+        }
         m_ResultPanel.SetActive(true);
-        if (m_Reports != null) { m_Reports.Freeze(); m_ResultStatistics.text = "TỔNG TRẬN\n" + MatchReportText.Format(m_Reports.Total); }
         Time.timeScale = 0;
+    }
+
+    void ShowDefeat(int nights)
+    {
+        m_ReplayButton.gameObject.SetActive(false);
+        m_MenuButton.gameObject.SetActive(false);
+        m_ResultLabel.gameObject.SetActive(false);
+        if (m_ResultStatistics != null) m_ResultStatistics.gameObject.SetActive(false);
+        m_ResultPanel.GetComponent<Image>().color = new Color(.02f, .04f, .07f, .74f);
+        var dialog = Instantiate(Resources.Load<MatchDialogView>("UI/DefeatPanel"), m_ResultPanel.transform);
+        dialog.Hint.text = $"Bạn đã sống sót qua {nights} đêm.";
+        dialog.Footer.onClick.AddListener(m_Menu.ReturnToMenu);
+        m_DefeatTitle = dialog.Heading.rectTransform;
+        m_TitleOrigin = m_DefeatTitle.anchoredPosition;
+        m_DefeatTime = Time.unscaledTime;
     }
 }

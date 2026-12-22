@@ -111,7 +111,7 @@ public sealed partial class SwarmGameBridge
         node.Initialize(this, m_Map);
         if (m_ResourceEntities.TryGetValue(node, out var known) && Gameplay.EntityManager.Exists(known)) return known;
         Entity entity = Gameplay.CreateResource(new GameplayResource { Position = (Vector2)node.DotsCenter,
-            Radius = node.InteractionRadius, Type = (int)node.ResourceType, Capacity = node.MaxWorkers, ExternalId = node.GetInstanceID() });
+            Radius = node.DotsRadius, Type = (int)node.ResourceType, Capacity = node.MaxWorkers, ExternalId = node.GetInstanceID() });
         m_ResourceEntities[node] = entity; return entity;
     }
     public Entity ResourceEntity(IResourceNode node)
@@ -181,6 +181,8 @@ public sealed partial class SwarmGameBridge
         foreach (var deleted in m_DeletedResources) UnregisterResource(deleted);
     }
     public event System.Action<GameplayEvent> PresentationEvent;
+    internal event System.Action<StructureUnit> ConstructionStarted;
+    internal event System.Action<ProductionBuilding> TrainingStarted;
     void SynchronizeGameplay()
     {
         if (Gameplay == null || Gameplay.World == null || !Gameplay.World.IsCreated) return;
@@ -271,6 +273,7 @@ public sealed partial class SwarmGameBridge
             || Simulation.Paused || !CanUsePrefab(prefab)) return false;
         int id = m_NextRequestId++;
         if (!Gameplay.EnqueueTraining(building.DotsEntity, id, duration)) return false;
+        TrainingStarted?.Invoke(building);
         m_TrainingViews[id] = new TrainingView { Building = building, Prefab = prefab, Action = action, UiId = m_Game.EnqueueActionUI(action, building), Message = message };
         return true;
     }
@@ -278,7 +281,11 @@ public sealed partial class SwarmGameBridge
     {
         int id = m_NextRequestId++;
         if (Gameplay.BeginConstruction(ProxyFor(structure), duration, id))
-        { m_ConstructionViews[id] = process; m_SaveConstructionActions[structure.DotsEntity] = process.SaveAction; }
+        {
+            m_ConstructionViews[id] = process;
+            m_SaveConstructionActions[structure.DotsEntity] = process.SaveAction;
+            ConstructionStarted?.Invoke(structure);
+        }
     }
     public bool CanUsePrefab(GameObject prefab)
     {

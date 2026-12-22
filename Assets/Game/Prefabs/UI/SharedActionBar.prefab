@@ -5435,7 +5435,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Lancer
+  m_text: LANCER
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 7de5b2cb4c3682f49b52efad754eba73, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: 8bb7d9c5a12736340b8b0d61efea44b2, type: 2}
@@ -7860,9 +7860,9 @@ MonoBehaviour:
   m_KeyLabel: {fileID: 372969925001901587}
   m_ActionIcon: {fileID: 0}
   m_NameLabel: {fileID: 1047220894925481522}
-  m_AffordableColor: {r: 0.95686275, g: 0.79607844, b: 0.25882354, a: 1}
+  m_AffordableColor: {r: 0.25882354, g: 0.29411766, b: 0.34117648, a: 1}
   m_AffordableNameColor: {r: 0.9647059, g: 0.9607843, b: 0.9529412, a: 1}
-  m_AffordableTextMaterial: {fileID: 2100000, guid: c900835a6005e644dbee676db273a206, type: 2}
+  m_AffordableTextMaterial: {fileID: 2100000, guid: b2a19ef50c08c2643848e6cb51e02357, type: 2}
   m_GlowPreset: {fileID: 11400000, guid: 9e429a291ad762d4cb1fa60220f990dd, type: 2}
   m_GlowPadding: 8
   m_GlowIntensity: 0.4

@@ -20,6 +20,7 @@ public class CameraController : MonoBehaviour
     private Vector3 m_CurrentVelocity;
 
     public bool LockCamera { get; set; }
+    internal float ClampGuideZoom(float size) => Mathf.Clamp(size, m_MinZoom, m_MaxZoom);
     public Camera ViewCamera => m_MainCamera;
     public void RestoreLoadedView(RTS.SaveLoad.ViewSaveData view)
     {

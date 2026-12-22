@@ -49,6 +49,16 @@ public abstract class ResourceNodeBase : MonoBehaviour, IResourceNode
         ? resource.Claims >= resource.Capacity : m_ClaimedCount >= m_MaxWorkers;
     public int MaxWorkers => m_MaxWorkers;
     public Vector3 DotsCenter => m_Collider != null ? transform.TransformPoint(m_Collider.offset) : transform.position;
+    // Claims disable the blocking capsule, so its live bounds may be empty.
+    public float DotsRadius
+    {
+        get
+        {
+            if (m_Collider == null) return m_InteractionRadius;
+            Vector3 size = Vector3.Scale(m_Collider.size, transform.lossyScale);
+            return Mathf.Min(m_InteractionRadius, .5f * Mathf.Max(Mathf.Abs(size.x), Mathf.Abs(size.y)));
+        }
+    }
     public Vector3 ClickCenter => m_ClickCollider != null ? m_ClickCollider.bounds.center : transform.position;
     protected virtual void OnDestroy() { if (m_Bridge != null) m_Bridge.UnregisterResource(this); }
     public void ApplyDotsClaims(int claims)

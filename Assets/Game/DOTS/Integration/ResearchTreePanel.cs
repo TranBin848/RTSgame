@@ -103,7 +103,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
     {
         if (m_Research == null) return;
         if (m_Game.IsMatchOver) { Close(); m_Launcher.interactable = false; return; }
-        if (Input.GetKeyDown(KeyCode.T)) Toggle();
+        if (!m_Game.TutorialReading && Input.GetKeyDown(KeyCode.T)) Toggle();
         if (!IsOpen) return;
         if (Input.GetKeyDown(KeyCode.Escape)) { Close(); return; }
         if (Time.unscaledTime < m_NextRefresh) return;

@@ -130,6 +130,7 @@ public sealed partial class GameFlowMenu
 
     void OnDestroy()
     {
+        m_Bestiary?.Dispose();
         if (m_Reports != null)
         {
             m_Reports.NightClosed -= ShowNight;

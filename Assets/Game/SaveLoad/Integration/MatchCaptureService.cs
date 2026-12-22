@@ -124,13 +124,15 @@ public sealed class MatchCaptureService : MonoBehaviour
                     ActiveTechnologyId = state.Active != 0 ? m_Bridge.Gameplay.GetTechnologyId(state.Technology) : null,
                     ResearchTownHall = state.Active != 0 ? Id(state.TownHall) : 0, ResearchElapsed = state.Elapsed,
                     SurvivalNights = native.SurvivalNights, Statistics = Stats(native.Statistics) },
+                TutorialStep = m_Root.Guide?.Progress ?? "",
                 Clock = new ClockSaveData { Day = m_Clock.CurrentDay, Phase = (int)m_Clock.CurrentPhase, Elapsed = m_Clock.SavePhaseElapsed },
                 Wave = m_Waves.CaptureSaveState(),
                 Reports = new ReportSaveData { PreviousPhase = m_Reports.SavePreviousPhase, CompletedNight = m_Reports.CompletedNight,
                     PreviousDawn = Report(m_Reports.SavePreviousDawn), LatestNight = Report(m_Reports.LatestNight),
                     WarningConsumedDay = m_Clock.CurrentDay - (m_Clock.CurrentPhase == DayNightPhase.Day ? 1 : 0), LastAutosavedNight = LastAutosavedNight },
-                View = new ViewSaveData { Camera = new SaveVector { X = m_Camera.transform.position.x, Y = m_Camera.transform.position.y },
-                    Zoom = m_Camera.ViewCamera.orthographicSize,
+                View = new ViewSaveData { Camera = new SaveVector { X = m_Root.Guide?.SavePosition.x ?? m_Camera.transform.position.x,
+                        Y = m_Root.Guide?.SavePosition.y ?? m_Camera.transform.position.y },
+                    Zoom = m_Root.Guide?.SaveZoom ?? m_Camera.ViewCamera.orthographicSize,
                     Selection = m_Game.SelectedUnits.Where(x => x != null && x.IsDotsControlled && ids.ContainsKey(x.DotsEntity)).Select(x => Id(x.DotsEntity)).ToArray() }
             };
             ValidateClaims(snapshot);

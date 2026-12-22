@@ -21,35 +21,35 @@ MonoBehaviour:
   Nights:
   - Title: First defence
     Briefing: Melee pressure from one approach
-    Counts: 030000000300000004000000
+    Counts: 040000000400000004000000
     SpawnInterval: 2.4
     Delay: 8
     RangedEvery: 0
     Approach: 0
   - Title: Split the defence
     Briefing: Successive waves alternate approaches
-    Counts: 030000000400000005000000
+    Counts: 040000000500000005000000
     SpawnInterval: 2.1
     Delay: 8
     RangedEvery: 0
     Approach: 1
   - Title: Cover against ranged support
     Briefing: Melee backed by ranged attackers
-    Counts: 040000000500000005000000
+    Counts: 050000000500000006000000
     SpawnInterval: 1.9
     Delay: 7
     RangedEvery: 3
     Approach: 2
   - Title: Protect the expansion side
     Briefing: Pressure from the landmark-side route
-    Counts: 050000000500000006000000
+    Counts: 060000000600000007000000
     SpawnInterval: 1.7
     Delay: 6
     RangedEvery: 4
     Approach: 3
   - Title: The Minotaur
     Briefing: Minotaur leads the final wave. Spread out before the hammer sweep.
-    Counts: 030000000400000005000000
+    Counts: 040000000500000007000000
     SpawnInterval: 1.65
     Delay: 5
     RangedEvery: 2

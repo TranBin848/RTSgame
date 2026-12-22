@@ -1,3 +1,7 @@
+**22/12 — [Sổ tay quái và cân bằng năm đêm](Modules/Bestiary/Architecture.md)** gồm lịch 77 quái, thông báo lần đầu gặp và sổ tay trong menu tạm dừng.
+
+**22/12 — [Hướng dẫn đầu trận](Modules/Tutorial/Architecture.md)** gồm lựa chọn theo trận, tám bước tương tác, lưu tiến độ, gợi ý theo tình huống và kiểm thử seed 1543.
+
 **13/12 — [Cây công nghệ 50 node](Modules/Progression/EvolutionTree.md)** bổ sung 30 nâng cấp thường, 5 lựa chọn kết hợp, nền Liquid và checkpoint phiên bản 3. [Chỉnh giao diện bằng prefab và kiểm thử](Modules/Progression/ResearchTreeUI.md).
 
 **08/12 — Warrior combo:** Attack1 → Attack2, hai hit diện rộng theo thời gian ECS. [Thiết kế, tích hợp và kiểm chứng](Modules/DOTSGameplay/WarriorCombo.md).

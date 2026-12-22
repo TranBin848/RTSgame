@@ -15,6 +15,7 @@ namespace RTS.SaveLoad
         public PlayerSaveData Player;
         public ObjectSaveData[] Objects;
         public ClockSaveData Clock;
+        public string TutorialStep;
         public WaveSaveData Wave;
         public ReportSaveData Reports;
         public ViewSaveData View;

@@ -102,6 +102,10 @@ public class WaveProgressUI : MonoBehaviour
         {
             bool hasUpcomingWave = m_WaveManager.HasUpcomingWave;
             float seconds = hasUpcomingWave ? m_WaveManager.SecondsUntilNextWave : 0f;
+            // After the last wave starts, the next milestone is dawn.
+            if (!hasUpcomingWave && m_Clock != null && m_Clock.Definition != null && m_Clock.CurrentPhase == DayNightPhase.Night)
+                seconds = m_Clock.Definition.NightDuration - m_Clock.SavePhaseElapsed;
+            m_ThreatIcon.enabled = hasUpcomingWave;
             if (showsClock)
             {
                 m_PhaseMaterial.SetFloat(ProgressProperty, m_Clock.CycleNormalizedProgress);
@@ -113,7 +117,7 @@ public class WaveProgressUI : MonoBehaviour
                     : 1f);
             }
 
-            int centiseconds = hasUpcomingWave ? Mathf.Clamp(Mathf.CeilToInt(seconds * 100f), 0, 99999) : -1;
+            int centiseconds = Mathf.Clamp(Mathf.CeilToInt(seconds * 100f), 0, 99999);
             RefreshCountdown(centiseconds);
             return;
         }
@@ -144,12 +148,6 @@ public class WaveProgressUI : MonoBehaviour
     {
         if (centiseconds == m_LastCentiseconds) return;
         m_LastCentiseconds = centiseconds;
-        if (centiseconds < 0)
-        {
-            m_CountdownLabel.SetText("--.--");
-            return;
-        }
-
         m_CountdownText.Clear();
         if (centiseconds >= 10000) AppendCountdownDigit(centiseconds / 10000);
         AppendCountdownDigit(centiseconds / 1000 % 10);

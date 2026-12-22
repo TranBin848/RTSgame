@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8cd9b33f8227774e8166637494a226f, type: 3}
+  m_Name: FirstDay
+  m_EditorClassIdentifier: Assembly-CSharp::TutorialSequence
+  Font: {fileID: 12800000, guid: fb0e82ac37f86cd4db90c5c0a74308cd, type: 3}
+  Advisor: {fileID: -827712746, guid: 8408ab8473d45004cafc1170b61fce90, type: 3}
+  PanSeconds: 0.85
+  Steps:
+  - Id: 0
+    Title: Your Town Hall
+    Instructions: This is the heart of your kingdom. Protect it through the night.
+      Drag the map or use WASD to explore, and scroll to zoom.
+    Zoom: 5
+  - Id: 1
+    Title: Meet your villagers
+    Instructions: Click a villager to select them. A single villager can gather resources
+      or start a building.
+    Zoom: 4
+  - Id: 2
+    Title: Gather wood
+    Instructions: With a villager selected, click a tree. Wait for the first chop.
+      If you lose your selection, pick a villager again.
+    Zoom: 6
+  - Id: 3
+    Title: Stock the village
+    Instructions: Trees give wood, mines give gold and sheep provide meat. Workers
+      bring supplies back to storage. Watch the totals on your HUD.
+    Zoom: 6
+  - Id: 4
+    Title: Build a barracks
+    Instructions: Select one villager. Choose Build Barrack on the action bar and
+      click clear ground near town. Gather more wood or gold if needed.
+    Zoom: 8
+  - Id: 5
+    Title: Train a defender
+    Instructions: Let your builder finish the barracks. Then choose a warrior on
+      the action bar. Training starts when you can pay the cost.
+    Zoom: 7
+  - Id: 6
+    Title: Explore technologies
+    Instructions: Press T to open the technology tree. Inspect a branch, then close
+      it with Esc or T to return.
+    Zoom: 8
+  - Id: 7
+    Title: Before sunset
+    Instructions: Watch the day clock. Recall villagers before night and position
+      defenders near the Town Hall. Your first day begins when you finish.
+    Zoom: 9

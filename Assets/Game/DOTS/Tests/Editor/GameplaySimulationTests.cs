@@ -1266,6 +1266,41 @@ namespace RTS.DOTS.Tests
             m_Combat.QueueDamage(second, 1000); Tick(2);
             Assert.That(EM.GetComponentData<GameplayResource>(node).Claims, Is.Zero);
         }
+        [TestCase(0)]
+        [TestCase(1)]
+        public void WorkerMustReachResourceBeforeImpact(int type)
+        {
+            m_Gameplay.GatherOnImpact = true;
+            var worker = Actor(GameplayKind.Worker, new float2(9, 10));
+            var node = Resource(new float2(10), type);
+            Assert.That(m_Gameplay.AssignResource(worker, node), Is.True);
+            Tick();
+            Assert.That(m_Gameplay.TryGatherAtImpact(worker, type, out _), Is.False);
+            Tick(60);
+            Assert.That(m_Gameplay.TryGatherAtImpact(worker, type, out _), Is.True);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void BuilderClosesGapUntilContactOrBlockedCell(bool blocked)
+        {
+            var map = new byte[32 * 32];
+            System.Array.Fill(map, (byte)1);
+            if (blocked) map[10 * 32 + 10] = 0;
+            Configure(map);
+            var building = Building(new float2(10.5f));
+            var worker = Actor(GameplayKind.Worker, new float2(9.5f, 10.5f));
+            m_Gameplay.BeginConstruction(building, 5, 1);
+            m_Gameplay.AssignConstruction(worker, building);
+            Tick();
+            Assert.That(EM.GetComponentData<GameplayConstruction>(building).Elapsed, Is.Zero);
+            Tick(60);
+            Assert.That(EM.GetComponentData<GameplayConstruction>(building).Elapsed, Is.Positive);
+            float x = EM.GetComponentData<CombatBody>(worker).Position.x;
+            Assert.That(x, Is.GreaterThan(blocked ? 9.75f : 9.99f));
+            if (blocked) Assert.That(x, Is.LessThan(10));
+        }
+
         [Test] public void ConstructionPausesWithoutBuilderAndCompletesOnceAfterReassignment()
         {
             Entity building = Building(new float2(4)); m_Gameplay.BeginConstruction(building, 0.3f, 11);

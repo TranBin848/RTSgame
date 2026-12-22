@@ -6,7 +6,13 @@ Ngày triển khai: **16/11/2026**. Theo [BuildPlan S8](../Progression/BuildPlan
 
 ## 1. Mục tiêu và phạm vi
 
-ProceduralGame có một trận hữu hạn, mục tiêu nhìn thấy ngay trên màn hình, kết quả thắng/thua, chặn lệnh sau kết thúc, nút Play again và Main menu. S0 chưa có luồng kết thúc; mốc đề xuất 5 ngày được cụ thể hóa thành **sống qua 5 đêm**, thắng ở đầu ngày 6. Mất toàn bộ TownHall phe người chơi còn sống thì thua. Nếu TownHall cuối chết đúng biên bình minh, **thua ưu tiên trước thắng**.
+ProceduralGame có mục tiêu **sống qua 5 đêm**, thắng ở đầu ngày 6. Mất toàn bộ TownHall thì thua. Nếu TownHall cuối chết đúng biên bình minh, **thua ưu tiên trước thắng**.
+
+**22/12 — Màn thua.** `MatchSession` đóng băng báo cáo và hiện số đêm đã kết thúc từ `MatchReportService.CompletedNight`. Đêm đang diễn ra chưa được tính. Chỉ còn nút **Về màn hình chính** gọi `GameFlowMenu.ReturnToMenu`. Màn thắng giữ thống kê, Play again và Main menu.
+
+Prefab `Resources/UI/DefeatPanel` dùng khung viền vàng và font Ticketing cùng kiểu với bảng tổng kết đêm. `MatchSession.LateUpdate` dùng `Time.unscaledTime` để tiêu đề lắc ±2,5° và nhấp nhô ±3 đơn vị UI ngay cả khi dừng trận. Dòng số đêm và nút giữ vị trí cố định.
+
+Đã kiểm tra trong Unity Editor bằng cách đặt máu TownHall về 0 lúc mới vào trận và sau khi giả lập 3 lần chuyển qua bình minh. Kết quả lần lượt là 0 và 3 đêm. Sau khi thay panel, kiểm tra lại ca 3 đêm ở 1920×1080, xác nhận tiêu đề chuyển động khi dừng, chỉ có một nút và nút đưa về MainMenu với `Time.timeScale = 1`. Đã cập nhật kịch bản E10, chưa chạy lại bản Player.
 
 Không có tiếp tục trận sau game-over, save/load, offline, prestige, thêm tech hoặc dependency mới. Các giá trị 5 đêm/giá/thời lượng ban đầu là cấu hình thử nghiệm, không được coi là cân bằng đã nghiệm thu.
 

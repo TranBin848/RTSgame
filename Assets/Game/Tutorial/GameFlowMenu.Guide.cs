@@ -1,0 +1,47 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+public sealed partial class GameFlowMenu
+{
+    TutorialPanel m_Review;
+    int m_ReviewPage = -1;
+
+    void InstallFieldGuide()
+    {
+        var data = Resources.Load<TutorialSequence>("FirstDay");
+        if (!data || data.Steps.Length == 0) return;
+        var button = new GameObject("Field guide", typeof(RectTransform), typeof(Image), typeof(Button)).GetComponent<Button>();
+        var rect = (RectTransform)button.transform;
+        rect.SetParent(m_PausePanel.transform, false);
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+        rect.anchoredPosition = new Vector2(16, 16);
+        rect.sizeDelta = new Vector2(156, 48);
+        button.targetGraphic = button.GetComponent<Image>();
+        button.image.color = Ink;
+        var label = new GameObject("Caption", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+        label.transform.SetParent(rect, false);
+        label.rectTransform.sizeDelta = rect.sizeDelta;
+        label.font = data.Font;
+        label.fontSize = 24;
+        label.color = Gold;
+        label.alignment = TextAnchor.MiddleCenter;
+        label.text = "Field guide";
+        button.onClick.AddListener(NextPage);
+
+        void NextPage()
+        {
+            if (++m_ReviewPage >= data.Steps.Length) { CloseReview(); return; }
+            m_Review ??= new TutorialPanel(transform, data, NextPage, CloseReview, true);
+            var page = data.Steps[m_ReviewPage];
+            m_Review.Show(page.Title, page.Instructions, $"{m_ReviewPage + 1} / {data.Steps.Length}", true,
+                m_ReviewPage == data.Steps.Length - 1 ? "Finish" : "Next");
+            m_Review.Draw(null, 0);
+        }
+    }
+
+    void CloseReview()
+    {
+        m_ReviewPage = -1;
+        m_Review.Visible(false);
+    }
+}

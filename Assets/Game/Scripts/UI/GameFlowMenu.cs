@@ -56,6 +56,7 @@ public sealed partial class GameFlowMenu : MonoBehaviour
         if (gameObject.scene.name == "MainMenu" || gameObject.scene.name == "ProceduralGame")
             InitializeSettings();
         if (gameObject.scene.name == "MainMenu") StartCoroutine(KingdomLoading.Warmup());
+        if (m_PausePanel && gameObject.scene.name == "ProceduralGame") InstallFieldGuide();
         Time.timeScale = KingdomLoading.Active || MatchLoadBootstrap.IsLoading || ProceduralMapRuntime.HasFailed ? 0f : 1f;
         RefreshVolume();
         if (m_VolumeSlider != null) m_VolumeSlider.SetValueWithoutNotify(AudioListener.volume);
@@ -66,7 +67,7 @@ public sealed partial class GameFlowMenu : MonoBehaviour
     void RefreshPauseButton()
     {
         if (!m_PauseButton) return;
-        bool visible = !KingdomLoading.Active && !m_Dialog && !m_PausePanel.activeSelf
+        bool visible = !KingdomLoading.Active && !m_Dialog && !m_PausePanel.activeSelf && m_Bestiary?.Visible != true
             && !m_OptionsPanel.activeSelf && m_Match?.IsMatchOver != true
             && (m_ResearchTree == null || !m_ResearchTree.BlocksGameplayInput);
         if (m_PauseButton.activeSelf != visible) m_PauseButton.SetActive(visible);
@@ -76,7 +77,14 @@ public sealed partial class GameFlowMenu : MonoBehaviour
     {
         RefreshPauseButton();
         if (KingdomLoading.Active) return;
+        if (UpdateBestiary()) return;
         if (m_SettingsFrame && m_OptionsPanel.activeSelf) FitSettings();
+        if (m_ReviewPage >= 0)
+        {
+            if (!m_PausePanel.activeInHierarchy || Input.GetKeyDown(KeyCode.Escape)) CloseReview();
+            else m_Review.Draw(null, 0);
+            return;
+        }
         if (gameObject.scene.name == "ProceduralGame" && ProceduralMapRuntime.HasFailed && !MatchLoadBootstrap.IsLoading)
         {
             ReturnToMenu();
@@ -106,6 +114,7 @@ public sealed partial class GameFlowMenu : MonoBehaviour
 
     public void ClosePausePanels()
     {
+        m_Bestiary?.Hide();
         if (m_PausePanel != null) m_PausePanel.SetActive(false);
         if (m_OptionsPanel != null) m_OptionsPanel.SetActive(false);
     }

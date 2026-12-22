@@ -45,6 +45,7 @@ public class DayNightCycleManager : MonoBehaviour
 
     private float m_PhaseTimer;
     public bool SnapshotFenced { get; set; }
+    internal bool TutorialHold { get; set; }
     public float SavePhaseElapsed => m_PhaseTimer;
     private bool m_HasStarted;
 
@@ -110,7 +111,7 @@ public class DayNightCycleManager : MonoBehaviour
 
     void Tick(float deltaTime)
     {
-        if (SnapshotFenced) return;
+        if (SnapshotFenced || TutorialHold) return;
         if (m_Match?.World.GetExistingSystemManaged<RTS.DOTS.SwarmSimulationSystem>()?.Paused == true) return;
         if (m_Match?.IsMatchOver == true || deltaTime <= 0 || float.IsNaN(deltaTime) || float.IsInfinity(deltaTime)) return;
         if (ProceduralMapRuntime.IsCompositionBlocked || (ProceduralMapRuntime.IsActive && !ProceduralMapRuntime.IsReady))

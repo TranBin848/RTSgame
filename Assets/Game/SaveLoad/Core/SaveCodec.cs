@@ -61,6 +61,8 @@ namespace RTS.SaveLoad
                     && (string)envelope["checksum"] == SaveCatalog.Hash(payloadBytes), "Save checksum/size mismatch.");
                 var token = Parse(payload);
                 ValidateTokens(token);
+                // Saves predating the guide resume directly in gameplay.
+                if (token["TutorialStep"] == null) token["TutorialStep"] = "";
                 ValidateShape(token, typeof(MatchSaveData));
                 var snapshot = token.ToObject<MatchSaveData>(Serializer());
                 SaveValidator.Validate(snapshot, m_Catalog);

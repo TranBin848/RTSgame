@@ -98,7 +98,7 @@ namespace RTS.DOTS
                 {
                     if (!Alive(worker.Structure) || !Construction.HasComponent(worker.Structure) || Construction[worker.Structure].Active == 0)
                     { worker.Structure = Entity.Null; worker.Phase = WorkPhase.None; actor.Task = GameplayTask.None; actor.State = GameplayState.Idle; }
-                    else if (Distance(body, Bodies[worker.Structure]) <= GameplayWorker.ConstructionReach)
+                    else if (AtConstructionSite(body, Bodies[worker.Structure], ref actor))
                     {
                         var build = Construction[worker.Structure];
                         if (build.Worker == Entity.Null || build.Worker == entity || !Alive(build.Worker))
@@ -107,7 +107,6 @@ namespace RTS.DOTS
                             actor.Moving = 0; actor.State = GameplayState.Building;
                         }
                     }
-                    else Approach(ref actor, Bodies[worker.Structure].Position);
                 }
                 else if (worker.Phase == WorkPhase.Gathering || worker.Phase == WorkPhase.Depositing)
                 {
@@ -256,6 +255,33 @@ namespace RTS.DOTS
                 if (ValidDepot(entity, type))
                 { float d = math.distancesq(position, Bodies[entity].Position); if (d < distance) { best = entity; distance = d; } }
             return best;
+        }
+        bool AtConstructionSite(CombatBody body, CombatBody site, ref GameplayActor actor)
+        {
+            float gap = Distance(body, site);
+            if (gap > GameplayWorker.ConstructionReach)
+            {
+                Approach(ref actor, site.Position);
+                return false;
+            }
+
+            // A blocked building cell can extend past the collider. Close the last
+            // fraction of a tile where possible without walking into the footprint.
+            float2 direction = math.normalizesafe(site.Position - body.Position);
+            float2 goal = body.Position;
+            for (float step = .1f; step < gap; step += .1f)
+            {
+                float2 next = body.Position + direction * step;
+                if (!SwarmMath.Fits(next, body.Radius, Origin, CellSize, Size, Walkable)) break;
+                goal = next;
+            }
+            if (math.all(goal == body.Position))
+            {
+                actor.Facing = math.normalizesafe(direction, actor.Facing);
+                return true;
+            }
+            Approach(ref actor, goal);
+            return false;
         }
         static float Distance(CombatBody a, CombatBody b) => GameplayMath.DistanceToBody(a.Position, b) - a.Radius;
         public static void Approach(ref GameplayActor actor, float2 destination)

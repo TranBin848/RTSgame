@@ -58,6 +58,21 @@ public sealed partial class GameFlowMenu
         }
         string[] keys = { StoriesKey, ImpactKey, GatherKey, DamageKey, ShadowKey, PostKey, MuteKey };
         for (int i = 0; i < keys.Length; i++) BindToggle(view.Switches[i], keys[i]);
+        var page = view.Switches[0].transform.parent.parent;
+        var caption = Instantiate((RectTransform)page.GetChild(0), page);
+        caption.GetComponent<Text>().text = "Ask about tutorial";
+        var frame = Instantiate((RectTransform)view.Switches[0].transform.parent, page);
+        for (int i = 0; i < 10; i++)
+        {
+            var row = (RectTransform)page.GetChild(i);
+            row.anchoredPosition = new Vector2(row.anchoredPosition.x, 136 - 68 * (i / 2));
+        }
+        m_GuideToggle = frame.GetComponentInChildren<Button>(true);
+        m_GuideToggle.onClick.AddListener(() =>
+        {
+            PlayerPrefs.SetInt(GuidePrompt, PlayerPrefs.GetInt(GuidePrompt, 1) == 1 ? 0 : 1);
+            Mark(m_GuideToggle, PlayerPrefs.GetInt(GuidePrompt) == 1);
+        });
         BindVideo(view);
         BindVolume(view.Volumes[0], view.VolumeLabels[0], VolumeKey, SetVolume);
         BindVolume(view.Volumes[1], view.VolumeLabels[1], AlertKey, value => PlayerPrefs.SetFloat(AlertKey, value));
@@ -110,8 +125,10 @@ public sealed partial class GameFlowMenu
         m_SettingsFrame.localScale = Vector3.one * Mathf.Min(1, bounds.width / 954, bounds.height / 658);
     }
 
+    Button m_GuideToggle;
     void OpenSettings()
     {
+        Mark(m_GuideToggle, PlayerPrefs.GetInt(GuidePrompt, 1) == 1);
         SelectTab(0);
         FitSettings();
         ReadVideo();

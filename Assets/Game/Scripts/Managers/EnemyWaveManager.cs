@@ -42,6 +42,7 @@ public class EnemyWaveManager : MonoBehaviour
     private float? m_ProceduralStartingRange;
     private float m_SpawnTimer;
     public bool SnapshotFenced { get; set; }
+    internal bool TutorialHold { get; set; }
     public void RestoreSavedSchedule(RTS.SaveLoad.WaveSaveData state)
     {
         m_TownHall = null; m_CurrentTownHallRange = state.CurrentTownHallRange; m_ProceduralStartingRange = state.ProceduralStartingRange;
@@ -148,7 +149,7 @@ public class EnemyWaveManager : MonoBehaviour
 
     void Tick(float deltaTime)
     {
-        if (SnapshotFenced) return;
+        if (SnapshotFenced || TutorialHold) return;
         if (m_Bridge?.Simulation?.Paused == true) return;
         if (deltaTime <= 0 || float.IsNaN(deltaTime) || float.IsInfinity(deltaTime)) return;
         if (!IsInitialized || m_Bridge.Gameplay.IsMatchOver || ProceduralMapRuntime.IsCompositionBlocked || (ProceduralMapRuntime.IsActive && !ProceduralMapRuntime.IsReady))

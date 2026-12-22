@@ -115,7 +115,8 @@ public sealed partial class SwarmGameBridge
                 state.Profiles = w.Profiles.Select(p => new GatheringProfileData { ResourceType = p.ResourceType, Amount = p.Amount, Capacity = p.Capacity,
                     TickTime = p.TickTime, State = (GameplayState)p.State, Task = (GameplayTask)p.Task }).ToArray();
             }
-            if (item.Resource is { } r) state.Resource = new GameplayResource { Position = F(r.Position), Radius = r.Radius, Type = r.Type,
+            if (item.Resource is { } r) state.Resource = new GameplayResource { Position = F(r.Position),
+                Radius = views[item.Id].TryGetComponent<ResourceNodeBase>(out var resourceNode) ? resourceNode.DotsRadius : r.Radius, Type = r.Type,
                 Harvests = r.Harvests, GuardianDay = r.GuardianDay, GuardianCooldown = r.GuardianCooldown,
                 Claims = r.Claims, Capacity = r.Capacity, RequiresKill = (byte)(r.RequiresKill ? 1 : 0) };
             if (item.Depot is { } d) state.Depot = new GameplayDepot { Stored = d.Stored, Crates = d.Crates, Rations = d.Rations, SupplyDay = d.SupplyDay, RationsUsed = d.RationsUsed, LastRepairDay = d.LastRepairDay, LastMealDay = d.LastMealDay, ResourceMask = d.ResourceMask, TownHall = (byte)(d.TownHall ? 1 : 0) };

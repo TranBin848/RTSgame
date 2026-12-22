@@ -70,11 +70,43 @@ public sealed partial class GameFlowMenu
         if (newGame && (m_Profiles[index].Latest != null || m_Profiles[index].Error != null))
         {
             var panel = Dialog(m_ReplaceSlot, $"Replace slot {index + 1}?", "The first save will replace this kingdom in the slot.");
-            panel.Choices[0].onClick.AddListener(() => EnterSlot(index, true));
+            panel.Choices[0].onClick.AddListener(() => AskTutorial(index));
             panel.Footer.onClick.AddListener(() => { DismissDialog(); PickSlot(true); });
             return;
         }
-        EnterSlot(index, newGame);
+        if (newGame) AskTutorial(index);
+        else EnterSlot(index, false);
+    }
+
+    const string GuidePrompt = "Game.AskTutorial";
+    internal static bool GuideRequested;
+
+    void AskTutorial(int index)
+    {
+        void StartRun(bool guide)
+        {
+            GuideRequested = guide;
+            EnterSlot(index, true);
+            if (!m_SceneChangeRequested) GuideRequested = false;
+        }
+        if (PlayerPrefs.GetInt(GuidePrompt, 1) == 0) { StartRun(false); return; }
+        var panel = Dialog(m_SlotPicker, "Your first day", "Learn to gather, build and defend your town.");
+        string[] labels = { "Start tutorial", "Skip tutorial", "Skip and don't ask again" };
+        for (int i = 0; i < labels.Length; i++)
+        {
+            var row = panel.Choices[i];
+            row.interactable = true;
+            row.GetComponentInChildren<Text>().text = labels[i];
+        }
+        panel.Choices[0].onClick.AddListener(() => StartRun(true));
+        panel.Choices[1].onClick.AddListener(() => StartRun(false));
+        panel.Choices[2].onClick.AddListener(() =>
+        {
+            PlayerPrefs.SetInt(GuidePrompt, 0);
+            PlayerPrefs.Save();
+            StartRun(false);
+        });
+        panel.Footer.onClick.AddListener(() => { DismissDialog(); PickSlot(true); });
     }
 
     void ShowNight()

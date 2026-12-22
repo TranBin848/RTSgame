@@ -135,6 +135,15 @@ namespace RTS.SaveLoad.Tests
         static BodySaveData Body() => new() { Radius = .25f, Health = 100, Targetable = true };
         static ActorSaveData Actor(int kind) => new() { Kind = kind, Interval = 1, Windup = -1, RandomSeed = 123,
             Projectile = new ProjectileParametersData { Speed = 10, VisualScale = 1 } };
+        [Test] public void TutorialProgressIsOptionalOnlyForLegacySaves()
+        {
+            var save = Fixture();
+            save.TutorialStep = "Gather";
+            Assert.AreEqual("Gather", m_Codec.Decode(m_Codec.Encode(save)).TutorialStep);
+            Assert.AreEqual("", m_Codec.Decode(Repack(x => x.Remove("TutorialStep"))).TutorialStep);
+            Assert.Throws<SaveValidationException>(() => m_Codec.Decode(Repack(x => x["TutorialStep"] = 42)));
+        }
+
         [Test] public void DtoRoundTripPreservesEveryFieldAndLargeIds()
         {
             var value = Fixture();

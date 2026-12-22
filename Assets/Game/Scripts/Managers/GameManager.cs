@@ -31,6 +31,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
     private bool m_HasStartedGameplay;
     public bool SnapshotFenced { get; set; }
     internal bool WorldInputBlocked { get; set; }
+    internal bool TutorialReading { get; set; }
     public bool IsInitialized { get; private set; }
     public Transform[] ResourceContainers => new[] { m_TreeContainer, m_GoldStoneContainer, m_SheepContainer };
     public void Initialize(SwarmGameBridge bridge, TilemapManager map, CameraController camera,
@@ -113,7 +114,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         BeginGameplay();
     }
 
-    internal bool CanUseSharedBar => IsInitialized && !SnapshotFenced && !IsMatchOver && Time.timeScale > 0
+    internal bool CanUseSharedBar => !TutorialReading && IsInitialized && !SnapshotFenced && !IsMatchOver && Time.timeScale > 0
         && (m_Composition == null || m_Composition.IsReady) && ResearchTree?.BlocksGameplayInput != true;
 
     public void BeginGameplay(bool grantStartingResources = true)
@@ -155,7 +156,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
 
     void Update()
     {
-        if (KingdomLoading.Active || SnapshotFenced) return;
+        if (KingdomLoading.Active || SnapshotFenced || TutorialReading) return;
         if (IsMatchOver || (m_Composition != null && !m_Composition.IsReady) || ResearchTree?.BlocksGameplayInput == true) return;
         if (Input.GetKeyDown(KeyCode.F1))
         {
@@ -174,7 +175,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
 
     void LateUpdate()
     {
-        if (m_PlacementProcess == null || SnapshotFenced || IsMatchOver
+        if (TutorialReading || m_PlacementProcess == null || SnapshotFenced || IsMatchOver
             || (m_Composition != null && !m_Composition.IsReady) || ResearchTree?.BlocksGameplayInput == true)
             return;
 
@@ -552,7 +553,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
 
     internal void IssueCombatOrder(Vector2 screenPoint)
     {
-        if (ViewCamera == null || WorldInputBlocked || SnapshotFenced || IsMatchOver || m_SelectedUnits.Count == 0
+        if (TutorialReading || ViewCamera == null || WorldInputBlocked || SnapshotFenced || IsMatchOver || m_SelectedUnits.Count == 0
             || !GameUtils.IsScreenPositionInBounds(screenPoint)) return;
         Vector2 worldPoint = ViewCamera.ScreenToWorldPoint(screenPoint);
         if (!TryOrderDotsAttack(worldPoint)) handleClickOnGround(worldPoint);

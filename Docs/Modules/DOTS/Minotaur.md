@@ -10,13 +10,13 @@ Khi búa chạm, mỗi đơn vị cơ động của người chơi còn sống s
 
 | Đêm | Số quái theo đợt | Giãn spawn | Nghỉ giữa đợt | Áp lực chính |
 | --- | --- | --- | --- | --- |
-| 1 | 3 / 3 / 4 | 2,4 s | 8 s | 10 Skull một hướng |
-| 2 | 3 / 4 / 5 | 2,1 s | 8 s | 12 quái, đổi hướng, thêm Sentinel |
-| 3 | 4 / 5 / 5 | 1,9 s | 7 s | 14 quái, Gnoll và Shaman hỗ trợ |
-| 4 | 5 / 5 / 6 | 1,7 s | 6 s | 16 quái, tập trung về phía mở rộng |
-| 5 | 3 / 4 / 5 | 1,65 s | 5 s | 11 quái thường và 1 Minotaur |
+| 1 | 4 / 4 / 4 | 2,4 s | 8 s | 12 Skull một hướng |
+| 2 | 4 / 5 / 5 | 2,1 s | 8 s | 14 quái, đổi hướng, thêm Sentinel |
+| 3 | 5 / 5 / 6 | 1,9 s | 7 s | 16 quái, Gnoll và Shaman hỗ trợ |
+| 4 | 6 / 6 / 7 | 1,7 s | 6 s | 19 quái, tập trung về phía mở rộng |
+| 5 | 4 / 5 / 7 | 1,65 s | 5 s | 15 quái thường và 1 Minotaur |
 
-Boss thay một slot ở đợt 3, khoảng giây 18,25 của đêm dài 45 giây theo lịch lý tưởng. Spawn lỗi sẽ thử lại cùng slot. Quota năm đêm giảm từ 76 xuống 64. Tổng HP danh nghĩa lần lượt là 1.100, 1.455, 2.260, 2.220 và 2.395. Đêm 4 tập trung một hướng nên tổng HP chưa phản ánh áp lực lên một tuyến. Chiến thắng tiếp tục theo luật sống qua năm đêm.
+Boss thay một slot ở đợt 3, khoảng giây 21,55 của đêm dài 45 giây theo lịch lý tưởng. Spawn lỗi sẽ thử lại cùng slot. Ngày 22/12, tổng số quái dự kiến tăng từ 64 lên 77. Tổng HP danh nghĩa lần lượt là 1.320, 1.720, 2.480, 2.595 và 3.130. Đêm 4 tập trung một hướng nên tổng HP chưa phản ánh áp lực lên một tuyến. Chiến thắng tiếp tục theo luật sống qua năm đêm. Xem [sổ tay và cách kiểm tra lịch](../Bestiary/Architecture.md).
 
 Mở `CombatTest`, chọn **Rải quái [2] → Minotaur** và bấm **Space** để bỏ giữ quái. Đặt quân trước và sau boss để kiểm thời điểm quét, phạm vi và chiều lật. `MinotaurHammerHitsOnceOnContactAndMirrors` bao phủ cú quét trái/phải trong EditMode. Khi thử cân bằng trong `ProceduralGame`, ghi HP Town Hall lúc bình minh, tổn thất, thời gian boss tới tuyến thủ và còn sống hay không trên nhiều seed. Nếu đo hiệu năng, theo dõi `RTS.DOTS.Tick`, batch render và số quái đang chạy. Các số quota và thời điểm tính từ asset, chưa có kết quả playtest hoặc benchmark.
 

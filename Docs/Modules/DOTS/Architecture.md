@@ -1,5 +1,13 @@
 # Kiến trúc DOTS cho AI quái vật, đạn và mô phỏng Swarm
 
+## Khoảng cách làm việc và phản hồi HUD ngày 22/12/2026
+
+- Khi đăng ký hoặc nạp lại cây và mỏ, `ResourceNodeBase.DotsRadius` lấy nửa cạnh dài của capsule ở chân tài nguyên theo tỉ lệ thế giới, tối đa bằng `InteractionRadius`. Dùng kích thước gốc vì khi có dân nhận việc, collider có thể bị tắt. Cừu giữ bán kính riêng. `IsGatherInRange` kiểm tra khe hở tối đa 0,08 đơn vị cả khi bắt đầu làm và lúc animation phát sự kiện thu hoạch.
+- Trong `GameplayEconomyJob`, khi khe hở tới collider công trình còn tối đa 0,75 đơn vị, dân dò tiếp từng 0,1 đơn vị về phía tâm bằng `SwarmMath.Fits`. Nếu còn bước hợp lệ, dân tiếp tục di chuyển. Khi lưới chặn bước kế tiếp, dân có thể xây từ mép ô vì ô chặn có thể rộng hơn collider. Đây là phép dò theo hướng tâm, chưa tìm điểm gần nhất trên toàn chu vi.
+- Trong `WaveProgressUI`, sau đợt quái cuối, biểu tượng quái ẩn và đồng hồ đếm đến bình minh. `SharedActionBar` dùng chữ LANCER cùng material với WARRIOR khi đủ tài nguyên. Nền xám thép và chữ trắng báo đủ chi phí, nền nâu sẫm và chữ cam báo thiếu.
+
+Kiểm tra bằng Unity EditMode với `GameplaySimulationTests`, gồm `WorkerMustReachResourceBeforeImpact` và `BuilderClosesGapUntilContactOrBlockedCell`. Trên prefab tạm, mốc đêm 03.25, 00.50, 00.00 chuyển sang ngày 90.00 theo cấu hình hiện tại. Khi thử trong trận, quan sát dân ở cả cạnh và góc công trình, kiểm tra Lancer quanh ngưỡng 30 vàng và 35 thịt. Chưa đo chi phí CPU của thay đổi này.
+
 **08/12 — Skull contact:** frame thứ tư (`Skull_Attack_3`, 0,3 giây) dùng cùng StateTimer cho hình và hit; Attack không loop trong cooldown. Flash/text quân ta giữ đường snapshot ngay sau apply damage. [Thiết kế và kiểm chứng](../GameExperience/E6-ActionFeedback.md#skull-gây-damage-đúng-frame-thứ-tư--08122026).
 
 **08/12 — hit feedback:** tăng quãng lùi quái lên 0,40; impact mang damage từng hit cho popup trắng viền đen từ pool UI hiện có. [Luồng dữ liệu và giới hạn](../GameExperience/E6-ActionFeedback.md#giật-lùi-và-số-damage-quái--08122026).

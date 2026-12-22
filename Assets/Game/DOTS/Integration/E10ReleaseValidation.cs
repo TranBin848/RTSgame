@@ -70,12 +70,18 @@ public sealed class E10ReleaseValidation : MonoBehaviour
         yield return null; yield return new WaitForEndOfFrame();
         Check(bridge.Gameplay.Outcome == MatchOutcome.Defeat && Time.timeScale == 0 && root.Reports.IsFrozen,
             "last Hall defeat freezes result");
-        Check(Find<MatchSession>().ResultStatisticsText.Contains("TỔNG TRẬN"), "result contains cumulative statistics");
+        var result = Find<MatchSession>();
+        var panel = (GameObject)typeof(MatchSession).GetField("m_ResultPanel", Private).GetValue(result);
+        var back = panel.GetComponentInChildren<MatchDialogView>().Footer;
+        Check(panel.GetComponentsInChildren<UnityEngine.UI.Text>().Any(t => t.text.Contains("0 đêm"))
+            && panel.GetComponentsInChildren<UnityEngine.UI.Button>().Single() == back
+            && string.IsNullOrEmpty(result.ResultStatisticsText), "first day defeat shows zero nights and only Back");
         Capture("defeat.png");
         var oldRoot = root; var oldFeedback = root.ActionFeedback; var oldLights = root.NightLighting;
         // Invoke the actual bound result button, exercising its listener after a terminal pause.
-        var replay = (UnityEngine.UI.Button)typeof(MatchSession).GetField("m_ReplayButton", Private).GetValue(Find<MatchSession>());
-        replay.onClick.Invoke(); yield return null; yield return null;
+        back.onClick.Invoke(); yield return null; yield return null;
+        Check(SceneManager.GetActiveScene().name == "MainMenu" && Time.timeScale == 1, "defeat returns to menu");
+        Find<GameFlowMenu>().Play(); yield return null; yield return null;
         root = Find<GameSceneCompositionRoot>(); bridge = Find<SwarmGameBridge>();
         Check(oldRoot == null && oldFeedback == null && oldLights == null && root.IsReady && Time.timeScale == 1,
             "result replay disposes old presentation and resumes fresh match");
@@ -93,6 +99,7 @@ public sealed class E10ReleaseValidation : MonoBehaviour
         yield return null; yield return new WaitForEndOfFrame();
         Check(clock.CurrentDay == 6 && root.Reports.CompletedNight == 5 && bridge.Gameplay.Outcome == MatchOutcome.Victory
             && Time.timeScale == 0 && root.Reports.IsFrozen, "fifth dawn victory and report freeze");
+        Check(Find<MatchSession>().ResultStatisticsText.Contains("TỔNG TRẬN"), "victory contains cumulative statistics");
         Capture("victory.png");
         var button = (UnityEngine.UI.Button)typeof(MatchSession).GetField("m_MenuButton", Private).GetValue(Find<MatchSession>());
         button.onClick.Invoke(); yield return null; yield return null;
