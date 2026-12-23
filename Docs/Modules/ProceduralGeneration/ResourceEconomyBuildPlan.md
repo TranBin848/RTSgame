@@ -116,3 +116,15 @@ Lưu CSV, ảnh và báo cáo kiểm thử trong `Evidence/ResourceEconomy/<comm
 [Thuật toán sinh map](HowItWorks.md) · [Phân bố và topology](S5-ResourcesTopology.md) · [Kiến trúc đồn](../Conquest/Architecture.md) · [Quy ước DOTS](../DOTS/DevelopmentGuide.md) · [Validator checkpoint](../../../Assets/Game/SaveLoad/Core/SaveValidator.cs)
 
 Khi triển khai từng phần, bổ sung vào tài liệu module tương ứng mô tả trước/sau, cấu hình thực tế, đường dẫn mã, commit, cách tái hiện, kết quả đã đo và giới hạn. Giữ bản kế hoạch này làm mốc đối chứng.
+
+## Nhật ký B0 — đối chứng tại 61b494f8
+
+Unity MCP, FourFrontiersMapSettings, TryGenerate rồi GroupOutpostResources thành công cả ba lần. Khoảng cách dưới đây là Manhattan từ tâm vùng 0 tới điểm đặt khởi đầu, không phải độ dài đường đi. Thời gian dùng Stopwatch, một lượt trong Editor, gồm cả bước gom đồn.
+
+| Seed | Cây gần–xa | Mỏ gần–xa | Sinh và gom (ms) | Giây mô phỏng | Gỗ/phút | Vàng/phút |
+|---|---|---|---:|---:|---:|---:|
+| 0 | 12–16 | 19–22 | 283 | 61,76 | 58,29 | 38,86 |
+| 1 | 9–16 | 19–19 | 286 | 62,35 | 57,74 | 38,49 |
+| 1543 | 11–16 | 17–22 | 127 | 52,70 | 68,31 | 45,54 |
+
+Cả ba map có 30/120 cây và 3/12 mỏ tại nhà. Trong ProceduralGame, tắt tự lưu, xếp ba worker theo tọa độ X tăng dần, giao hai người đầu lần lượt tới cây và mỏ gần nhất theo khoảng cách thẳng từ vị trí từng người. Người thứ ba đứng chờ. Không xây, không chi tiêu, không nâng cấp. Mỗi lượt ví tăng từ 100/100 lên 160/140, tính tốc độ bằng chênh lệch ví nhân 60 chia thời gian từ lúc giao việc. Seed 1543 chạy tốc độ 2, hai seed còn lại tốc độ 3. Các chuyến giao rời rạc và cửa sổ đo khác nhau nên không xếp hạng seed. Chưa đo chi phí phòng thủ hai đêm, từng chuyến hoặc quyết định mở rộng của người chơi.
