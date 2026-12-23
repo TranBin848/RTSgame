@@ -1,5 +1,7 @@
 **22/12 — [Sổ tay quái và cân bằng năm đêm](Modules/Bestiary/Architecture.md)** gồm lịch 77 quái, thông báo lần đầu gặp và sổ tay trong menu tạm dừng.
 
+[Build plan phân bố và cạn kiệt tài nguyên](Modules/ProceduralGeneration/ResourceEconomyBuildPlan.md) — đề xuất trước triển khai, gồm ngân sách theo vùng, khai thác hữu hạn, checkpoint và cách đối chứng theo seed.
+
 [Chinh phạt đồn địch](Modules/Conquest/Architecture.md) — trận mới, quân đồn trú, xuất kích ban đêm, tài nguyên quý và checkpoint v4.
 
 **22/12 — [Hướng dẫn đầu trận](Modules/Tutorial/Architecture.md)** gồm lựa chọn theo trận, tám bước tương tác, lưu tiến độ, gợi ý theo tình huống và kiểm thử seed 1543.
