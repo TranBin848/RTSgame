@@ -233,10 +233,12 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
     }
     public void Retreat(Vector3 center, float radius) => Simulation?.Retreat(new float2(center.x, center.y), radius);
     public Entity ProxyFor(Unit unit) { if (unit == null) return Entity.Null; Register(unit); return m_Proxies.TryGetValue(unit, out var e) ? e : Entity.Null; }
+    internal EnemyWaveManager Outposts { get; set; }
     public bool TryFindEnemy(Vector3 origin, float radius, out Entity entity)
     {
         entity = Entity.Null;
-        return Simulation != null && Simulation.TryFindEnemy(new float2(origin.x, origin.y), radius, out entity);
+        if (Simulation != null && Simulation.TryFindEnemy(new float2(origin.x, origin.y), radius, out entity)) return true;
+        return Outposts != null && Outposts.TryPickGate(origin, out entity);
     }
     public bool TryGetEnemy(Entity entity, out Vector3 position, out float radius)
     {

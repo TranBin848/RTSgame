@@ -156,3 +156,11 @@ Tài liệu giải thích thiết kế thực tế trong repo; khả năng của
 Hướng hiện tại của sprite được lưu riêng với vận tốc. Trong nhịp bật, quái giữ hướng nhìn và frame tấn công đang phát. Hướng lực đánh chỉ điều khiển cú bật.
 
 Khi quái nhận damage, sprite chớp trắng khoảng 0,06 giây. Trong nhịp bật 0,20 giây, vị trí ECS dịch tới tối đa 0,32 đơn vị theo hướng lực đánh qua `MoveOnGrid`. Tốc độ bật tăng rồi giảm theo `smoothstep`. Sprite nhấc nhẹ lên rồi đáp xuống tại vị trí mới. Sau khi đáp, quái tăng tốc từ 0 bằng logic di chuyển thường để tiếp tục đuổi mục tiêu. Trong CombatTest, quái đang ở chế độ đứng yên sẽ giữ điểm đáp đến khi bật chế độ tấn công. Nhiều đòn trong cùng tick được cộng hướng trước khi chuẩn hóa.
+
+## Worker tiếp cận móng xây dựng
+
+Năm BuildAction hiện cùng dùng Tower_Foundation. Móng gỗ nằm ở phần dưới sprite, cách tâm collider của nhà hoàn thiện. BuildingProcess.BindFoundation tính lại FoundationCenter và FoundationRadius theo kích thước sprite và transform lúc xây mới hoặc nạp lại. Tâm hạ xuống 29,5% chiều cao, bán kính bằng 34% chiều rộng. Nếu đổi hình móng, cần đo lại các tỷ lệ này.
+
+GameplayEconomyJob vẫn dùng đường đi chung tới sát công trường. Trong tầm 0,75 đơn vị từ collider, worker nhận việc đi đoạn cuối theo tốc độ của actor trong vùng thi công dành riêng. Chỉ chuyển sang Building khi khe hở tới móng tối đa 0,04 đơn vị. Lưới chung vẫn chặn công trình. Lúc hoàn thành, hủy hoặc mất công trường, GameplayMath.NearestWalkable đưa worker về ô trống gần nhất nếu đang đứng trong vùng chặn. Bước ra này có thể đổi vị trí ngay trong một tick. Công trình không có thông tin móng giữ cơ chế tiếp cận collider.
+
+Kiểm tra bằng BuilderReachesTimberAndLeavesReservedCells, hai tình huống hủy và hoàn thành. Play Mode seed 1543 với Barrack ở (-18, -6), worker từ phía trên. Khi bắt đầu xây, khe hở đo được 0,0054 đơn vị. Kiểm bằng Game View thấy worker đứng sát vành gỗ. Đo chi phí khi nhiều worker đồng thời hoàn thành bằng Profiler tại GameplayEconomyJob, chưa có benchmark Player.

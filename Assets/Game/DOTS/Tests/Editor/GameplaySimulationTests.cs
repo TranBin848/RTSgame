@@ -1314,6 +1314,36 @@ namespace RTS.DOTS.Tests
             if (blocked) Assert.That(x, Is.LessThan(10));
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void BuilderReachesTimberAndLeavesReservedCells(bool cancel)
+        {
+            var grid = new byte[32 * 32];
+            System.Array.Fill(grid, (byte)1);
+            for (int y = 9; y < 13; y++)
+            for (int x = 9; x < 13; x++) grid[y * 32 + x] = 0;
+            Configure(grid);
+            var site = m_Combat.CreateProxy(77, new float2(11), new float2(1.45f), 100);
+            m_Gameplay.AttachActor(site, new GameplayActor { Kind = GameplayKind.Building });
+            m_Gameplay.AttachBuilding(site, 7, false, false);
+            var worker = Actor(GameplayKind.Worker, new float2(9.5f, 13.25f));
+            m_Gameplay.BeginConstruction(site, 2, 45);
+            var build = EM.GetComponentData<GameplayConstruction>(site);
+            build.FoundationCenter = new float2(11, 9.82f);
+            build.FoundationRadius = .68f;
+            EM.SetComponentData(site, build);
+            m_Gameplay.AssignConstruction(worker, site);
+            Tick(10);
+            Assert.That(EM.GetComponentData<GameplayConstruction>(site).Elapsed, Is.Zero);
+            Tick(70);
+            Assert.That(EM.GetComponentData<GameplayConstruction>(site).Elapsed, Is.Positive);
+            Assert.That(math.distance(EM.GetComponentData<CombatBody>(worker).Position, build.FoundationCenter), Is.InRange(.87f, .93f));
+            if (cancel) m_Gameplay.CancelWork(worker);
+            else Tick(130);
+            var p = EM.GetComponentData<CombatBody>(worker).Position;
+            Assert.That(math.cmax(math.abs(p - 11)), Is.GreaterThan(2.19f));
+        }
+
         [Test] public void ConstructionPausesWithoutBuilderAndCompletesOnceAfterReassignment()
         {
             Entity building = Building(new float2(4)); m_Gameplay.BeginConstruction(building, 0.3f, 11);

@@ -99,8 +99,12 @@ namespace RTS.DOTS
                 else if (worker.Phase == WorkPhase.Constructing)
                 {
                     if (!Alive(worker.Structure) || !Construction.HasComponent(worker.Structure) || Construction[worker.Structure].Active == 0)
-                    { worker.Structure = Entity.Null; worker.Phase = WorkPhase.None; actor.Task = GameplayTask.None; actor.State = GameplayState.Idle; }
-                    else if (AtConstructionSite(body, Bodies[worker.Structure], ref actor))
+                    {
+                        ExitSite(ref body);
+                        worker.Structure = Entity.Null; worker.Phase = WorkPhase.None;
+                        actor.Task = GameplayTask.None; actor.State = GameplayState.Idle; actor.Moving = 0;
+                    }
+                    else if (AtConstructionSite(ref body, Bodies[worker.Structure], Construction[worker.Structure], ref actor))
                     {
                         var build = Construction[worker.Structure];
                         if (build.Worker == Entity.Null || build.Worker == entity || !Alive(build.Worker))
@@ -224,6 +228,9 @@ namespace RTS.DOTS
                         if (build.Elapsed >= build.Duration)
                         {
                             build.Active = 0; build.Finished = 1;
+                            var builder = Bodies[build.Worker];
+                            ExitSite(ref builder);
+                            Bodies[build.Worker] = builder;
                             var worker = WorkerData[build.Worker]; worker.Structure = Entity.Null; worker.Phase = WorkPhase.None; WorkerData[build.Worker] = worker;
                             var actor = Actors[build.Worker]; actor.Task = GameplayTask.None; actor.State = GameplayState.Idle; actor.Moving = 0; Actors[build.Worker] = actor;
                             Events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.ConstructionComplete, Entity = entity, RequestId = build.RequestId });
@@ -258,12 +265,35 @@ namespace RTS.DOTS
                 { float d = math.distancesq(position, Bodies[entity].Position); if (d < distance) { best = entity; distance = d; } }
             return best;
         }
-        bool AtConstructionSite(CombatBody body, CombatBody site, ref GameplayActor actor)
+        void ExitSite(ref CombatBody body)
+        {
+            body.Position = body.PreviousPosition = GameplayMath.NearestWalkable(body.Position, body.Radius, Origin, CellSize, Size, Walkable);
+        }
+
+        bool AtConstructionSite(ref CombatBody body, CombatBody site, GameplayConstruction build, ref GameplayActor actor)
         {
             float gap = Distance(body, site);
             if (gap > GameplayWorker.ConstructionReach)
             {
                 Approach(ref actor, site.Position);
+                return false;
+            }
+
+            if (build.FoundationRadius > 0)
+            {
+                // The reserved footprint remains blocked to everyone else. Only the
+                // assigned builder can take the final steps inside the unfinished site.
+                float2 delta = build.FoundationCenter - body.Position;
+                float2 toward = math.normalizesafe(delta, new float2(1, 0));
+                float remaining = math.length(delta) - (build.FoundationRadius + body.Radius);
+                actor.Moving = actor.PathDirty = 0;
+                actor.Facing = toward;
+                actor.WalkSpeed = 0;
+                if (remaining <= .04f) return true;
+                float travel = math.min(remaining, actor.Speed * DeltaTime);
+                body.Position += toward * travel;
+                actor.State = GameplayState.Moving;
+                actor.WalkSpeed = travel / math.max(.001f, DeltaTime);
                 return false;
             }
 

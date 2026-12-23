@@ -15,6 +15,7 @@ public partial class EnemyWaveManager
         public float2 Home;
         public readonly List<Entity> Troops = new();
         public SpriteRenderer Tower;
+        public readonly SpriteRenderer[] Stations = new SpriteRenderer[3];
         public Transform Health;
         public int Quota(int day) => Mathf.RoundToInt(BaseRaid * Mathf.Min(2.5f, 1 + .15f * (day - 1)));
     }
@@ -40,13 +41,34 @@ public partial class EnemyWaveManager
         return Swarm.TryGetBody(camp.Core, out _);
     }
 
-    public void InitializeOutposts(FogOfWarManager fog, SaveContentCatalog catalog, bool restoring)
+    internal bool TryPickGate(Vector2 point, out Entity target)
+    {
+        target = Entity.Null;
+        if (m_Camps == null) return false;
+        foreach (var camp in m_Camps)
+        {
+            Vector2 delta = point - (Vector2)camp.Home;
+            if (Mathf.Abs(delta.x) > 1.36f || delta.y < -.78f || delta.y > 1.55f
+                || !camp.Tower.gameObject.activeInHierarchy || IsLost(camp.Core)) continue;
+            target = camp.Core;
+            return true;
+        }
+        return false;
+    }
+
+    public void InitializeOutposts(FogOfWarManager fog, Texture2D atlas, bool restoring)
     {
         m_CampFog = fog;
+        m_Bridge.Outposts = this;
         var map = m_Generator.GeneratedMap;
         var homes = new float2[CampCount];
         m_Camps = new Camp[homes.Length];
-        var sprite = catalog.ResolvePrefab("tower").GetComponentInChildren<SpriteRenderer>(true).sprite;
+        if (!atlas) throw new InvalidOperationException("Missing outpost sprite atlas.");
+        int half = atlas.width / 2;
+        Sprite Slice(int x, int y, float width, float pivot) => Sprite.Create(atlas,
+            new Rect(x * half, y * half, half, half), new Vector2(.5f, pivot), half / width, 0, SpriteMeshType.FullRect);
+        m_CampArt = new[] { Slice(0, 1, 3.05f, .37f), Slice(0, 0, 2.35f, .24f),
+            Slice(1, 1, 2.65f, .25f), Slice(1, 0, 1.65f, .32f) };
         for (int id = 1; id <= homes.Length; id++)
         {
             var region = map.Layout.Regions[id];
@@ -87,7 +109,7 @@ public partial class EnemyWaveManager
             camp.WasAlive = Swarm.TryGetBody(camp.Core, out _);
             camp.Announced = restoring && fog.IsWorldPositionExplored((Vector2)camp.Home);
             OutpostSpotted |= camp.Announced && camp.WasAlive;
-            CreateCampView(camp, sprite);
+            CreateCampView(camp, m_CampArt[0]);
             Enrich(camp, camp.Id == 1 || camp.Id == 3 ? 0 : 1);
             if (camp.Id == 4) Enrich(camp, 0);
         }
@@ -227,6 +249,12 @@ public partial class EnemyWaveManager
                 CrownAudio.World(camp.Id == 4 ? "KeepSight" : "CampSight", (Vector2)camp.Home, .23f);
                 m_NextNotice = Time.time + 1.8f;
             }
+            foreach (var station in camp.Stations)
+            {
+                bool show = m_CampFog.IsWorldPositionVisible(station.transform.position);
+                if (station.enabled != show) station.enabled = show;
+                if (show) station.color = active ? Color.white : new Color(.55f, .5f, .48f);
+            }
             if (camp.Tower.gameObject.activeSelf != visible) camp.Tower.gameObject.SetActive(visible);
             if (visible) camp.Health.localScale = new Vector3(1.5f * body.Health / camp.MaxHealth, .09f, 1);
         }
@@ -246,16 +274,25 @@ public partial class EnemyWaveManager
         }
     }
 
+    Sprite[] m_CampArt;
     Sprite m_Bar;
     void CreateCampView(Camp camp, Sprite sprite)
     {
         if (m_Bar == null) m_Bar = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), new Vector2(0, .5f), 1);
-        var tower = camp.Tower = new GameObject($"Enemy Outpost {camp.Id}").AddComponent<SpriteRenderer>();
+        var tower = camp.Tower = new GameObject($"Ruined Keep {camp.Id}").AddComponent<SpriteRenderer>();
         tower.transform.SetParent(transform, false);
         tower.transform.position = (Vector2)camp.Home;
         tower.sprite = sprite;
         tower.sortingOrder = 25;
-        tower.color = new Color(1, .42f, .35f);
+        string[] labels = { "Barracks tent", "Training yard", "Camp kitchen" };
+        for (int j = 0; j < camp.Stations.Length; j++)
+        {
+            var prop = camp.Stations[j] = new GameObject(labels[j]).AddComponent<SpriteRenderer>();
+            prop.transform.SetParent(transform, false);
+            prop.transform.position = (Vector2)(camp.Home + CampLayout.Station(j));
+            prop.sprite = m_CampArt[j + 1];
+            prop.sortingOrder = 24;
+        }
         camp.Health = Bar("Health", 301, new Color(1, .22f, .12f));
         Bar("Track", 300, Color.black);
 
@@ -263,7 +300,7 @@ public partial class EnemyWaveManager
         {
             var bar = new GameObject(label).AddComponent<SpriteRenderer>();
             bar.transform.SetParent(tower.transform, false);
-            bar.transform.localPosition = new Vector3(-.75f, sprite.bounds.max.y - .42f);
+            bar.transform.localPosition = new Vector3(-.75f, sprite.bounds.max.y - .12f);
             bar.transform.localScale = new Vector3(1.5f, .09f, 1);
             bar.sprite = m_Bar;
             bar.sortingOrder = order;

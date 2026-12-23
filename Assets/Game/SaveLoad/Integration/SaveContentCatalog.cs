@@ -45,7 +45,8 @@ public sealed class SaveContentCatalog : ScriptableObject
             Actions.Select(x => x.Id), Research.ToCatalog().Select(x => x.Id), m_ContentHash,
             // Last Survival catalog. Keep checking the complete definition, action and technology manifest.
             versionThreeConfiguration: "f51bd13a0f055cb97a4f9362248993b255b2256fc2e9b4f8efda84b739ca4495",
-            previousConquestConfiguration: "33c42cd7d0bce2b7b7158b024428abdff09ef293a3609d2576ceaad1a46297cf");
+            previousConquestConfiguration: "33c42cd7d0bce2b7b7158b024428abdff09ef293a3609d2576ceaad1a46297cf",
+            guideConfiguration: "ececa003607d3986a083831d32bbea243111cbc7ea602c08c3268a346f8549ac");
     }
     public string DefinitionFor(GameObject view)
     {

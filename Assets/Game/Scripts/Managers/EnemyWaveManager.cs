@@ -140,6 +140,7 @@ public partial class EnemyWaveManager : MonoBehaviour
     void OnDestroy()
     {
         if (m_Bar != null) Destroy(m_Bar);
+        if (m_CampArt != null) foreach (var sprite in m_CampArt) Destroy(sprite);
         if (IsInitialized && m_DayNightCycleManager != null)
         {
             m_DayNightCycleManager.OnPhaseChanged -= HandlePhaseChanged;

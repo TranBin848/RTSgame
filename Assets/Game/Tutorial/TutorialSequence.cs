@@ -29,17 +29,17 @@ public sealed class TutorialSequence : ScriptableObject
             Lesson.Town => new Step(step.Id, "Defend and conquer",
                 $"Keep your Town Hall standing and destroy all {camps} red outposts to win. Drag the map or use WASD to explore. Scroll to zoom.", step.Zoom),
             Lesson.Night => new Step(step.Id, "Scout by day, defend by night",
-                "Send troops into the fog to find red towers. At dusk, recall villagers and guard your Town Hall. Each surviving outpost can send a raid.", step.Zoom),
+                "Send troops into the fog to find gates with red banners. At dusk, recall villagers and guard your Town Hall. Each surviving outpost can send a raid.", step.Zoom),
             _ => step
         };
     }
 
     public static readonly Step[] ConquestPages =
     {
-        new(Lesson.Night, "Attack an outpost", "Select soldiers and click the red tower to attack. Destroy it before nightfall to cancel its raid. Troops already on the march keep fighting.", 8),
+        new(Lesson.Night, "Attack an outpost", "Select soldiers and click the gate with red banners to attack. Destroy it before nightfall to cancel its raid. Troops already on the march keep fighting.", 8),
         new(Lesson.Supplies, "Rich resources", "Send villagers to mint-green trees and bright gold deposits near outposts. They yield 50% more per hit. Stronghold gold yields double.", 8),
-        new(Lesson.Night, "Night raids", "Drums signal troops gathering at dusk. The horn signals a raid. At dawn survivors head home. Damaged towers keep their wounds.", 8),
-        new(Lesson.Town, "Claim the frontier", "A fallen tower stops recruiting. Clear the remaining guards before moving villagers in. Track destroyed towers on the OUTPOSTS counter.", 8)
+        new(Lesson.Night, "Night raids", "Drums signal troops gathering at dusk. The horn signals a raid. At dawn survivors head home. Gate damage lasts until the next day.", 8),
+        new(Lesson.Town, "Claim the frontier", "A fallen gate stops recruiting. Clear the remaining guards before moving villagers in. Track destroyed gates on the OUTPOSTS counter.", 8)
     };
 
     public Step[] Steps =

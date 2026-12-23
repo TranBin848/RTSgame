@@ -129,6 +129,7 @@ namespace RTS.DOTS
         { RequireSnapshotMutable();
             if (!TryGetWorker(entity, out var worker)) return;
             bool wasSheltered = worker.Phase == WorkPhase.Sheltered;
+            bool wasBuilding = worker.Phase == WorkPhase.Constructing;
             Release(worker.Node);
             if (EntityManager.Exists(worker.Structure) && EntityManager.HasComponent<GameplayConstruction>(worker.Structure))
             {
@@ -138,7 +139,7 @@ namespace RTS.DOTS
             worker.Node = worker.Depot = worker.Structure = worker.Shelter = Entity.Null; worker.Timer = 0; worker.Phase = WorkPhase.None;
             EntityManager.SetComponentData(entity, worker);
             var body = EntityManager.GetComponentData<CombatBody>(entity); if (body.Health > 0) body.Targetable = 1;
-            if (wasSheltered && IsConfigured) body.Position = body.PreviousPosition = GameplayMath.NearestWalkable(body.Position, body.Radius, m_Origin, m_CellSize, m_Size, m_Walkable);
+            if ((wasSheltered || wasBuilding) && IsConfigured) body.Position = body.PreviousPosition = GameplayMath.NearestWalkable(body.Position, body.Radius, m_Origin, m_CellSize, m_Size, m_Walkable);
             EntityManager.SetComponentData(entity, body);
             var actor = EntityManager.GetComponentData<GameplayActor>(entity); actor.Target = Entity.Null; actor.Task = GameplayTask.None; actor.State = GameplayState.Idle; actor.Moving = 0; actor.PathDirty = 0; actor.Windup = -1;
             EntityManager.SetComponentData(entity, actor); EntityManager.GetBuffer<GameplayWaypoint>(entity).Clear();

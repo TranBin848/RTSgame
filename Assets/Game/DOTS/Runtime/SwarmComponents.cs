@@ -53,6 +53,35 @@ namespace RTS.DOTS
         public byte Arc, Spinning;
     }
 
+    // Shared local coordinates keep the guard stops aligned with the camp art.
+    public static class CampLayout
+    {
+        public static float2 Station(int index) => index switch
+        {
+            0 => new float2(-2.55f, 1.55f), // tent
+            1 => new float2(2.55f, 1.55f),  // training yard
+            _ => new float2(0, -2.35f)    // kitchen
+        };
+
+        public static float2 GuardStop(int seed, float time, out float2 lookAt)
+        {
+            float cycle = 7.5f + seed % 5 * .7f;
+            int visit = (int)math.floor((time + seed % 13 * .63f) / cycle);
+            uint hash = math.hash(new int2(seed, visit));
+            int station = (seed % 5 + visit * (1 + seed % 2)) % 5;
+            if (station >= 3)
+            {
+                float side = station == 3 ? -1 : 1;
+                lookAt = new float2(side * 6, -2);
+                return new float2(side * (2.05f + (hash % 3) * .15f), -1.05f - (hash % 3) * .16f);
+            }
+            lookAt = Station(station);
+            if (station == 2)
+                return new float2((hash % 2 == 0 ? -1 : 1) * 1.26f, -1.9f - (hash % 3) * .18f);
+            return new float2((station == 0 ? -1 : 1) * (1.64f + (hash % 4) * .32f), .04f + (hash % 3) * .25f);
+        }
+    }
+
     public enum OutpostOrder : byte { None, Core, Guard, Rally, Raid, Return }
 
     public struct SwarmAgent : IComponentData

@@ -20,10 +20,11 @@ namespace RTS.SaveLoad
         readonly HashSet<string> m_Actions, m_Technologies;
         public string Fingerprint { get; }
         internal string PreviousConquestFingerprint { get; }
+        internal string GuideFingerprint { get; }
         internal string VersionThreeFingerprint { get; }
         public SaveCatalog(IEnumerable<SaveDefinition> definitions, IEnumerable<string> actions,
             IEnumerable<string> technologies, string configurationJson, string versionThreeConfiguration = null,
-            string previousConquestConfiguration = null)
+            string previousConquestConfiguration = null, string guideConfiguration = null)
         {
             m_Definitions = new Dictionary<string, SaveDefinition>(StringComparer.Ordinal);
             foreach (var definition in definitions ?? throw new ArgumentNullException(nameof(definitions)))
@@ -45,6 +46,7 @@ namespace RTS.SaveLoad
                 VersionThreeFingerprint = Hash(Encoding.UTF8.GetBytes(manifest.ToString() + versionThreeConfiguration));
             if (previousConquestConfiguration != null)
                 PreviousConquestFingerprint = Hash(Encoding.UTF8.GetBytes(manifest.ToString() + previousConquestConfiguration));
+            if (guideConfiguration != null) GuideFingerprint = Hash(Encoding.UTF8.GetBytes(manifest.ToString() + guideConfiguration));
             manifest.Append(configurationJson);
             Fingerprint = Hash(Encoding.UTF8.GetBytes(manifest.ToString()));
         }

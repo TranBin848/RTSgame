@@ -29,6 +29,7 @@ public class BuildingProcess
         m_QueueUiId = game.EnqueueActionUI(action, structure);
         structure.SpriteRenderer.sprite = m_isMiddle ? action.MiddleSprite : action.FoundationSprite;
         structure.RegisterBuildingProcess(this);
+        BindFoundation();
         UpdateDotsPresentation();
     }
     public BuildingProcess(
@@ -69,10 +70,28 @@ public class BuildingProcess
         if (m_Bridge != null)
         {
             m_Bridge.BeginConstruction(m_Structure, this, m_BuildAction.ConstructionTime);
+            BindFoundation();
             m_Bridge.Gameplay.AssignConstruction(worker.DotsEntity, m_Structure.DotsEntity);
         }
         else worker.SendToBuild(m_Structure);
     }
+    // All current build actions share the 128 x 256 tower foundation.
+    // Its timber base occupies the lower part of the sprite, not its pivot.
+    void BindFoundation()
+    {
+        var sprite = m_BuildAction.FoundationSprite;
+        if (!sprite) return;
+        var em = m_Bridge.Gameplay.EntityManager;
+        var entity = m_Structure.DotsEntity;
+        var build = em.GetComponentData<GameplayConstruction>(entity);
+        if (build.Active == 0) return;
+        var view = m_Structure.SpriteRenderer.transform;
+        var bounds = sprite.bounds;
+        build.FoundationCenter = (Vector2)view.TransformPoint(bounds.center - Vector3.up * (bounds.size.y * .295f));
+        build.FoundationRadius = bounds.size.x * Mathf.Abs(view.lossyScale.x) * .34f;
+        em.SetComponentData(entity, build);
+    }
+
     public void Update()
     {
         if (m_isFinished || m_Structure == null || m_Structure.CurrentState == UnitState.Dead)

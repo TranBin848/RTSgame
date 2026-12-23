@@ -29,6 +29,27 @@ namespace RTS.DOTS.Tests
         { var settings = EnemySpawnSettings.Default; settings.Speed = speed; return m_Simulation.SpawnEnemy(point, settings); }
 
         [Test]
+        public void GuardVisitsDifferentStationsAndStopsBetweenTrips()
+        {
+            var home = new float2(.5f);
+            m_Simulation.ConfigureOutpostRoutes(new[] { home });
+            var entity = Enemy(home + new float2(-2, -1), 3);
+            var em = m_World.EntityManager;
+            var guard = em.GetComponentData<SwarmAgent>(entity);
+            guard.Order = OutpostOrder.Guard;
+            guard.Home = home;
+            guard.OutpostId = 1;
+            guard.RandomSeed = 0;
+            em.SetComponentData(entity, guard);
+            Tick(360);
+            var first = em.GetComponentData<CombatBody>(entity).Position;
+            Tick(30);
+            Assert.That(math.distance(first, em.GetComponentData<CombatBody>(entity).Position), Is.LessThan(.05f));
+            Tick(400);
+            Assert.That(math.distance(first, em.GetComponentData<CombatBody>(entity).Position), Is.GreaterThan(2));
+        }
+
+        [Test]
         public void ReturningRaidersUseTheirOwnFieldAndStayAtHome()
         {
             var homes = new[] { new float2(-12, .5f), new float2(12, .5f) };

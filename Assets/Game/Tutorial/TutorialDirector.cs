@@ -273,7 +273,7 @@ public sealed class TutorialDirector : MonoBehaviour
     bool ConquestHint()
     {
         if ((seen & 1) == 0 && day.CurrentPhase == DayNightPhase.Dusk)
-            Tip(1, "At dusk", "Recall villagers. Raiders are gathering at surviving towers. Destroy a tower before nightfall to stop its raid.");
+            Tip(1, "At dusk", "Recall villagers. Raiders are gathering at surviving gates. Destroy a gate before nightfall to stop its raid.");
         else if ((seen & 2) == 0 && day.CurrentPhase == DayNightPhase.Night)
             Tip(2, "Defend the Town Hall", "Watch the minimap for raiders. Keep defenders near home. At dawn, surviving raiders return to their outposts.");
         else if ((seen & 32) == 0 && waves.RemainingCamps < waves.CampCount)
@@ -283,7 +283,7 @@ public sealed class TutorialDirector : MonoBehaviour
         else if ((seen & 128) == 0 && waves.RichNodeSpotted)
             GuideTip(128, 1);
         else if ((seen & 256) == 0 && day.CurrentPhase == DayNightPhase.Day && day.CurrentDay > 1)
-            Tip(256, "Counterattack", "Send soldiers back to a damaged red tower. Its health stays low, but it recruits fresh guards during the day.");
+            Tip(256, "Counterattack", "Send soldiers back to a damaged gate. Its health stays low, but it recruits fresh guards during the day.");
         else return false;
         return true;
     }

@@ -222,7 +222,7 @@ namespace RTS.DOTS
         void Execute(Entity entity, ref GameplayActor actor, ref CombatBody body, DynamicBuffer<GameplayWaypoint> path)
         {
             body.PreviousPosition = body.Position;
-            actor.WalkSpeed = 0;
+            if (actor.Task != GameplayTask.Build || actor.State != GameplayState.Moving || actor.Moving != 0) actor.WalkSpeed = 0;
             if (actor.Kind == GameplayKind.Archer && Volley) actor.QuietSeconds = math.min(5, actor.QuietSeconds + DeltaTime);
             if (actor.Kind == GameplayKind.Soldier && Hold)
                 actor.HoldSeconds = actor.State == GameplayState.Attacking && actor.Moving == 0 ? math.min(2, actor.HoldSeconds + DeltaTime) : 0;

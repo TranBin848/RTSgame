@@ -218,10 +218,34 @@ namespace RTS.DOTS
             float2 destination = hasTarget ? target.Body.Position : Goal;
             if (local && !hasTarget)
             {
-                float angle = agent.RandomSeed * 2.4f + math.floor(agent.StateTimer / 4) * 1.2f;
-                destination = agent.Order == OutpostOrder.Rally
-                    ? agent.Home + math.normalizesafe(Goal - agent.Home) * 2
-                    : agent.Home + new float2(math.cos(angle), math.sin(angle)) * 2.2f;
+                if (agent.Order == OutpostOrder.Rally)
+                    destination = agent.Home + math.normalizesafe(Goal - agent.Home) * 2;
+                else
+                {
+                    destination = agent.Home + CampLayout.GuardStop(agent.RandomSeed, agent.StateTimer, out var lookAt);
+                    if (math.distancesq(body.Position, destination) < .12f)
+                    {
+                        agent.Velocity = 0;
+                        agent.FacingX = body.Position.x < agent.Home.x + lookAt.x ? 1 : -1;
+                        return;
+                    }
+                    // Cross in front of the gate, above the fire.
+                    float2 kitchen = agent.Home + CampLayout.Station(2);
+                    if ((body.Position.x - kitchen.x) * (destination.x - kitchen.x) < 0 &&
+                        math.min(body.Position.y, destination.y) < kitchen.y + .9f)
+                        destination = new float2(kitchen.x, kitchen.y + 1.08f);
+                    // Take a side aisle when the gate lies between two stops.
+                    float2 offset = body.Position - agent.Home;
+                    float2 segment = destination - body.Position;
+                    float t = math.saturate(-math.dot(offset, segment) / math.max(.001f, math.lengthsq(segment)));
+                    if (math.lengthsq(offset + segment * t) < 1.05f && t > .01f)
+                    {
+                        float2 radial = math.normalizesafe(offset, new float2(0, -1));
+                        float2 tangent = new float2(-radial.y, radial.x);
+                        if (math.dot(tangent, segment) < 0) tangent = -tangent;
+                        destination = agent.Home + radial * 1.3f + tangent * 1.2f;
+                    }
+                }
             }
             Move(entity, ref body, ref agent, destination, false);
         }
@@ -256,7 +280,7 @@ namespace RTS.DOTS
                     ? agent.OutpostId * Walkable.Length : 0;
                 float2 flow = Flow[offset + SwarmMath.GridIndex(cell, Size)];
                 // Direct steering only with a clear short corridor. Otherwise follow the shared field.
-                bool direct = math.distancesq(body.Position, destination) < 16;
+                bool direct = math.distancesq(body.Position, destination) < (offset > 0 ? 64 : 16);
                 if (direct)
                 {
                     for (int i = 1; i <= 8; i++)
@@ -295,6 +319,7 @@ namespace RTS.DOTS
                 return;
             }
             float2 desired = SwarmMath.CrowdSteering(direction, separation * 2.5f, distance) * agent.Speed;
+            if (agent.Order == OutpostOrder.Guard && agent.Target == Entity.Null) desired *= .52f;
             if (agent.Chill > 0) desired *= agent.VisualId == EnemyCombatVisuals.Minotaur ? .9f : .75f;
             if (agent.PullTime > 0 && agent.VisualId != EnemyCombatVisuals.Minotaur) desired *= .2f;
             agent.Velocity = math.lerp(agent.Velocity, desired, math.saturate(DeltaTime * 12));

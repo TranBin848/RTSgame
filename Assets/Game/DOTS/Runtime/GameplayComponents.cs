@@ -84,6 +84,8 @@ namespace RTS.DOTS
     public struct GameplayConstruction : IComponentData
     {
         public Entity Worker;
+        public float2 FoundationCenter;
+        public float FoundationRadius;
         public float Duration, Elapsed;
         public int RequestId;
         public byte Active, Middle, Finished, RequiredTechnology;
