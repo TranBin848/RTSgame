@@ -75,8 +75,8 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
     public void Toggle() { if (IsOpen) Close(); else Open(); }
     public void Open()
     {
-        CrownAudio.Play("Scroll");
         if (m_Research == null || IsOpen || m_Game.IsMatchOver || ProceduralMapRuntime.IsCompositionBlocked || Time.timeScale <= 0) return;
+        CrownAudio.Play("Scroll");
         m_Game.CancelBuildProcess();
         m_Game.ResetSelectionGesture();
         m_PreviousCameraLock = m_Camera.LockCamera;
@@ -91,6 +91,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
     public void Close()
     {
         if (!IsOpen) return;
+        if (isActiveAndEnabled && !m_Game.IsMatchOver) CrownAudio.Play("Cancel", .16f);
         m_Hovered = null;
         m_Tooltip.gameObject.SetActive(false);
         m_Overlay.SetActive(false);

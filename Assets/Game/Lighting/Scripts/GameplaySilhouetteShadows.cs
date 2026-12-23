@@ -72,7 +72,7 @@ public sealed class GameplaySilhouetteShadows : MonoBehaviour
     void SetOwnership(bool enabled)
     {
         m_Depth.ContactShadowsEnabled = false;
-        m_Native.ContactShadowsEnabled = false;
+        m_Native.ContactShadowsEnabled = enabled;
         m_Native.EmitShadowSprites = enabled || m_OldExport;
         m_Night.LocalLightRadius = Mathf.Clamp(m_Settings.TorchRadius, 1, 12);
     }

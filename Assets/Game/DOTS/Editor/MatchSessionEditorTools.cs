@@ -56,7 +56,7 @@ public static class MatchSessionEditorTools
     {
         var go = Child(parent, name, typeof(Text)); var rect = go.GetComponent<RectTransform>();
         rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f); rect.sizeDelta = size; rect.anchoredPosition = position;
-        var text = go.GetComponent<Text>(); text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var text = go.GetComponent<Text>(); text.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Game/Fonts/Ticketing.ttf");
         text.color = Color.white; text.alignment = TextAnchor.MiddleCenter; text.raycastTarget = false;
         return text;
     }

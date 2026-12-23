@@ -2,7 +2,7 @@
 
 ## Mục tiêu và phạm vi
 
-Đã tích hợp kiểu bóng in hình sprite được duyệt từ LightingLab vào ProceduralGame: cây, vàng, cừu, đơn vị/công trình có SpriteRenderer và quái vẽ bằng ECS instancing. Có bóng nắng theo pha ngày và bóng theo đèn công trình ban đêm. Thay ellipse E5 ở cả MonoBehaviour và native bằng silhouette hữu hạn. Không thay AI, damage, tài nguyên, command, collider, navigation, schema save, prefab gameplay hoặc render pipeline. MainMenu/SampleScene giữ đường hiển thị hiện có.
+Đã tích hợp kiểu bóng in hình sprite được duyệt từ LightingLab vào ProceduralGame: cây, vàng, cừu, đơn vị/công trình có SpriteRenderer và quái vẽ bằng ECS instancing. Có bóng nắng theo pha ngày và bóng theo đèn công trình ban đêm. Quái ECS có thêm bóng tiếp xúc bầu dục nằm ngang lấy FootOffset làm mốc và nâng tâm lên 12% chiều rộng bóng để sát gót, tách biệt với bóng chiếu. Bóng dùng batch ContactShadow, rộng 34% khung hình sau scale, giới hạn 0,48–1,18 đơn vị. Bật tắt theo Shadows, lọc sương, bỏ qua đạn và xác. Worker và warrior giữ bóng có sẵn. [Ảnh trong Unity](../Conquest/Evidence/FootShadows1543.png). Kiểm tra ContactInstances khi camera nhìn đồn và chuyển tùy chọn Shadows. Không thay AI, damage, tài nguyên, command, collider, navigation, schema save, prefab gameplay hoặc render pipeline. MainMenu/SampleScene giữ đường hiển thị hiện có.
 
 Đây là phép chiếu2.5D silhouette lên đất; không phải shadow map3D che khuất bề mặt nhà. Không kết luận Crown Siege dùng cùng kỹ thuật nội bộ. Bush decoration nhỏ không được đăng ký vào registry body E5 nên chưa có bóng mới riêng.
 

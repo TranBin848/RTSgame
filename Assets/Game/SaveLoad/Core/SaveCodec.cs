@@ -86,9 +86,7 @@ namespace RTS.SaveLoad
                 var snapshot = token.ToObject<MatchSaveData>(Serializer());
                 // Tutorial, SFX and camp presentation changed the baked catalog without changing v4 simulation data.
                 if ((int)envelope["schemaVersion"] == 4 && snapshot.ContentFingerprint != null
-                    && (snapshot.ContentFingerprint == m_Catalog.PreviousConquestFingerprint
-                        || snapshot.ContentFingerprint == m_Catalog.CampFingerprint
-                        || snapshot.ContentFingerprint == m_Catalog.GuideFingerprint))
+                    && m_Catalog.AcceptsPreviousV4(snapshot.ContentFingerprint))
                     snapshot.ContentFingerprint = m_Catalog.Fingerprint;
                 SaveValidator.Validate(snapshot, m_Catalog);
                 return snapshot;

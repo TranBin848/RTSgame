@@ -13,7 +13,7 @@ public sealed class CrownAudio : MonoBehaviour
     readonly Dictionary<string, AudioClip> alternate = new();
     readonly HashSet<string> secondTake = new();
     readonly AudioSource[] effects = new AudioSource[12];
-    AudioSource music, ambience, accent, alert;
+    AudioSource music, study, ambience, accent, alert;
     Camera view;
     DayNightCycleManager clock;
     GameManager game;
@@ -50,6 +50,7 @@ public sealed class CrownAudio : MonoBehaviour
         foreach (var pair in clips)
             if (clips.TryGetValue(pair.Key + "B", out var other)) alternate[pair.Key] = other;
         music = Source(true);
+        study = Source(true);
         ambience = Source(true);
         accent = Source();
         alert = Source();
@@ -80,8 +81,13 @@ public sealed class CrownAudio : MonoBehaviour
             DayNightPhase.Dusk => "Dusk",
             _ => "Night"
         };
-        bool duck = KingdomLoading.Active || Time.timeScale == 0 || (game != null && game.ResearchTree != null && game.ResearchTree.IsOpen);
+        bool studying = game != null && game.ResearchTree != null && game.ResearchTree.IsOpen;
+        bool duck = KingdomLoading.Active || Time.timeScale == 0;
         float delta = Time.unscaledDeltaTime;
+        // Keep the phase track running silently so closing the tree resumes in place.
+        if (studying && !study.isPlaying) StartTrack(study, "SkillTree");
+        study.volume = Mathf.MoveTowards(study.volume, studying ? (duck ? .045f : .16f) : 0, delta * .32f);
+        if (!studying && study.isPlaying && study.volume <= .001f) study.Stop();
         if (track != wanted && music.volume <= .001f)
         {
             if (track == "Night" && wanted == "Day")
@@ -94,7 +100,7 @@ public sealed class CrownAudio : MonoBehaviour
             StartTrack(ambience, track == "Menu" ? null : track == "Day" ? "Forest" : "Dark");
             accent.Stop();
         }
-        float gain = wanted != track ? 0 : duck ? .28f : 1;
+        float gain = wanted != track || studying ? 0 : duck ? .28f : 1;
         music.volume = Mathf.MoveTowards(music.volume, gain * (accent.isPlaying ? .045f : .16f), delta * .32f);
         ambience.volume = Mathf.MoveTowards(ambience.volume, gain * .09f, delta * .22f);
         accent.volume = gain * .16f;
@@ -134,6 +140,7 @@ public sealed class CrownAudio : MonoBehaviour
         if (current == null || current.finished) return;
         current.finished = true;
         current.music.Stop();
+        current.study.Stop();
         current.ambience.Stop();
         current.accent.Stop();
         if (victory && conquest)

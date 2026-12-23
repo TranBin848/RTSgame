@@ -2,9 +2,21 @@
 
 [Danh sách yêu cầu](../AudioChecklist.md) · [Bản thu và prompt](ElevenLabs.csv) · [Flow ElevenLabs](https://elevenlabs.io/app/flows/TW2bb1kBn0F6vHv6mBTX)
 
+## Cây kỹ năng và sổ quái
+
+[Flow bổ sung](https://elevenlabs.io/app/flows/w3wzbgZpEQF9N4irfLFd) có SkillTree.mp3 (Music v2.5, yêu cầu 48 giây không lời) và Discovery.mp3 (Sound Effects v3). Hai bản MP3 nhập trực tiếp vào Resources/CrownAudio. CrownAudio dùng nguồn lặp riêng cho SkillTree, chuyển âm lượng trong khoảng 0,5 giây theo unscaledDeltaTime. Trong lúc xem cây, nhạc theo pha và môi trường vẫn chạy ở âm lượng 0. Đóng cây sẽ trở về đúng pha hiện tại. Khi kết thúc trận, dừng cả hai nguồn nhạc. Âm báo gameplay tiếp tục hoạt động. Sổ quái dùng Paper khi mở, Scroll khi đổi mục, Discovery khi hiện thông báo loài mới. Cây dùng Scroll sau khi mở thành công và Cancel khi đóng.
+
+Kiểm tra bằng cách mở và đóng liên tiếp cây, qua mốc đổi pha rồi kết thúc trận. Theo dõi Audio Profiler để kiểm tra số nguồn phát và nghe thử chỗ nối vòng. Kiểm tra thông báo khám phá lần đầu và khi mở lại sổ. Chưa đo tải âm thanh trên Player.
+
+## Quy ước chữ và kiểm tra giao diện
+
+MainMenu và ProceduralGame dùng Ticketing cho menu, chữ UI.Text và tiêu đề hiện có. MultiType dùng cho HUD và TMP mặc định. MultiType UI.asset tạo từ MultiTypePixel-Regular.otf, SDF 48, padding 5, atlas tĩnh 1024 × 1024 có 286 ký tự. Chọn MultiType cho câu tiếng Việt vì Ticketing thiếu một số chữ có dấu. Chưa có đủ mọi ký hiệu toán học và mũi tên. Khi mở rộng ngôn ngữ cần kiểm tra HasCharacters trên chính chuỗi hiển thị. Lighting/Preview dùng font riêng cho công cụ thử nghiệm.
+
+Unity MCP trên ProceduralGame seed 1543 ghi nhận tất cả UI.Text kể cả đối tượng ẩn dùng Ticketing. TMP dùng Ticketing hoặc một trong ba biến thể MultiType. Kiểm tra HasCharacters đạt với “TỔNG KẾT ĐÊM VỪA QUA Chiến thuật thời gian thực”. Khi mở cây, SkillTree phát với volume 0,16 và Day cùng Forest ở 0. Sau khi đóng, SkillTree dừng, Day và Forest trở về 0,16 và 0,09. Kiểm tra tham chiếu trực tiếp trong mã không thấy tên clip thiếu. Chưa đánh giá bằng tai toàn bộ phối âm.
+
 ## Phạm vi và dữ liệu
 
-Âm thanh offline cho MainMenu và ProceduralGame. Trong [CrownAudio](../../../Assets/Game/Resources/CrownAudio) có 5 bản nhạc dài MP3, 3 nhạc hiệu WAV, 4 âm nền WAV và 57 WAV hiệu ứng gồm 6 biến thể B. Tên file bỏ đuôi là khóa phát. Hai âm báo pha do DuskWarningPresentation và DawnReportPresentation tổng hợp riêng.
+Âm thanh offline cho MainMenu và ProceduralGame. Trong [CrownAudio](../../../Assets/Game/Resources/CrownAudio) có 80 clip, gồm 16 MP3 và 64 WAV. Sáu bản nhạc MP3 là Menu, Day, Dusk, Night, Boss và SkillTree. Các clip còn lại dùng cho môi trường, nhạc hiệu và hiệu ứng. Tên file bỏ đuôi là khóa phát. Hai âm báo pha do DuskWarningPresentation và DawnReportPresentation tổng hợp riêng.
 
 Nguồn là ElevenLabs Music v2.5 và Sound Effects v3, tạo ngày 21/12/2026. CSV lưu generation_id và prompt của từng file đã chọn. WAV được giải mã từ MP3 đã tạo, PCM 16 bit, chuẩn hóa đỉnh 0,32 cho môi trường và 0,72 cho hiệu ứng và nhạc hiệu trước import. Dự toán 3.797 credit cho Flow, chưa đối soát phí thực tế. Đợt đầu có một số biến thể bị từ chối vì giới hạn hàng đợi. Tất cả 63 mục có bản thu. Khi phát hành cần đối chiếu quyền sử dụng và ghi công theo gói tại thời điểm tạo, xem [điều khoản ElevenLabs](https://elevenlabs.io/terms-of-use).
 

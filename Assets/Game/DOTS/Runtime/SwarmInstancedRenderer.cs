@@ -28,7 +28,6 @@ namespace RTS.DOTS
         public bool EmitShadowSprites { get; set; }
         readonly List<SpriteShadowFrame> m_ShadowSprites = new(1023);
         public IReadOnlyList<SpriteShadowFrame> ShadowSprites => m_ShadowSprites;
-        public float ContactStretch { get; set; } = 1;
         public float ActorBrightnessBoost { get; set; }
         public float ActorHaloIntensity { get; set; }
         public float ActorHaloRadiusPixels { get; set; }
@@ -39,6 +38,7 @@ namespace RTS.DOTS
         {
             if (m_ContactMaterial != null) Destroy(m_ContactMaterial);
             m_ContactMaterial = contact != null ? new Material(contact) { enableInstancing = true } : null;
+            if (m_ContactMaterial != null) m_ContactMaterial.SetFloat("_ContactCore", .86f);
             if(contact!=null&&m_ContactView==null)
             {
                 var view=new GameObject("Native contact batch");view.transform.SetParent(transform,true);
@@ -195,10 +195,10 @@ namespace RTS.DOTS
                 float footY=item.Position.y+(visual?.FootOffset??0)*scale;
                 if (ContactShadowsEnabled && HasDepthPresentation && item.Projectile == 0 && item.State != SwarmState.Dead && ContactInstances<1023)
                 {
-                    float width = Mathf.Clamp(frame.Size.x * scale * .55f, .35f, 1.5f);
+                    float width = Mathf.Clamp(frame.Size.x * scale * .34f, .48f, 1.18f);
                     int s = m_Contact.Count++;
-                    m_Contact.Matrices[s] = Matrix4x4.TRS(new Vector3(item.Position.x + (ContactStretch - 1) * .12f, footY, -.8f),
-                        Quaternion.Euler(0, 0, -20), new Vector3(width * ContactStretch, width * .32f, 1));
+                    m_Contact.Matrices[s] = Matrix4x4.TRS(new Vector3(item.Position.x, footY + width * .12f, -.8f),
+                        Quaternion.identity, new Vector3(width, width * .42f, 1));
                     ContactInstances++;
                 }
                 bool rotate = blade || visual != null && visual.RotateWithVelocity;

@@ -252,7 +252,6 @@ public sealed class WorldDepthPresentation : MonoBehaviour
         m_BodyMaterial.SetFloat("_OutlineWidth", Mathf.Clamp(m_Definition.FootDepthMaterial.GetFloat("_OutlineWidth"), 0, 4));
         if (Time.unscaledTime >= m_NextScan) { Scan(); m_NextScan = Time.unscaledTime + .25f; }
         FadedOccluders = 0; ContactCount = 0;
-        m_Native.ContactStretch = ShadowStretch;
         int count = 0;
         float spriteBoost = m_Definition.Evaluate(m_Clock.CurrentPhase, m_Clock.CurrentPhaseProgress).SpriteBrightnessBoost;
         m_Native.ActorBrightnessBoost = spriteBoost;

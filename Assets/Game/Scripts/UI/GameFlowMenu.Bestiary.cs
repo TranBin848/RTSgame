@@ -23,6 +23,7 @@ public sealed partial class GameFlowMenu
         // MenuBloom draws active button rims on its own canvas above the menu.
         m_PausePanel.SetActive(false);
         if (m_PauseButton) m_PauseButton.SetActive(false);
+        CrownAudio.Play("Paper", .16f);
         m_Bestiary.Show();
     }
 
@@ -179,6 +180,7 @@ public sealed partial class GameFlowMenu
 
         void Select(int slot)
         {
+            if (selected != slot) CrownAudio.Play("Scroll", .12f);
             selected = slot;
             foreach (int i in Order) frames[i].color = i == slot ? Gold : slate;
             SetPortrait(portrait, slot, new Vector2(-293, -128));
@@ -201,6 +203,7 @@ public sealed partial class GameFlowMenu
             if (live && remaining <= 0 && pending.Count > 0)
             {
                 selected = pending.Dequeue();
+                CrownAudio.Play("Discovery", .16f);
                 SetPortrait(toastPortrait, selected, new Vector2(-152, 0));
                 toastTitle.text = Names[selected] + "  /  " + Roles[selected];
                 toastHint.text = Advice[selected];
