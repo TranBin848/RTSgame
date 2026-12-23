@@ -110,7 +110,7 @@ namespace RTS.DOTS
         }
     }
 
-    public enum GameplayEventKind : byte { Deposit, TrainComplete, ConstructionMiddle, ConstructionComplete, Gather, ResearchComplete, BeaconMark, MonkHeal, Treasure, ExtraTree }
+    public enum GameplayEventKind : byte { Deposit, TrainComplete, ConstructionMiddle, ConstructionComplete, Gather, ResearchComplete, BeaconMark, MonkHeal, Treasure, ExtraTree, ResourceExhausted }
     public struct MonkHealRequest { public Entity Caster, Target; }
     public struct GameplayEvent
     {

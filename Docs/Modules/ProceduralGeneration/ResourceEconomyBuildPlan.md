@@ -140,3 +140,7 @@ FrontierEconomy trong ProceduralMapSettings bật mức 40 cây và 4 mỏ gần
 ## Nhật ký B3 — khai thác hữu hạn
 
 Cấu hình thử khởi tạo trữ lượng từ cấp cây và vàng lúc bắt đầu trận mới. Hai nhánh thu hoạch dùng CollectResource để chặn nhát cuối theo sức chứa và lượng còn lại. GiantAxe trừ lượng thực nhận trên cây phụ. Worker còn hàng quay về giao trước khi dừng việc và điểm cạn từ chối yêu cầu khai thác mới. Unity chạy đạt 8/8 bài nhóm trữ lượng, thời điểm animation và luồng giao hàng, gồm hai worker chia 3 gỗ ở cả hai chế độ. Thay đổi hiển thị và tự giao điểm mới thuộc bước sau.
+
+## Nhật ký B4 — đổi điểm khai thác
+
+Sau khi trả hàng, worker rời điểm hết trữ lượng và bridge tìm điểm cùng loại còn chỗ. Chỉ xét trong 8 đơn vị quanh điểm cũ, đã khám phá, có đường xác nhận và chiều dài đường từ worker tối đa 12 đơn vị. Bỏ đường đi vào bán kính 8 quanh đồn còn hoạt động. Khi không chọn được điểm, worker đi về cạnh Town Hall nếu có. Lệnh trực tiếp vẫn cho phép mạo hiểm. Kho dùng tuyến nộp hàng hiện có. Unity đạt 5/5 bài hồi quy trữ lượng và kho. Đo đường đi và lựa chọn điểm trong Play Mode thuộc B6.

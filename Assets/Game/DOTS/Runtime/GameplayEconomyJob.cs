@@ -175,7 +175,12 @@ namespace RTS.DOTS
                     }
                     else if (Resources[worker.Node].IsDepleted)
                     {
-                        Release(ref worker, entity);
+                        var exhausted = Resources[worker.Node];
+                        if (worker.Carried == 0)
+                            Events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.ResourceExhausted, Entity = entity,
+                                ResourceNode = worker.Node, ResourceType = exhausted.Type, Position = exhausted.Position });
+                        // Preserve the previous node until a partial load has been delivered.
+                        if (worker.Carried == 0) Release(ref worker, entity);
                         worker.Phase = worker.Carried > 0 ? WorkPhase.Depositing : WorkPhase.None;
                         actor.Target = Entity.Null;
                         actor.Moving = 0;

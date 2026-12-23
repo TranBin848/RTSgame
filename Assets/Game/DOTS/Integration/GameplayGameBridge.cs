@@ -114,6 +114,64 @@ public sealed partial class SwarmGameBridge
             Radius = node.DotsRadius, Type = (int)node.ResourceType, Capacity = node.MaxWorkers, ExternalId = node.GetInstanceID() });
         m_ResourceEntities[node] = entity; return entity;
     }
+    void RedistributeWorker(WorkerUnit worker, GameplayEvent exhausted)
+    {
+        if (Gameplay.IsMatchOver || !m_Map.CanServePathfindingRequests() ||
+            !Gameplay.TryGetWorker(worker.DotsEntity, out var state) || state.Phase != WorkPhase.None) return;
+        Vector3 previous = (Vector2)exhausted.Position;
+        Vector3 start = worker.transform.position;
+        ResourceNodeBase best = null;
+        float bestDistance = float.PositiveInfinity;
+        bool Safe(Vector3 point)
+        {
+            if (Outposts == null) return true;
+            for (int index = 0; index < Outposts.CampCount; index++)
+                if (Outposts.TryCamp(index, out var camp) && (point - camp).sqrMagnitude < 64) return false;
+            return true;
+        }
+
+        foreach (var pair in m_ResourceEntities)
+        {
+            if (pair.Key is not ResourceNodeBase node || !node ||
+                !Gameplay.TryGetResource(pair.Value, out var resource) || resource.Type != exhausted.ResourceType ||
+                resource.IsDepleted || resource.Claims >= resource.Capacity) continue;
+            Vector3 point = node.DotsCenter;
+            if ((point - previous).sqrMagnitude > 64 || !Safe(point) ||
+                Fog != null && !Fog.IsDisabled && !Fog.IsWorldPositionExplored(point)) continue;
+            for (int side = 0; side < 8; side++)
+            {
+                float angle = side * Mathf.PI / 4;
+                Vector3 approach = point + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle)) * (resource.Radius + .4f);
+                var path = m_Map.FindPath(start, approach);
+                if (path.Count == 0 || (path[path.Count - 1] - approach).sqrMagnitude > .8f) continue;
+                float length = 0;
+                bool safe = true;
+                Vector3 from = start;
+                foreach (var step in path)
+                {
+                    float segment = Vector3.Distance(from, step);
+                    length += segment;
+                    int samples = Mathf.Max(1, Mathf.CeilToInt(segment));
+                    for (int sample = 1; sample <= samples && safe; sample++)
+                        safe = Safe(Vector3.Lerp(from, step, (float)sample / samples));
+                    if (!safe || length >= bestDistance) break;
+                    from = step;
+                }
+                if (!safe || length >= bestDistance || length > 12) continue;
+                best = node;
+                bestDistance = length;
+            }
+        }
+
+        if (best != null) worker.TryAssignResourceNode(best);
+        else if (m_Game.TryFindClosestTownHall(start, out var townHall))
+        {
+            Vector3 entrance = townHall.transform.position +
+                (start - townHall.transform.position).normalized * 2.5f;
+            Gameplay.SetDestination(worker.DotsEntity, (Vector2)entrance);
+        }
+    }
+
     public Entity ResourceEntity(IResourceNode node)
     {
         if (node is ResourceNodeBase resource) return RegisterResource(resource);
@@ -202,6 +260,8 @@ public sealed partial class SwarmGameBridge
         while (Gameplay.TryTakeEvent(out var evt))
         {
             PresentationEvent?.Invoke(evt);
+            if (evt.Kind == GameplayEventKind.ResourceExhausted && ViewFor(evt.Entity) is WorkerUnit reassigned)
+                RedistributeWorker(reassigned, evt);
             if (evt.Kind == GameplayEventKind.ExtraTree) FlashResource(evt.ResourceNode);
             if (evt.Kind == GameplayEventKind.Treasure && ViewFor(evt.Entity) is WorkerUnit finder)
                 m_Game.ShowGatherPopup(evt.Amount, ResourceType.Gold, new Vector3(evt.Position.x, evt.Position.y), finder);
