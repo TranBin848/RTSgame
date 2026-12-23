@@ -132,3 +132,7 @@ Cả ba map có 30/120 cây và 3/12 mỏ tại nhà. Trong ProceduralGame, tắ
 ## Nhật ký B1 — dữ liệu và checkpoint
 
 Schema 5 lưu InitialStock, RemainingStock và Richness trong bản ghi resource theo ID đối tượng ổn định. InitialStock bằng 0 biểu thị kinh tế cũ. Điểm cạn có InitialStock dương và RemainingStock bằng 0. Codec điền giá trị legacy khi đọc v3/v4 và tiếp tục đối chiếu fingerprint. Bốn kiểm thử Unity đạt, gồm lưu và đọc điểm còn 17 đơn vị hoặc đã cạn, từ chối số dư vượt mức, đọc v3 và kiểm tra catalog tương thích. Chưa gắn trữ lượng vào lượt khai thác ở bước này.
+
+## Nhật ký B2 — cấu hình phân bố thử
+
+FrontierEconomy trong ProceduralMapSettings bật mức 40 cây và 4 mỏ gần nhà trên FourFrontiers, giữ tổng 120 và 12. Bốn vùng ngoài lần lượt nhận 26/14/22/18 cây và 0/4/1/3 mỏ, đã gộp ngân sách ngoại ô vào từng vùng vì bản đồ hiện có bốn vùng ngoài. Khoảng cách và khả năng tiếp cận tiếp tục dùng BFS cùng kiểm tra footprint và đường rộng. Editor chạy 6/6 bài mới và cũ trên seed 0, 1, 1543, gồm lặp placement sau khi gom đồn. Khi cấu hình thử hết lượt, generator thử seed 1543 với chính hạn mức mới. B2 để cấu hình thử tắt mặc định. Cấp tài nguyên tiếp tục dựa trên cụm đồn, sẽ gắn vào giao dịch hữu hạn ở B3.

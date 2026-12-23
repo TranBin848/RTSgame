@@ -167,7 +167,17 @@ public sealed partial class ProceduralMapAuthoring : MonoBehaviour
             {
                 var asset = Resources.Load<TextAsset>("FourFrontiersFallback");
                 if (asset == null || BenchmarkCorruptFallback) throw new InvalidOperationException("Fallback asset unavailable.");
-                map = JsonUtility.FromJson<FourFrontiersFallback>(asset.text).Restore(data);
+                if (data.FrontierEconomy)
+                {
+                    int seed = data.Seed;
+                    data.Seed = 1543;
+                    bool generatedBackup = generator.TryGenerate(data, out var backup, out var backupError);
+                    data.Seed = seed;
+                    if (!generatedBackup) throw new InvalidOperationException(backupError);
+                    map = new MapData(backup.Width, backup.Height, backup.Seed, backup.Attempt, backup.StartX, backup.StartY, backup.Terrain,
+                        backup.Reserved, backup.Resources, backup.Validation, backup.Layout, seed, true);
+                }
+                else map = JsonUtility.FromJson<FourFrontiersFallback>(asset.text).Restore(data);
                 Debug.LogWarning($"[ProceduralMap] Fallback requestedSeed={RequestedSeed}, actualSeed={map.Seed}, attempt={map.Attempt}. Original error: {error}",this);
                 error = null;
             }

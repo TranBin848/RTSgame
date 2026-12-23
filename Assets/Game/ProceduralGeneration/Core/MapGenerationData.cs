@@ -34,6 +34,7 @@ namespace RTS.ProceduralGeneration
         public int BorderLandWidth = 3;
         public int StartClearRadius = 7;
         public int RequiredCorridorHalfWidth = 2;
+        public bool FrontierEconomy;
         public int StartingTreeCount = 30;
         public int TotalTreeCount = 120;
         public int StartingGoldCount = 3;
@@ -155,6 +156,8 @@ namespace RTS.ProceduralGeneration
             if (settings.Lacunarity < 1f) return "Lacunarity must be at least 1.";
             if (settings.BorderLandWidth < 1) return "BorderLandWidth must be positive for the PvE wave preset.";
             if (settings.StartClearRadius < 4) return "StartClearRadius must leave room for the TownHall and exits.";
+            if (settings.FrontierEconomy && (settings.Preset != MapLayoutPreset.FourFrontiers || settings.TotalGoldCount - settings.StartingGoldCount < 5))
+                return "Frontier economy requires FourFrontiers and at least five outer gold deposits.";
             if (settings.StartingTreeCount < 0 || settings.TotalTreeCount < settings.StartingTreeCount) return "Tree quotas are invalid.";
             if (settings.StartingGoldCount < 0 || settings.TotalGoldCount < settings.StartingGoldCount) return "Gold quotas are invalid.";
             if (settings.StartingSheepCount < 0 || settings.TotalSheepCount < settings.StartingSheepCount) return "Sheep quotas are invalid.";

@@ -25,6 +25,21 @@ namespace RTS.ProceduralGeneration.Tests
             }
         }
         [TestCase(0)] [TestCase(1)] [TestCase(1543)]
+        public void FrontierEconomyKeepsReachableResourceBudgets(int seed)
+        {
+            var settings = new MapGenerationSettingsData { Preset = MapLayoutPreset.FourFrontiers,
+                Seed = seed, FrontierEconomy = true, StartingTreeCount = 40, StartingGoldCount = 4 };
+            var generator = new ProceduralMapGenerator();
+            Assert.That(generator.TryGenerate(settings, out var map, out var error), Is.True, error);
+            Assert.That(generator.TryGenerate(settings, out var repeated, out error), Is.True, error);
+            Assert.That(ProceduralMapGenerator.GroupOutpostResources(settings, map), Is.True);
+            Assert.That(ProceduralMapGenerator.GroupOutpostResources(settings, repeated), Is.True);
+            Assert.That(repeated.Resources, Is.EqualTo(map.Resources));
+            Assert.That(map.Validation.TreeCount, Is.EqualTo(120));
+            Assert.That(map.Validation.GoldCount, Is.EqualTo(12));
+        }
+
+        [TestCase(0)] [TestCase(1)] [TestCase(1543)]
         public void ConquestKeepsStartingResourcesAndPaths(int seed)
         {
             var settings = new MapGenerationSettingsData { Preset = MapLayoutPreset.FourFrontiers, Seed = seed };

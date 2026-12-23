@@ -45,6 +45,12 @@ namespace RTS.ProceduralGeneration
             int total=kind==ProceduralResourceKind.Tree?settings.TotalTreeCount-settings.StartingTreeCount
                 :kind==ProceduralResourceKind.Gold?settings.TotalGoldCount-settings.StartingGoldCount
                 :settings.TotalSheepCount-settings.StartingSheepCount;
+            if (settings.FrontierEconomy && kind == ProceduralResourceKind.Tree)
+                return region switch { 1 => total * 26 / 80, 2 => total * 14 / 80,
+                    3 => total * 22 / 80, _ => total - total * 26 / 80 - total * 14 / 80 - total * 22 / 80 };
+            if (settings.FrontierEconomy && kind == ProceduralResourceKind.Gold)
+                return region switch { 1 => 0, 2 => Math.Max(3, total / 2), 3 => 1,
+                    _ => total - Math.Max(3, total / 2) - 1 };
             bool economy=region%2==1, first=region<=2;
             if(kind==ProceduralResourceKind.Gold)
                 return economy?0:first?Math.Max(3,(total+1)/2):total-Math.Max(3,(total+1)/2);
@@ -229,11 +235,11 @@ namespace RTS.ProceduralGeneration
                 if(r.Kind==ProceduralResourceKind.Sheep&&layout.Regions[region].Role==RegionRole.Economy)sheep++;
                 if(r.Kind==ProceduralResourceKind.Gold)
                 {
-                    if(layout.Regions[region].Role!=RegionRole.GoldFrontier)report.AddError("Outer gold outside GoldFrontier.");
+                    if(!settings.FrontierEconomy && layout.Regions[region].Role!=RegionRole.GoldFrontier)report.AddError("Outer gold outside GoldFrontier.");
                     if(Math.Abs(r.X-landmark.X)<=5&&Math.Abs(r.Y-landmark.Y)<=5)gold++;
                 }
             }
-            if(trees!=EconomyShare(settings.TotalTreeCount-settings.StartingTreeCount)||sheep!=EconomyShare(settings.TotalSheepCount-settings.StartingSheepCount))
+            if((!settings.FrontierEconomy && trees!=EconomyShare(settings.TotalTreeCount-settings.StartingTreeCount))||sheep!=EconomyShare(settings.TotalSheepCount-settings.StartingSheepCount))
                 report.AddError("Economy region resource budget mismatch.");
             if(gold<Math.Min(3,settings.TotalGoldCount-settings.StartingGoldCount))report.AddError("Landmark gold cluster quota missing.");
             if(settings.Preset==MapLayoutPreset.FourFrontiers)

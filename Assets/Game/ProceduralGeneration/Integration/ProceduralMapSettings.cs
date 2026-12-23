@@ -23,6 +23,7 @@ public sealed class ProceduralMapSettings : ScriptableObject
     [SerializeField, Min(1)] int m_RequiredCorridorHalfWidth = 2;
 
     [Header("Resource Quotas")]
+    [SerializeField] bool m_FrontierEconomy;
     [SerializeField, Min(0)] int m_StartingTreeCount = 30;
     [SerializeField, Min(0)] int m_TotalTreeCount = 120;
     [SerializeField, Min(0)] int m_StartingGoldCount = 3;
@@ -59,9 +60,10 @@ public sealed class ProceduralMapSettings : ScriptableObject
             BorderLandWidth = m_BorderLandWidth,
             StartClearRadius = m_StartClearRadius,
             RequiredCorridorHalfWidth = m_RequiredCorridorHalfWidth,
-            StartingTreeCount = m_StartingTreeCount,
+            FrontierEconomy = m_FrontierEconomy,
+            StartingTreeCount = m_FrontierEconomy ? 40 : m_StartingTreeCount,
             TotalTreeCount = m_TotalTreeCount,
-            StartingGoldCount = m_StartingGoldCount,
+            StartingGoldCount = m_FrontierEconomy ? 4 : m_StartingGoldCount,
             TotalGoldCount = m_TotalGoldCount,
             StartingSheepCount = m_StartingSheepCount,
             TotalSheepCount = m_TotalSheepCount,
