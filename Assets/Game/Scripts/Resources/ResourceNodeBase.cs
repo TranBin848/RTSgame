@@ -16,6 +16,7 @@ public abstract class ResourceNodeBase : MonoBehaviour, IResourceNode
     [SerializeField] private int m_MaxWorkers = 4;
 
     private int m_ClaimedCount = 0;
+    private bool m_Depleted;
     private SwarmGameBridge m_Bridge;
     private TilemapManager m_Map;
     public bool IsInitialized => m_Bridge != null;
@@ -46,7 +47,7 @@ public abstract class ResourceNodeBase : MonoBehaviour, IResourceNode
     
     // IsClaimed giờ mang ý nghĩa là "Đã hết chỗ trống" (Full)
     public bool IsClaimed => m_Bridge != null && m_Bridge.TryResourceClaimState(this, out var resource)
-        ? resource.Claims >= resource.Capacity : m_ClaimedCount >= m_MaxWorkers;
+        ? resource.IsDepleted || resource.Claims >= resource.Capacity : m_ClaimedCount >= m_MaxWorkers;
     public int MaxWorkers => m_MaxWorkers;
     public Vector3 DotsCenter => m_Collider != null ? transform.TransformPoint(m_Collider.offset) : transform.position;
     // Claims disable the blocking capsule, so its live bounds may be empty.
@@ -61,11 +62,23 @@ public abstract class ResourceNodeBase : MonoBehaviour, IResourceNode
     }
     public Vector3 ClickCenter => m_ClickCollider != null ? m_ClickCollider.bounds.center : transform.position;
     protected virtual void OnDestroy() { if (m_Bridge != null) m_Bridge.UnregisterResource(this); }
-    public void ApplyDotsClaims(int claims)
+    public void ApplyDotsClaims(int claims, bool depleted = false)
     {
-        if (claims == m_ClaimedCount) return;
+        if (claims == m_ClaimedCount && depleted == m_Depleted) return;
         m_ClaimedCount = claims;
-        if (m_Collider != null) m_Collider.enabled = claims == 0;
+        if (m_Collider != null) m_Collider.enabled = !depleted && claims == 0;
+        if (depleted && !m_Depleted)
+        {
+            if (m_ClickCollider != null) m_ClickCollider.enabled = false;
+            var art = GetComponentInChildren<SpriteRenderer>(true);
+            var replacement = Resources.Load<Sprite>((int)ResourceType == 0 ? "ExhaustedTree" : "ExhaustedGold");
+            if (art != null && replacement != null)
+            {
+                art.sprite = replacement;
+                art.color = Color.white;
+            }
+        }
+        m_Depleted = depleted;
         UpdatePathfindingNode();
     }
     

@@ -213,7 +213,7 @@ namespace RTS.DOTS
             if (node.InitialStock > 0)
             {
                 taken = math.min(taken, node.RemainingStock);
-                node.RemainingStock -= taken;
+                ReduceStock(ref node, taken, worker.Node, entity, events);
                 if (taken > 0 && node.Type == 0 && effects.Has(Evolution.GiantAxe))
                 {
                     foreach (var other in trees)
@@ -225,7 +225,7 @@ namespace RTS.DOTS
                         int bonus = math.min(taken, math.min(tree.RemainingStock, capacity - previous - taken));
                         if (bonus == 0) break;
                         tree.Harvests++;
-                        tree.RemainingStock -= bonus;
+                        ReduceStock(ref tree, bonus, other, entity, events);
                         resources[other] = tree;
                         events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.ExtraTree,
                             Entity = entity, ResourceNode = other });
@@ -245,6 +245,21 @@ namespace RTS.DOTS
             return new GameplayEvent { Kind = GameplayEventKind.Gather, Entity = entity, ResourceNode = worker.Node,
                 Amount = worker.Carried - previous, Position = point, ResourceType = worker.ResourceType };
         }
+        static void ReduceStock(ref GameplayResource node, int taken, Entity resource, Entity worker,
+            NativeQueue<GameplayEvent> events)
+        {
+            int previous = node.RemainingStock;
+            node.RemainingStock -= taken;
+            if (taken == 0 || node.RemainingStock > node.InitialStock / 5) return;
+            bool depleted = node.IsDepleted;
+            if (!depleted && previous <= node.InitialStock / 5) return;
+            events.Enqueue(new GameplayEvent
+            {
+                Kind = depleted ? GameplayEventKind.ResourceDepleted : GameplayEventKind.ResourceLow,
+                ResourceNode = resource, Entity = worker, ResourceType = node.Type, Position = node.Position
+            });
+        }
+
         public void SetDestination(Entity entity, float2 destination, bool playerCommand = false)
         { RequireSnapshotMutable();
             if (IsMatchOver) return;

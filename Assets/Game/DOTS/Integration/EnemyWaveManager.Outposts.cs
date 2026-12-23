@@ -426,8 +426,11 @@ public partial class EnemyWaveManager
                 resource.Richness = (byte)(camp.Id == 4 && (type == 1 || m_Generator.SaveSettings.FrontierEconomy) ? 2 : 1);
             Entities.SetComponentData(entity, resource);
             node.name = type == 0 ? "Ancient Tree" : "Rich Gold";
-            foreach (var renderer in node.GetComponentsInChildren<SpriteRenderer>())
-                renderer.color = type == 0 ? new Color(.45f, 1, .82f) : new Color(1, .83f, .35f);
+            Color tint = type == 0 ? new Color(.45f, 1, .82f) : new Color(1, .83f, .35f);
+            if (m_Generator.SaveSettings.FrontierEconomy)
+                tint = resource.Richness == 2 ? (type == 0 ? new Color(.37f, .72f, 1f) : new Color(.71f, .48f, 1f))
+                    : new Color(.53f, 1f, .76f);
+            foreach (var renderer in node.GetComponentsInChildren<SpriteRenderer>()) renderer.color = tint;
         }
     }
 }

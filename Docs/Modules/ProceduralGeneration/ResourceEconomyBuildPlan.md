@@ -144,3 +144,7 @@ Cấu hình thử khởi tạo trữ lượng từ cấp cây và vàng lúc b�
 ## Nhật ký B4 — đổi điểm khai thác
 
 Sau khi trả hàng, worker rời điểm hết trữ lượng và bridge tìm điểm cùng loại còn chỗ. Chỉ xét trong 8 đơn vị quanh điểm cũ, đã khám phá, có đường xác nhận và chiều dài đường từ worker tối đa 12 đơn vị. Bỏ đường đi vào bán kính 8 quanh đồn còn hoạt động. Khi không chọn được điểm, worker đi về cạnh Town Hall nếu có. Lệnh trực tiếp vẫn cho phép mạo hiểm. Kho dùng tuyến nộp hàng hiện có. Unity đạt 5/5 bài hồi quy trữ lượng và kho. Đo đường đi và lựa chọn điểm trong Play Mode thuộc B6.
+
+## Nhật ký B5 — trữ lượng và phản hồi
+
+Bấm vào điểm khai thác trong tầm nhìn để đọc số còn lại trên tối đa. Dưới 20% và khi cạn phát phản hồi theo từng điểm trong khung hình. Dùng Fall và Rubble từ CrownAudio. Khi cạn, đổi hình sang gốc cây hoặc đá và tắt collider, lưu thực thể để nạp lại đúng trạng thái. Tài nguyên quý dùng xanh ngọc ở vùng ngoài, xanh lam và tím ở thành trì. Unity đạt 8/8 bài hồi quy trữ lượng, sự kiện và sinh map. Cảnh báo hiện theo điểm tài nguyên, chưa gộp theo cụm.

@@ -229,7 +229,7 @@ public sealed partial class SwarmGameBridge
             if (pair.Key == null) { m_DeletedResources.Add(pair.Key); continue; }
             if (pair.Key is ResourceNodeBase resource && Gameplay.TryGetResource(pair.Value, out var data))
             {
-                resource.ApplyDotsClaims(data.Claims);
+                resource.ApplyDotsClaims(data.Claims, data.IsDepleted);
                 if (guardians < 3 && Gameplay.ResearchPhase == 2 && data.GuardianDay > 0 && data.GuardianDay == Gameplay.ResearchDay)
                     ShowTreeSpirit(guardians++, resource.transform.position);
             }
