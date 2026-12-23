@@ -12,3 +12,4 @@
 - Giữ các prefab và gameplay đang có khi chuyển từng phần kiến trúc; chạy kiểm thử phù hợp và xác nhận bằng Unity khi có thể.
 - Không tự nâng Unity Editor hoặc đổi render pipeline toàn dự án chỉ để triển khai một module.
 
+- Sau khi hoàn thành và kiểm tra từng phần việc, tự commit các thay đổi liên quan và push lên nhánh đang làm việc. Xác nhận commit trên remote và báo mã commit cho người dùng. Nếu push thất bại, báo rõ nguyên nhân, không force push.
