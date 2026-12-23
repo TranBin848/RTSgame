@@ -70,6 +70,19 @@ public sealed partial class SwarmGameBridge
             {
                 var actor = state.Actor.Value;
                 var authored = Gameplay.EntityManager.GetComponentData<GameplayActor>(E(item.Id));
+                if (authored.Kind == GameplayKind.TownHall && actor.Kind == GameplayKind.Building)
+                {
+                    actor.Kind = authored.Kind;
+                    actor.Range = authored.Range;
+                    actor.Detection = authored.Detection;
+                    actor.Damage = authored.Damage;
+                    actor.Interval = authored.Interval;
+                    actor.Delay = authored.Delay;
+                    actor.Projectile = authored.Projectile;
+                    actor.ProjectileOffset = authored.ProjectileOffset;
+                    actor.Offensive = authored.Offensive;
+                    actor.Windup = -1;
+                }
                 byte combo = authored.WarriorCombo;
                 // Older saves have a single-hit windup. Cancel that pending hit before enabling the new combo.
                 if (combo != 0 && actor.WarriorCombo == 0) actor.Windup = -1;

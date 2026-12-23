@@ -3,7 +3,7 @@ using Unity.Mathematics;
 
 namespace RTS.DOTS
 {
-    public enum GameplayKind : byte { Worker, Soldier, Archer, Sheep, Building, Tower, Monk }
+    public enum GameplayKind : byte { Worker, Soldier, Archer, Sheep, Building, Tower, Monk, TownHall }
     // Values deliberately match the presentation enums UnitState/UnitTask, without referencing Assembly-CSharp.
     public enum GameplayState : byte { Idle, Moving, Attacking, Chopping, Mining, Building, Dead, Collecting }
     public enum GameplayTask : byte { None, Build, Chop, Mine, Attack, ReturnResource, Collect }
@@ -14,7 +14,7 @@ namespace RTS.DOTS
     {
         public const float HitRecoilDistance = .2f, HitRecoilDuration = .12f;
         public GameplayKind Kind;
-        public bool IsFighter => Kind is GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Tower or GameplayKind.Monk;
+        public bool IsFighter => Kind is GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Tower or GameplayKind.Monk or GameplayKind.TownHall;
         public bool CanRecoil => Kind is GameplayKind.Worker or GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Monk;
         public GameplayState State;
         public GameplayTask Task;

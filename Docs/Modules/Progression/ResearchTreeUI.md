@@ -129,3 +129,19 @@ Sáu công nghệ chỉ tạo ba chuỗi hai cấp, không phải cây hàng tr�
 UI tạo khi composition, không dựng lại mỗi frame. Trạng thái refresh tối đa 10 Hz khi mở; mesh không tham gia simulation DOTS. Chưa benchmark lượng node lớn hoặc mọi aspect ratio. Nếu mở rộng catalog, cần chuyển layout/metadata hiện cố định sang cấu hình và đánh giá lại graph, mask và tooltip.
 
 Nguồn implementation: `ResearchTreePanel.cs`, `ResearchTreeViewport.cs`, `ResearchTreeGraphic.cs`, `ResearchTreeEditorTools.cs`, `GameplayResearch.cs`, `ResearchService.cs`, `EconomyTools.asset`. Tài liệu liên quan: [kiến trúc progression](Architecture.md), [cách chạy](Usage.md), [DI](../DependencyInjection/Architecture.md).
+
+
+## Tên phòng thủ của Town Hall
+
+Trước thay đổi, Town Hall là actor Building và chỉ phục vụ huấn luyện, nghiên cứu và nộp tài nguyên. Trong ProceduralGame, GameplayGameBridge hiện đăng ký Town Hall như actor đứng yên có thể tự chọn địch trong tầm. Job ECS dùng cùng prefab tên, quỹ đạo và âm bắn với Tower. Công trình đang xây bị chặn ở đầu bước combat. Town Hall bỏ mục tiêu đã ra khỏi tầm để có thể chọn kẻ địch khác.
+
+| Công trình | Tầm bắn | Sát thương gốc | Khoảng cách hai lần bắn | Sát thương với Fortified Archers |
+|---|---:|---:|---:|---:|
+| Town Hall | 1,8 | 4 | 2,25 giây | 5 |
+| Tower | 2,0 | 10 | 1,5 giây | 13 |
+
+Node Fortified Archers trong nhánh Mở rộng dùng ID expansion_fortify, cần Outposts, 95 gỗ và 65 vàng, thời gian 40 giây. Hệ số ×1,25 áp dụng lúc tạo tên và làm tròn theo quy tắc sát thương hiện có. Kỹ năng dành riêng cho Tower như đạn tiếp tế và hiệu ứng tiến hóa tiếp tục dùng nhánh Tower. Save đã có node này nhận hiệu ứng mới khi tải. Restore đọc chỉ số tên từ prefab khi gặp bản ghi Town Hall cũ thuộc loại Building.
+
+Kiểm tra bằng Unity EditMode với TownHallAutomaticallyFiresWithinRangeWithFortify, FortifyAffectsOldAndNewTowerShotsWithoutMutatingBaseDamage và ConquestRequiresFinalCoreAndLivingHall. Cả 5 trường hợp đạt. Hai ca tự bắn xác nhận mục tiêu trong tầm mất 4 hoặc 5 máu, mục tiêu ngoài tầm giữ nguyên máu. Chưa đo ảnh hưởng đến nhịp độ nhiều đêm trong Player.
+
+Play Mode seed 1543 xác nhận Town Hall dùng prefab Arrow, tầm 1,8 và tự bắt đầu tấn công khi có địch. ProceduralGame bỏ hai giá trị ghi đè cũ để tầm bắn và phát hiện lấy từ prefab. Checkpoint v5 319.196 byte tải lại thành công và giữ actor TownHall cùng chỉ số bắn.

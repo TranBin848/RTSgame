@@ -259,7 +259,7 @@ namespace RTS.DOTS
                     foreach (var ally in actors)
                     {
                         var actor = EntityManager.GetComponentData<GameplayActor>(ally);
-                        bool building = actor.Kind == GameplayKind.Tower || actor.Kind == GameplayKind.Building;
+                        bool building = actor.Kind is GameplayKind.Tower or GameplayKind.Building or GameplayKind.TownHall;
                         if (dawn ? !building || !UsableBuilding(ally) : actor.Kind != GameplayKind.Soldier) continue;
                         var body = EntityManager.GetComponentData<CombatBody>(ally);
                         if (body.Faction != 0 || body.Health <= 0 || body.Health >= actor.MaxHealth) continue;

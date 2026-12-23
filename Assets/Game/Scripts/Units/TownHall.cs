@@ -3,6 +3,8 @@ using UnityEngine;
 public class TownHall : ProductionBuilding
 {
     [SerializeField] private GameObject m_VillagerPrefab;
+    [SerializeField] private Projectile m_DefenseArrow;
+    public Projectile DotsProjectilePrefab => m_DefenseArrow;
     [SerializeField, Min(.01f)] float m_SpawnPunchDuration = .36f;
     [SerializeField, Range(0, .2f)] float m_SpawnPunchScale = .055f;
     [SerializeField, Range(0, 5)] float m_SpawnTiltDegrees = 1.4f;

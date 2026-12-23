@@ -13167,7 +13167,7 @@ PrefabInstance:
       objectReference: {fileID: 3464247690864443742}
     - target: {fileID: 842838157192786795, guid: 42532f2da016910459e6a9bca24616fd, type: 3}
       propertyPath: Description
-      value: "Tower shots deal \xD71.25 damage after research completes."
+      value: "Tower and Town Hall arrows deal \xD71.25 damage after research completes."
       objectReference: {fileID: 0}
     - target: {fileID: 842838157192786795, guid: 42532f2da016910459e6a9bca24616fd, type: 3}
       propertyPath: TechnologyId

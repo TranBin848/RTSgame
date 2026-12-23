@@ -79,7 +79,7 @@ namespace RTS.SaveLoad
                     Require(a.RangedBackdash >= 0 && a.RangedBackdash <= .12f &&
                         a.RangedBackdashCooldown >= 0 && a.RangedBackdashCooldown <= 4f &&
                         (a.Kind is 2 or 6 || a.RangedBackdash == 0 && a.RangedBackdashCooldown == 0), "Invalid ranged backdash state.");
-                    Require(a.Kind >= 0 && a.Kind <= 6 && a.State >= 0 && a.State <= 7 && a.Task >= 0 && a.Task <= 6
+                    Require(a.Kind >= 0 && a.Kind <= 7 && a.State >= 0 && a.State <= 7 && a.Task >= 0 && a.Task <= 6
                         && a.BaseHealth >= 0 && a.LegionStacks >= 0 && a.LegionStacks <= 5 && a.Strikes >= 0
                         && a.SkillTime >= 0 && a.SkillTime <= 5 && a.SkillCooldown >= 0 && a.SkillCooldown <= 15
                         && a.BarrageClock >= 0 && a.BarrageClock < 10 && a.Enraged >= 0 && a.Enraged <= 1

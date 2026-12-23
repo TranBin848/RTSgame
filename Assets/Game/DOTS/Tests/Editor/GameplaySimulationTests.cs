@@ -1142,6 +1142,31 @@ namespace RTS.DOTS.Tests
             Assert.That(EM.GetComponentData<CombatBody>(a).Health,Is.EqualTo(87));Assert.That(EM.GetComponentData<CombatBody>(b).Health,Is.EqualTo(87));
             Assert.That(EM.GetComponentData<GameplayActor>(old).Damage,Is.EqualTo(10));
         }
+        [TestCase(false, 96)]
+        [TestCase(true, 95)]
+        public void TownHallAutomaticallyFiresWithinRangeWithFortify(bool fortify, int health)
+        {
+            var researchHall = ConfigureAllEffects();
+            if (fortify)
+            {
+                Unlock("expansion_tower", researchHall);
+                Unlock("expansion_fortify", researchHall);
+            }
+
+            var hall = Actor(GameplayKind.TownHall, new float2(10), 0);
+            var actor = EM.GetComponentData<GameplayActor>(hall);
+            actor.Damage = 4;
+            actor.Interval = 2.25f;
+            EM.SetComponentData(hall, actor);
+            var near = Enemy(new float2(10.8f, 10));
+            var far = Enemy(new float2(10, 13));
+            Tick(30);
+
+            Assert.That(EM.GetComponentData<CombatBody>(near).Health, Is.EqualTo(health));
+            Assert.That(EM.GetComponentData<CombatBody>(far).Health, Is.EqualTo(100));
+            Assert.That(EM.GetComponentData<GameplayActor>(hall).Damage, Is.EqualTo(4));
+        }
+
         [Test] public void CapabilityChecksProtectDirectConstructionAndTrainingCommands()
         {
             var hall=ConfigureAllEffects();var range=Actor(GameplayKind.Building,new float2(12),0);

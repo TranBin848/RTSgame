@@ -28,7 +28,7 @@ public sealed class ResearchPanel : MonoBehaviour
         }
         m_Definition = research.GetDefinition(m_TechnologyId);
         m_Effect = m_TechnologyId == "economy_tools" ? $"Wood x{m_Definition.WoodMultiplier}" : m_TechnologyId == "economy_cargo" ? $"Cargo x{m_Definition.CargoMultiplier}"
-            : m_TechnologyId == "military_training" ? $"Training time x{m_Definition.TrainingMultiplier}" : m_TechnologyId == "expansion_fortify" ? $"Tower damage x{m_Definition.TowerMultiplier}"
+            : m_TechnologyId == "military_training" ? $"Training time x{m_Definition.TrainingMultiplier}" : m_TechnologyId == "expansion_fortify" ? $"Tower and Town Hall arrow damage x{m_Definition.TowerMultiplier}"
             : m_TechnologyId == "military_archery" ? "Unlock archery" : "Unlock towers";
         m_Research = research; m_Game = game;
         if (isActiveAndEnabled) m_Button.onClick.AddListener(StartResearch);

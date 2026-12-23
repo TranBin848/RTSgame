@@ -314478,10 +314478,6 @@ PrefabInstance:
       value: 1200
       objectReference: {fileID: 0}
     - target: {fileID: 5643201212717265951, guid: 7a23e79dad4ba1d4188681bb1e663e0c, type: 3}
-      propertyPath: m_AttackRange
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5643201212717265951, guid: 7a23e79dad4ba1d4188681bb1e663e0c, type: 3}
       propertyPath: m_CanStoreGold
       value: 1
       objectReference: {fileID: 0}
@@ -314497,10 +314493,6 @@ PrefabInstance:
       propertyPath: m_VillagerPrefab
       value: 
       objectReference: {fileID: 1532854362}
-    - target: {fileID: 5643201212717265951, guid: 7a23e79dad4ba1d4188681bb1e663e0c, type: 3}
-      propertyPath: m_ObjectDetectionRadius
-      value: 2
-      objectReference: {fileID: 0}
     - target: {fileID: 6211948813076933638, guid: 7a23e79dad4ba1d4188681bb1e663e0c, type: 3}
       propertyPath: m_Name
       value: TownHall

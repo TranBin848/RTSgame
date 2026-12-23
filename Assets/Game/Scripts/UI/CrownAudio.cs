@@ -199,7 +199,7 @@ public sealed class CrownAudio : MonoBehaviour
     public static void Actor(Unit unit, in GameplayActor actor, bool hit, bool dead, bool attack)
     {
         if (current == null) return;
-        bool structure = actor.Kind is GameplayKind.Building or GameplayKind.Tower;
+        bool structure = actor.Kind is GameplayKind.Building or GameplayKind.Tower or GameplayKind.TownHall;
         if (hit && unit is TownHall) Play("Alarm", .4f, 6);
         if (hit)
         {
@@ -212,7 +212,7 @@ public sealed class CrownAudio : MonoBehaviour
         {
             string cue = actor.Kind switch
             {
-                GameplayKind.Archer or GameplayKind.Tower => "Bow",
+                GameplayKind.Archer or GameplayKind.Tower or GameplayKind.TownHall => "Bow",
                 GameplayKind.Monk => actor.MonkCast == MonkCastKind.Heal ? "Heal" : "Magic",
                 _ => actor.LancerThrust != 0 ? "Spear" : "Sword"
             };

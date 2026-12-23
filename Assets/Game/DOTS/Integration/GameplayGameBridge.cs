@@ -66,7 +66,7 @@ public sealed partial class SwarmGameBridge
         {
             Kind = unit is WorkerUnit ? GameplayKind.Worker : unit is SheepUnit ? GameplayKind.Sheep
                 : unit is MonkUnit ? GameplayKind.Monk : unit is RangerUnit ? GameplayKind.Archer : unit is WarriorUnit ? GameplayKind.Soldier
-                : unit is TowerUnit ? GameplayKind.Tower : GameplayKind.Building,
+                : unit is TowerUnit ? GameplayKind.Tower : unit is TownHall ? GameplayKind.TownHall : GameplayKind.Building,
             State = (GameplayState)unit.CurrentState, Task = (GameplayTask)unit.CurrentTask,
             Speed = unit.IsBuilding ? 0 : settings.Speed, Range = settings.AttackRange,
             Detection = settings.DetectionRange, Interval = settings.AttackInterval, Delay = settings.AttackDelay,
@@ -79,14 +79,20 @@ public sealed partial class SwarmGameBridge
             actor.MonkHealingEnabled = (byte)(monk.HealingEnabled ? 1 : 0);
             actor.MonkImpactRadius = monk.SpellImpactRadius;
         }
-        Projectile projectile = unit is RangerUnit ranger ? ranger.DotsProjectilePrefab : unit is TowerUnit tower ? tower.DotsProjectilePrefab : null;
+        Projectile projectile = unit switch
+        {
+            RangerUnit ranger => ranger.DotsProjectilePrefab,
+            TowerUnit tower => tower.DotsProjectilePrefab,
+            TownHall hall => hall.DotsProjectilePrefab,
+            _ => null
+        };
         actor.Projectile = projectile != null ? ProjectileSettings(projectile) : EnemySpawnSettings.Default.Projectile;
         if (unit is RangerUnit archer)
         {
             actor.ProjectileOffset = (Vector2)archer.DotsProjectileSpawnPosition - center;
             if (actor.Kind == GameplayKind.Archer) actor.Delay = archer.ConfigureDotsArrowTiming(actor.Delay);
         }
-        else if (unit is TowerUnit) actor.ProjectileOffset = (Vector2)unit.transform.position - center;
+        else if (unit is TowerUnit or TownHall) actor.ProjectileOffset = (Vector2)unit.transform.position - center;
         if (unit is SheepUnit sheep) sheep.ConfigureDotsActor(ref actor);
         Gameplay.AttachActor(entity, actor);
         if (unit is WorkerUnit worker) Gameplay.AttachWorker(entity, worker.GetDotsGatheringProfiles());

@@ -501,6 +501,9 @@ namespace RTS.DOTS
                     }
             }
             bool targetValid = Targets.TryGetValue(actor.Target, out var target) && target.Body.Faction != body.Faction;
+            bool hall = actor.Kind == GameplayKind.TownHall;
+            if (hall && targetValid && GameplayMath.DistanceToBody(body.Position, target.Body) > actor.Range)
+                targetValid = false;
             if (!targetValid)
             {
                 actor.Target = Entity.Null; actor.Windup = -1;
@@ -517,6 +520,7 @@ namespace RTS.DOTS
                         do
                         {
                             if (n.Body.Faction != 1) continue;
+                            if (hall && GameplayMath.DistanceToBody(body.Position, n.Body) > actor.Range) continue;
                             float d = math.distancesq(n.Body.Position, body.Position);
                             if (d < best) { best = d; actor.Target = n.Entity; target = n; targetValid = true; }
                         } while (Grid.TryGetNextValue(out n, ref it));
@@ -602,13 +606,13 @@ namespace RTS.DOTS
                     actor.Windup = -1;
                     if (inRange)
                     {
-                        if (actor.Kind is GameplayKind.Archer or GameplayKind.Tower)
+                        if (actor.Kind is GameplayKind.Archer or GameplayKind.Tower or GameplayKind.TownHall)
                         {
                             var p = actor.Projectile; float2 offset = actor.ProjectileOffset;
                             offset.x = math.abs(offset.x) * (target.Body.Position.x < body.Position.x ? -1 : 1);
                             bool opening = actor.Kind == GameplayKind.Archer && Volley && actor.QuietSeconds >= 5;
                             var shot = new ProjectileRequest { Owner = entity, Target = actor.Target, Position = body.Position + offset,
-                                Aim = target.Body.Position, Damage = GameplaySimulationSystem.EffectiveGatherAmount(actor.Damage, actor.Kind == GameplayKind.Tower ? TowerMultiplier : opening && marked ? 1.25f : 1), Faction = body.Faction,
+                                Aim = target.Body.Position, Damage = GameplaySimulationSystem.EffectiveGatherAmount(actor.Damage, actor.Kind is GameplayKind.Tower or GameplayKind.TownHall ? TowerMultiplier : opening && marked ? 1.25f : 1), Faction = body.Faction,
                                 VisualId = 2,
                                 Speed = p.Speed, Arc = p.Arc, ArcHeight = p.ArcHeight, Spinning = p.Spinning, VisualScale = p.VisualScale,
                                 MinDuration = p.MinDuration, MaxDuration = p.MaxDuration, DurationFactor = p.DurationFactor };

@@ -279,7 +279,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
         m_ActionLabel.text = selectedDone ? "Researched" : selectedActive ? "Researching..." : !path ? "Locked" : busy ? "Town Hall busy" : !enough ? "Not enough resources" : "Research";
     }
     internal static string Title(string id) => id switch { "economy_tools" => "Gathering Tools", "economy_cargo" => "Larger Loads", "military_archery" => "Archery",
-        "military_training" => "Fast Training", "expansion_tower" => "Outposts", "expansion_fortify" => "Tower Damage",
+        "military_training" => "Fast Training", "expansion_tower" => "Outposts", "expansion_fortify" => "Fortified Archers",
         "economy_road" => "Haul Roads",
         "economy_dusk" => "Late Shift",
         "military_hold" => "Hold the Line",
