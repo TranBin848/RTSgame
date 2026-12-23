@@ -802,6 +802,34 @@ namespace RTS.DOTS.Tests
             m_Combat.Paused = true; Tick(20); Assert.That(m_Gameplay.TryTakeEvent(out _), Is.False);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void FiniteResourceClampsFinalHitAndRejectsNewClaims(bool onImpact)
+        {
+            m_Gameplay.GatherOnImpact = onImpact;
+            var first = Actor(GameplayKind.Worker, new float2(10, 10), woodCapacity: 8);
+            var second = Actor(GameplayKind.Worker, new float2(10.8f, 10), woodCapacity: 8);
+            var node = Resource(new float2(10.4f, 10));
+            var stock = EM.GetComponentData<GameplayResource>(node);
+            stock.InitialStock = stock.RemainingStock = 3;
+            EM.SetComponentData(node, stock);
+            Assert.That(m_Gameplay.AssignResource(first, node), Is.True);
+            Assert.That(m_Gameplay.AssignResource(second, node), Is.True);
+            Tick(40);
+            if (onImpact)
+            {
+                Assert.That(m_Gameplay.TryGatherAtImpact(first, 0, out var a), Is.True);
+                Assert.That(m_Gameplay.TryGatherAtImpact(second, 0, out var b), Is.True);
+                Assert.That(a.Amount + b.Amount, Is.EqualTo(3));
+                Assert.That(m_Gameplay.TryGatherAtImpact(first, 0, out _), Is.False);
+                Tick(1);
+            }
+            Assert.That(EM.GetComponentData<GameplayResource>(node).RemainingStock, Is.Zero);
+            Assert.That(m_Gameplay.AssignResource(first, node), Is.False);
+            Assert.That(EM.GetComponentData<GameplayWorker>(first).Carried
+                + EM.GetComponentData<GameplayWorker>(second).Carried, Is.EqualTo(3));
+        }
+
         [Test] public void FeedbackResearchCompletionOnceAndHallDeathDoesNotComplete()
         {
             ConfigureResearch(); var hall = Building(new float2(15)); m_Gameplay.AddResources(100, 100, 0);

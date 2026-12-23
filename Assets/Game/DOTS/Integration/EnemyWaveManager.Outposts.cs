@@ -121,6 +121,7 @@ public partial class EnemyWaveManager
             Enrich(camp, camp.Id == 1 || camp.Id == 3 ? 0 : 1);
             if (camp.Id == 4) Enrich(camp, 0);
         }
+        if (!restoring && m_Generator.SaveSettings.FrontierEconomy) InitializeResourceStock();
         if (restoring)
             foreach (var node in m_RichNodes)
                 if (fog.IsWorldPositionExplored(node.DotsCenter)) m_RichSeen |= 1 << (int)node.ResourceType;
@@ -382,6 +383,25 @@ public partial class EnemyWaveManager
         }
     }
 
+    void InitializeResourceStock()
+    {
+        for (int index = 0; index < m_Generator.GeneratedMap.Resources.Count; index++)
+        {
+            var view = m_Generator.SavePlacementView(index);
+            if (view == null || !view.TryGetComponent<ResourceNodeBase>(out var node)) continue;
+            var entity = m_Bridge.RegisterResource(node);
+            var resource = Entities.GetComponentData<GameplayResource>(entity);
+            if (resource.Type is not (0 or 1)) continue;
+            resource.InitialStock = (resource.Type, resource.Richness) switch
+            {
+                (0, 1) => 200, (0, 2) => 350, (0, _) => 80,
+                (1, 1) => 700, (1, 2) => 1200, _ => 300
+            };
+            resource.RemainingStock = resource.InitialStock;
+            Entities.SetComponentData(entity, resource);
+        }
+    }
+
     void Enrich(Camp camp, int type)
     {
         var map = m_Generator.GeneratedMap;
@@ -402,7 +422,8 @@ public partial class EnemyWaveManager
             m_RichNodes.Add(node);
             var entity = m_Bridge.RegisterResource(node);
             var resource = Entities.GetComponentData<GameplayResource>(entity);
-            resource.Richness = (byte)(camp.Id == 4 && type == 1 ? 2 : 1);
+            if (resource.InitialStock == 0)
+                resource.Richness = (byte)(camp.Id == 4 && (type == 1 || m_Generator.SaveSettings.FrontierEconomy) ? 2 : 1);
             Entities.SetComponentData(entity, resource);
             node.name = type == 0 ? "Ancient Tree" : "Rich Gold";
             foreach (var renderer in node.GetComponentsInChildren<SpriteRenderer>())

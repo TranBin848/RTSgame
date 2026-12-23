@@ -43,7 +43,7 @@ namespace RTS.DOTS
             if (node.Richness == 2) profile.Amount *= 2;
             uint roll = math.hash(new int3((int2)math.round(node.Position * 100), node.Harvests));
             if (node.Type == 1 && effects.Has(Evolution.GoldenFever) && roll % 100 < 15) profile.Amount *= 2;
-            if (node.Type == 0 && effects.Has(Evolution.GiantAxe))
+            if (node.InitialStock == 0 && node.Type == 0 && effects.Has(Evolution.GiantAxe))
             {
                 foreach (var other in trees)
                 {
@@ -173,6 +173,15 @@ namespace RTS.DOTS
                         worker.Phase = worker.Carried > 0 ? WorkPhase.Depositing : WorkPhase.None;
                         actor.Target = Entity.Null; actor.Moving = 0; actor.State = GameplayState.Idle; actor.Task = GameplayTask.None;
                     }
+                    else if (Resources[worker.Node].IsDepleted)
+                    {
+                        Release(ref worker, entity);
+                        worker.Phase = worker.Carried > 0 ? WorkPhase.Depositing : WorkPhase.None;
+                        actor.Target = Entity.Null;
+                        actor.Moving = 0;
+                        actor.State = GameplayState.Idle;
+                        actor.Task = worker.Carried > 0 ? GameplayTask.ReturnResource : GameplayTask.None;
+                    }
                     else
                     {
                         var node = Resources[worker.Node];
@@ -194,6 +203,8 @@ namespace RTS.DOTS
                                     {
                                         worker.Timer -= interval;
                                         int gold = HarvestBonus(Effects, worker.Node, ref node, ref profile, Trees, Resources, Events, entity);
+                                        var gathered = GameplaySimulationSystem.CollectResource(entity, ref worker, ref actor,
+                                            ref node, profile, point, WoodMultiplier, CargoMultiplier, Effects, Trees, Resources, Events);
                                         Resources[worker.Node] = node;
                                         if (gold > 0)
                                         {
@@ -201,8 +212,7 @@ namespace RTS.DOTS
                                             reward.Gold += gold;
                                             Wallets[Wallet] = reward;
                                         }
-                                        Events.Enqueue(GameplaySimulationSystem.CollectResource(entity, ref worker, ref actor,
-                                            profile, point, WoodMultiplier, CargoMultiplier));
+                                        if (gathered.Amount > 0) Events.Enqueue(gathered);
                                     }
                                 }
                             }

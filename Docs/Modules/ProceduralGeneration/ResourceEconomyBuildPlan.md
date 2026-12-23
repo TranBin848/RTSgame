@@ -136,3 +136,7 @@ Schema 5 lưu InitialStock, RemainingStock và Richness trong bản ghi resource
 ## Nhật ký B2 — cấu hình phân bố thử
 
 FrontierEconomy trong ProceduralMapSettings bật mức 40 cây và 4 mỏ gần nhà trên FourFrontiers, giữ tổng 120 và 12. Bốn vùng ngoài lần lượt nhận 26/14/22/18 cây và 0/4/1/3 mỏ, đã gộp ngân sách ngoại ô vào từng vùng vì bản đồ hiện có bốn vùng ngoài. Khoảng cách và khả năng tiếp cận tiếp tục dùng BFS cùng kiểm tra footprint và đường rộng. Editor chạy 6/6 bài mới và cũ trên seed 0, 1, 1543, gồm lặp placement sau khi gom đồn. Khi cấu hình thử hết lượt, generator thử seed 1543 với chính hạn mức mới. B2 để cấu hình thử tắt mặc định. Cấp tài nguyên tiếp tục dựa trên cụm đồn, sẽ gắn vào giao dịch hữu hạn ở B3.
+
+## Nhật ký B3 — khai thác hữu hạn
+
+Cấu hình thử khởi tạo trữ lượng từ cấp cây và vàng lúc bắt đầu trận mới. Hai nhánh thu hoạch dùng CollectResource để chặn nhát cuối theo sức chứa và lượng còn lại. GiantAxe trừ lượng thực nhận trên cây phụ. Worker còn hàng quay về giao trước khi dừng việc và điểm cạn từ chối yêu cầu khai thác mới. Unity chạy đạt 8/8 bài nhóm trữ lượng, thời điểm animation và luồng giao hàng, gồm hai worker chia 3 gỗ ở cả hai chế độ. Thay đổi hiển thị và tự giao điểm mới thuộc bước sau.

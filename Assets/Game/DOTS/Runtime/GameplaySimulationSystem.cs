@@ -120,7 +120,7 @@ namespace RTS.DOTS
         public bool TryClaim(Entity entity)
         { RequireSnapshotMutable();
             if (IsMatchOver) return false;
-            if (!TryGetResource(entity, out var resource) || resource.Claims >= resource.Capacity) return false;
+            if (!TryGetResource(entity, out var resource) || resource.IsDepleted || resource.Claims >= resource.Capacity) return false;
             resource.Claims++; EntityManager.SetComponentData(entity, resource); return true;
         }
         public void Release(Entity entity)
@@ -148,6 +148,7 @@ namespace RTS.DOTS
         { RequireSnapshotMutable();
             if (IsMatchOver) return false;
             if (!TryGetWorker(entity, out var worker) || !TryGetResource(node, out var resource)) return false;
+            if (resource.IsDepleted) return false;
             if (worker.Node == node) return true;
             bool supported = false;
             foreach (var profile in EntityManager.GetBuffer<GatheringProfileData>(entity)) if (profile.ResourceType == resource.Type) { supported = true; break; }
@@ -165,7 +166,7 @@ namespace RTS.DOTS
             gather = default;
             if (!GatherOnImpact || !IsConfigured || IsMatchOver || SnapshotFenced || m_Combat == null || m_Combat.Paused
                 || !TryGetWorker(entity, out var worker) || worker.Phase != WorkPhase.Gathering
-                || worker.ResourceType != resourceType || !TryGetResource(worker.Node, out var node) || node.Type != resourceType
+                || worker.ResourceType != resourceType || !TryGetResource(worker.Node, out var node) || node.Type != resourceType || node.IsDepleted
                 || !TryGetActor(entity, out var actor, out var body) || body.Health <= 0)
                 return false;
 
@@ -184,9 +185,10 @@ namespace RTS.DOTS
                     ? m_Resources.ToEntityArray(Allocator.Temp) : default;
                 var extra = GameplayEconomyJob.HarvestBonus(Upgrades, worker.Node, ref node, ref profile,
                     trees, GetComponentLookup<GameplayResource>(), m_Events, entity);
+                gather = CollectResource(entity, ref worker, ref actor, ref node, profile, point, woodMultiplier, CargoMultiplier,
+                    Upgrades, trees, GetComponentLookup<GameplayResource>(), m_Events);
                 EntityManager.SetComponentData(worker.Node, node);
-                if (extra > 0) AddResources(0, extra, 0);
-                gather = CollectResource(entity, ref worker, ref actor, profile, point, woodMultiplier, CargoMultiplier);
+                if (extra > 0 && gather.Amount > 0) AddResources(0, extra, 0);
                 EntityManager.SetComponentData(entity, worker);
                 EntityManager.SetComponentData(entity, actor);
                 if (gather.Amount <= 0) return false;
@@ -200,13 +202,40 @@ namespace RTS.DOTS
             => math.distance(body.Position, point) - body.Radius - node.Radius <= 0.08f;
 
         internal static GameplayEvent CollectResource(Entity entity, ref GameplayWorker worker, ref GameplayActor actor,
-            GatheringProfileData profile, float2 point, float woodMultiplier, float cargoMultiplier)
+            ref GameplayResource node, GatheringProfileData profile, float2 point, float woodMultiplier,
+            float cargoMultiplier, Evolution effects, NativeArray<Entity> trees, ComponentLookup<GameplayResource> resources,
+            NativeQueue<GameplayEvent> events)
         {
             int amount = EffectiveGatherAmount(profile.Amount, profile.ResourceType == 0 ? woodMultiplier : 1);
             int capacity = EffectiveGatherAmount(profile.Capacity, cargoMultiplier);
             int previous = worker.Carried;
-            worker.Carried = math.min(capacity, previous + amount);
-            if (worker.Carried >= capacity)
+            int taken = math.min(amount, math.max(0, capacity - previous));
+            if (node.InitialStock > 0)
+            {
+                taken = math.min(taken, node.RemainingStock);
+                node.RemainingStock -= taken;
+                if (taken > 0 && node.Type == 0 && effects.Has(Evolution.GiantAxe))
+                {
+                    foreach (var other in trees)
+                    {
+                        if (other == worker.Node) continue;
+                        var tree = resources[other];
+                        if (tree.Type != 0 || tree.InitialStock <= 0 || tree.IsDepleted ||
+                            math.distancesq(node.Position, tree.Position) > 6.25f) continue;
+                        int bonus = math.min(taken, math.min(tree.RemainingStock, capacity - previous - taken));
+                        if (bonus == 0) break;
+                        tree.Harvests++;
+                        tree.RemainingStock -= bonus;
+                        resources[other] = tree;
+                        events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.ExtraTree,
+                            Entity = entity, ResourceNode = other });
+                        taken += bonus;
+                        break;
+                    }
+                }
+            }
+            worker.Carried += taken;
+            if (worker.Carried >= capacity || node.IsDepleted && worker.Carried > 0)
             {
                 worker.Phase = WorkPhase.Depositing;
                 worker.Timer = 0f;
