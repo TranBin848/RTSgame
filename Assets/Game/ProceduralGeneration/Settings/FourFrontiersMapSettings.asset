@@ -26,6 +26,7 @@ MonoBehaviour:
   m_BorderLandWidth: 3
   m_StartClearRadius: 7
   m_RequiredCorridorHalfWidth: 2
+  m_FrontierEconomy: 1
   m_StartingTreeCount: 30
   m_TotalTreeCount: 120
   m_StartingGoldCount: 3

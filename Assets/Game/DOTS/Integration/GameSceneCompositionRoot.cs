@@ -42,6 +42,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
     SceneResourceNodeLocator m_Nodes;
     SceneResourceDepotLocator m_Depots;
     [SerializeField] bool m_SurvivalMode;
+    internal bool UsesSurvivalRules => m_SurvivalMode;
     bool m_Conquest;
     public bool IsInitialized { get; private set; }
     public bool IsReady { get; private set; }

@@ -37,7 +37,7 @@ public sealed class TutorialSequence : ScriptableObject
     public static readonly Step[] ConquestPages =
     {
         new(Lesson.Night, "Attack an outpost", "Select soldiers and click the gate with red banners to attack. Destroy it before nightfall to cancel its raid. Troops already on the march keep fighting.", 8),
-        new(Lesson.Supplies, "Rich resources", "Send villagers to mint-green trees and bright gold deposits near outposts. They yield 50% more per hit. Stronghold gold yields double.", 8),
+        new(Lesson.Supplies, "Rich resources", "Wood and gold can run out. Click a tree or mine to check its stock. Scout for rich deposits near outposts and build a depot nearby to shorten supply trips.", 8),
         new(Lesson.Night, "Night raids", "Drums signal troops gathering at dusk. The horn signals a raid. At dawn survivors head home. Gate damage lasts until the next day.", 8),
         new(Lesson.Town, "Claim the frontier", "A fallen gate stops recruiting. Clear the remaining guards before moving villagers in. Destroy every gate to win.", 8)
     };

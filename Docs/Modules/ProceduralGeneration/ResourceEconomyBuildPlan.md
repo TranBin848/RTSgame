@@ -148,3 +148,17 @@ Sau khi trả hàng, worker rời điểm hết trữ lượng và bridge tìm �
 ## Nhật ký B5 — trữ lượng và phản hồi
 
 Bấm vào điểm khai thác trong tầm nhìn để đọc số còn lại trên tối đa. Dưới 20% và khi cạn phát phản hồi theo từng điểm trong khung hình. Dùng Fall và Rubble từ CrownAudio. Khi cạn, đổi hình sang gốc cây hoặc đá và tắt collider, lưu thực thể để nạp lại đúng trạng thái. Tài nguyên quý dùng xanh ngọc ở vùng ngoài, xanh lam và tím ở thành trì. Unity đạt 8/8 bài hồi quy trữ lượng, sự kiện và sinh map. Cảnh báo hiện theo điểm tài nguyên, chưa gộp theo cụm.
+
+## Nhật ký B6 — bật cho trận Conquest mới
+
+FourFrontiersMapSettings bật FrontierEconomy. Authoring lấy luật Survival từ scene và chỉ dùng bản đồ chuẩn bị trước nếu khớp tùy chọn. Checkpoint lấy cấu hình đã áp dụng. Tutorial nhắc kiểm tra trữ lượng và dùng kho ở vùng xa. Animator tài nguyên dừng khi cạn để giữ hình gốc cây hoặc đá vụn.
+
+Quét Unity Editor MCP seed 0–99, sinh map và gom tài nguyên gần đồn. 100/100 thành công trong số lượt thử cấu hình. Thời gian Editor cho hai bước có trung vị 80,39 ms và p95 232,25 ms theo hạng 95/100. Không dùng số này làm ngân sách Player. Play Mode seed 1543 có 40 cây và 4 mỏ ở nhà, 16 điểm quý. Thử đặt cây thường đang có 80 gỗ xuống còn 3 để tăng tốc kiểm tra nhát cuối. Một worker thu đúng 3 gỗ, ví từ 100 lên 103, claims về 0 và collider tắt. Checkpoint v5 317.979 byte tải lại trong bộ nhớ và giữ đúng một cây cạn, 103 gỗ và đủ bốn đồn. Phép thử cưỡng bức trữ lượng chỉ thực hiện trong phiên kiểm tra.
+
+Các mốc ngày trong thiết kế vẫn là mục tiêu playtest. Chưa đo A/B theo chiến thuật cả trận, chi phí đội phòng thủ, lợi ích kho tiền tuyến trên nhiều kịch bản hoặc hiệu năng Player. Ngân sách ngoại ô hiện nằm trong hạn mức bốn vùng ngoài, cấp quý dựa trên cụm đồn. Cảnh báo theo từng điểm, chưa có cảnh báo tổng theo cụm hoặc kỹ năng trồng lại cây.
+
+Lượt kiểm sau khi tắt Animator xác nhận sprite ExhaustedTree. Giới hạn đường đi từ vị trí worker tăng lên 32 đơn vị để tính cả chặng quay lại từ kho. Điểm thay thế vẫn phải trong 8 đơn vị quanh điểm cũ.
+
+Bộ hồi quy Unity EditMode đạt 78/78 bài về checkpoint, khai thác, sinh map và kho. Giới hạn 32 đơn vị là thay đổi sau lượt EditMode.
+
+Lượt Play Mode cuối trên seed 1543 xác nhận worker chuyển sang Entity tài nguyên khác sau khi giao hết 3 gỗ. Ví đạt 123 gỗ sau chuyến tiếp theo. Cây cạn giữ sprite ExhaustedTree và 0 collider bật.

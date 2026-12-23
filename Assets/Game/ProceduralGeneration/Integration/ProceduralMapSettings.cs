@@ -42,7 +42,7 @@ public sealed class ProceduralMapSettings : ScriptableObject
 
     public int Seed { get => m_Seed; set => m_Seed = value; }
 
-    public MapGenerationSettingsData ToData()
+    public MapGenerationSettingsData ToData(bool allowFrontierEconomy = true)
     {
         return new MapGenerationSettingsData
         {
@@ -60,10 +60,10 @@ public sealed class ProceduralMapSettings : ScriptableObject
             BorderLandWidth = m_BorderLandWidth,
             StartClearRadius = m_StartClearRadius,
             RequiredCorridorHalfWidth = m_RequiredCorridorHalfWidth,
-            FrontierEconomy = m_FrontierEconomy,
-            StartingTreeCount = m_FrontierEconomy ? 40 : m_StartingTreeCount,
+            FrontierEconomy = m_FrontierEconomy && allowFrontierEconomy,
+            StartingTreeCount = m_FrontierEconomy && allowFrontierEconomy ? 40 : m_StartingTreeCount,
             TotalTreeCount = m_TotalTreeCount,
-            StartingGoldCount = m_FrontierEconomy ? 4 : m_StartingGoldCount,
+            StartingGoldCount = m_FrontierEconomy && allowFrontierEconomy ? 4 : m_StartingGoldCount,
             TotalGoldCount = m_TotalGoldCount,
             StartingSheepCount = m_StartingSheepCount,
             TotalSheepCount = m_TotalSheepCount,

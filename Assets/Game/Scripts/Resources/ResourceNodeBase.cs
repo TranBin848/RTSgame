@@ -74,6 +74,7 @@ public abstract class ResourceNodeBase : MonoBehaviour, IResourceNode
             var replacement = Resources.Load<Sprite>((int)ResourceType == 0 ? "ExhaustedTree" : "ExhaustedGold");
             if (art != null && replacement != null)
             {
+                foreach (var animator in GetComponentsInChildren<Animator>(true)) animator.enabled = false;
                 art.sprite = replacement;
                 art.color = Color.white;
             }

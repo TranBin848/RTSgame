@@ -157,7 +157,7 @@ public sealed partial class SwarmGameBridge
                     if (!safe || length >= bestDistance) break;
                     from = step;
                 }
-                if (!safe || length >= bestDistance || length > 12) continue;
+                if (!safe || length >= bestDistance || length > 32) continue;
                 best = node;
                 bestDistance = length;
             }

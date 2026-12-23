@@ -217,7 +217,8 @@ public sealed class KingdomLoading : MonoBehaviour
         result = null;
         ms = 0;
         if (!Active || current.map == null || current.taken || current.art.Settings != source ||
-            input.Seed != current.settings.Seed || input.Preset != current.settings.Preset) return false;
+            input.Seed != current.settings.Seed || input.Preset != current.settings.Preset ||
+            input.FrontierEconomy != current.settings.FrontierEconomy) return false;
         current.taken = true;
         result = current.map;
         ms = current.coreMs;

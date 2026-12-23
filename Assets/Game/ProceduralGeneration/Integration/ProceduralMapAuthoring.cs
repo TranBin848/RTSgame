@@ -42,12 +42,13 @@ public sealed partial class ProceduralMapAuthoring : MonoBehaviour
     public GameObject SavePlacementView(int index) => m_SavePlacementViews.TryGetValue(index, out var view) ? view : null;
     public MapGenerationSettingsData SaveSettings
     {
-        get { var data = m_LoadedMap != null ? JsonUtility.FromJson<MapGenerationSettingsData>(m_LoadedMap.SettingsJson) : m_Settings.ToData(); if (GeneratedMap != null) data.Seed = GeneratedMap.Seed; return data; }
+        get { var data = m_LoadedMap != null ? JsonUtility.FromJson<MapGenerationSettingsData>(m_LoadedMap.SettingsJson) : m_AppliedSettings ?? m_Settings.ToData(); if (GeneratedMap != null) data.Seed = GeneratedMap.Seed; return data; }
     }
     public bool IsReady => GeneratedMap != null && GeneratedMap.Validation.IsValid;
     public int GatewayCount => IsReady && GeneratedMap.Layout != null ? GeneratedMap.Layout.Gateways.Length : 0;
     Vector3Int m_Origin;
     RTS.SaveLoad.MapSaveData m_LoadedMap;
+    MapGenerationSettingsData m_AppliedSettings;
     public Vector3Int OriginCell => m_Origin;
     public Transform GeneratedResourceRoot => m_GeneratedResourceRoot;
     public double BuildStartedRealtime { get; private set; }
@@ -152,7 +153,10 @@ public sealed partial class ProceduralMapAuthoring : MonoBehaviour
 
         var generator = new ProceduralMapGenerator();
         var timer = System.Diagnostics.Stopwatch.StartNew();
-        var data = m_Settings.ToData();
+        var composition = FindFirstObjectByType<GameSceneCompositionRoot>();
+        bool frontierEconomy = composition != null && !composition.UsesSurvivalRules &&
+            (BenchmarkPresetOverride == null || BenchmarkPresetOverride == MapLayoutPreset.FourFrontiers);
+        var data = m_Settings.ToData(frontierEconomy);
         data.Seed = BenchmarkSeedOverride ?? m_MatchSeed ?? data.Seed;
         data.Preset = BenchmarkPresetOverride ?? data.Preset;
         RequestedSeed = data.Seed;
@@ -187,6 +191,7 @@ public sealed partial class ProceduralMapAuthoring : MonoBehaviour
 
         DisableLegacyResourceSpawner();
         GeneratedMap = map;
+        m_AppliedSettings = data;
         timer.Restart();
         ApplyTerrain(map);
         TerrainMilliseconds = timer.Elapsed.TotalMilliseconds;

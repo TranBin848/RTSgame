@@ -47,6 +47,7 @@ public sealed class SaveContentCatalog : ScriptableObject
             versionThreeConfiguration: "f51bd13a0f055cb97a4f9362248993b255b2256fc2e9b4f8efda84b739ca4495",
             compatibleV4: new[]
             {
+                "c39fc8c5b8f2e080cc8aa996e3e599e1085bb799332e4ef7efcecd2c655a76ac",
                 "e7c4da9527944d31cdfccee0714c4fbf151bdae7eef991907d979cfd86ddec99",
                 "f89e5480a12a97b09d67087ca2ef054ec7c499d88676a8ea95cdbf2bedef053b",
                 "cdfe541cf8aacc7e0a7aa8567cc5e519e5ddf64c448d55d4ddfaa924255976da",
