@@ -66,6 +66,7 @@ namespace RTS.DOTS
             public readonly Vector4[] HaloColors = new Vector4[1023];
             public readonly Vector4[] HaloRadii = new Vector4[1023];
             public readonly float[] Brightness = new float[1023];
+            public readonly float[] Actor = new float[1023];
             public readonly float[] HitFlash = new float[1023];
             public readonly MaterialPropertyBlock Properties = new();
             public Material Material;
@@ -263,6 +264,7 @@ namespace RTS.DOTS
                 batch.Colors[n] = tint;
                 batch.HaloColors[n] = spellRadius > 0 ? haloColor : tint;
                 batch.Brightness[n] = item.Projectile == 0 ? ActorBrightnessBoost : 0;
+                batch.Actor[n] = item.Projectile == 0 ? 1 : 0;
                 batch.HitFlash[n] = item.HitFlash;
                 bool halo = spellRadius > 0 || ActorHaloIntensity > 0 && ActorHaloRadiusPixels > 0 && sprite != null
                     && item.Projectile == 0 && item.State != SwarmState.Dead;
@@ -297,6 +299,7 @@ namespace RTS.DOTS
             batch.Properties.SetVectorArray(UVId, batch.UV);
             batch.Properties.SetVectorArray(ColorId, batch.Colors);
             batch.Properties.SetFloatArray(BrightnessId, batch.Brightness);
+            batch.Properties.SetFloatArray("_IsActor", batch.Actor);
             batch.Properties.SetFloatArray(HitFlashId, batch.HitFlash);
             batch.Properties.SetTexture("_SwarmFog", FogTexture != null ? FogTexture : m_White);
             batch.Properties.SetVector("_SwarmFogBounds", FogBounds);

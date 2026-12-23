@@ -116,7 +116,7 @@ namespace RTS.DOTS
             {
                 agent.Target = Entity.Null;
                 agent.Windup = -1;
-                if (homeDistance > 6.25f)
+                if (homeDistance > (math.any(agent.GuardPost != 0) ? 49f : 6.25f))
                 {
                     agent.State = SwarmState.Moving;
                     Move(entity, ref body, ref agent, agent.Home, false);
@@ -218,33 +218,17 @@ namespace RTS.DOTS
             float2 destination = hasTarget ? target.Body.Position : Goal;
             if (local && !hasTarget)
             {
-                if (agent.Order == OutpostOrder.Rally)
-                    destination = agent.Home + math.normalizesafe(Goal - agent.Home) * 2;
-                else
+                bool rally = agent.Order == OutpostOrder.Rally;
+                destination = agent.Home + agent.GuardPost;
+                float2 stop = destination + CampLayout.PatrolOffset(agent.RandomSeed, agent.StateTimer);
+                if (!rally && CampLayout.Clearance(stop - agent.Home) > 0 &&
+                    SwarmMath.Fits(stop, body.Radius, Origin, CellSize, Size, Walkable))
+                    destination = stop;
+                if (math.distancesq(body.Position, destination) < .025f)
                 {
-                    destination = agent.Home + CampLayout.GuardStop(agent.RandomSeed, agent.StateTimer, out var lookAt);
-                    if (math.distancesq(body.Position, destination) < .12f)
-                    {
-                        agent.Velocity = 0;
-                        agent.FacingX = body.Position.x < agent.Home.x + lookAt.x ? 1 : -1;
-                        return;
-                    }
-                    // Cross in front of the gate, above the fire.
-                    float2 kitchen = agent.Home + CampLayout.Station(2);
-                    if ((body.Position.x - kitchen.x) * (destination.x - kitchen.x) < 0 &&
-                        math.min(body.Position.y, destination.y) < kitchen.y + .9f)
-                        destination = new float2(kitchen.x, kitchen.y + 1.08f);
-                    // Take a side aisle when the gate lies between two stops.
-                    float2 offset = body.Position - agent.Home;
-                    float2 segment = destination - body.Position;
-                    float t = math.saturate(-math.dot(offset, segment) / math.max(.001f, math.lengthsq(segment)));
-                    if (math.lengthsq(offset + segment * t) < 1.05f && t > .01f)
-                    {
-                        float2 radial = math.normalizesafe(offset, new float2(0, -1));
-                        float2 tangent = new float2(-radial.y, radial.x);
-                        if (math.dot(tangent, segment) < 0) tangent = -tangent;
-                        destination = agent.Home + radial * 1.3f + tangent * 1.2f;
-                    }
+                    agent.Velocity = 0;
+                    agent.FacingX = body.Position.x < (rally ? Goal.x : agent.Home.x) ? 1 : -1;
+                    return;
                 }
             }
             Move(entity, ref body, ref agent, destination, false);
@@ -270,11 +254,78 @@ namespace RTS.DOTS
             }
         }
 
+        bool ClearPath(float2 start, float2 end, float2 home, float radius)
+        {
+            int steps = math.max(1, (int)math.ceil(math.distance(start, end) * 6));
+            float margin = math.min(.13f, CampLayout.Clearance(end - home));
+            for (int i = 1; i <= steps; i++)
+            {
+                float2 p = math.lerp(start, end, (float)i / steps);
+                if (CampLayout.Clearance(p - home) < margin * math.min(1, i * .5f) ||
+                    !SwarmMath.Fits(p, radius + .04f, Origin, CellSize, Size, Walkable)) return false;
+            }
+            return true;
+        }
+
+        // The shared home flow ends at the keep. Route the last stretch to each post
+        // on a bounded local grid, then skip visible intermediate nodes.
+        const int Side = 29;
+        static float2 Node(int id) => new float2(id % Side - Side / 2, id / Side - Side / 2) * .625f;
+
+        float2 CampRoute(float2 start, float2 end, float2 home, float radius)
+        {
+            if (ClearPath(start, end, home, radius)) return end;
+            var queue = new FixedList4096Bytes<int>();
+            var parent = new FixedList4096Bytes<int> { Length = Side * Side };
+            int2 cell = math.clamp((int2)math.round((start - home) / .625f) + Side / 2, 0, Side - 1);
+            int root = cell.y * Side + cell.x;
+            queue.Add(root);
+            parent[root] = -1;
+            int best = root;
+            float distance = float.MaxValue;
+            for (int head = 0; head < queue.Length; head++)
+            {
+                int id = queue[head];
+                float d = math.distancesq(home + Node(id), end);
+                if (d < distance) { best = id; distance = d; }
+                if (distance < .2f) break;
+                for (int k = 0; k < 4; k++)
+                {
+                    int next = id + (k == 0 ? 1 : k == 1 ? -1 : k == 2 ? Side : -Side);
+                    if (next < 0 || next >= Side * Side || math.abs(next % Side - id % Side) > 1 || parent[next] != 0) continue;
+                    parent[next] = id + 1;
+                    float2 p = Node(next);
+                    if (CampLayout.Clearance(p) > .12f && SwarmMath.Fits(home + p, radius, Origin, CellSize, Size, Walkable))
+                        queue.Add(next);
+                }
+            }
+            float2 fallback = end;
+            while (best != root)
+            {
+                float2 point = home + Node(best);
+                if (ClearPath(start, point, home, radius)) return point;
+                fallback = point;
+                best = parent[best] - 1;
+            }
+            return fallback;
+        }
+
         void Move(Entity entity, ref CombatBody body, ref SwarmAgent agent, float2 destination, bool retreat)
         {
             float2 direction = math.normalizesafe(destination - body.Position);
             int2 cell = (int2)math.floor((body.Position - Origin) / CellSize);
-            if (!retreat && SwarmMath.InBounds(cell, Size))
+            bool posted = agent.Order is OutpostOrder.Guard or OutpostOrder.Rally && math.any(agent.GuardPost != 0);
+            if (posted && agent.Target == Entity.Null && !retreat)
+            {
+                agent.CampRepath -= DeltaTime;
+                if (agent.CampRepath <= 0 || math.distancesq(body.Position, agent.CampWaypoint) < .06f)
+                {
+                    agent.CampWaypoint = CampRoute(body.Position, destination, agent.Home, body.Radius);
+                    agent.CampRepath = .65f;
+                }
+                direction = math.normalizesafe(agent.CampWaypoint - body.Position);
+            }
+            else if (!retreat && SwarmMath.InBounds(cell, Size))
             {
                 int offset = agent.Order is OutpostOrder.Guard or OutpostOrder.Rally or OutpostOrder.Return
                     ? agent.OutpostId * Walkable.Length : 0;
@@ -324,6 +375,19 @@ namespace RTS.DOTS
             if (agent.PullTime > 0 && agent.VisualId != EnemyCombatVisuals.Minotaur) desired *= .2f;
             agent.Velocity = math.lerp(agent.Velocity, desired, math.saturate(DeltaTime * 12));
             float2 next = SwarmMath.MoveOnGrid(body.Position, agent.Velocity * DeltaTime, body.Radius, Origin, CellSize, Size, Walkable);
+            if (posted)
+            {
+                float gap = math.min(0, CampLayout.Clearance(body.Position - agent.Home));
+                if (CampLayout.Clearance(next - agent.Home) < gap)
+                {
+                    // Keep the component parallel to the wall. Replan before taking another shortcut.
+                    float2 alongX = new float2(next.x, body.Position.y);
+                    float2 alongY = new float2(body.Position.x, next.y);
+                    next = CampLayout.Clearance(alongX - agent.Home) >= gap ? alongX :
+                        CampLayout.Clearance(alongY - agent.Home) >= gap ? alongY : body.Position;
+                    agent.CampRepath = math.min(.2f, agent.CampRepath);
+                }
+            }
             agent.WalkSpeed = math.distance(next, body.Position) / math.max(DeltaTime, .001f);
             float horizontal = agent.WalkSpeed >= SwarmMath.WalkAnimationMinSpeed && distance > .18f ? direction.x : 0;
             agent.FacingX = SwarmMath.MovementFacing(agent.FacingX, horizontal, DeltaTime, ref agent.TurnTime);

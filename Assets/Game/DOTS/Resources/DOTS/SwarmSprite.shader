@@ -21,10 +21,11 @@ Shader "RTS/DOTS/SwarmSprite"
                 UNITY_DEFINE_INSTANCED_PROP(float4, _UVRect)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _InstanceColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _InstanceBrightnessBoost)
+                UNITY_DEFINE_INSTANCED_PROP(float, _IsActor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _InstanceHitFlash)
             UNITY_INSTANCING_BUFFER_END(Props)
             struct Attributes { float3 positionOS : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float2 world : TEXCOORD1; float brightness : TEXCOORD2; float4 color : COLOR0; float hitFlash : TEXCOORD3; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float2 world : TEXCOORD1; float brightness : TEXCOORD2; float4 color : COLOR0; float hitFlash : TEXCOORD3; float actor : TEXCOORD4; };
             Varyings Vert(Attributes input)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -42,13 +43,17 @@ Shader "RTS/DOTS/SwarmSprite"
                 o.world = world.xy;
                 o.color = UNITY_ACCESS_INSTANCED_PROP(Props, _InstanceColor);
                 o.brightness = UNITY_ACCESS_INSTANCED_PROP(Props, _InstanceBrightnessBoost);
+                o.actor = UNITY_ACCESS_INSTANCED_PROP(Props, _IsActor);
                 o.hitFlash = UNITY_ACCESS_INSTANCED_PROP(Props, _InstanceHitFlash);
                 return o;
             }
             half4 Frag(Varyings input) : SV_Target
             {
-                half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
-                if (_SwarmPointSampling > .5) color = SAMPLE_TEXTURE2D(_MainTex, sampler_PointClamp, input.uv) * input.color;
+                half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
+                if (_SwarmPointSampling > .5) color = SAMPLE_TEXTURE2D(_MainTex, sampler_PointClamp, input.uv);
+                // Tiny Swords paints contact shadows at 69 or 80/255. Test before death fade.
+                if (input.actor > .5) clip(color.a - .45);
+                color *= input.color;
                 if (_SwarmFogEnabled > 0.5)
                 {
                     float2 uv = (input.world - _SwarmFogBounds.xy) / max(_SwarmFogBounds.zw, 0.001);

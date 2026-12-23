@@ -184,6 +184,14 @@ public sealed class WorldDepthPresentation : MonoBehaviour
         renderer.GetPropertyBlock(b.Original); m_Bodies.Add(b);
     }
 
+    readonly List<SpriteRenderer> m_Outposts = new();
+
+    public void RegisterOutpost(SpriteRenderer renderer)
+    {
+        m_Outposts.Add(renderer);
+        Add(renderer, null, null, true);
+    }
+
     void Scan()
     {
         m_Seen.Clear();
@@ -198,6 +206,7 @@ public sealed class WorldDepthPresentation : MonoBehaviour
             m_ResourceUnits.Clear(); m_ResourceRoot.GetComponentsInChildren(false, m_ResourceUnits);
             foreach (var unit in m_ResourceUnits) if (unit.IsSceneInitialized && unit.isActiveAndEnabled) Add(unit.SpriteRenderer, unit, null);
         }
+        foreach (var renderer in m_Outposts) Add(renderer, null, null, true);
         foreach (var renderer in m_Scenery) if (renderer != null && renderer.name == "Old Watchpost") Add(renderer, null, null, true);
         for (int i = m_Bodies.Count - 1; i >= 0; i--)
             if (m_Bodies[i].Renderer == null || !m_Seen.Contains(m_Bodies[i].Renderer)) { Restore(m_Bodies[i]); m_Bodies.RemoveAt(i); }

@@ -58,27 +58,28 @@ namespace RTS.DOTS
     {
         public static float2 Station(int index) => index switch
         {
-            0 => new float2(-2.55f, 1.55f), // tent
-            1 => new float2(2.55f, 1.55f),  // training yard
-            _ => new float2(0, -2.35f)    // kitchen
+            0 => new float2(-3.35f, 2.15f),
+            1 => new float2(3.35f, 2.15f),
+            _ => new float2(0, -3.15f)
         };
 
-        public static float2 GuardStop(int seed, float time, out float2 lookAt)
+        // Coordinates are relative to the keep. Include the sprite above its pivot.
+        public static float Clearance(float2 p)
         {
-            float cycle = 7.5f + seed % 5 * .7f;
-            int visit = (int)math.floor((time + seed % 13 * .63f) / cycle);
-            uint hash = math.hash(new int2(seed, visit));
-            int station = (seed % 5 + visit * (1 + seed % 2)) % 5;
-            if (station >= 3)
+            float gap = math.cmax(math.abs(p - new float2(0, .4f)) - new float2(1.85f, 1.65f));
+            for (int i = 0; i < 3; i++)
             {
-                float side = station == 3 ? -1 : 1;
-                lookAt = new float2(side * 6, -2);
-                return new float2(side * (2.05f + (hash % 3) * .15f), -1.05f - (hash % 3) * .16f);
+                float2 half = i == 2 ? new float2(1, .85f) : new float2(1.5f, 1.1f);
+                gap = math.min(gap, math.cmax(math.abs(p - Station(i) - new float2(0, .3f)) - half));
             }
-            lookAt = Station(station);
-            if (station == 2)
-                return new float2((hash % 2 == 0 ? -1 : 1) * 1.26f, -1.9f - (hash % 3) * .18f);
-            return new float2((station == 0 ? -1 : 1) * (1.64f + (hash % 4) * .32f), .04f + (hash % 3) * .25f);
+            return gap;
+        }
+
+        public static float2 PatrolOffset(int seed, float time)
+        {
+            int visit = (int)math.floor((time + seed % 13 * .63f) / (7.5f + seed % 5 * .7f));
+            float angle = seed * 2.4f + visit * 2.8f;
+            return new float2(math.cos(angle), math.sin(angle)) * .48f;
         }
     }
 
@@ -89,6 +90,10 @@ namespace RTS.DOTS
         public int OutpostId;
         public OutpostOrder Order;
         public float2 Home;
+        public float2 LastApproachPosition;
+        public float2 CampWaypoint;
+        public float CampRepath;
+        public float2 GuardPost; // Relative to Home, reassigned from the roster on load.
         public float RecruitmentTimer;
         public const float HitReactionSeconds = .20f;
         public const float HitTravelSeconds = .16f;

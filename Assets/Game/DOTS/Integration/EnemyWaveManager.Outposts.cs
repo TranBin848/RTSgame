@@ -56,7 +56,7 @@ public partial class EnemyWaveManager
         return false;
     }
 
-    public void InitializeOutposts(FogOfWarManager fog, Texture2D atlas, bool restoring)
+    public void InitializeOutposts(WorldDepthPresentation depth, FogOfWarManager fog, Texture2D atlas, bool restoring)
     {
         m_CampFog = fog;
         m_Bridge.Outposts = this;
@@ -100,7 +100,13 @@ public partial class EnemyWaveManager
                 var camp = m_Camps[a.OutpostId - 1];
                 camp.Home = a.Home;
                 if (a.Order == OutpostOrder.Core) camp.Core = entity;
-                else camp.Troops.Add(entity);
+                else
+                {
+                    var body = Entities.GetComponentData<CombatBody>(entity);
+                    a.GuardPost = FindPost(camp, body.Radius, body.Position - camp.Home);
+                    Entities.SetComponentData(entity, a);
+                    camp.Troops.Add(entity);
+                }
             }
         }
         foreach (var camp in m_Camps)
@@ -110,6 +116,8 @@ public partial class EnemyWaveManager
             camp.Announced = restoring && fog.IsWorldPositionExplored((Vector2)camp.Home);
             OutpostSpotted |= camp.Announced && camp.WasAlive;
             CreateCampView(camp, m_CampArt[0]);
+            depth.RegisterOutpost(camp.Tower);
+            foreach (var station in camp.Stations) depth.RegisterOutpost(station);
             Enrich(camp, camp.Id == 1 || camp.Id == 3 ? 0 : 1);
             if (camp.Id == 4) Enrich(camp, 0);
         }
@@ -133,6 +141,64 @@ public partial class EnemyWaveManager
         return entity;
     }
 
+    // Rebuild reservations from live entities only during recruitment or restore.
+    float2 FindPost(Camp camp, float radius, float2 preferred)
+    {
+        var occupied = new float2[camp.Troops.Count];
+        for (int i = 0; i < occupied.Length; i++)
+            occupied[i] = Entities.GetComponentData<SwarmAgent>(camp.Troops[i]).GuardPost;
+
+        float best = float.PositiveInfinity;
+        float2 result = default;
+        for (int row = -5; row <= 5; row++)
+        for (int col = -5; col <= 5; col++)
+        {
+            float2 candidate = new float2((col + (row & 1) * .5f) * 1.92f, row * 1.7f);
+            if (math.lengthsq(candidate) > 64 || CampLayout.Clearance(candidate) < .22f) continue;
+            float score = math.distancesq(candidate, preferred);
+            if (score >= best) continue;
+            bool taken = false;
+            foreach (var post in occupied)
+                if (math.distancesq(candidate, post) < 2.89f) { taken = true; break; }
+            if (taken || !Swarm.TryResolveSpawnPosition(camp.Home + candidate, radius, out var resolved)
+                || math.distancesq(resolved, camp.Home + candidate) > .001f) continue;
+            best = score;
+            result = candidate;
+        }
+        return result;
+    }
+
+    // Sample at recruitment intervals, not every frame. A tree or new building
+    // can cut off the last approach even though the post itself is walkable.
+    void RecoverBlockedGuards(Camp camp)
+    {
+        foreach (var entity in camp.Troops)
+        {
+            var a = Entities.GetComponentData<SwarmAgent>(entity);
+            if (a.Order != OutpostOrder.Guard || a.Target != Entity.Null) continue;
+            var body = Entities.GetComponentData<CombatBody>(entity);
+            float2 offset = body.Position - camp.Home;
+            if (math.distancesq(offset, a.GuardPost) > 1 && math.any(a.LastApproachPosition != 0)
+                && math.distancesq(offset, a.LastApproachPosition) < 1)
+            {
+                // Prefer the ground already reached. Two nearer grid points can
+                // both be behind the same tree, causing endless reassignment.
+                bool free = math.lengthsq(offset) <= 64 && CampLayout.Clearance(offset) > .22f;
+                foreach (var other in camp.Troops)
+                    if (other != entity && math.distancesq(offset, Entities.GetComponentData<SwarmAgent>(other).GuardPost) < 2.89f)
+                    { free = false; break; }
+                float2 alternate = free ? offset : FindPost(camp, body.Radius, offset);
+                if (math.any(alternate != 0))
+                {
+                    a.GuardPost = alternate;
+                    a.CampRepath = 0;
+                }
+            }
+            a.LastApproachPosition = offset;
+            Entities.SetComponentData(entity, a);
+        }
+    }
+
     void Recruit(Camp camp)
     {
         int n = camp.Troops.Count;
@@ -152,10 +218,15 @@ public partial class EnemyWaveManager
         settings.VisualId = unit.DotsVisualId;
         settings.ProjectileVisualId = unit.DotsProjectileVisualId;
         float angle = n * 2.4f;
-        float2 requested = camp.Home + new float2(math.cos(angle), math.sin(angle)) * (1.5f + n % 3 * .55f);
-        if (!Swarm.TryResolveSpawnPosition(requested, settings.Radius, out var position)) return;
-        var entity = Spawn(camp, settings, position, OutpostOrder.Guard);
-        if (entity != Entity.Null) camp.Troops.Add(entity);
+        var preferred = new float2(math.cos(angle), math.sin(angle)) * (3f + n % 4 * 1.15f);
+        float2 post = FindPost(camp, settings.Radius, preferred);
+        if (!math.any(post != 0)) return;
+        var entity = Spawn(camp, settings, camp.Home + post, OutpostOrder.Guard);
+        if (entity == Entity.Null) return;
+        var agent = Entities.GetComponentData<SwarmAgent>(entity);
+        agent.GuardPost = post;
+        Entities.SetComponentData(entity, agent);
+        camp.Troops.Add(entity);
     }
 
     int m_Discovered;
@@ -221,6 +292,7 @@ public partial class EnemyWaveManager
             core.RecruitmentTimer = Mathf.Max(0, core.RecruitmentTimer - dt);
             if (core.RecruitmentTimer > 0) { Entities.SetComponentData(camp.Core, core); continue; }
             camp.Troops.RemoveAll(IsLost);
+            RecoverBlockedGuards(camp);
             if (camp.Troops.Count < camp.GuardCount + camp.Quota(GetCurrentDay())) Recruit(camp);
             core.RecruitmentTimer = camp.Id == 3 ? 3 : 6;
             Entities.SetComponentData(camp.Core, core);
@@ -253,7 +325,7 @@ public partial class EnemyWaveManager
             {
                 bool show = m_CampFog.IsWorldPositionVisible(station.transform.position);
                 if (station.enabled != show) station.enabled = show;
-                if (show) station.color = active ? Color.white : new Color(.55f, .5f, .48f);
+                if (show) station.color = active ? Weathered : new Color(.55f, .5f, .48f);
             }
             if (camp.Tower.gameObject.activeSelf != visible) camp.Tower.gameObject.SetActive(visible);
             if (visible) camp.Health.localScale = new Vector3(1.5f * body.Health / camp.MaxHealth, .09f, 1);
@@ -274,6 +346,7 @@ public partial class EnemyWaveManager
         }
     }
 
+    static readonly Color Weathered = new(.78f, .79f, .73f);
     Sprite[] m_CampArt;
     Sprite m_Bar;
     void CreateCampView(Camp camp, Sprite sprite)
@@ -283,7 +356,7 @@ public partial class EnemyWaveManager
         tower.transform.SetParent(transform, false);
         tower.transform.position = (Vector2)camp.Home;
         tower.sprite = sprite;
-        tower.sortingOrder = 25;
+        tower.color = Weathered;
         string[] labels = { "Barracks tent", "Training yard", "Camp kitchen" };
         for (int j = 0; j < camp.Stations.Length; j++)
         {
@@ -291,7 +364,7 @@ public partial class EnemyWaveManager
             prop.transform.SetParent(transform, false);
             prop.transform.position = (Vector2)(camp.Home + CampLayout.Station(j));
             prop.sprite = m_CampArt[j + 1];
-            prop.sortingOrder = 24;
+            prop.color = Weathered;
         }
         camp.Health = Bar("Health", 301, new Color(1, .22f, .12f));
         Bar("Track", 300, Color.black);

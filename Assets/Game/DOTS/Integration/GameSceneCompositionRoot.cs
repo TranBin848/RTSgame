@@ -81,7 +81,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
                 m_FinalizeLoad = true;
             }
             else { m_Waves.CaptureProceduralStartingRange(); m_Game.BeginGameplay(); m_Bridge.Simulation.Paused = KingdomLoading.Active; }
-            if (m_Conquest) m_Waves.InitializeOutposts(m_Fog, Resources.Load<Texture2D>("OutpostRuins"), MatchLoadBootstrap.IsLoading);
+            if (m_Conquest) m_Waves.InitializeOutposts(DepthPresentation, m_Fog, Resources.Load<Texture2D>("OutpostRuins"), MatchLoadBootstrap.IsLoading);
             m_MapPresentation.InitializeBushDecor(m_Game);
             var progress = MatchLoadBootstrap.IsLoading ? MatchLoadBootstrap.Pending.TutorialStep
                 : GameFlowMenu.GuideRequested ? "Town" : "";

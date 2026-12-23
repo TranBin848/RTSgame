@@ -19,9 +19,9 @@ Lõi là SwarmAgent tĩnh có CombatBody phe 1. Dùng dữ liệu nền Skull tr
 
 ## Luồng và thuật toán
 
-- Ban ngày tuyển từng lính đến giới hạn đồn trú cộng số xuất kích. Mỗi đồn có bộ đếm riêng. Quân Guard ghé các điểm sinh hoạt và hai chốt gác, chỉ chọn mục tiêu trong 8 đơn vị tính từ đồn, vượt 9 thì quay về.
-- Hoàng hôn chuyển số quân dư sang Rally ở phía hướng về Town Hall. Hạn mức bằng quân cơ sở nhân min(2,5, 1 + 0,15 × (ngày − 1)), làm tròn riêng từng đồn. Quân chết trong lúc tập kết không được bù ngay.
-- Ban đêm chỉ quân Rally của lõi còn sống nhận Raid. Bình minh đổi Raid sang Return, trở lại Guard khi cách nhà tối đa 2,5 đơn vị. Máu lõi được giữ qua ngày.
+- Ban ngày tuyển từng lính đến giới hạn đồn trú cộng số xuất kích. Mỗi đồn có bộ đếm riêng. Quân Guard tuần tra quanh chỗ riêng, chỉ chọn mục tiêu trong 8 đơn vị tính từ đồn, vượt 9 thì quay về.
+- Hoàng hôn chuyển số quân dư sang Rally tại chỗ riêng và quay mặt về phía Town Hall. Hạn mức bằng quân cơ sở nhân min(2,5, 1 + 0,15 × (ngày − 1)), làm tròn riêng từng đồn. Quân chết trong lúc tập kết không được bù ngay.
+- Ban đêm chỉ quân Rally của lõi còn sống nhận Raid. Bình minh đổi Raid sang Return, trở lại Guard khi cách nhà tối đa 7 đơn vị nếu đã có chỗ riêng (2,5 nếu chưa có). Máu lõi được giữ qua ngày.
 - FlowFieldJob tạo một trường BFS cho Town Hall và một trường mỗi đồn, dùng chung bộ nhớ hàng đợi và chi phí theo thứ tự. Khi lưới thay đổi cần tính lại. Chi phí thời gian và bộ nhớ hướng tỷ lệ với số ô nhân số đích.
 - Trước khi đăng ký ECS, GroupOutpostResources thử di chuyển một phần cây và vàng về các góc quanh đồn, tránh đường, nước, footprint và ô dành riêng. Đồn mỏ dùng cụm vàng có sẵn của landmark. Giữ ID placement, tổng số theo vùng và các node khởi đầu. Nếu ValidateSnapshot không đạt thì dùng bố trí gốc. Khi tải, dùng vị trí đã lưu.
 - Chọn tối đa bốn cây hoặc hai mỏ gần nhất đúng vùng, loại tài nguyên khởi đầu. HarvestBonus tăng sản lượng cơ sở 1,5 lần (luân phiên làm tròn với số lẻ), riêng vàng thành trì gấp đôi. Giới hạn túi và thời gian vận chuyển vẫn áp dụng. Không có trữ lượng hữu hạn. Có thể khai thác khi địch còn sống.
@@ -31,13 +31,23 @@ Lõi là SwarmAgent tĩnh có CombatBody phe 1. Dùng dữ liệu nền Skull tr
 
 [OutpostRuins.png](../../../Assets/Game/Resources/OutpostRuins.png) là atlas 2 × 2 tạo bằng ImageGen cho dự án. EnemyWaveManager cắt bốn Sprite dùng chung, ẩn theo tầm nhìn của từng vị trí. Sau khi cổng sập, màu các công trình phụ tối lại. TryPickGate bổ sung vùng chọn thân cổng đang nhìn thấy nếu không trúng lính. Chọn cổng để tấn công như trước.
 
-CampLayout dùng chung tọa độ cho phần hiển thị và SwarmAgentJob. Mỗi lính Guard không có mục tiêu chọn một trong năm điểm theo RandomSeed và StateTimer. Chu kỳ 7,5 đến 10,3 giây, tốc độ đi thường bằng 52% tốc độ chiến đấu. Lính tìm đường vòng qua cổng, dừng và quay mặt về vị trí sinh hoạt khi tới nơi. Hai chốt nhìn ra ngoài. Phát hiện mục tiêu, xuất quân và rút lui ưu tiên hơn sinh hoạt. Các điểm đứng không có cơ chế đặt chỗ, lính đông vẫn có thể che nhau. Dùng Profiler đối chiếu SwarmAgentJob và số lần vẽ sprite giữa 4 đồn còn sống và khi phá hết đồn. Chưa đo chi phí Player.
+EnemyWaveManager.FindPost chọn chỗ trên lưới so le trong bán kính 8, loại ô bị chặn, ô sát công trình và chỗ đã có lính. GuardPost là tọa độ tương đối, cấp lại theo vị trí hiện tại khi tải v4. Nếu không còn chỗ hợp lệ, đồn thử tuyển lại ở chu kỳ sau. RecoverBlockedGuards kiểm tra lúc tuyển quân ban ngày. Nếu một lính không giao chiến, cách chốt trên 1 đơn vị và dịch chuyển dưới 1 đơn vị giữa hai lần kiểm tra, đồn ưu tiên chỗ lính đang đứng nếu đủ rộng và ngoài vùng công trình, sau đó mới thử chỗ trống khác trên lưới. Guard đi chậm bằng 52% tốc độ chiến đấu, đổi điểm đứng quanh chỗ riêng sau 7,5 đến 10,3 giây. Rally giữ khoảng cách. Khi về gần đồn, SwarmAgentJob kiểm tra đường thẳng tới chốt, nếu vướng thì tìm đường BFS bốn hướng trên lưới 29 × 29, bước 0,625, bỏ qua các nút trung gian nhìn thấy trực tiếp. CampLayout.Clearance tính khoảng trống theo hình chữ nhật cho bốn công trình. Quy tắc tránh công trình áp dụng cho Guard và Rally, không thay đổi đường Raid hay hiệu ứng đẩy lùi.
+
+WorldDepthPresentation.RegisterOutpost đưa bốn SpriteRenderer vào cùng bước sắp xếp chiều sâu và GameplaySilhouetteShadows với nhà người chơi. Atlas được nhập ở 256 px, lọc Point và nhân màu xám ngả rêu. SwarmSprite loại alpha dưới 0,45 trên sprite lính trước khi áp dụng độ mờ lúc chết, để bỏ bóng vẽ sẵn có alpha 69 hoặc 80 trên 255. Đạn giữ alpha gốc. Kiểm tra lại ngưỡng này nếu thêm quái bán trong suốt.
+
+Để kiểm tra, chạy GuardPatrolsReservedPostAndStopsBetweenTrips và GuardRoutesAroundKeepToOppositePost, sau đó xem đồn 4 trong Play Mode seed 1543 qua các pha. So sánh SwarmAgentJob trong Profiler lúc quân về và khi đứng gác. Chưa đo chi phí Player. Hai lính vẫn có thể đi ngang nhau khi đổi chỗ hoặc giao chiến.
 
 ## Cách chạy và kiểm thử
 
 Mở MainMenu, chọn trận mới và seed 1543. Quan sát chỉ số OUTPOSTS, mở sương ở một vùng ngoài, ra lệnh đánh cổng có cờ đỏ. Thử phá cổng lúc hoàng hôn, lưu và nạp giữa đêm, đối chiếu số đồn, quân đang đi và máu. Sau bình minh kiểm tra quân trở về. Để thử Survival cho trận mới, bật Survival Mode ở GameSceneCompositionRoot của ProceduralGame. Bản lưu quyết định chế độ khi Continue.
 
 Chạy EditMode cho RTS.DOTS.Tests, RTS.SaveLoad.Tests và RTS.ProceduralGeneration.Tests. Đo bằng Profiler trên cùng seed và cấu hình máy, so sánh thời gian FlowFieldJob khi xây công trình, SwarmAgentJob lúc xuất quân, bộ nhớ NativeArray và số quân đến Town Hall trước bình minh. Tách số liệu Editor và Player.
+
+## Kiểm tra phân tán quân đồn trú
+
+Unity MCP, 14/14 EditMode đạt trong nhóm kiểm tra có chọn lọc. Play Mode seed 1543, tắt sương và tự lưu, chuyển pha bằng AdvanceToNextPhase. Khi tập kết có 25 Rally và 35 Guard. Sau khi 25 Raid nhận Return, tiếp tục mô phỏng qua bảng báo cáo. Tại giây 74,71, 64/64 Guard kể cả lính tuyển thêm cách chốt dưới 0,85 đơn vị. Khoảng cách nhỏ nhất giữa hai tâm lính là 1,25 đơn vị, không có tâm nào trong vùng công trình. Đây là số liệu ở một thời điểm trên một seed. Kiểm tra ban ngày ghi nhận 16 sprite đồn trong CollectShadowSprites và batch OutpostRuins hoạt động.
+
+[Ảnh đồn 4 ban ngày trước khi thử rút quân](Evidence/Stronghold1543.png)
 
 ## Kiểm tra đồn và móng ngày 23/12/2026
 

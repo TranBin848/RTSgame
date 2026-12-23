@@ -29,7 +29,7 @@ namespace RTS.DOTS.Tests
         { var settings = EnemySpawnSettings.Default; settings.Speed = speed; return m_Simulation.SpawnEnemy(point, settings); }
 
         [Test]
-        public void GuardVisitsDifferentStationsAndStopsBetweenTrips()
+        public void GuardPatrolsReservedPostAndStopsBetweenTrips()
         {
             var home = new float2(.5f);
             m_Simulation.ConfigureOutpostRoutes(new[] { home });
@@ -40,13 +40,36 @@ namespace RTS.DOTS.Tests
             guard.Home = home;
             guard.OutpostId = 1;
             guard.RandomSeed = 0;
+            guard.GuardPost = new float2(-3.84f, 0);
             em.SetComponentData(entity, guard);
             Tick(360);
             var first = em.GetComponentData<CombatBody>(entity).Position;
             Tick(30);
             Assert.That(math.distance(first, em.GetComponentData<CombatBody>(entity).Position), Is.LessThan(.05f));
             Tick(400);
-            Assert.That(math.distance(first, em.GetComponentData<CombatBody>(entity).Position), Is.GreaterThan(2));
+            Assert.That(math.distance(first, em.GetComponentData<CombatBody>(entity).Position), Is.InRange(.55f, 1.3f));
+        }
+
+        [Test]
+        public void GuardRoutesAroundKeepToOppositePost()
+        {
+            var home = new float2(.5f);
+            m_Simulation.ConfigureOutpostRoutes(new[] { home });
+            var entity = Enemy(home + new float2(-6, 0), 3);
+            var em = m_World.EntityManager;
+            var guard = em.GetComponentData<SwarmAgent>(entity);
+            guard.Order = OutpostOrder.Guard;
+            guard.Home = home;
+            guard.OutpostId = 1;
+            guard.GuardPost = new float2(5.76f, 0);
+            em.SetComponentData(entity, guard);
+            for (int i = 0; i < 720; i++)
+            {
+                Tick();
+                float2 p = em.GetComponentData<CombatBody>(entity).Position - home;
+                Assert.That(CampLayout.Clearance(p), Is.GreaterThanOrEqualTo(-.001f));
+            }
+            Assert.That(math.distance(em.GetComponentData<CombatBody>(entity).Position, home + guard.GuardPost), Is.LessThan(.75f));
         }
 
         [Test]
