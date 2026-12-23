@@ -155,6 +155,9 @@ namespace RTS.SaveLoad
     {
         public long Target;
         public SaveVector Velocity, RetreatGoal, PullCenter;
+        public int OutpostId, Order;
+        public SaveVector Home;
+        public float RecruitmentTimer;
         public float Chill, PullTime;
         public int CollapseDamage;
         public float Speed, AttackRange, DetectionRange, AttackInterval, AttackDelay;
@@ -177,7 +180,7 @@ namespace RTS.SaveLoad
     {
         public float CurrentTownHallRange, ProceduralStartingRange, SpawnTimer, DelayTimer;
         public int WaveIndex, SpawnedInWave, StartedWaveCount, FailedSpawnAttempts, FallbackSpawnCount;
-        public int WaveSeed;
+        public int WaveSeed, OutpostCount;
     }
     [Serializable] public struct StatisticsSaveData
     {

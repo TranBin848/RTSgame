@@ -8,7 +8,7 @@ namespace RTS.SaveLoad
 {
     public static class SaveValidator
     {
-        public const int SchemaVersion = 3, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
+        public const int SchemaVersion = 4, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
         public const int MaxFileBytes = 64 * 1024 * 1024;
         internal static void Require(bool condition, string message)
         { if (!condition) throw new SaveValidationException(message); }
@@ -57,6 +57,8 @@ namespace RTS.SaveLoad
                 Require(catalog.TryDefinition(obj.DefinitionId, out var def) && (def.Capabilities & capability) == capability, "Wrong reference capability.");
                 return obj;
             }
+            Require(save.Wave != null && save.Wave.OutpostCount is 0 or 2 or 4, "Invalid outpost count.");
+            var cores = new HashSet<int>();
             var requests = new HashSet<int>();
             void Request(int id)
             { Require(id > 0 && id < save.NextRequestId && requests.Add(id), "Duplicate or invalid request ID."); }
@@ -138,6 +140,9 @@ namespace RTS.SaveLoad
                 }
                 if (obj.Enemy is { } e)
                 {
+                    Require(e.OutpostId >= 0 && e.OutpostId <= save.Wave.OutpostCount && e.Order >= 0 && e.Order <= 5
+                        && (e.Order == 0) == (e.OutpostId == 0) && (e.Order != 1 || cores.Add(e.OutpostId))
+                        && e.RecruitmentTimer >= 0 && e.RecruitmentTimer <= 12, "Invalid outpost assignment.");
                     Require(e.Chill >= 0 && e.Chill <= 1.5f && e.PullTime >= 0 && e.PullTime <= 1.5f && e.CollapseDamage >= 0
                         && e.State >= 0 && e.State <= 3 && e.Speed >= 0 && e.AttackRange > 0 && e.DetectionRange > 0
                         && e.AttackInterval > 0 && e.AttackDelay >= 0 && e.Windup >= -1 && e.Damage >= 0
@@ -169,7 +174,7 @@ namespace RTS.SaveLoad
                 Require(hall.Depot.TownHall && hall.Body.Health > 0, "Research Hall is unavailable.");
             }
             else Require(player.ResearchTownHall == 0, "Inactive research retains a Hall.");
-            Require(save.Clock != null && save.Clock.Day >= 1 && save.Clock.Day <= player.SurvivalNights && save.Clock.Phase >= 0
+            Require(save.Clock != null && save.Clock.Day >= 1 && (save.Wave.OutpostCount > 0 || save.Clock.Day <= player.SurvivalNights) && save.Clock.Phase >= 0
                 && save.Clock.Phase <= 2 && save.Clock.Elapsed >= 0, "Invalid clock or terminal match.");
             Require(save.Wave != null && save.Wave.CurrentTownHallRange >= 0 && save.Wave.ProceduralStartingRange >= 0
                 && save.Wave.WaveIndex >= 0 && save.Wave.SpawnedInWave >= 0 && save.Wave.StartedWaveCount >= 0

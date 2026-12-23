@@ -129,14 +129,19 @@ public sealed class CrownAudio : MonoBehaviour
     PointerEventData pointer;
     readonly List<RaycastResult> hits = new();
 
-    public static void EndMatch(bool victory)
+    public static void EndMatch(bool victory, bool conquest = false)
     {
         if (current == null || current.finished) return;
         current.finished = true;
         current.music.Stop();
         current.ambience.Stop();
         current.accent.Stop();
-        Play(victory ? "Victory" : "Defeat", .33f);
+        if (victory && conquest)
+        {
+            Play("LastKeep", .28f);
+            current.Emit("Victory", .33f, .12f, 1, 0, .75f);
+        }
+        else Play(victory ? "Victory" : "Defeat", .33f);
     }
 
     public static void Play(string cue, float volume = .22f, float interval = .12f, float pitch = 1)
@@ -146,14 +151,20 @@ public sealed class CrownAudio : MonoBehaviour
 
     public static void World(string cue, Vector3 position, float volume = .17f, float interval = .18f, float pitch = 1)
     {
-        if (current == null || current.view == null || current.finished || Time.timeScale <= 0 || KingdomLoading.Active) return;
-        if (current.next.TryGetValue(cue, out float until) && Time.unscaledTime < until) return;
-        var point = current.view.WorldToViewportPoint(position);
-        if (point.z <= 0 || point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1) return;
-        current.Emit(cue, volume, interval, pitch, point.x - .5f);
+        if (!InView(position, out float pan)) return;
+        current.Emit(cue, volume, interval, pitch, pan);
     }
 
-    void Emit(string cue, float volume, float interval, float pitch, float pan)
+    internal static bool InView(Vector3 position, out float pan)
+    {
+        pan = 0;
+        if (current == null || current.view == null || current.finished || Time.timeScale <= 0 || KingdomLoading.Active) return false;
+        var point = current.view.WorldToViewportPoint(position);
+        pan = point.x - .5f;
+        return point.z > 0 && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1;
+    }
+
+    void Emit(string cue, float volume, float interval, float pitch, float pan, float delay = 0)
     {
         if (!clips.TryGetValue(cue, out var clip)) return;
         float now = Time.unscaledTime;
@@ -173,7 +184,8 @@ public sealed class CrownAudio : MonoBehaviour
         source.volume = volume * .8f;
         source.panStereo = pan;
         source.pitch = clip.length < 2 ? pitch * (.96f + .04f * (variation++ % 3)) : pitch;
-        source.Play();
+        if (delay > 0) source.PlayDelayed(delay);
+        else source.Play();
         if (cue == "Minotaur" && track == "Night" && !accent.isPlaying) StartTrack(accent, "Boss");
     }
 

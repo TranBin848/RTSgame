@@ -1,0 +1,302 @@
+using System;
+using System.Collections.Generic;
+using RTS.DOTS;
+using Unity.Entities;
+using Unity.Mathematics;
+using UnityEngine;
+
+public partial class EnemyWaveManager
+{
+    sealed class Camp
+    {
+        public int Id, GuardCount, BaseRaid, MaxHealth;
+        public Entity Core;
+        public bool WasAlive, Announced;
+        public float2 Home;
+        public readonly List<Entity> Troops = new();
+        public SpriteRenderer Tower;
+        public Transform Health;
+        public int Quota(int day) => Mathf.RoundToInt(BaseRaid * Mathf.Min(2.5f, 1 + .15f * (day - 1)));
+    }
+
+    public bool Conquest { get; internal set; }
+    Camp[] m_Camps;
+    readonly List<ResourceNodeBase> m_RichNodes = new();
+    int m_RichSeen;
+    float m_NextNotice;
+    internal bool OutpostSpotted { get; private set; }
+    internal bool RichNodeSpotted => m_RichSeen != 0;
+    FogOfWarManager m_CampFog;
+    SwarmSimulationSystem Swarm => m_Bridge.Simulation;
+    EntityManager Entities => Swarm.EntityManager;
+    public int CampCount => m_Generator.GeneratedMap.Layout.Regions.Length - 1;
+    public int RemainingCamps => m_Bridge.Gameplay.RemainingOutposts;
+    public bool TryCamp(int index, out Vector3 position)
+    {
+        position = default;
+        if (m_Camps == null || index >= m_Camps.Length) return false;
+        var camp = m_Camps[index];
+        position = (Vector2)camp.Home;
+        return Swarm.TryGetBody(camp.Core, out _);
+    }
+
+    public void InitializeOutposts(FogOfWarManager fog, SaveContentCatalog catalog, bool restoring)
+    {
+        m_CampFog = fog;
+        var map = m_Generator.GeneratedMap;
+        var homes = new float2[CampCount];
+        m_Camps = new Camp[homes.Length];
+        var sprite = catalog.ResolvePrefab("tower").GetComponentInChildren<SpriteRenderer>(true).sprite;
+        for (int id = 1; id <= homes.Length; id++)
+        {
+            var region = map.Layout.Regions[id];
+            var tile = m_Generator.OriginCell + new Vector3Int(region.X, region.Y, 0);
+            float2 center = (Vector2)m_TilemapManager.WalkableTilemap.GetCellCenterWorld(tile);
+            var camp = m_Camps[id - 1] = new Camp
+            {
+                Id = id, GuardCount = id == 1 ? 4 : id == 4 ? 15 : 8,
+                BaseRaid = id == 1 ? 3 : id == 4 ? 10 : 6,
+                MaxHealth = id == 1 ? 800 : id == 4 ? 3000 : 1600, Home = center
+            };
+            if (restoring) continue;
+            var settings = EnemySpawnSettings.Default;
+            settings.Speed = settings.Damage = 0;
+            settings.Health = camp.MaxHealth;
+            settings.Radius = .75f;
+            if (!Swarm.TryResolveSpawnPosition(center, settings.Radius, out camp.Home))
+                throw new InvalidOperationException($"No room for outpost {id}");
+            camp.Core = Spawn(camp, settings, camp.Home, OutpostOrder.Core);
+            if (camp.Core == Entity.Null) throw new InvalidOperationException($"Cannot create outpost {id}");
+            for (int n = 0; n < camp.GuardCount + camp.BaseRaid; n++) Recruit(camp);
+        }
+        if (restoring)
+        {
+            foreach (var entity in Swarm.OutpostRoster())
+            {
+                var a = Entities.GetComponentData<SwarmAgent>(entity);
+                if (a.OutpostId == 0 || !Swarm.TryGetBody(entity, out _)) continue;
+                var camp = m_Camps[a.OutpostId - 1];
+                camp.Home = a.Home;
+                if (a.Order == OutpostOrder.Core) camp.Core = entity;
+                else camp.Troops.Add(entity);
+            }
+        }
+        foreach (var camp in m_Camps)
+        {
+            homes[camp.Id - 1] = camp.Home;
+            camp.WasAlive = Swarm.TryGetBody(camp.Core, out _);
+            camp.Announced = restoring && fog.IsWorldPositionExplored((Vector2)camp.Home);
+            OutpostSpotted |= camp.Announced && camp.WasAlive;
+            CreateCampView(camp, sprite);
+            Enrich(camp, camp.Id == 1 || camp.Id == 3 ? 0 : 1);
+            if (camp.Id == 4) Enrich(camp, 0);
+        }
+        if (restoring)
+            foreach (var node in m_RichNodes)
+                if (fog.IsWorldPositionExplored(node.DotsCenter)) m_RichSeen |= 1 << (int)node.ResourceType;
+        Swarm.ConfigureOutpostRoutes(homes);
+        RefreshCamps();
+    }
+
+    Entity Spawn(Camp camp, EnemySpawnSettings settings, float2 position, OutpostOrder order)
+    {
+        var entity = Swarm.SpawnEnemy(position, settings);
+        if (entity == Entity.Null) return entity;
+        var agent = Entities.GetComponentData<SwarmAgent>(entity);
+        agent.OutpostId = camp.Id;
+        agent.Home = camp.Home;
+        agent.Order = order;
+        agent.Target = Entity.Null;
+        Entities.SetComponentData(entity, agent);
+        return entity;
+    }
+
+    void Recruit(Camp camp)
+    {
+        int n = camp.Troops.Count;
+        bool boss = camp.Id == 4 && !camp.Troops.Exists(e =>
+            Entities.GetComponentData<SwarmAgent>(e).VisualId == EnemyCombatVisuals.Minotaur);
+        int slot = boss ? 4 : camp.Id switch
+        {
+            2 when n % 2 == 0 => 1,
+            3 when n % 3 == 1 => 2,
+            4 when n % 5 == 2 => 3,
+            >= 3 when n % 3 == 0 => 1,
+            _ => 0
+        };
+        var prefab = TacticalPlan.PrefabForSlot(slot);
+        var unit = prefab.GetComponent<EnemyUnit>();
+        var settings = unit.GetDotsSettings();
+        settings.VisualId = unit.DotsVisualId;
+        settings.ProjectileVisualId = unit.DotsProjectileVisualId;
+        float angle = n * 2.4f;
+        float2 requested = camp.Home + new float2(math.cos(angle), math.sin(angle)) * (1.5f + n % 3 * .55f);
+        if (!Swarm.TryResolveSpawnPosition(requested, settings.Radius, out var position)) return;
+        var entity = Spawn(camp, settings, position, OutpostOrder.Guard);
+        if (entity != Entity.Null) camp.Troops.Add(entity);
+    }
+
+    int m_Discovered;
+    float m_NextDiscovery;
+    void DiscoverVisibleTroops(Camp camp)
+    {
+        if (m_Discovered == 31) return;
+        foreach (var entity in camp.Troops)
+        {
+            if (!Swarm.TryGetBody(entity, out var body)) continue;
+            int slot = Entities.GetComponentData<SwarmAgent>(entity).VisualId switch
+            {
+                EnemyCombatVisuals.Gnoll => 1, EnemyCombatVisuals.Lancer => 2,
+                EnemyCombatVisuals.Shaman => 3, EnemyCombatVisuals.Minotaur => 4, _ => 0
+            };
+            if ((m_Discovered & (1 << slot)) != 0 || !m_CampFog.IsWorldPositionVisible((Vector2)body.Position)) continue;
+            m_Discovered |= 1 << slot;
+            Spawned?.Invoke(new WaveSpawnRecord { Day = GetCurrentDay(), PrefabSlot = slot, Position = (Vector2)body.Position });
+        }
+    }
+
+    void ChangeOrders(DayNightPhase phase)
+    {
+        bool rally = false, raid = false;
+        foreach (var camp in m_Camps)
+        {
+            bool alive = Swarm.TryGetBody(camp.Core, out _);
+            camp.Troops.RemoveAll(IsLost);
+            int quota = Mathf.Min(camp.Quota(GetCurrentDay()), camp.Troops.Count - camp.GuardCount);
+            foreach (var entity in camp.Troops)
+            {
+                var a = Entities.GetComponentData<SwarmAgent>(entity);
+                if (phase == DayNightPhase.Day && a.Order == OutpostOrder.Raid)
+                    a.Order = OutpostOrder.Return;
+                else if (phase == DayNightPhase.Dusk && alive && a.Order == OutpostOrder.Guard && quota-- > 0)
+                    a.Order = OutpostOrder.Rally;
+                else if (phase == DayNightPhase.Night && a.Order == OutpostOrder.Rally)
+                    a.Order = alive ? OutpostOrder.Raid : OutpostOrder.Guard;
+                else continue;
+                rally |= a.Order == OutpostOrder.Rally;
+                raid |= a.Order == OutpostOrder.Raid;
+                a.ThinkTimer = 0;
+                a.Target = Entity.Null;
+                a.Windup = -1;
+                Entities.SetComponentData(entity, a);
+            }
+        }
+        // Phase warnings are global and never reveal which route is under attack.
+        if (rally) CrownAudio.Play("Muster", .21f * GameFlowMenu.AlertVolume);
+        if (raid) CrownAudio.Play("RaidHorn", .29f * GameFlowMenu.AlertVolume);
+    }
+
+    bool IsLost(Entity entity) => !Swarm.TryGetBody(entity, out _);
+
+    void TickCamps(float dt)
+    {
+        RefreshCamps();
+        if (m_DayNightCycleManager.CurrentPhase != DayNightPhase.Day) return;
+        foreach (var camp in m_Camps)
+        {
+            if (IsLost(camp.Core)) continue;
+            var core = Entities.GetComponentData<SwarmAgent>(camp.Core);
+            core.RecruitmentTimer = Mathf.Max(0, core.RecruitmentTimer - dt);
+            if (core.RecruitmentTimer > 0) { Entities.SetComponentData(camp.Core, core); continue; }
+            camp.Troops.RemoveAll(IsLost);
+            if (camp.Troops.Count < camp.GuardCount + camp.Quota(GetCurrentDay())) Recruit(camp);
+            core.RecruitmentTimer = camp.Id == 3 ? 3 : 6;
+            Entities.SetComponentData(camp.Core, core);
+        }
+    }
+
+    void RefreshCamps()
+    {
+        bool checkVisibility = Time.time >= m_NextDiscovery;
+        if (checkVisibility) m_NextDiscovery = Time.time + .2f;
+        int alive = 0;
+        Vector3? fallen = null;
+        foreach (var camp in m_Camps)
+        {
+            if (checkVisibility) DiscoverVisibleTroops(camp);
+            bool active = Swarm.TryGetBody(camp.Core, out var body);
+            if (active) alive++;
+            else if (camp.WasAlive && m_CampFog.IsWorldPositionVisible((Vector2)camp.Home)
+                && CrownAudio.InView((Vector2)camp.Home, out _)) fallen = (Vector2)camp.Home;
+            camp.WasAlive = active;
+            bool visible = active && m_CampFog.IsWorldPositionVisible((Vector2)camp.Home);
+            if (visible && checkVisibility && !camp.Announced && Time.time >= m_NextNotice
+                && CrownAudio.InView((Vector2)camp.Home, out _))
+            {
+                camp.Announced = OutpostSpotted = true;
+                CrownAudio.World(camp.Id == 4 ? "KeepSight" : "CampSight", (Vector2)camp.Home, .23f);
+                m_NextNotice = Time.time + 1.8f;
+            }
+            if (camp.Tower.gameObject.activeSelf != visible) camp.Tower.gameObject.SetActive(visible);
+            if (visible) camp.Health.localScale = new Vector3(1.5f * body.Health / camp.MaxHealth, .09f, 1);
+        }
+        m_Bridge.Gameplay.SetOutpostProgress(m_Camps.Length, alive);
+        if (fallen.HasValue && alive > 0) CrownAudio.World("CampFall", fallen.Value, .3f);
+        if (!checkVisibility || m_RichSeen == 3 || Time.time < m_NextNotice || alive == 0) return;
+        foreach (var node in m_RichNodes)
+        {
+            if (!node) continue;
+            int bit = 1 << (int)node.ResourceType;
+            if ((m_RichSeen & bit) != 0 || !m_CampFog.IsWorldPositionVisible(node.DotsCenter)
+                || !CrownAudio.InView(node.DotsCenter, out _)) continue;
+            m_RichSeen |= bit;
+            CrownAudio.World(node.ResourceType == ResourceType.Wood ? "RichGrove" : "RichVein", node.DotsCenter, .19f);
+            m_NextNotice = Time.time + 1.2f;
+            break;
+        }
+    }
+
+    Sprite m_Bar;
+    void CreateCampView(Camp camp, Sprite sprite)
+    {
+        if (m_Bar == null) m_Bar = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), new Vector2(0, .5f), 1);
+        var tower = camp.Tower = new GameObject($"Enemy Outpost {camp.Id}").AddComponent<SpriteRenderer>();
+        tower.transform.SetParent(transform, false);
+        tower.transform.position = (Vector2)camp.Home;
+        tower.sprite = sprite;
+        tower.sortingOrder = 25;
+        tower.color = new Color(1, .42f, .35f);
+        camp.Health = Bar("Health", 301, new Color(1, .22f, .12f));
+        Bar("Track", 300, Color.black);
+
+        Transform Bar(string label, int order, Color color)
+        {
+            var bar = new GameObject(label).AddComponent<SpriteRenderer>();
+            bar.transform.SetParent(tower.transform, false);
+            bar.transform.localPosition = new Vector3(-.75f, sprite.bounds.max.y - .42f);
+            bar.transform.localScale = new Vector3(1.5f, .09f, 1);
+            bar.sprite = m_Bar;
+            bar.sortingOrder = order;
+            bar.color = color;
+            return bar.transform;
+        }
+    }
+
+    void Enrich(Camp camp, int type)
+    {
+        var map = m_Generator.GeneratedMap;
+        var nodes = new List<ResourceNodeBase>();
+        for (int n = 0; n < map.Resources.Count; n++)
+        {
+            var p = map.Resources[n];
+            if (p.IsStartingResource || map.Layout.RegionIds[map.Index(p.X, p.Y)] != camp.Id) continue;
+            var view = m_Generator.SavePlacementView(n);
+            if (view != null && view.TryGetComponent<ResourceNodeBase>(out var node) && (int)node.ResourceType == type)
+                nodes.Add(node);
+        }
+        float Distance(ResourceNodeBase node) => math.distancesq((float2)(Vector2)node.DotsCenter, camp.Home);
+        nodes.Sort((a, b) => Distance(a).CompareTo(Distance(b)));
+        for (int n = 0; n < Mathf.Min(nodes.Count, type == 0 ? 4 : 2); n++)
+        {
+            var node = nodes[n];
+            m_RichNodes.Add(node);
+            var entity = m_Bridge.RegisterResource(node);
+            var resource = Entities.GetComponentData<GameplayResource>(entity);
+            resource.Richness = (byte)(camp.Id == 4 && type == 1 ? 2 : 1);
+            Entities.SetComponentData(entity, resource);
+            node.name = type == 0 ? "Ancient Tree" : "Rich Gold";
+            foreach (var renderer in node.GetComponentsInChildren<SpriteRenderer>())
+                renderer.color = type == 0 ? new Color(.45f, 1, .82f) : new Color(1, .83f, .35f);
+        }
+    }
+}

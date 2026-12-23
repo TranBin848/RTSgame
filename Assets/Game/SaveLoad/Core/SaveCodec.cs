@@ -52,7 +52,7 @@ namespace RTS.SaveLoad
                 var envelope = Parse(Utf8.GetString(bytes));
                 SaveValidator.Require(envelope.Count == 5 && (string)envelope["format"] == "RTS.MatchSave"
                     && envelope["schemaVersion"]?.Type == JTokenType.Integer
-                    && (int)envelope["schemaVersion"] == SaveValidator.SchemaVersion
+                    && ((int)envelope["schemaVersion"] == SaveValidator.SchemaVersion || (int)envelope["schemaVersion"] == 3)
                     && envelope["payloadBytes"]?.Type == JTokenType.Integer
                     && envelope["checksum"]?.Type == JTokenType.String && envelope["payload"]?.Type == JTokenType.String, "Invalid file envelope/schema.");
                 string payload = (string)envelope["payload"];
@@ -61,10 +61,33 @@ namespace RTS.SaveLoad
                     && (string)envelope["checksum"] == SaveCatalog.Hash(payloadBytes), "Save checksum/size mismatch.");
                 var token = Parse(payload);
                 ValidateTokens(token);
+                if ((int)envelope["schemaVersion"] == 3)
+                {
+                    SaveValidator.Require(token["SchemaVersion"]?.Type == JTokenType.Integer && (int)token["SchemaVersion"] == 3,
+                        "Inconsistent legacy schema.");
+                    token["SchemaVersion"] = SaveValidator.SchemaVersion;
+                    if (m_Catalog.VersionThreeFingerprint != null && token["ContentFingerprint"]?.Type == JTokenType.String
+                        && (string)token["ContentFingerprint"] == m_Catalog.VersionThreeFingerprint)
+                        token["ContentFingerprint"] = m_Catalog.Fingerprint;
+                    if (token["Wave"] is JObject wave) wave.Add("OutpostCount", 0);
+                    if (token["Objects"] is JArray items)
+                        foreach (var item in items)
+                            if (item is JObject obj && obj["Enemy"] is JObject enemy)
+                            {
+                                enemy.Add("OutpostId", 0);
+                                enemy.Add("Order", 0);
+                                enemy.Add("Home", new JObject { ["X"] = 0f, ["Y"] = 0f });
+                                enemy.Add("RecruitmentTimer", 0f);
+                            }
+                }
                 // Saves predating the guide resume directly in gameplay.
                 if (token["TutorialStep"] == null) token["TutorialStep"] = "";
                 ValidateShape(token, typeof(MatchSaveData));
                 var snapshot = token.ToObject<MatchSaveData>(Serializer());
+                // Tutorial and SFX changed the baked catalog without changing v4 simulation data.
+                if ((int)envelope["schemaVersion"] == 4 && m_Catalog.PreviousConquestFingerprint != null
+                    && snapshot.ContentFingerprint == m_Catalog.PreviousConquestFingerprint)
+                    snapshot.ContentFingerprint = m_Catalog.Fingerprint;
                 SaveValidator.Validate(snapshot, m_Catalog);
                 return snapshot;
             }

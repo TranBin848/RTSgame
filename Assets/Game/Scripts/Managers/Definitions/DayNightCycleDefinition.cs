@@ -26,6 +26,20 @@ public class DayNightCycleDefinition : ScriptableObject
     [SerializeField] private Color m_DuskColorFilter = new Color(1f, 0.9f, 0.8f);
     [SerializeField] private Color m_NightColorFilter = new Color(0.6f, 0.7f, 1f);
 
+    public static float ConquestDuration(DayNightPhase phase) => phase switch
+    {
+        DayNightPhase.Day => 120, DayNightPhase.Dusk => 30, _ => 60
+    };
+
+    public DayNightCycleDefinition ForConquest()
+    {
+        var copy = Instantiate(this);
+        copy.m_DayDuration = ConquestDuration(DayNightPhase.Day);
+        copy.m_DuskDuration = ConquestDuration(DayNightPhase.Dusk);
+        copy.m_NightDuration = ConquestDuration(DayNightPhase.Night);
+        return copy;
+    }
+
     public float DayDuration => Mathf.Max(0.01f, m_DayDuration);
     public float DuskDuration => Mathf.Max(0.01f, m_DuskDuration);
     public float NightDuration => Mathf.Max(0.01f, m_NightDuration);

@@ -115,7 +115,8 @@ public static class MatchLoadBootstrap
     static void ValidateTimeline(MatchSaveData save, DayNightCycleDefinition clock)
     {
         var phase = (DayNightPhase)save.Clock.Phase;
-        var duration = DayNightCycleManager.PhaseDuration(clock, phase);
+        var duration = save.Wave.OutpostCount > 0 ? DayNightCycleDefinition.ConquestDuration(phase)
+            : DayNightCycleManager.PhaseDuration(clock, phase);
         if (!float.IsFinite(duration) || save.Clock.Elapsed >= duration)
             throw new SaveValidationException("Saved clock exceeds its phase duration.");
 
@@ -128,7 +129,12 @@ public static class MatchLoadBootstrap
         var wave = save.Wave;
         // Day and Dusk keep the previous night's cursor until the next Night transition.
         int scheduleDay = phase == DayNightPhase.Night ? save.Clock.Day : save.Clock.Day - 1;
-        if (scheduleDay == 0)
+        if (wave.OutpostCount > 0)
+        {
+            if (wave.OutpostCount != save.Map.Regions.Length - 1 || wave.WaveIndex != 0 || wave.StartedWaveCount != 0)
+                throw new SaveValidationException("Invalid conquest layout or cursor.");
+        }
+        else if (scheduleDay == 0)
         {
             if (wave.WaveIndex != 0 || wave.SpawnedInWave != 0 || wave.StartedWaveCount != 0
                 || wave.SpawnTimer != 0 || wave.DelayTimer != 0 || wave.FailedSpawnAttempts != 0 || wave.FallbackSpawnCount != 0)

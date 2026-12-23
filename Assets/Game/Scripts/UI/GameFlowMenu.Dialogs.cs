@@ -111,7 +111,7 @@ public sealed partial class GameFlowMenu
 
     void ShowNight()
     {
-        if (m_ShowingNight || m_Match.IsMatchOver || m_Reports.CompletedNight >= m_Match.SurvivalNights) return;
+        if (m_ShowingNight || m_Match.IsMatchOver || (m_Match.OutpostCount == 0 && m_Reports.CompletedNight >= m_Match.SurvivalNights)) return;
         if (m_ResearchTree != null) m_ResearchTree.Close();
         m_BeforeReport = CapturePauseState(m_ReportCamera);
         m_ShowingNight = true;

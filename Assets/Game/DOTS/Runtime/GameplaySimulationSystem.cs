@@ -315,7 +315,7 @@ namespace RTS.DOTS
             EntityManager.SetComponentData(WalletEntity, new PlayerWallet()); m_Events.Clear(); m_Damage.Clear(); m_Shots.Clear(); m_MonkHeals.Clear(); TickCount = 0;
             EntityManager.SetComponentData(WalletEntity, new PlayerResearch()); m_ResearchConfigured = false;
             EntityManager.SetComponentData(WalletEntity, new MatchStatistics());
-            Outcome = MatchOutcome.Running; SurvivalNights = 0;
+            Outcome = MatchOutcome.Running; SurvivalNights = OutpostCount = RemainingOutposts = 0;
         }
 
         void GuardTrees(float dt, NativeArray<Entity> depots)

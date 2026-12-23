@@ -112,6 +112,7 @@ public sealed partial class SwarmGameBridge
             }
             if (state.Enemy is { } e) value.Enemy = new EnemySaveData
             {
+                OutpostId = e.OutpostId, Home = V(e.Home), Order = (int)e.Order, RecruitmentTimer = e.RecruitmentTimer,
                 Chill = e.Chill, PullTime = e.PullTime, PullCenter = V(e.PullCenter), CollapseDamage = e.CollapseDamage,
                 Target = Id(e.Target), Velocity = V(e.Velocity), RetreatGoal = V(e.RetreatGoal), Speed = e.Speed,
                 AttackRange = e.AttackRange, DetectionRange = e.DetectionRange, AttackInterval = e.AttackInterval, AttackDelay = e.AttackDelay,

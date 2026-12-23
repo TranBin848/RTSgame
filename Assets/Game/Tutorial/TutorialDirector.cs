@@ -144,7 +144,7 @@ public sealed class TutorialDirector : MonoBehaviour
 
     void ShowStep()
     {
-        var step = sequence.Steps[index];
+        var step = sequence.Page(index, waves.Conquest ? waves.CampCount : 0);
         string action = reading ? (index == sequence.Steps.Length - 1 ? "Finish" : "Next") : "Skip step";
         string message = scouting ? "Select a villager and click the marked ground to explore the fog. Once a tree is revealed, click it to gather wood." : step.Instructions;
         panel.Show(step.Title, message, $"{index + 1} / {sequence.Steps.Length}", reading, action);
@@ -154,6 +154,9 @@ public sealed class TutorialDirector : MonoBehaviour
     {
         if (index < 0) { tipUntil = 0; panel.Visible(false); return; }
         if (game.IsPlacingStructure) game.CancelBuildProcess();
+        bool completed = reading || success || Current == Lesson.Select && game.ActiveUnit is WorkerUnit && game.SelectedUnits.Count == 1
+            || Current == Lesson.Build && Building(true);
+        if (completed) CrownAudio.Play("LessonDone", .16f);
         index++;
         BeginStep();
     }
@@ -174,7 +177,7 @@ public sealed class TutorialDirector : MonoBehaviour
             cameraControl.LockCamera = false;
             started = false;
         }
-        CrownAudio.Play("Scroll");
+        if (!completed) CrownAudio.Play("Scroll");
         if (!hints) enabled = false;
     }
 
@@ -252,6 +255,7 @@ public sealed class TutorialDirector : MonoBehaviour
     {
         if (Time.unscaledTime < tipUntil) { panel.Visible(true); panel.Draw(null, 0, true); return; }
         panel.Visible(false);
+        if (waves.Conquest && ConquestHint()) return;
         if ((seen & 1) == 0 && day.CurrentPhase == DayNightPhase.Dusk)
             Tip(1, "Sunset", "Recall your villagers and move defenders to the approaches to town.");
         else if ((seen & 2) == 0 && day.CurrentPhase == DayNightPhase.Night)
@@ -264,6 +268,30 @@ public sealed class TutorialDirector : MonoBehaviour
             foreach (var s in game.GetPlayerStructures())
                 if (s && !s.isUnderConstruction && s.CurrentHealth < s.MaxHealth)
                 { Tip(16, "Under attack", "A building has taken damage. Move defenders nearby to protect it."); break; }
+    }
+
+    bool ConquestHint()
+    {
+        if ((seen & 1) == 0 && day.CurrentPhase == DayNightPhase.Dusk)
+            Tip(1, "At dusk", "Recall villagers. Raiders are gathering at surviving towers. Destroy a tower before nightfall to stop its raid.");
+        else if ((seen & 2) == 0 && day.CurrentPhase == DayNightPhase.Night)
+            Tip(2, "Defend the Town Hall", "Watch the minimap for raiders. Keep defenders near home. At dawn, surviving raiders return to their outposts.");
+        else if ((seen & 32) == 0 && waves.RemainingCamps < waves.CampCount)
+            GuideTip(32, 3);
+        else if ((seen & 64) == 0 && waves.OutpostSpotted)
+            GuideTip(64, 0);
+        else if ((seen & 128) == 0 && waves.RichNodeSpotted)
+            GuideTip(128, 1);
+        else if ((seen & 256) == 0 && day.CurrentPhase == DayNightPhase.Day && day.CurrentDay > 1)
+            Tip(256, "Counterattack", "Send soldiers back to a damaged red tower. Its health stays low, but it recruits fresh guards during the day.");
+        else return false;
+        return true;
+    }
+
+    void GuideTip(int flag, int page)
+    {
+        var entry = TutorialSequence.ConquestPages[page];
+        Tip(flag, entry.Title, entry.Instructions);
     }
 
     void Tip(int flag, string heading, string message)

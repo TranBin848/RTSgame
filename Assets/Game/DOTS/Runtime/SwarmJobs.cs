@@ -66,6 +66,7 @@ namespace RTS.DOTS
                 agent.Velocity = 0;
                 return;
             }
+            if (agent.Order == OutpostOrder.Core) return;
             agent.Chill = math.max(0, agent.Chill - DeltaTime);
             if (agent.PullTime > 0)
             {
@@ -108,8 +109,25 @@ namespace RTS.DOTS
                 return;
             }
 
+            bool local = agent.Order is OutpostOrder.Guard or OutpostOrder.Rally or OutpostOrder.Return;
+            float homeDistance = math.distancesq(body.Position, agent.Home);
+            if (local && homeDistance > 81) agent.Order = OutpostOrder.Return;
+            if (agent.Order == OutpostOrder.Return)
+            {
+                agent.Target = Entity.Null;
+                agent.Windup = -1;
+                if (homeDistance > 6.25f)
+                {
+                    agent.State = SwarmState.Moving;
+                    Move(entity, ref body, ref agent, agent.Home, false);
+                    return;
+                }
+                agent.Order = OutpostOrder.Guard;
+            }
             agent.ThinkTimer -= DeltaTime;
             bool hasTarget = Targets.TryGetValue(agent.Target, out var target) && target.Body.Faction != body.Faction;
+            if (local && hasTarget && math.distancesq(target.Body.Position, agent.Home) > 64)
+            { hasTarget = false; agent.Target = Entity.Null; agent.Windup = -1; }
             if (agent.ThinkTimer <= 0)
             {
                 agent.ThinkTimer = 0.25f + (agent.RandomSeed % 7) * 0.013f;
@@ -125,11 +143,12 @@ namespace RTS.DOTS
                     {
                         if (++examined > 128) break;
                         if (candidate.Body.Faction != 0) continue;
+                        if (local && math.distancesq(candidate.Body.Position, agent.Home) > 64) continue;
                         float d = math.lengthsq(candidate.Body.Position - body.Position);
                         if (d < best) { best = d; target = candidate; agent.Target = candidate.Entity; hasTarget = true; }
                     } while (Grid.TryGetNextValue(out candidate, ref iterator));
                 }
-                if (!hasTarget && Targets.TryGetValue(PrimaryTarget, out target))
+                if (!local && !hasTarget && Targets.TryGetValue(PrimaryTarget, out target))
                 { agent.Target = PrimaryTarget; hasTarget = true; }
             }
 
@@ -196,7 +215,15 @@ namespace RTS.DOTS
             }
             if (agent.State != SwarmState.Moving) agent.StateTimer = 0;
             agent.State = SwarmState.Moving;
-            Move(entity, ref body, ref agent, hasTarget ? target.Body.Position : Goal, false);
+            float2 destination = hasTarget ? target.Body.Position : Goal;
+            if (local && !hasTarget)
+            {
+                float angle = agent.RandomSeed * 2.4f + math.floor(agent.StateTimer / 4) * 1.2f;
+                destination = agent.Order == OutpostOrder.Rally
+                    ? agent.Home + math.normalizesafe(Goal - agent.Home) * 2
+                    : agent.Home + new float2(math.cos(angle), math.sin(angle)) * 2.2f;
+            }
+            Move(entity, ref body, ref agent, destination, false);
         }
 
         void SweepMelee(Entity source, float2 center, float2 halfSize, int amount, float knockbackDistance = 0)
@@ -225,7 +252,9 @@ namespace RTS.DOTS
             int2 cell = (int2)math.floor((body.Position - Origin) / CellSize);
             if (!retreat && SwarmMath.InBounds(cell, Size))
             {
-                float2 flow = Flow[SwarmMath.GridIndex(cell, Size)];
+                int offset = agent.Order is OutpostOrder.Guard or OutpostOrder.Rally or OutpostOrder.Return
+                    ? agent.OutpostId * Walkable.Length : 0;
+                float2 flow = Flow[offset + SwarmMath.GridIndex(cell, Size)];
                 // Direct steering only with a clear short corridor. Otherwise follow the shared field.
                 bool direct = math.distancesq(body.Position, destination) < 16;
                 if (direct)
@@ -462,6 +491,7 @@ namespace RTS.DOTS
         public bool EnemiesHoldPosition;
         void Execute(Entity entity, in CombatBody body, in SwarmAgent agent)
         {
+            if (agent.Order == OutpostOrder.Core) return;
             float hit = agent.HitTimeRemaining / SwarmAgent.HitReactionSeconds;
             Output.AddNoResize(new SwarmRenderData
             {

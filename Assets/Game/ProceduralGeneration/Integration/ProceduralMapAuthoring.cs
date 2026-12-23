@@ -265,6 +265,22 @@ public sealed partial class ProceduralMapAuthoring : MonoBehaviour
         return false;
     }
 
+    internal void PrepareOutpostResources()
+    {
+        var map = GeneratedMap;
+        if (!ProceduralMapGenerator.GroupOutpostResources(SaveSettings, map)) return;
+        for (int i = 0; i < map.Resources.Count; i++)
+        {
+            var p = map.Resources[i];
+            if (p.IsStartingResource || p.Kind == ProceduralResourceKind.Sheep) continue;
+            var view = SavePlacementView(i);
+            if (view != null) view.transform.position = m_TilemapManager.WalkableTilemap.GetCellCenterWorld(
+                m_Origin + new Vector3Int(p.X, p.Y, 0));
+        }
+        Physics2D.SyncTransforms();
+        m_TilemapManager.ReinitializePathfinding();
+    }
+
     void SpawnResources(MapData map)
     {
         m_SavePlacementViews.Clear();

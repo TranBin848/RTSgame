@@ -41,6 +41,8 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
     SwarmGameBridge m_Bridge;
     SceneResourceNodeLocator m_Nodes;
     SceneResourceDepotLocator m_Depots;
+    [SerializeField] bool m_SurvivalMode;
+    bool m_Conquest;
     public bool IsInitialized { get; private set; }
     public bool IsReady { get; private set; }
     public string LastError { get; private set; }
@@ -62,7 +64,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         try
         {
             var timer = System.Diagnostics.Stopwatch.StartNew();
-            m_Bridge.BindScene();
+            m_Bridge.BindScene(skipSceneEnemies: m_Conquest);
             if (MatchLoadBootstrap.IsLoading)
             {
                 var saved = MatchLoadBootstrap.Pending;
@@ -79,6 +81,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
                 m_FinalizeLoad = true;
             }
             else { m_Waves.CaptureProceduralStartingRange(); m_Game.BeginGameplay(); m_Bridge.Simulation.Paused = KingdomLoading.Active; }
+            if (m_Conquest) m_Waves.InitializeOutposts(m_Fog, Resources.Load<SaveContentCatalog>("ProceduralSaveCatalog"), MatchLoadBootstrap.IsLoading);
             m_MapPresentation.InitializeBushDecor(m_Game);
             var progress = MatchLoadBootstrap.IsLoading ? MatchLoadBootstrap.Pending.TutorialStep
                 : GameFlowMenu.GuideRequested ? "Town" : "";
@@ -125,6 +128,12 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
             throw new InvalidOperationException("Generated map must be ready before scene composition.");
         if (m_ResearchDefinition == null) throw new InvalidOperationException("Economy research definition is required.");
         if(m_MapPresentation==null||m_Minimap==null)throw new InvalidOperationException("Procedural map presentation and minimap references are required.");
+        m_Conquest = MatchLoadBootstrap.IsLoading ? MatchLoadBootstrap.Pending.Wave.OutpostCount > 0 : !m_SurvivalMode;
+        if (m_Conquest)
+        {
+            if (!MatchLoadBootstrap.IsLoading) m_Generator.PrepareOutpostResources();
+            m_DayNight.UseConquestClock();
+        }
         m_DayNight.InitializePresentation(m_EnvironmentPresentation, m_Camera.GetComponent<Camera>());
         if (MatchLoadBootstrap.IsLoading) m_DayNight.RestoreSavedClock(MatchLoadBootstrap.Pending.Clock);
         var researchData = m_ResearchDefinition.ToCatalog();
@@ -152,6 +161,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         foreach (var spawner in m_Generator.LegacySpawners) spawner.Initialize(m_Game, m_Map, m_Bridge);
         var tacticalPlan = Resources.Load<TacticalNightPlan>("ProceduralNightPlan");
         if (tacticalPlan == null) throw new InvalidOperationException("ProceduralNightPlan resource is required.");
+        m_Waves.Conquest = m_Conquest;
         m_Waves.InitializeTacticalPlan(tacticalPlan);
         m_Waves.Initialize(m_Game, m_Map, m_DayNight, m_Bridge, m_Generator);
         m_Match.InitializeBestiary(m_Waves);

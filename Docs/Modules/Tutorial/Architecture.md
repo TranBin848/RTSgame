@@ -51,3 +51,31 @@ Tìm node khi vào bước bằng duyệt tuyến tính, ưu tiên vùng đã m�
 - [Mã nguồn tutorial](../../../Assets/Game/Tutorial/) và [GameSceneCompositionRoot](../../../Assets/Game/DOTS/Integration/GameSceneCompositionRoot.cs)
 - [Kiến trúc DOTS gameplay](../DOTSGameplay/Architecture.md), [quy tắc tích hợp](../DOTS/DevelopmentGuide.md), [luồng trận](../MatchFlow/Architecture.md)
 - [SaveCodec](../../../Assets/Game/SaveLoad/Core/SaveCodec.cs) và [SaveLoadTests](../../../Assets/Game/SaveLoad/Tests/Editor/SaveLoadTests.cs)
+
+## Conquest và âm thanh ngày 23/12/2026
+
+TutorialSequence.Page giữ 8 bước tương tác của FirstDay. Khi OutpostCount lớn hơn 0, trang đầu nêu mục tiêu, trang cuối nhắc trinh sát và phòng thủ. Trong Pause → Field guide có thêm bốn trang về đánh tháp, tài nguyên quý, xuất quân và kiểm soát vùng đã chiếm. Survival giữ nội dung gốc. Chọn bỏ qua tutorial vẫn mở được sổ tay.
+
+TutorialDirector.ShowHints dùng lại TutorialStep dạng Done kèm mặt nạ bit. Các cờ mới là 32 khi phá đồn, 64 khi phát hiện đồn, 128 khi thấy tài nguyên quý và 256 khi phản công sau đêm đầu. Mẹo kéo dài 8 giây, có thể đóng sớm. Chỉ lưu các cờ mẹo. Khi tải, dùng vùng đã khám phá để tránh phát lại âm phát hiện. Checkpoint v4 của bản Conquest ngay trước thay đổi được nhận theo fingerprint cụ thể và vẫn phải qua kiểm tra dữ liệu.
+
+### Hiệu ứng
+
+Tạo bằng ElevenLabs Sound Effects v3 (eleven_text_to_sound_v3), một lượt mỗi clip, không lặp. Các tệp nằm trong Resources/CrownAudio. Cột cuối là mã generation của ElevenLabs.
+
+| Clip | Điều kiện | Generation |
+|---|---|---|
+| [CampSight](../../../Assets/Game/Resources/CrownAudio/CampSight.mp3) | Thấy đồn thường | 4JhMhcaRSht0pF8hXtDS |
+| [KeepSight](../../../Assets/Game/Resources/CrownAudio/KeepSight.mp3) | Thấy thành trì | EnCt7LKGPPyirl9bi0Rr |
+| [Muster](../../../Assets/Game/Resources/CrownAudio/Muster.mp3) | Có quân tập kết | Rzt4lBUH2lo5vy62OaOY |
+| [RaidHorn](../../../Assets/Game/Resources/CrownAudio/RaidHorn.mp3) | Có quân xuất kích | ieBEqfZBTIxmuiAA9xkB |
+| [CampFall](../../../Assets/Game/Resources/CrownAudio/CampFall.mp3) | Đồn trong tầm nhìn bị phá | fthG1WPLWPzXkJV7yh6q |
+| [RichGrove](../../../Assets/Game/Resources/CrownAudio/RichGrove.mp3) | Thấy cây quý | lV0k15gPqjquJNjVQB2y |
+| [RichVein](../../../Assets/Game/Resources/CrownAudio/RichVein.mp3) | Thấy vàng quý | A6dfWqIrXjzKnv0CBAmR |
+| [LessonDone](../../../Assets/Game/Resources/CrownAudio/LessonDone.mp3) | Hoàn thành bước hướng dẫn | PCmLGuYNs92BxxoRvWQ0 |
+| [LastKeep](../../../Assets/Game/Resources/CrownAudio/LastKeep.mp3) | Hạ đồn cuối và thắng | rBztDooanzqyLcz91Aab |
+
+EnemyWaveManager kiểm tra khám phá mỗi 0,2 giây, yêu cầu mục tiêu đang nhìn thấy và nằm trong khung camera. Mỗi đồn báo một lần, tài nguyên báo một lần mỗi loại. Trống và kèn phát chung theo lệnh thực tế, dùng AlertVolume. LastKeep phát trước Victory 0,75 giây. CrownAudio dùng lại các AudioSource có sẵn. Khi hết kênh, âm phụ có thể bị bỏ qua.
+
+### Kiểm thử
+
+Unity MCP EditMode đạt 5/5 gồm tiến độ hướng dẫn, chuyển checkpoint, kết quả trận. Trong Play Mode seed 1543, chọn hướng dẫn, gọi Next để đi qua 8 bước, đưa camera tới đồn rừng rồi bật hiển thị qua chức năng debug của FogOfWarManager. Không có âm khám phá khi còn sương. Sau khi mở sương, kiểm tra đồn rừng và thành trì, dùng QueueDamage phá tháp, AdvanceToNextPhase chuyển pha. Ghi nhận đủ 9 tên clip trong bộ đếm thời gian phát của CrownAudio, Done227 và Victory. Unity đọc được PCM khác 0 của từng clip. Chưa nghe kiểm âm trên loa, chưa chạy Player hoặc đo chi phí CPU. Khi đo, so sánh Audio Profiler và GC Alloc ở cùng seed trước và sau khi mở sương.

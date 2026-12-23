@@ -76,7 +76,7 @@ namespace RTS.DOTS
         public int Type, Claims, Capacity, ExternalId;
         public int Harvests, GuardianDay;
         public float GuardianCooldown;
-        public byte RequiresKill;
+        public byte RequiresKill, Richness;
     }
 
     public struct GameplayDepot : IComponentData { public int Stored, Crates, Rations, SupplyDay, RationsUsed, LastRepairDay, LastMealDay; public int ResourceMask; public byte TownHall; }

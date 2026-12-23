@@ -2,7 +2,7 @@ using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Events;
 
-public class EnemyWaveManager : MonoBehaviour
+public partial class EnemyWaveManager : MonoBehaviour
 {
     public struct WaveSpawnRecord
     {
@@ -13,7 +13,7 @@ public class EnemyWaveManager : MonoBehaviour
     public event System.Action<WaveSpawnRecord> Spawned;
     public int FailedSpawnAttempts { get; private set; }
     public int FallbackSpawnCount { get; private set; }
-    public string TacticalBriefing => TacticalPlan != null ? TacticalPlan.ForDay(GetCurrentDay()).Title : "";
+    public string TacticalBriefing => Conquest ? "Destroy the enemy outposts" : TacticalPlan != null ? TacticalPlan.ForDay(GetCurrentDay()).Title : "";
     public void InitializeTacticalPlan(TacticalNightPlan plan)
     {
         if (plan == null) throw new System.ArgumentNullException(nameof(plan));
@@ -54,7 +54,7 @@ public class EnemyWaveManager : MonoBehaviour
     }
     public RTS.SaveLoad.WaveSaveData CaptureSaveState() => new()
     {
-        CurrentTownHallRange = m_CurrentTownHallRange, ProceduralStartingRange = m_ProceduralStartingRange ?? 0,
+        OutpostCount = Conquest ? m_Camps.Length : 0, CurrentTownHallRange = m_CurrentTownHallRange, ProceduralStartingRange = m_ProceduralStartingRange ?? 0,
         SpawnTimer = m_SpawnTimer, DelayTimer = m_WaveDelayTimer, WaveIndex = m_CurrentWaveIndex,
         SpawnedInWave = m_SpawnedInCurrentWave, StartedWaveCount = m_StartedWaveCount,
         FailedSpawnAttempts = FailedSpawnAttempts, FallbackSpawnCount = FallbackSpawnCount, WaveSeed = TacticalPlan != null ? TacticalPlan.WaveSeed : 0
@@ -72,11 +72,11 @@ public class EnemyWaveManager : MonoBehaviour
     public int CurrentWaveIndex => m_CurrentWaveIndex;
     public EnemyWaveDefinition Definition => m_Definition;
     public int StartedWaveCount => m_StartedWaveCount;
-    public int CurrentWaveCount => m_Definition != null ? WaveCountForDay(GetCurrentDay()) : 0;
+    public int CurrentWaveCount => Conquest ? 1 : m_Definition != null ? WaveCountForDay(GetCurrentDay()) : 0;
 
     // Read-only HUD estimates from the actual spawn/delay state; spawning logic remains authoritative.
     int UpcomingWaveIndex => m_StartedWaveCount > m_CurrentWaveIndex ? m_CurrentWaveIndex + 1 : m_CurrentWaveIndex;
-    public bool HasUpcomingWave => m_Definition != null && (!IsNightWaveActive || UpcomingWaveIndex < CurrentWaveCount);
+    public bool HasUpcomingWave => Conquest ? !IsNightWaveActive : m_Definition != null && (!IsNightWaveActive || UpcomingWaveIndex < CurrentWaveCount);
     public float SecondsUntilNextWave
     {
         get
@@ -139,6 +139,7 @@ public class EnemyWaveManager : MonoBehaviour
 
     void OnDestroy()
     {
+        if (m_Bar != null) Destroy(m_Bar);
         if (IsInitialized && m_DayNightCycleManager != null)
         {
             m_DayNightCycleManager.OnPhaseChanged -= HandlePhaseChanged;
@@ -164,6 +165,7 @@ public class EnemyWaveManager : MonoBehaviour
 
         bool isNight = m_DayNightCycleManager.CurrentPhase == DayNightPhase.Night;
         UpdateRangeVisual(isNight);
+        if (Conquest) { TickCamps(deltaTime); return; }
 
         if (!isNight)
         {
@@ -175,6 +177,12 @@ public class EnemyWaveManager : MonoBehaviour
 
     void HandlePhaseChanged(DayNightPhase phase)
     {
+        if (Conquest)
+        {
+            if (m_Camps != null) ChangeOrders(phase);
+            OnWaveScheduleChanged.Invoke();
+            return;
+        }
         if (phase == DayNightPhase.Night)
         {
             using var sample = NightTransitionMarker.Auto();

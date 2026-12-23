@@ -958,6 +958,19 @@ namespace RTS.DOTS.Tests
             new ResearchDefinition { Id="economy_cargo",Prerequisite="economy_tools",Wood=80,Gold=30,Duration=0.05f,WoodMultiplier=1 },
             new ResearchDefinition { Id="economy_tools",Wood=40,Gold=15,Duration=0.05f,WoodMultiplier=1.25f }
         };
+        [TestCase(true, MatchOutcome.Victory)]
+        [TestCase(false, MatchOutcome.Defeat)]
+        public void ConquestRequiresFinalCoreAndLivingHall(bool hallSurvives, MatchOutcome expected)
+        {
+            var hall = Building(new float2(15));
+            m_Gameplay.ConfigureMatch(5);
+            m_Gameplay.SetOutpostProgress(4, 1);
+            Assert.That(m_Gameplay.EvaluateMatch(12), Is.EqualTo(MatchOutcome.Running));
+            if (!hallSurvives) m_Gameplay.Remove(hall);
+            m_Gameplay.SetOutpostProgress(4, 0);
+            Assert.That(m_Gameplay.EvaluateMatch(12), Is.EqualTo(expected));
+        }
+
         [Test] public void MatchSurvivesFiveNightsAndOutcomeCannotChange()
         {
             var hall = Building(new float2(15)); m_Gameplay.ConfigureMatch(5);

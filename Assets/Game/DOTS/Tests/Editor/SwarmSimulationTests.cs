@@ -29,6 +29,31 @@ namespace RTS.DOTS.Tests
         { var settings = EnemySpawnSettings.Default; settings.Speed = speed; return m_Simulation.SpawnEnemy(point, settings); }
 
         [Test]
+        public void ReturningRaidersUseTheirOwnFieldAndStayAtHome()
+        {
+            var homes = new[] { new float2(-12, .5f), new float2(12, .5f) };
+            m_Simulation.ConfigureOutpostRoutes(homes);
+            m_Simulation.SetGoal(new float2(0, 17));
+            var troops = new[] { Enemy(new float2(-1, .5f), 3), Enemy(new float2(1, .5f), 3) };
+            var em = m_World.EntityManager;
+            for (int i = 0; i < 2; i++)
+            {
+                var agent = em.GetComponentData<SwarmAgent>(troops[i]);
+                agent.Order = OutpostOrder.Return;
+                agent.OutpostId = i + 1;
+                agent.Home = homes[i];
+                em.SetComponentData(troops[i], agent);
+            }
+            Tick(360);
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.That(m_Simulation.TryGetBody(troops[i], out var body), Is.True);
+                Assert.That(math.distance(body.Position, homes[i]), Is.LessThan(3));
+                Assert.That(em.GetComponentData<SwarmAgent>(troops[i]).Order, Is.EqualTo(OutpostOrder.Guard));
+            }
+        }
+
+        [Test]
         public void SpawnResolverMovesBlockedAuthoringPositionToNearestValidCell()
         {
             byte[] map = new byte[64 * 64]; System.Array.Fill(map, (byte)1);

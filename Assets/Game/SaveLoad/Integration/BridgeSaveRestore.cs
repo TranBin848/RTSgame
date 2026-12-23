@@ -129,6 +129,7 @@ public sealed partial class SwarmGameBridge
             }
             if (item.Enemy is { } e) state.Enemy = new SwarmAgent
             {
+                OutpostId = e.OutpostId, Home = F(e.Home), Order = (OutpostOrder)e.Order, RecruitmentTimer = e.RecruitmentTimer,
                 Chill = e.Chill, PullTime = e.PullTime, PullCenter = F(e.PullCenter), CollapseDamage = e.CollapseDamage,
                 Target = E(e.Target), Velocity = F(e.Velocity), RetreatGoal = F(e.RetreatGoal), Speed = e.Speed, AttackRange = e.AttackRange,
                 DetectionRange = e.DetectionRange, AttackInterval = e.AttackInterval, AttackDelay = e.AttackDelay, Cooldown = e.Cooldown,

@@ -24,6 +24,24 @@ namespace RTS.ProceduralGeneration.Tests
                 Assert.That(count,Is.EqualTo(ProceduralMapGenerator.FourFrontiersBudget(settings,id,kind)),id+" "+kind);
             }
         }
+        [TestCase(0)] [TestCase(1)] [TestCase(1543)]
+        public void ConquestKeepsStartingResourcesAndPaths(int seed)
+        {
+            var settings = new MapGenerationSettingsData { Preset = MapLayoutPreset.FourFrontiers, Seed = seed };
+            Assert.That(new ProceduralMapGenerator().TryGenerate(settings, out var map, out var error), Is.True, error);
+            var before = map.Resources.ToArray();
+            Assert.That(ProceduralMapGenerator.GroupOutpostResources(settings, map), Is.True);
+            for (int i = 0; i < before.Length; i++)
+                if (before[i].IsStartingResource) Assert.That(map.Resources[i], Is.EqualTo(before[i]));
+            for (int id = 1; id <= 4; id++)
+            {
+                var center = map.Layout.Regions[id];
+                var kind = id % 2 == 0 ? ProceduralResourceKind.Gold : ProceduralResourceKind.Tree;
+                Assert.That(map.Resources.Exists(r => r.Kind == kind && System.Math.Abs(r.X - center.X) <= 6
+                    && System.Math.Abs(r.Y - center.Y) <= 6), Is.True, "Region " + id);
+            }
+        }
+
         [Test] public void FourFrontiersExhaustionKeepsEightAttemptLimit()
         {
             var settings=new MapGenerationSettingsData {Preset=MapLayoutPreset.FourFrontiers,ResourcePlacementAttempts=1};

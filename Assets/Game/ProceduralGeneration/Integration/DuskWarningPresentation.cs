@@ -15,7 +15,8 @@ public sealed class DuskWarningPresentation : MonoBehaviour
     RectTransform m_Canvas;
     SharedActionBar m_ActionBar;
     GameObject m_Banner;
-    TextMeshProUGUI m_Title, m_Detail;
+    TextMeshProUGUI m_Title, m_Detail, m_Objective;
+    int m_PreviousRemaining = -1;
     RectTransform[] m_Markers;
     RectTransform[] m_Arrows;
     AudioSource m_Audio;
@@ -81,11 +82,25 @@ public sealed class DuskWarningPresentation : MonoBehaviour
         m_Banner.SetActive(show);
         if (m_ActionBar != null)
             ((RectTransform)m_Banner.transform).anchoredPosition = new Vector2(0, m_ActionBar.WarningHeight);
+        if (m_Objective != null && m_PreviousRemaining != m_Waves.RemainingCamps)
+        {
+            m_PreviousRemaining = m_Waves.RemainingCamps;
+            m_Objective.text = $"OUTPOSTS   {m_Waves.CampCount - m_PreviousRemaining} / {m_Waves.CampCount}";
+        }
         KnownApproachCount = 0;
         for (int i = 0; i < m_Markers.Length; i++)
         {
-            var gate = m_Map.GeneratedMap.Layout.Gateways[i];
-            var cell = m_Map.OriginCell + new Vector3Int(gate.X, gate.Y, 0);
+            Vector3Int cell;
+            if (m_Waves.Conquest)
+            {
+                if (!m_Waves.TryCamp(i, out var home)) { m_Markers[i].gameObject.SetActive(false); continue; }
+                cell = m_Fog.FogTilemap.WorldToCell(home);
+            }
+            else
+            {
+                var gate = m_Map.GeneratedMap.Layout.Gateways[i];
+                cell = m_Map.OriginCell + new Vector3Int(gate.X, gate.Y, 0);
+            }
             // Check the gateway itself, not a visible point on the route leading to it.
             bool known = m_Fog.IsInitialized && m_Fog.TryGetCellState(cell, out var state, out _)
                 && state != FogCellState.Unexplored;
@@ -133,7 +148,13 @@ public sealed class DuskWarningPresentation : MonoBehaviour
         m_Title.color = new Color(1, 0.8f, 0.38f);
         m_Detail = Label("Warning details", panel, new Vector2(550, 43), new Vector2(0, -16), 16);
         m_Detail.gameObject.SetActive(false);
-        m_Markers = new RectTransform[m_Map.GatewayCount]; m_Arrows = new RectTransform[m_Markers.Length];
+        if (m_Waves.Conquest)
+        {
+            m_Objective = Label("Outpost progress", m_Canvas, new Vector2(240, 34), new Vector2(0, -86), 19);
+            m_Objective.rectTransform.anchorMin = m_Objective.rectTransform.anchorMax = new Vector2(.5f, 1);
+            m_Objective.color = new Color(1, .83f, .47f);
+        }
+        m_Markers = new RectTransform[m_Waves.Conquest ? m_Waves.CampCount : m_Map.GatewayCount]; m_Arrows = new RectTransform[m_Markers.Length];
         var library = Resources.Load<RTS.DOTS.SwarmVisualLibrary>("DOTS/SwarmVisualLibrary");
         var skull = library == null ? null : Array.Find(library.Visuals, visual => visual?.Name == "Skull")
             ?.Frame(RTS.DOTS.SwarmState.Idle, 0, 0);

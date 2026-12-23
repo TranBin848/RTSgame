@@ -41,6 +41,23 @@ namespace RTS.DOTS
         NativeList<SwarmRenderData> m_RenderData;
         NativeArray<byte> m_Walkable;
         NativeArray<float2> m_Flow;
+        float2[] m_Outposts = System.Array.Empty<float2>();
+
+        public void ConfigureOutpostRoutes(float2[] homes)
+        {
+            RequireSnapshotMutable();
+            Dependency.Complete();
+            m_Outposts = (float2[])homes.Clone();
+            m_Flow.Dispose();
+            m_Flow = new NativeArray<float2>(m_Walkable.Length * (homes.Length + 1), Allocator.Persistent);
+            m_FlowDirty = true;
+        }
+
+        public Entity[] OutpostRoster()
+        {
+            using var agents = m_Agents.ToEntityArray(Allocator.Temp);
+            return agents.ToArray();
+        }
         NativeArray<int> m_Costs, m_FlowQueue;
         readonly Dictionary<float, BlobAssetReference<Collider>> m_Spheres = new();
         readonly Dictionary<Vector2, BlobAssetReference<Collider>> m_Boxes = new();
@@ -100,7 +117,7 @@ namespace RTS.DOTS
             DisposeGrid();
             m_Origin = origin; m_Size = size; m_CellSize = cellSize;
             m_Walkable = new NativeArray<byte>(walkable, Allocator.Persistent);
-            m_Flow = new NativeArray<float2>(walkable.Length, Allocator.Persistent);
+            m_Flow = new NativeArray<float2>(walkable.Length * (1 + m_Outposts.Length), Allocator.Persistent);
             m_Costs = new NativeArray<int>(walkable.Length, Allocator.Persistent);
             m_FlowQueue = new NativeArray<int>(walkable.Length, Allocator.Persistent);
             m_FlowDirty = true; m_Configured = true;
@@ -284,6 +301,7 @@ namespace RTS.DOTS
             ClearMonkImpacts();
             TotalSpawned = 0; TotalHits = 0;
             TickCount = 0; Generation++;
+            m_Outposts = System.Array.Empty<float2>();
         }
 
         protected override void OnUpdate()
@@ -305,6 +323,10 @@ namespace RTS.DOTS
             {
                 flowHandle = new FlowFieldJob { Walkable = m_Walkable, Costs = m_Costs, Queue = m_FlowQueue,
                     Directions = m_Flow, Size = m_Size, Goal = m_LastGoalCell }.Schedule(Dependency);
+                for (int i = 0; i < m_Outposts.Length; i++)
+                    flowHandle = new FlowFieldJob { Walkable = m_Walkable, Costs = m_Costs, Queue = m_FlowQueue,
+                        Directions = m_Flow, Offset = (i + 1) * m_Walkable.Length, Size = m_Size,
+                        Goal = (int2)math.floor((m_Outposts[i] - m_Origin) / m_CellSize) }.Schedule(flowHandle);
                 m_FlowDirty = false;
             }
             var spatial = new BuildSwarmSpatialJob { Grid = m_Grid.AsParallelWriter(), Targets = m_Targets.AsParallelWriter() }.ScheduleParallel(Dependency);

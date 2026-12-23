@@ -250,8 +250,12 @@ public class DayNightCycleManager : MonoBehaviour
         }
     }
 
+    DayNightCycleDefinition m_ConquestClock;
+    public void UseConquestClock() => m_Definition = m_ConquestClock = m_Definition.ForConquest();
+
     void OnDestroy()
     {
+        if (m_ConquestClock != null) Destroy(m_ConquestClock);
         if (m_RuntimeProfile != null)
         {
             if (m_PostProcessingVolume != null) m_PostProcessingVolume.profile = null;

@@ -118,7 +118,7 @@ public sealed partial class GameFlowMenu
         if (ValidationSuppressAutosave) return;
 #endif
         int night = m_Reports.CompletedNight;
-        if (night > m_Capture.LastAutosavedNight && night < m_Match.SurvivalNights) m_DawnPending = night;
+        if (night > m_Capture.LastAutosavedNight && (m_Match.OutpostCount > 0 || night < m_Match.SurvivalNights)) m_DawnPending = night;
     }
 
     bool CanQuitWithSave()

@@ -19,6 +19,29 @@ public sealed class TutorialSequence : ScriptableObject
         { Id = id; Title = title; Instructions = instructions; Zoom = zoom; }
     }
 
+    public Step Page(int index, int camps)
+    {
+        if (camps == 0) return Steps[index];
+        if (index >= Steps.Length) return ConquestPages[index - Steps.Length];
+        var step = Steps[index];
+        return step.Id switch
+        {
+            Lesson.Town => new Step(step.Id, "Defend and conquer",
+                $"Keep your Town Hall standing and destroy all {camps} red outposts to win. Drag the map or use WASD to explore. Scroll to zoom.", step.Zoom),
+            Lesson.Night => new Step(step.Id, "Scout by day, defend by night",
+                "Send troops into the fog to find red towers. At dusk, recall villagers and guard your Town Hall. Each surviving outpost can send a raid.", step.Zoom),
+            _ => step
+        };
+    }
+
+    public static readonly Step[] ConquestPages =
+    {
+        new(Lesson.Night, "Attack an outpost", "Select soldiers and click the red tower to attack. Destroy it before nightfall to cancel its raid. Troops already on the march keep fighting.", 8),
+        new(Lesson.Supplies, "Rich resources", "Send villagers to mint-green trees and bright gold deposits near outposts. They yield 50% more per hit. Stronghold gold yields double.", 8),
+        new(Lesson.Night, "Night raids", "Drums signal troops gathering at dusk. The horn signals a raid. At dawn survivors head home. Damaged towers keep their wounds.", 8),
+        new(Lesson.Town, "Claim the frontier", "A fallen tower stops recruiting. Clear the remaining guards before moving villagers in. Track destroyed towers on the OUTPOSTS counter.", 8)
+    };
+
     public Step[] Steps =
     {
         new(Lesson.Town, "Your Town Hall", "This is the heart of your kingdom. Protect it through the night. Drag the map or use WASD to explore, and scroll to zoom.", 5),

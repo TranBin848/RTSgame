@@ -85,7 +85,7 @@ public sealed class MatchSession : MonoBehaviour
         if (m_Gameplay == null || !ProceduralMapRuntime.IsReady || ProceduralMapRuntime.IsCompositionBlocked || m_ResultShown) return;
         var outcome = m_Gameplay.EvaluateMatch(m_Day.CurrentDay);
         if (outcome == MatchOutcome.Running) return;
-        CrownAudio.EndMatch(outcome == MatchOutcome.Victory);
+        CrownAudio.EndMatch(outcome == MatchOutcome.Victory, m_Gameplay.OutpostCount > 0);
         m_ResultShown = true;
         m_Game.CancelBuildProcess();
         m_Menu.ClosePausePanels();
@@ -94,7 +94,7 @@ public sealed class MatchSession : MonoBehaviour
             ShowDefeat(m_Reports?.CompletedNight ?? Mathf.Max(0, m_Day.CurrentDay - 1));
         else
         {
-            m_ResultLabel.text = $"VICTORY\nSurvived {m_SurvivalNights} nights!";
+            m_ResultLabel.text = m_Gameplay.OutpostCount > 0 ? "VICTORY\nAll enemy outposts destroyed!" : $"VICTORY\nSurvived {m_SurvivalNights} nights!";
             if (m_Reports != null) m_ResultStatistics.text = "TỔNG TRẬN\n" + MatchReportText.Format(m_Reports.Total);
         }
         m_ResultPanel.SetActive(true);

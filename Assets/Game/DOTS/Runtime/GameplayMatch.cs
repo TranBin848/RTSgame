@@ -12,6 +12,16 @@ namespace RTS.DOTS
         public bool IsMatchOver => Outcome != MatchOutcome.Running;
         public int SurvivalNights { get; private set; }
 
+        public int OutpostCount { get; private set; }
+        public int RemainingOutposts { get; private set; }
+        public void SetOutpostProgress(int total, int remaining)
+        {
+            RequireSnapshotMutable();
+            if (total < 1 || remaining < 0 || remaining > total) throw new ArgumentOutOfRangeException();
+            OutpostCount = total;
+            RemainingOutposts = remaining;
+        }
+
         public void ConfigureMatch(int survivalNights)
         { RequireSnapshotMutable();
             if (survivalNights < 1) throw new ArgumentOutOfRangeException(nameof(survivalNights));
@@ -34,7 +44,7 @@ namespace RTS.DOTS
                 { hasTownHall = true; break; }
             }
             // Loss takes priority if the last hall dies at the dawn boundary.
-            Outcome = !hasTownHall ? MatchOutcome.Defeat : currentDay > SurvivalNights ? MatchOutcome.Victory : MatchOutcome.Running;
+            Outcome = !hasTownHall ? MatchOutcome.Defeat : (OutpostCount > 0 ? RemainingOutposts == 0 : currentDay > SurvivalNights) ? MatchOutcome.Victory : MatchOutcome.Running;
             if (IsMatchOver)
             {
                 World.GetOrCreateSystemManaged<SwarmSimulationSystem>().Paused = true;

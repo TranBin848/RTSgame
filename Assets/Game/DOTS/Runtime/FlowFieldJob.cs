@@ -12,10 +12,11 @@ namespace RTS.DOTS
         public NativeArray<int> Costs, Queue;
         public NativeArray<float2> Directions;
         public int2 Size, Goal;
+        public int Offset;
 
         public void Execute()
         {
-            for (int i = 0; i < Costs.Length; i++) { Costs[i] = int.MaxValue; Directions[i] = 0; }
+            for (int i = 0; i < Costs.Length; i++) { Costs[i] = int.MaxValue; Directions[Offset + i] = 0; }
             int head = 0, tail = 0;
             // A building can occupy the goal cell. Seed the first reachable perimeter, on every side.
             for (int r = 0; r <= math.max(Size.x, Size.y) && tail == 0; r++)
@@ -57,7 +58,7 @@ namespace RTS.DOTS
                     int nc = Costs[SwarmMath.GridIndex(n, Size)];
                     if (nc < cost) { cost = nc; best = n; }
                 }
-                Directions[i] = math.normalizesafe((float2)(best - c));
+                Directions[Offset + i] = math.normalizesafe((float2)(best - c));
             }
         }
 

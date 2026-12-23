@@ -39,6 +39,8 @@ namespace RTS.DOTS
         {
             if (node.Type > 1) return 0;
             node.Harvests++;
+            if (node.Richness == 1) profile.Amount += (profile.Amount + node.Harvests % 2) / 2;
+            if (node.Richness == 2) profile.Amount *= 2;
             uint roll = math.hash(new int3((int2)math.round(node.Position * 100), node.Harvests));
             if (node.Type == 1 && effects.Has(Evolution.GoldenFever) && roll % 100 < 15) profile.Amount *= 2;
             if (node.Type == 0 && effects.Has(Evolution.GiantAxe))

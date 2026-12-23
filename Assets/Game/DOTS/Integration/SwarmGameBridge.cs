@@ -103,7 +103,7 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
         if (TryGetComponent<GameSceneCompositionRoot>(out _) || TryGetComponent<CombatTestArena>(out _)) return;
         BindScene();
     }
-    public void BindScene()
+    public void BindScene(bool skipSceneEnemies = false)
     {
         if (IsSceneBound) return;
         if (!IsInitialized || m_Map.WalkableTilemap == null)
@@ -114,7 +114,8 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
         foreach (var resource in FindObjectsByType<ResourceNodeBase>(FindObjectsSortMode.None)) RegisterResource(resource);
         foreach (var unit in FindObjectsByType<Unit>(FindObjectsSortMode.None))
         {
-            Register(unit);
+            if (skipSceneEnemies && unit is EnemyUnit) unit.DespawnToPool();
+            else Register(unit);
         }
         UpdateGoal();
         if (m_Fog != null) { m_Fog.OnFogUpdated += RefreshFog; RefreshFog(); }

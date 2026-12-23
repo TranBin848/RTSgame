@@ -60,12 +60,14 @@ public sealed class LoadingScreen : MonoBehaviour
         StoryCount = random.Next(minimum, Mathf.Clamp(MaximumStories, minimum, stories.Length) + 1);
         foreach (var story in stories) story.Bind(Art);
 
-        // Reserve dynamic text before the first change of caption.
+#if !UNITY_EDITOR
+        // Editor Mono can crash during async menu warmup. Let UI.Text populate its atlas there.
         foreach (var label in GetComponentsInChildren<Text>(true))
             if (label.font && label.font.dynamic)
                 label.font.RequestCharactersInTexture(label == Status || label == Percentage
                     ? "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,% " : label.text,
                     label.fontSize, label.fontStyle);
+#endif
 
         motes = new RectTransform[Particles.childCount];
         origins = new Vector2[motes.Length];

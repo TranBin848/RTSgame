@@ -77,6 +77,54 @@ namespace RTS.ProceduralGeneration
             }
         }
 
+        // Keep placement indices stable for pooled views and checkpoint references.
+        public static bool GroupOutpostResources(MapGenerationSettingsData settings, MapData map)
+        {
+            if (map.GeneratorVersion != 4) return false;
+            var original = map.Resources.ToArray();
+            var occupied = new byte[map.Terrain.Length];
+            foreach (var r in original)
+                MarkOccupied(r.X, r.Y, r.Kind == ProceduralResourceKind.Gold ? 1 : 0, occupied, map.Width, map.Height);
+
+            for (int id = 1; id <= 4; id++)
+            {
+                // Region two already has the protected landmark gold cluster.
+                if (id == 2) continue;
+                if (id == 4) Place(id, ProceduralResourceKind.Gold, 2);
+                Place(id, ProceduralResourceKind.Tree, 4);
+            }
+            if (ValidateSnapshot(settings, map).IsValid) return true;
+            map.Resources.Clear();
+            map.Resources.AddRange(original);
+            return false;
+
+            void Place(int id, ProceduralResourceKind kind, int count)
+            {
+                var region = map.Layout.Regions[id];
+                int radius = kind == ProceduralResourceKind.Gold ? 1 : 0;
+                for (int i = 0; i < original.Length && count > 0; i++)
+                {
+                    var r = original[i];
+                    if (r.IsStartingResource || r.Kind != kind || map.Layout.RegionIds[map.Index(r.X, r.Y)] != id) continue;
+                    if (Math.Max(Math.Abs(r.X - region.X), Math.Abs(r.Y - region.Y)) <= 5) { count--; continue; }
+                    for (int attempt = 0; attempt < 20; attempt++)
+                    {
+                        int corner = (count + attempt) % 4;
+                        int x = region.X + ((corner & 1) == 0 ? -1 : 1) * (4 + attempt / 8);
+                        int y = region.Y + (corner < 2 ? -1 : 1) * (4 + attempt / 4 % 2);
+                        if (!CanPlace(x, y, radius, map.Terrain, map.Reserved, occupied, map.Width, map.Height)
+                            || map.Layout.RegionIds[map.Index(x, y)] != id) continue;
+                        r.X = x;
+                        r.Y = y;
+                        map.Resources[i] = r;
+                        MarkOccupied(x, y, radius, occupied, map.Width, map.Height);
+                        count--;
+                        break;
+                    }
+                }
+            }
+        }
+
         public static MapValidationReport ValidateSnapshot(MapGenerationSettingsData settings, MapData map)
         {
             var report=ValidateStrategicMap(settings,map);

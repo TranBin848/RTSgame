@@ -1,5 +1,7 @@
 # Tech docs — tổng quan và bàn giao RTSgame2026
 
+[Chinh phạt đồn địch](Modules/Conquest/Architecture.md) — trận mới, quân đồn trú, xuất kích ban đêm, tài nguyên quý và checkpoint v4.
+
 **13/12 — [Cây công nghệ 50 node](Modules/Progression/EvolutionTree.md)** bổ sung 30 nâng cấp thường, 5 lựa chọn kết hợp, nền Liquid và checkpoint phiên bản 3.
 
 **04/12 — [Cây công nghệ 15 nút](Modules/Progression/SurvivalResearch.md)** tích hợp lựa chọn kết hợp, kiện hàng, tiếp đạn, sửa chữa, quân nhu và chỉ điểm vào ECS, UI và dữ liệu lưu trận. Cân bằng năm đêm đang chờ playtest.

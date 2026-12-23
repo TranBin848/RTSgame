@@ -54,14 +54,14 @@ namespace RTS.SaveLoad.Tests
             m_Directory = Path.Combine(Path.GetTempPath(), "RTS-SaveLoadTests-" + Guid.NewGuid().ToString("N"));
         }
         [TearDown] public void Cleanup() { if (Directory.Exists(m_Directory)) Directory.Delete(m_Directory, true); }
-        static SaveCatalog Catalog(string config) => new(new[]
+        static SaveCatalog Catalog(string config, string legacy = null, string previousConquest = null) => new(new[]
         {
             new SaveDefinition("hall", SaveCapability.Body | SaveCapability.Actor | SaveCapability.Depot | SaveCapability.Construction | SaveCapability.Producer),
             new SaveDefinition("worker", SaveCapability.Body | SaveCapability.Actor | SaveCapability.Worker),
             new SaveDefinition("warrior", SaveCapability.Body | SaveCapability.Actor),
             new SaveDefinition("tree", SaveCapability.Resource),
             new SaveDefinition("arrow", SaveCapability.Projectile)
-        }, new[] { "train_worker", "build_hall" }, new[] { "economy_tools" }, config);
+        }, new[] { "train_worker", "build_hall" }, new[] { "economy_tools" }, config, legacy, previousConquest);
         public MatchSaveData Fixture(long generation = 1)
         {
             return new MatchSaveData
@@ -214,6 +214,38 @@ namespace RTS.SaveLoad.Tests
             }));
             Assert.That(saved.Player.Statistics.EnemiesKilled, Is.Zero);
             Assert.That(saved.Player.Statistics.WorkersLost, Is.Zero);
+        }
+
+        [Test] public void GuideUpdateAcceptsOnlyKnownPreviousConquestCatalog()
+        {
+            var previous = Catalog("prior conquest");
+            var current = Catalog("guide update", previousConquest: "prior conquest");
+            var bytes = Repack(x => x["ContentFingerprint"] = previous.Fingerprint);
+            var codec = new SaveCodec(current);
+            Assert.That(codec.Decode(bytes).ContentFingerprint, Is.EqualTo(current.Fingerprint));
+            Assert.Throws<SaveValidationException>(() => codec.Decode(Repack(x => x["ContentFingerprint"] = Catalog("unrelated").Fingerprint)));
+        }
+
+        [Test] public void VersionThreeLoadsAsSurvival()
+        {
+            var bytes = Repack(x =>
+            {
+                x["SchemaVersion"] = 3;
+                x["ContentFingerprint"] = Catalog("previous build").Fingerprint;
+                ((JObject)x["Wave"]).Remove("OutpostCount");
+                foreach (var item in x["Objects"])
+                    if (item["Enemy"] is JObject enemy)
+                        foreach (string key in new[] { "Home", "OutpostId", "Order", "RecruitmentTimer" }) enemy.Remove(key);
+            });
+            var envelope = JObject.Parse(Encoding.UTF8.GetString(bytes));
+            envelope["schemaVersion"] = 3;
+            var current = Catalog("new build", "previous build");
+            var encoded = Encoding.UTF8.GetBytes(envelope.ToString(Formatting.None));
+            Assert.Throws<SaveValidationException>(() => m_Codec.Decode(encoded));
+            var saved = new SaveCodec(current).Decode(encoded);
+            Assert.That(saved.ContentFingerprint, Is.EqualTo(current.Fingerprint));
+            Assert.That(saved.Wave.OutpostCount, Is.Zero);
+            Assert.That(saved.SchemaVersion, Is.EqualTo(SaveValidator.SchemaVersion));
         }
 
         [Test] public void MissingFieldDoesNotSilentlyDefault() => Assert.Throws<SaveValidationException>(() => m_Codec.Decode(Repack(x => x.Remove("Clock"))));

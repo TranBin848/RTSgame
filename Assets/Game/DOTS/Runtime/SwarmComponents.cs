@@ -53,8 +53,14 @@ namespace RTS.DOTS
         public byte Arc, Spinning;
     }
 
+    public enum OutpostOrder : byte { None, Core, Guard, Rally, Raid, Return }
+
     public struct SwarmAgent : IComponentData
     {
+        public int OutpostId;
+        public OutpostOrder Order;
+        public float2 Home;
+        public float RecruitmentTimer;
         public const float HitReactionSeconds = .20f;
         public const float HitTravelSeconds = .16f;
         public const float HitTravelDistance = .40f;
