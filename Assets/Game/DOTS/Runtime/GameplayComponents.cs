@@ -75,6 +75,8 @@ namespace RTS.DOTS
         public float Radius;
         public int Type, Claims, Capacity, ExternalId;
         public int Harvests, GuardianDay;
+        public int InitialStock, RemainingStock;
+        public bool IsDepleted => InitialStock > 0 && RemainingStock == 0;
         public float GuardianCooldown;
         public byte RequiresKill, Richness;
     }

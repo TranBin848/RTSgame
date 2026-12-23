@@ -8,7 +8,7 @@ namespace RTS.SaveLoad
 {
     public static class SaveValidator
     {
-        public const int SchemaVersion = 4, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
+        public const int SchemaVersion = 5, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
         public const int MaxFileBytes = 64 * 1024 * 1024;
         internal static void Require(bool condition, string message)
         { if (!condition) throw new SaveValidationException(message); }
@@ -111,7 +111,11 @@ namespace RTS.SaveLoad
                     Ref(w.ResumeResource, SaveCapability.Resource); Ref(w.ResumeConstruction, SaveCapability.Construction);
                 }
                 if (obj.Resource is { } r)
+                {
+                    Require(r.InitialStock >= 0 && r.RemainingStock >= 0 && r.RemainingStock <= r.InitialStock
+                        && r.Richness >= 0 && r.Richness <= 2 && (r.Type < 2 || r.InitialStock == 0 && r.Richness == 0), "Invalid resource stock.");
                     Require(r.Harvests >= 0 && r.GuardianDay >= 0 && r.GuardianCooldown >= 0 && r.Type >= 0 && r.Type <= 2 && r.Radius >= 0 && r.Capacity > 0 && r.Claims >= 0 && r.Claims <= r.Capacity, "Invalid resource/claims.");
+                }
                 if (obj.Depot is { } depot) Require(depot.ResourceMask >= 0 && depot.ResourceMask <= 7
                     && depot.Stored >= 0 && depot.Stored < 40 && depot.Crates >= 0 && depot.Crates <= 3
                     && depot.Rations >= 0 && depot.Rations <= 3 && depot.RationsUsed >= 0 && depot.RationsUsed <= 3 - depot.Rations

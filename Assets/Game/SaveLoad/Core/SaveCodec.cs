@@ -52,7 +52,7 @@ namespace RTS.SaveLoad
                 var envelope = Parse(Utf8.GetString(bytes));
                 SaveValidator.Require(envelope.Count == 5 && (string)envelope["format"] == "RTS.MatchSave"
                     && envelope["schemaVersion"]?.Type == JTokenType.Integer
-                    && ((int)envelope["schemaVersion"] == SaveValidator.SchemaVersion || (int)envelope["schemaVersion"] == 3)
+                    && ((int)envelope["schemaVersion"] == SaveValidator.SchemaVersion || (int)envelope["schemaVersion"] is 3 or 4)
                     && envelope["payloadBytes"]?.Type == JTokenType.Integer
                     && envelope["checksum"]?.Type == JTokenType.String && envelope["payload"]?.Type == JTokenType.String, "Invalid file envelope/schema.");
                 string payload = (string)envelope["payload"];
@@ -80,12 +80,24 @@ namespace RTS.SaveLoad
                                 enemy.Add("RecruitmentTimer", 0f);
                             }
                 }
+                if ((int)envelope["schemaVersion"] is 3 or 4)
+                {
+                    if ((int)envelope["schemaVersion"] == 4)
+                        SaveValidator.Require(token["SchemaVersion"]?.Type == JTokenType.Integer && (int)token["SchemaVersion"] == 4,
+                            "Inconsistent legacy schema.");
+                    token["SchemaVersion"] = SaveValidator.SchemaVersion;
+                    if (token["Objects"] is JArray legacyObjects)
+                        foreach (var item in legacyObjects)
+                            if (item is JObject obj && obj["Resource"] is JObject resource)
+                                foreach (string key in new[] { "InitialStock", "RemainingStock", "Richness" })
+                                    if (resource[key] == null) resource.Add(key, 0);
+                }
                 // Saves predating the guide resume directly in gameplay.
                 if (token["TutorialStep"] == null) token["TutorialStep"] = "";
                 ValidateShape(token, typeof(MatchSaveData));
                 var snapshot = token.ToObject<MatchSaveData>(Serializer());
                 // Tutorial, SFX and camp presentation changed the baked catalog without changing v4 simulation data.
-                if ((int)envelope["schemaVersion"] == 4 && snapshot.ContentFingerprint != null
+                if ((int)envelope["schemaVersion"] is 4 or 5 && snapshot.ContentFingerprint != null
                     && m_Catalog.AcceptsPreviousV4(snapshot.ContentFingerprint))
                     snapshot.ContentFingerprint = m_Catalog.Fingerprint;
                 SaveValidator.Validate(snapshot, m_Catalog);

@@ -216,6 +216,23 @@ namespace RTS.SaveLoad.Tests
             Assert.That(saved.Player.Statistics.WorkersLost, Is.Zero);
         }
 
+        [TestCase(0)]
+        [TestCase(17)]
+        public void FiniteResourceStockRoundTrips(int remaining)
+        {
+            var match = Fixture();
+            var tree = match.Objects.Single(item => item.Id == 3).Resource;
+            tree.Richness = 1;
+            tree.InitialStock = 200;
+            tree.RemainingStock = remaining;
+            var restored = m_Codec.Decode(m_Codec.Encode(match)).Objects.Single(item => item.Id == 3).Resource;
+            Assert.That(restored.RemainingStock, Is.EqualTo(remaining));
+            Assert.That(restored.InitialStock, Is.EqualTo(200));
+            Assert.That(restored.Richness, Is.EqualTo(1));
+            tree.RemainingStock = 201;
+            Assert.Throws<SaveValidationException>(() => m_Codec.Encode(match));
+        }
+
         [Test] public void GuideUpdateAcceptsOnlyKnownPreviousConquestCatalog()
         {
             var previous = Catalog("prior conquest");

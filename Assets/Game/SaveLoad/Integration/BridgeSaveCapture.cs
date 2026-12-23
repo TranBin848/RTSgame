@@ -88,6 +88,7 @@ public sealed partial class SwarmGameBridge
             }
             if (state.Resource is { } r) value.Resource = new ResourceSaveData { Position = V(r.Position), Radius = r.Radius,
                 Type = r.Type, Harvests = r.Harvests, GuardianDay = r.GuardianDay, GuardianCooldown = r.GuardianCooldown,
+                InitialStock = r.InitialStock, RemainingStock = r.RemainingStock, Richness = r.Richness,
                 Claims = r.Claims, Capacity = r.Capacity, RequiresKill = r.RequiresKill != 0 };
             if (state.Depot is { } d) value.Depot = new DepotSaveData { Stored = d.Stored, Crates = d.Crates, Rations = d.Rations, SupplyDay = d.SupplyDay, RationsUsed = d.RationsUsed, LastRepairDay = d.LastRepairDay, LastMealDay = d.LastMealDay, ResourceMask = d.ResourceMask, TownHall = d.TownHall != 0 };
             if (state.Construction is { } c)

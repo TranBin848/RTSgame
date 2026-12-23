@@ -126,6 +126,7 @@ namespace RTS.SaveLoad
         public SaveVector Position;
         public float Radius;
         public int Type, Claims, Capacity, Harvests, GuardianDay;
+        public int InitialStock, RemainingStock, Richness;
         public float GuardianCooldown;
         public bool RequiresKill;
     }

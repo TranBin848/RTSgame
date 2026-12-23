@@ -128,3 +128,7 @@ Unity MCP, FourFrontiersMapSettings, TryGenerate rồi GroupOutpostResources th�
 | 1543 | 11–16 | 17–22 | 127 | 52,70 | 68,31 | 45,54 |
 
 Cả ba map có 30/120 cây và 3/12 mỏ tại nhà. Trong ProceduralGame, tắt tự lưu, xếp ba worker theo tọa độ X tăng dần, giao hai người đầu lần lượt tới cây và mỏ gần nhất theo khoảng cách thẳng từ vị trí từng người. Người thứ ba đứng chờ. Không xây, không chi tiêu, không nâng cấp. Mỗi lượt ví tăng từ 100/100 lên 160/140, tính tốc độ bằng chênh lệch ví nhân 60 chia thời gian từ lúc giao việc. Seed 1543 chạy tốc độ 2, hai seed còn lại tốc độ 3. Các chuyến giao rời rạc và cửa sổ đo khác nhau nên không xếp hạng seed. Chưa đo chi phí phòng thủ hai đêm, từng chuyến hoặc quyết định mở rộng của người chơi.
+
+## Nhật ký B1 — dữ liệu và checkpoint
+
+Schema 5 lưu InitialStock, RemainingStock và Richness trong bản ghi resource theo ID đối tượng ổn định. InitialStock bằng 0 biểu thị kinh tế cũ. Điểm cạn có InitialStock dương và RemainingStock bằng 0. Codec điền giá trị legacy khi đọc v3/v4 và tiếp tục đối chiếu fingerprint. Bốn kiểm thử Unity đạt, gồm lưu và đọc điểm còn 17 đơn vị hoặc đã cạn, từ chối số dư vượt mức, đọc v3 và kiểm tra catalog tương thích. Chưa gắn trữ lượng vào lượt khai thác ở bước này.
