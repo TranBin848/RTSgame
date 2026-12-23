@@ -15,8 +15,7 @@ public sealed class DuskWarningPresentation : MonoBehaviour
     RectTransform m_Canvas;
     SharedActionBar m_ActionBar;
     GameObject m_Banner;
-    TextMeshProUGUI m_Title, m_Detail, m_Objective;
-    int m_PreviousRemaining = -1;
+    TextMeshProUGUI m_Title, m_Detail;
     RectTransform[] m_Markers;
     RectTransform[] m_Arrows;
     AudioSource m_Audio;
@@ -82,11 +81,6 @@ public sealed class DuskWarningPresentation : MonoBehaviour
         m_Banner.SetActive(show);
         if (m_ActionBar != null)
             ((RectTransform)m_Banner.transform).anchoredPosition = new Vector2(0, m_ActionBar.WarningHeight);
-        if (m_Objective != null && m_PreviousRemaining != m_Waves.RemainingCamps)
-        {
-            m_PreviousRemaining = m_Waves.RemainingCamps;
-            m_Objective.text = $"OUTPOSTS   {m_Waves.CampCount - m_PreviousRemaining} / {m_Waves.CampCount}";
-        }
         KnownApproachCount = 0;
         for (int i = 0; i < m_Markers.Length; i++)
         {
@@ -148,12 +142,6 @@ public sealed class DuskWarningPresentation : MonoBehaviour
         m_Title.color = new Color(1, 0.8f, 0.38f);
         m_Detail = Label("Warning details", panel, new Vector2(550, 43), new Vector2(0, -16), 16);
         m_Detail.gameObject.SetActive(false);
-        if (m_Waves.Conquest)
-        {
-            m_Objective = Label("Outpost progress", m_Canvas, new Vector2(240, 34), new Vector2(0, -86), 19);
-            m_Objective.rectTransform.anchorMin = m_Objective.rectTransform.anchorMax = new Vector2(.5f, 1);
-            m_Objective.color = new Color(1, .83f, .47f);
-        }
         m_Markers = new RectTransform[m_Waves.Conquest ? m_Waves.CampCount : m_Map.GatewayCount]; m_Arrows = new RectTransform[m_Markers.Length];
         var library = Resources.Load<RTS.DOTS.SwarmVisualLibrary>("DOTS/SwarmVisualLibrary");
         var skull = library == null ? null : Array.Find(library.Visuals, visual => visual?.Name == "Skull")

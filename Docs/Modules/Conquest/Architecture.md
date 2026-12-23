@@ -39,7 +39,7 @@ WorldDepthPresentation.RegisterOutpost đưa bốn SpriteRenderer vào cùng bư
 
 ## Cách chạy và kiểm thử
 
-Mở MainMenu, chọn trận mới và seed 1543. Quan sát chỉ số OUTPOSTS, mở sương ở một vùng ngoài, ra lệnh đánh cổng có cờ đỏ. Thử phá cổng lúc hoàng hôn, lưu và nạp giữa đêm, đối chiếu số đồn, quân đang đi và máu. Sau bình minh kiểm tra quân trở về. Để thử Survival cho trận mới, bật Survival Mode ở GameSceneCompositionRoot của ProceduralGame. Bản lưu quyết định chế độ khi Continue.
+Mở MainMenu, chọn trận mới và seed 1543. Kiểm tra dưới đồng hồ không còn dòng OUTPOSTS. Mở sương ở một vùng ngoài, ra lệnh đánh cổng có cờ đỏ. Thử phá cổng lúc hoàng hôn, lưu và nạp giữa đêm, đối chiếu số đồn, quân đang đi và máu. Sau bình minh kiểm tra quân trở về. Để thử Survival cho trận mới, bật Survival Mode ở GameSceneCompositionRoot của ProceduralGame. Bản lưu quyết định chế độ khi Continue.
 
 Chạy EditMode cho RTS.DOTS.Tests, RTS.SaveLoad.Tests và RTS.ProceduralGeneration.Tests. Đo bằng Profiler trên cùng seed và cấu hình máy, so sánh thời gian FlowFieldJob khi xây công trình, SwarmAgentJob lúc xuất quân, bộ nhớ NativeArray và số quân đến Town Hall trước bình minh. Tách số liệu Editor và Player.
 
