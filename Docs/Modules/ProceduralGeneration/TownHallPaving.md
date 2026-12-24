@@ -4,7 +4,15 @@
 
 Thay vòng vàng ban đêm bằng họa tiết lát nền cố định quanh nhà chính. Đường liên vùng có bề mặt đất nện và rìa chuyển dần sang cỏ. Các lối đi và sân đá dùng họa tiết pixel được vẽ từ mã của dự án.
 
-## Căn sân theo hình nhà và vùng sáng đầu trận
+## Đường đất nện và vệt xe
+
+Trong `ProceduralMapPresentation.Paving.cs`, `PaintTrails` thay viền liền màu và mảng vàng phẳng bằng đường đất nâu ấm. Mỗi pixel lưu khoảng cách tới nhánh gần nhất trong phạm vi một ô. Hai lớp Perlin theo seed tạo các mảng đất rộng và mép cỏ lấn vào, với năm mức alpha và sỏi nhỏ. Hai vệt bánh xe cách tim đường khoảng 0,24 ô. Dải cỏ ở giữa xuất hiện ngắt quãng từ khoảng 1,6 đến 4 ô trở ra. Trục đường vẫn đi qua tâm nhà và bắt đầu uốn sau 2 ô. Tâm phần đất nhìn thấy có thể lệch nhẹ do mép cỏ hai bên khác nhau.
+
+Chỉ thay phần vẽ khi tạo map. Giữ mask tuyến ngoài vùng xuất phát, đường đi của dân, vòng đá và schema save. Giữ tương thích với catalog của bản trước. Để đo chi phí, dùng Unity Profiler so sánh thời gian PaintTrails và bộ nhớ texture khi vào cùng seed. Chưa đo hiệu năng bản mới.
+
+Kiểm tra trong Unity Editor bằng AsyncGPUReadback ở 16 pixel mỗi ô. Trên mỗi nhánh, lấy 49 mặt cắt từ 2 đến 5 ô tính từ nhà, đếm pixel có alpha từ 96 trong khoảng ±32 pixel quanh trục. Số pixel mỗi mặt cắt là 9–25 ở seed 0, 9–24 ở seed 1 và 13–25 ở seed 1543. Cả 588 mặt cắt đều có đất. Phép đo giới hạn quanh sân, không kiểm tra toàn tuyến. Xem [ngày seed 1, tạm tắt fog](Evidence/CountryTrailsDay1.png) và [đêm seed 1543, bật fog](Evidence/CountryTrailsNight1543.png).
+
+## Căn sân theo hình nhà và vùng sáng đầu trận ở bản trước
 
 Trước đây, tâm đường lấy theo ô Start, tâm vòng đá lấy theo collider và hai nhánh dọc có thể lệch tới hai ô do `StrategicLayout.Route` đi theo X trước. Hiện tại `GameSceneCompositionRoot` chờ đăng ký nhà xong, chuyển tâm `SpriteRenderer.bounds` sang `ProceduralMapPresentation.Paving.cs` để vẽ cả đường và đá. Thiếu nhà thì đường dùng Start, bỏ vòng đá.
 

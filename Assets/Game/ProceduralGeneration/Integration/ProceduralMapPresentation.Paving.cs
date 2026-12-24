@@ -19,7 +19,9 @@ public sealed partial class ProceduralMapPresentation
     {
         int density = GroundPixelsPerCell;
         int width = m_Map.Width * density, height = m_Map.Height * density;
-        var coverage = new byte[width * height];
+        // Keep the distance to the nearest track until all branches meet.
+        // 255 is the centre, zero is outside the widest verge.
+        var proximity = new byte[width * height];
         float seed = (uint)m_Map.Seed % 1021 * .137f;
         var start = new Vector2(m_Map.StartX + .5f, m_Map.StartY + .5f);
         int clearing = m_Map.Layout.Regions[0].Radius;
@@ -46,19 +48,39 @@ public sealed partial class ProceduralMapPresentation
                     DrawTrail(new Vector2(to.X + .5f, to.Y + .5f), new Vector2(gate.X + .5f, gate.Y + .5f));
         }
 
-        var pixels = new Color32[coverage.Length];
+        var pixels = new Color32[proximity.Length];
         for (int i = 0; i < pixels.Length; i++)
         {
-            if (coverage[i] == 0) continue;
+            if (proximity[i] == 0) continue;
             int x = i % width, y = i / width;
-            float patch = Mathf.PerlinNoise(seed + x * .09f, y * .09f);
-            bool fleck = GroundGrain(x / 2, y, m_Map.Seed) % 71 == 0;
-            pixels[i] = coverage[i] < 80 ? new Color32(103, 139, 61, 185)
-                : coverage[i] < 165 ? new Color32(173, 151, 83, 235)
-                : coverage[i] < 220 ? new Color32(191, 139, 78, 255)
-                : fleck ? new Color32(245, 205, 131, 255)
-                : patch < .34f ? new Color32(208, 157, 91, 255)
-                : new Color32(222, 174, 103, 255);
+            float distance = 1 - proximity[i] / 255f;
+            float patch = Mathf.PerlinNoise(seed + x * .063f, y * .057f);
+            float clump = Mathf.PerlinNoise(x * .19f, seed + y * .19f);
+            uint grain = GroundGrain(x, y, m_Map.Seed);
+            float chip = (grain & 255) / 255f - .5f;
+            float wear = .52f + (patch - .5f) * .54f + (clump - .5f) * .42f + chip * .13f - distance;
+            if (wear < -.17f) continue;
+
+            // Let the original meadow show through between intermittent wheel marks.
+            float traffic = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1.6f, 4,
+                Vector2.Distance(new Vector2(x + .5f, y + .5f) / density, hallCell)));
+            float rut = Mathf.Abs(distance - .24f - (clump - .5f) * .14f);
+            float grass = Mathf.Clamp01((.16f - distance) * 8) * traffic
+                * Mathf.InverseLerp(.42f, .68f, Mathf.PerlinNoise(seed + x * .042f, 31 + y * .045f) + chip * .14f);
+            float earth = Mathf.InverseLerp(-.16f, .15f, wear) * (1 - grass);
+            if (earth < .18f) continue;
+            // Small, two-tone chips in the shoulder, aligned to the map's pixel grid.
+            if (distance > .32f && earth > .48f && GroundGrain(x / 2, y / 2, m_Map.Seed) % 39 == 0)
+            {
+                pixels[i] = (y & 1) == 0 ? new Color32(124, 97, 66, 206) : new Color32(221, 192, 139, 222);
+                continue;
+            }
+            int tone = Mathf.RoundToInt((clump - .5f) * 24 + (patch - .5f) * 18 + chip * 9);
+            if (rut < .09f) tone -= Mathf.RoundToInt(traffic * 14 * (1 - rut / .09f));
+            tone = Mathf.RoundToInt(tone / 7f) * 7;
+            if (GroundGrain(x / 2, y, m_Map.Seed) % 63 == 0) tone += 25;
+            pixels[i] = new Color32((byte)(191 + tone), (byte)(146 + tone), (byte)(94 + tone),
+                (byte)(Mathf.RoundToInt(earth * 5) * 48));
         }
         AddGroundOverlay("Four Frontiers dirt trails", pixels, width, height, m_Ground.CellToWorld(m_Origin), 1);
 
@@ -91,10 +113,11 @@ public sealed partial class ProceduralMapPresentation
         }
         void Stamp(Vector2 position)
         {
-            float offset = (Mathf.PerlinNoise(seed + position.x * .28f, position.y * .26f) - .5f) * 1.15f;
-            float blend = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(3.5f, clearing + 1, Vector2.Distance(position, start)));
-            position += Vector2.Lerp(hallCell - start, new Vector2(offset, -offset * .75f), blend);
-            float halfWidth = Mathf.Lerp(.59f, .49f + .25f * Mathf.PerlinNoise(position.x * .19f, seed + position.y * .21f), blend);
+            float offset = (Mathf.PerlinNoise(seed + position.x * .19f, position.y * .18f) - .5f) * 1.75f;
+            float radius = Vector2.Distance(position, start);
+            float blend = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(3.5f, clearing + 1, radius));
+            position += (hallCell - start) * (1 - blend) + new Vector2(offset, -offset * .75f)
+                * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(2, 6, radius));
             Vector2 center = position * density;
             int minX = Mathf.Max(0, Mathf.FloorToInt(center.x - 21)), maxX = Mathf.Min(width - 1, Mathf.CeilToInt(center.x + 21));
             int minY = Mathf.Max(0, Mathf.FloorToInt(center.y - 21)), maxY = Mathf.Min(height - 1, Mathf.CeilToInt(center.y + 21));
@@ -105,10 +128,9 @@ public sealed partial class ProceduralMapPresentation
                 bool inClearing = Mathf.Abs(x / density - m_Map.StartX) <= clearing && Mathf.Abs(y / density - m_Map.StartY) <= clearing;
                 if ((!inClearing && m_Map.Layout.Routes[cell] == 0) || m_Map.Terrain[cell] != (byte)TerrainCell.Grass) continue;
                 float distance = Vector2.Distance(new Vector2(x + .5f, y + .5f), center) / density;
-                float edge = (Mathf.PerlinNoise(seed + x * .15f, y * .14f) - .5f) * .22f * blend;
-                byte opacity = (byte)Mathf.RoundToInt(Mathf.Clamp01((halfWidth + edge - distance) / .17f) * 255);
+                byte weight = (byte)Mathf.RoundToInt(Mathf.Clamp01(1 - distance) * 255);
                 int pixel = y * width + x;
-                if (opacity > coverage[pixel]) coverage[pixel] = opacity;
+                if (weight > proximity[pixel]) proximity[pixel] = weight;
             }
         }
     }
