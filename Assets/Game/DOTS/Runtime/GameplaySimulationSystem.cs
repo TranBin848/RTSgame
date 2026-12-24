@@ -198,8 +198,11 @@ namespace RTS.DOTS
             return false;
         }
 
+        internal static float GatherContactRadius(CombatBody body, GameplayResource node)
+            => node.Radius + body.Radius * (node.RequiresKill != 0 || node.Type > 1 ? 1f : .55f);
+
         internal static bool IsGatherInRange(CombatBody body, GameplayResource node, float2 point)
-            => math.distance(body.Position, point) - body.Radius - node.Radius <= 0.08f;
+            => math.distance(body.Position, point) <= GatherContactRadius(body, node) + .08f;
 
         internal static GameplayEvent CollectResource(Entity entity, ref GameplayWorker worker, ref GameplayActor actor,
             ref GameplayResource node, GatheringProfileData profile, float2 point, float woodMultiplier,

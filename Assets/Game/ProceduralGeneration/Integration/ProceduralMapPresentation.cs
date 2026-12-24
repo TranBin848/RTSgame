@@ -37,6 +37,7 @@ public sealed partial class ProceduralMapPresentation : MonoBehaviour
         m_Map = map; m_Ground = tilemap.WalkableTilemap; m_Origin = origin; m_Fog = fog;
         if (map.Layout == null) return;
         PaintGround();
+        PaintTrails();
         // Bush art is an eight-frame strip; use one frame, not the entire strip as a billboard.
         var bush = MakeSprite(m_BushTexture, .5f, new Rect(0, 0, m_BushTexture.height, m_BushTexture.height));
         var rock = MakeSprite(m_RockTexture, .5f);
@@ -83,14 +84,6 @@ public sealed partial class ProceduralMapPresentation : MonoBehaviour
             float distance = Vector2.Distance(new Vector2(x,y), new Vector2(area.X,area.Y));
             var tint = m_Map.Layout.Regions[region].Role == RegionRole.Economy ? new Color(.72f,1f,.8f) : m_Map.Layout.Regions[region].Role == RegionRole.GoldFrontier ? new Color(1f,.82f,.55f) : Color.white;
             var color = Color.Lerp(Color.white, tint, Mathf.Clamp01((area.Radius + 8 - distance) / 8));
-            if (m_Map.Layout.Routes[index] != 0)
-            {
-                bool spine=IsRoute(x-2,y)&&IsRoute(x+2,y)&&IsRoute(x,y-2)&&IsRoute(x,y+2);
-                color=Color.Lerp(color,new Color(1f,.65f,.4f),spine?.5f:.1f);
-            }
-            var landmark = m_Map.Layout.Landmark;
-            if (Mathf.Abs(x-landmark.X)<=2 && Mathf.Abs(y-landmark.Y)<=2)
-                color=Mathf.Abs(x-landmark.X)==2||Mathf.Abs(y-landmark.Y)==2 ? new Color(.78f,.84f,.76f) : new Color(1f,.8f,.6f);
             var cell = m_Origin + new Vector3Int(x,y,0);
             color = VaryGround(x, y, color);
             m_Ground.RemoveTileFlags(cell, TileFlags.LockColor);
@@ -104,7 +97,6 @@ public sealed partial class ProceduralMapPresentation : MonoBehaviour
             if ((resource.X-x)*(resource.X-x)+(resource.Y-y)*(resource.Y-y)<9) return false;
         return true;
     }
-    bool IsRoute(int x,int y)=>m_Map.InBounds(x,y)&&m_Map.Layout.Routes[m_Map.Index(x,y)]!=0;
     Sprite MakeSprite(Texture2D texture,float pivotY,Rect? frame=null)
     {
         var sprite=Sprite.Create(texture,frame??new Rect(0,0,texture.width,texture.height),new Vector2(.5f,pivotY),64,0,SpriteMeshType.FullRect);
@@ -161,5 +153,6 @@ public sealed partial class ProceduralMapPresentation : MonoBehaviour
         foreach(var renderer in m_Decor)if(renderer!=null)Destroy(renderer.gameObject);
         foreach(var sprite in m_Sprites)if(sprite!=null)Destroy(sprite);
         if(m_DetailAtlas!=null)Destroy(m_DetailAtlas);
+        foreach(var texture in m_GroundTextures) Destroy(texture);
     }
 }

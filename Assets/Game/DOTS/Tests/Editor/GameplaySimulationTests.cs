@@ -1423,6 +1423,10 @@ namespace RTS.DOTS.Tests
             Tick();
             Assert.That(m_Gameplay.TryGatherAtImpact(worker, type, out _), Is.False);
             Tick(60);
+            var workerBody = EM.GetComponentData<CombatBody>(worker);
+            var rockOrTree = EM.GetComponentData<GameplayResource>(node);
+            Assert.That(math.distance(workerBody.Position, rockOrTree.Position),
+                Is.LessThanOrEqualTo(rockOrTree.Radius + workerBody.Radius * .55f + .081f));
             Assert.That(m_Gameplay.TryGatherAtImpact(worker, type, out _), Is.True);
         }
 

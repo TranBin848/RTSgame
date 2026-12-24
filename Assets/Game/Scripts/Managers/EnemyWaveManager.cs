@@ -504,6 +504,11 @@ public partial class EnemyWaveManager : MonoBehaviour
         }
 
         m_CurrentTownHallRange = CalculateTownHallRange(townHall);
+        if (m_Generator != null && m_Generator.GeneratedMap?.Layout != null)
+        {
+            SetRangeRenderersVisible(false);
+            return;
+        }
         bool shouldShow = isNight || !m_Definition.ShowRangeOnlyAtNight;
         SetRangeRenderersVisible(shouldShow);
         if (!shouldShow)

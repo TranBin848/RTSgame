@@ -157,6 +157,12 @@ Hướng hiện tại của sprite được lưu riêng với vận tốc. Trong
 
 Khi quái nhận damage, sprite chớp trắng khoảng 0,06 giây. Trong nhịp bật 0,20 giây, vị trí ECS dịch tới tối đa 0,32 đơn vị theo hướng lực đánh qua `MoveOnGrid`. Tốc độ bật tăng rồi giảm theo `smoothstep`. Sprite nhấc nhẹ lên rồi đáp xuống tại vị trí mới. Sau khi đáp, quái tăng tốc từ 0 bằng logic di chuyển thường để tiếp tục đuổi mục tiêu. Trong CombatTest, quái đang ở chế độ đứng yên sẽ giữ điểm đáp đến khi bật chế độ tấn công. Nhiều đòn trong cùng tick được cộng hướng trước khi chuẩn hóa.
 
+## Khoảng cách khai thác cây và vàng
+
+`GameplaySimulationSystem.IsGatherInRange` dùng tâm và bán kính collider gốc của tài nguyên. Trước đây cộng toàn bộ bán kính body của dân vào tầm làm việc. Bây giờ cây và mỏ chỉ cộng 55% bán kính body và dung sai 0,08 đơn vị, để dân áp sát thêm trước lúc phát animation và tính hit. Cả `GameplayEconomyJob` và callback `TryGatherAtImpact` dùng chung ngưỡng. Đường tiếp cận vẫn hướng tới vành tương tác, còn cừu dùng ngưỡng trước đây. Kiểm tra bằng `WorkerMustReachResourceBeforeImpact` và `WorkersApproachResourceInteractionPerimeterAfterClaimOpensTile`.
+
+Unity MCP gửi lệnh từ `WorkerUnit.TryAssignResourceNode` và đo từ tâm body dân tới tâm collider lúc dân bắt đầu mang hàng. Seed 1 đo 0,750 đơn vị với cây và 0,694 với vàng. Seed 1543 đo 0,753 và 0,536. Lượt đầu seed 0 nhận vàng nhưng chưa nhận gỗ trong cửa sổ 42 giây mô phỏng. Lượt chạy lại nhận cả hai ở 0,752 và 0,511 đơn vị. Các phép đo dùng hai lệnh riêng lẻ gần căn cứ.
+
 ## Worker tiếp cận móng xây dựng
 
 Năm BuildAction hiện cùng dùng Tower_Foundation. Móng gỗ nằm ở phần dưới sprite, cách tâm collider của nhà hoàn thiện. BuildingProcess.BindFoundation tính lại FoundationCenter và FoundationRadius theo kích thước sprite và transform lúc xây mới hoặc nạp lại. Tâm hạ xuống 29,5% chiều cao, bán kính bằng 34% chiều rộng. Nếu đổi hình móng, cần đo lại các tỷ lệ này.
