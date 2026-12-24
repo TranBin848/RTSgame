@@ -24,7 +24,7 @@ Lõi là SwarmAgent tĩnh có CombatBody phe 1. Dùng dữ liệu nền Skull tr
 - Ban đêm chỉ quân Rally của lõi còn sống nhận Raid. Bình minh đổi Raid sang Return, trở lại Guard khi cách nhà tối đa 7 đơn vị nếu đã có chỗ riêng (2,5 nếu chưa có). Máu lõi được giữ qua ngày.
 - FlowFieldJob tạo một trường BFS cho Town Hall và một trường mỗi đồn, dùng chung bộ nhớ hàng đợi và chi phí theo thứ tự. Khi lưới thay đổi cần tính lại. Chi phí thời gian và bộ nhớ hướng tỷ lệ với số ô nhân số đích.
 - Trước khi đăng ký ECS, GroupOutpostResources thử di chuyển một phần cây và vàng về các góc quanh đồn, tránh đường, nước, footprint và ô dành riêng. Đồn mỏ dùng cụm vàng có sẵn của landmark. Giữ ID placement, tổng số theo vùng và các node khởi đầu. Nếu ValidateSnapshot không đạt thì dùng bố trí gốc. Khi tải, dùng vị trí đã lưu.
-- Chọn tối đa bốn cây hoặc hai mỏ gần nhất đúng vùng, loại tài nguyên khởi đầu. HarvestBonus tăng sản lượng cơ sở 1,5 lần (luân phiên làm tròn với số lẻ), riêng vàng thành trì gấp đôi. Giới hạn túi và thời gian vận chuyển vẫn áp dụng. Không có trữ lượng hữu hạn. Có thể khai thác khi địch còn sống.
+- Chọn tối đa bốn cây hoặc hai mỏ gần nhất đúng vùng, loại tài nguyên khởi đầu. HarvestBonus tăng sản lượng cơ sở 1,5 lần (luân phiên làm tròn với số lẻ), riêng vàng thành trì gấp đôi. Giới hạn túi và thời gian vận chuyển vẫn áp dụng. Cây và mỏ trong trận Conquest mới có trữ lượng hữu hạn. Có thể khai thác khi địch còn sống. [Cấu hình B6](../ProceduralGeneration/ResourceEconomyBuildPlan.md#nhật-ký-b6--bật-cho-trận-conquest-mới)
 - Checkpoint v4 lưu Wave.OutpostCount, Home, OutpostId, Order và RecruitmentTimer cùng máu, vị trí, trạng thái chiến đấu. Tải lại dựng danh sách từ Entity còn sống, tính lại cụm tài nguyên theo placement. Không tạo lại lõi bị phá. Bản v3 được chuyển sang Survival khi đọc nếu khớp catalog hiện hành hoặc catalog Survival ngay trước thay đổi. Các bản có fingerprint khác vẫn bị từ chối. Sau đêm 5, Conquest tiếp tục báo cáo và yêu cầu tự lưu lúc bình minh.
 
 ## Sinh hoạt trong đồn
@@ -65,6 +65,8 @@ Unity 6000.3.11f1 qua MCP. 13/13 EditMode đạt sau khi chỉnh chỗ đứng g
 - Chuyển pha và cấp sát thương trực tiếp hỗ trợ kiểm tra logic. Chưa có kết quả thắng bằng điều khiển quân thủ công, benchmark Player hay cân bằng nhiều seed.
 
 ## Giới hạn
+
+[Playtest Conquest trên bản 16f24d48](Playtest-2026-12-24.md) ghi thời điểm hạ lõi, kết quả trận và số node đã nghiên cứu với tài nguyên hữu hạn.
 
 Các con số là tham số thử nghiệm. Cần playtest kinh tế và thời gian hành quân trên nhiều seed. Lều, bếp và sân tập là cảnh trang trí, không có máu hay collider riêng. Chỉ cổng thành là mục tiêu phá đồn. Khi người chơi chặn hoàn toàn đường về, quân có thể kẹt. Cụm tài nguyên dùng lại placement hiện có.
 
