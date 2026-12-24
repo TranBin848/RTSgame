@@ -59,6 +59,8 @@ public sealed class SaveContentCatalog : ScriptableObject
                 "1e12497cd8ff101b3781b7fbde202ba7974a30cc4352116b187127e023c1d51d",
                 "ececa003607d3986a083831d32bbea243111cbc7ea602c08c3268a346f8549ac",
                 "c00027ad951685e19d9321c098cc6ffb31a861e5fc4326d0a9eff82776866b09",
+                // Construction approach fix changes the baked hash while retaining the same save data.
+                "01e7a190c60efb845757d5bde49317d05be789f59b3e67aa1a1158e103b8ef42",
             });
     }
     public string DefinitionFor(GameObject view)

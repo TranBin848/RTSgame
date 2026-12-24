@@ -288,19 +288,21 @@ namespace RTS.DOTS
         bool AtConstructionSite(ref CombatBody body, CombatBody site, GameplayConstruction build, ref GameplayActor actor)
         {
             float gap = Distance(body, site);
-            if (gap > GameplayWorker.ConstructionReach)
-            {
-                Approach(ref actor, site.Position);
-                return false;
-            }
-
             if (build.FoundationRadius > 0)
             {
+                float2 delta = build.FoundationCenter - body.Position;
+                float remaining = math.length(delta) - (build.FoundationRadius + body.Radius);
+                // The front of the timber can be within reach from a walkable tile
+                // even when the finished building's collider is farther away.
+                if (math.min(gap, remaining) > GameplayWorker.ConstructionReach)
+                {
+                    Approach(ref actor, site.Position);
+                    return false;
+                }
+
                 // The reserved footprint remains blocked to everyone else. Only the
                 // assigned builder can take the final steps inside the unfinished site.
-                float2 delta = build.FoundationCenter - body.Position;
                 float2 toward = math.normalizesafe(delta, new float2(1, 0));
-                float remaining = math.length(delta) - (build.FoundationRadius + body.Radius);
                 actor.Moving = actor.PathDirty = 0;
                 actor.Facing = toward;
                 actor.WalkSpeed = 0;
@@ -309,6 +311,12 @@ namespace RTS.DOTS
                 body.Position += toward * travel;
                 actor.State = GameplayState.Moving;
                 actor.WalkSpeed = travel / math.max(.001f, DeltaTime);
+                return false;
+            }
+
+            if (gap > GameplayWorker.ConstructionReach)
+            {
+                Approach(ref actor, site.Position);
                 return false;
             }
 

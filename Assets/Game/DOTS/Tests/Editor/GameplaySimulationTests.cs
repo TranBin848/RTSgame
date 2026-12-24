@@ -1397,6 +1397,36 @@ namespace RTS.DOTS.Tests
             Assert.That(math.cmax(math.abs(p - 11)), Is.GreaterThan(2.19f));
         }
 
+        [Test] public void BuilderAtBlockedFootprintCanReachTimberOutsideColliderReach()
+        {
+            var grid = new byte[32 * 32];
+            System.Array.Fill(grid, (byte)1);
+            for (int y = 10; y <= 13; y++)
+            for (int x = 9; x <= 13; x++) grid[y * 32 + x] = 0;
+            Configure(grid);
+
+            var center = new float2(11.5f, 11.9f);
+            var site = m_Combat.CreateProxy(77, center, new float2(1.2f), 100);
+            m_Gameplay.AttachActor(site, new GameplayActor { Kind = GameplayKind.Building });
+            m_Gameplay.AttachBuilding(site, 7, false, false);
+            var worker = Actor(GameplayKind.Worker, new float2(11.5f, 9.5f));
+            m_Gameplay.BeginConstruction(site, 2, 45);
+            var build = EM.GetComponentData<GameplayConstruction>(site);
+            build.FoundationCenter = new float2(11.5f, 10.65f);
+            build.FoundationRadius = .55f;
+            EM.SetComponentData(site, build);
+            var body = EM.GetComponentData<CombatBody>(worker);
+            Assert.That(GameplayMath.DistanceToBody(body.Position, EM.GetComponentData<CombatBody>(site)) - body.Radius,
+                Is.GreaterThan(GameplayWorker.ConstructionReach));
+
+            m_Gameplay.AssignConstruction(worker, site);
+            Tick();
+            Assert.That(EM.GetComponentData<GameplayConstruction>(site).Elapsed, Is.Zero);
+            Tick(150);
+            Assert.That(EM.GetComponentData<GameplayConstruction>(site).Finished, Is.EqualTo(1));
+            Assert.That(EM.GetComponentData<GameplayWorker>(worker).Phase, Is.EqualTo(WorkPhase.None));
+        }
+
         [Test] public void ConstructionPausesWithoutBuilderAndCompletesOnceAfterReassignment()
         {
             Entity building = Building(new float2(4)); m_Gameplay.BeginConstruction(building, 0.3f, 11);
