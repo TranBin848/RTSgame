@@ -16,7 +16,7 @@ public partial class EnemyWaveManager
         public readonly List<Entity> Troops = new();
         public SpriteRenderer Tower;
         public readonly SpriteRenderer[] Stations = new SpriteRenderer[3];
-        public Transform Health;
+        public SpriteRenderer HealthFill;
         public int Quota(int day) => Mathf.RoundToInt(BaseRaid * Mathf.Min(2.5f, 1 + .15f * (day - 1)));
     }
 
@@ -55,6 +55,11 @@ public partial class EnemyWaveManager
         }
         return false;
     }
+
+    internal bool IsProtectedStronghold(Entity target) => m_Camps != null
+        && m_Camps.Length >= ConquestResearchProgress.StrongholdId
+        && target == m_Camps[ConquestResearchProgress.StrongholdId - 1].Core
+        && m_Bridge.Gameplay.ConquestResearch.StrongholdProtected;
 
     public void InitializeOutposts(WorldDepthPresentation depth, FogOfWarManager fog, Texture2D atlas, bool restoring)
     {
@@ -306,6 +311,7 @@ public partial class EnemyWaveManager
         if (checkVisibility) m_NextDiscovery = Time.time + .2f;
         int alive = 0;
         Vector3? fallen = null;
+        bool shielded = m_Bridge.Gameplay.ConquestResearch.StrongholdProtected;
         foreach (var camp in m_Camps)
         {
             if (checkVisibility) DiscoverVisibleTroops(camp);
@@ -329,7 +335,11 @@ public partial class EnemyWaveManager
                 if (show) station.color = active ? Weathered : new Color(.55f, .5f, .48f);
             }
             if (camp.Tower.gameObject.activeSelf != visible) camp.Tower.gameObject.SetActive(visible);
-            if (visible) camp.Health.localScale = new Vector3(1.5f * body.Health / camp.MaxHealth, .09f, 1);
+            if (visible)
+            {
+                camp.HealthFill.transform.localScale = new Vector3(1.5f * body.Health / camp.MaxHealth, .09f, 1);
+                camp.HealthFill.color = shielded && camp.Id == ConquestResearchProgress.StrongholdId ? StrongholdShieldColor : CampHealthColor;
+            }
         }
         m_Bridge.Gameplay.SetOutpostProgress(m_Camps.Length, alive);
         if (fallen.HasValue && alive > 0) CrownAudio.World("CampFall", fallen.Value, .3f);
@@ -348,6 +358,8 @@ public partial class EnemyWaveManager
     }
 
     static readonly Color Weathered = new(.78f, .79f, .73f);
+    static readonly Color CampHealthColor = new(1, .22f, .12f);
+    static readonly Color StrongholdShieldColor = new(.34f, .78f, 1);
     Sprite[] m_CampArt;
     Sprite m_Bar;
     void CreateCampView(Camp camp, Sprite sprite)
@@ -367,10 +379,10 @@ public partial class EnemyWaveManager
             prop.sprite = m_CampArt[j + 1];
             prop.color = Weathered;
         }
-        camp.Health = Bar("Health", 301, new Color(1, .22f, .12f));
+        camp.HealthFill = Bar("Health", 301, CampHealthColor);
         Bar("Track", 300, Color.black);
 
-        Transform Bar(string label, int order, Color color)
+        SpriteRenderer Bar(string label, int order, Color color)
         {
             var bar = new GameObject(label).AddComponent<SpriteRenderer>();
             bar.transform.SetParent(tower.transform, false);
@@ -379,7 +391,7 @@ public partial class EnemyWaveManager
             bar.sprite = m_Bar;
             bar.sortingOrder = order;
             bar.color = color;
-            return bar.transform;
+            return bar;
         }
     }
 

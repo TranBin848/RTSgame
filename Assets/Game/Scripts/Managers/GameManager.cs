@@ -562,6 +562,11 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
     bool TryOrderDotsAttack(Vector2 worldPoint)
     {
         if (m_Bridge == null || !m_Bridge.TryFindEnemy(worldPoint, 0.65f, out var enemy)) return false;
+        if (m_Bridge.Outposts?.IsProtectedStronghold(enemy) == true)
+        {
+            ShowTextPopup($"Stronghold shield: research {RTS.DOTS.ConquestResearchProgress.StrongholdTechnologies} technologies including 1 synergy", Color.cyan, worldPoint);
+            return true;
+        }
         foreach (var selected in m_SelectedUnits)
             if (selected != null && selected.IsSelectable) selected.SetDotsTarget(enemy);
         CrownAudio.Play("Attack");

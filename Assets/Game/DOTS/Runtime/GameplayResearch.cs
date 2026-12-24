@@ -34,12 +34,39 @@ namespace RTS.DOTS
         public int Technology;
     }
 
+    public readonly struct ConquestResearchProgress
+    {
+        public const int StrongholdId = 4;
+        public const int TechnologiesPerRank = 6;
+        public const int RankCount = 3;
+        public const int StrongholdTechnologies = TechnologiesPerRank * RankCount;
+        public const int DamagePercentPerRank = 25;
+        public const int ProtectionPercentPerRank = 10;
+
+        public readonly bool Enabled;
+        public readonly int Completed;
+        public readonly bool HasCombination;
+        public int Rank => math.min(Completed, StrongholdTechnologies) / TechnologiesPerRank;
+        public bool StrongholdProtected => Enabled && (Completed < StrongholdTechnologies || !HasCombination);
+
+        internal ConquestResearchProgress(ulong completed, ulong combinations)
+        {
+            Enabled = true;
+            Completed = math.countbits(completed);
+            HasCombination = (completed & combinations) != 0;
+        }
+    }
+
     public partial class GameplaySimulationSystem
     {
         public const string EconomyToolsId = "economy_tools";
         ResearchDefinition m_ResearchDefinition;
         ResearchDefinition[] m_ResearchCatalog;
         bool m_ResearchConfigured;
+        bool m_ConquestResearch;
+        ulong m_CombinedResearchMask;
+        public ConquestResearchProgress ConquestResearch => m_ResearchConfigured && m_ConquestResearch
+            ? new ConquestResearchProgress(Research.UnlockMask, m_CombinedResearchMask) : default;
         public bool CanUseArchery => !m_ResearchConfigured || IsTechnologyUnlocked("military_archery");
         public bool CanUseTowers => !m_ResearchConfigured || IsTechnologyUnlocked("expansion_tower");
         public float CargoMultiplier => Modifier("economy_cargo", 0);
@@ -61,15 +88,36 @@ namespace RTS.DOTS
             definition.Id = EconomyToolsId;
             ConfigureResearchCatalog(new[] { definition });
         }
-        public void ConfigureResearchCatalog(ResearchDefinition[] definitions)
+        public void ConfigureResearchCatalog(ResearchDefinition[] definitions, bool conquest = false)
         { RequireSnapshotMutable();
             ValidateResearchCatalog(definitions);
             Dependency.Complete();
             if (m_ResearchConfigured) throw new InvalidOperationException("Research is already configured for this match.");
             m_LastMask = 0; m_Effects = 0;
             m_ResearchCatalog = (ResearchDefinition[])definitions.Clone();
+            m_ConquestResearch = conquest;
+            m_CombinedResearchMask = 0;
+            for (int i = 0; i < m_ResearchCatalog.Length; i++)
+            {
+                ref var technology = ref m_ResearchCatalog[i];
+                if (technology.Combined) m_CombinedResearchMask |= 1UL << i;
+                if (!conquest) continue;
+                if (technology.Id is "economy_road" or "economy_dusk" or "giant_axe" or "adrenaline_rush" or "battle_workers")
+                {
+                    // Keep a progression route open when army upkeep has exhausted nearby gold.
+                    technology.Wood = (int)Math.Min(int.MaxValue, (long)ConquestResearchCost(technology.Wood, 75) + technology.Gold);
+                    technology.Gold = 0;
+                }
+                else
+                {
+                    technology.Wood = ConquestResearchCost(technology.Wood, technology.Combined ? 70 : 55);
+                    technology.Gold = ConquestResearchCost(technology.Gold, technology.Combined ? 50 : 35);
+                }
+                technology.Meat = ConquestResearchCost(technology.Meat, 50);
+            }
             m_ResearchDefinition = m_ResearchCatalog[FindTechnology(EconomyToolsId)]; m_ResearchConfigured = true;
         }
+        static int ConquestResearchCost(int price, int percent) => (int)(((long)price * percent + 99) / 100);
         public static void ValidateResearchCatalog(ResearchDefinition[] definitions)
         {
             if (definitions == null || definitions.Length == 0 || definitions.Length > 64)
@@ -167,12 +215,7 @@ namespace RTS.DOTS
             EntityManager.SetComponentData(WalletEntity, state);
             return ResearchResult.Started;
         }
-        bool HasCombinedTechnology()
-        {
-            foreach (var tech in m_ResearchCatalog)
-                if (tech.Combined && IsTechnologyUnlocked(tech.Id)) return true;
-            return false;
-        }
+        bool HasCombinedTechnology() => (Research.UnlockMask & m_CombinedResearchMask) != 0;
         bool CanResearch(Entity hall)
         {
             return EntityManager.Exists(hall) && EntityManager.HasComponent<GameplayDepot>(hall)

@@ -4,6 +4,8 @@
 
 [Chinh phạt đồn địch](Modules/Conquest/Architecture.md) — trận mới, quân đồn trú, xuất kích ban đêm, tài nguyên quý và checkpoint v4.
 
+[Nhịp nghiên cứu trong Conquest](Modules/Progression/ConquestResearchBalance.md) — giá nghiên cứu, các cấp công thành và điều kiện phá khiên thành trì.
+
 **22/12 — [Hướng dẫn đầu trận](Modules/Tutorial/Architecture.md)** gồm lựa chọn theo trận, tám bước tương tác, lưu tiến độ, gợi ý theo tình huống và kiểm thử seed 1543.
 
 **13/12 — [Cây công nghệ 50 node](Modules/Progression/EvolutionTree.md)** bổ sung 30 nâng cấp thường, 5 lựa chọn kết hợp, nền Liquid và checkpoint phiên bản 3. [Chỉnh giao diện bằng prefab và kiểm thử](Modules/Progression/ResearchTreeUI.md).

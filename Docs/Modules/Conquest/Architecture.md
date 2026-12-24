@@ -4,6 +4,8 @@
 
 Trận mới trong ProceduralGame dùng Conquest. Người chơi vừa giữ Town Hall vừa phá toàn bộ lõi địch. Mỗi đồn bị hạ ngừng tuyển và không gửi quân mới. Lực lượng đã xuất phát vẫn chiến đấu đến sáng. Lính còn sống có thể canh phế tích. Nếu mất Town Hall cuối cùng cùng lúc hạ lõi cuối thì xử thua. Survival vẫn dùng lịch TacticalNightPlan và thắng sau năm đêm.
 
+Lõi thành trì được bảo hộ đến khi người chơi hoàn tất 18 node, gồm một node kết hợp. Các mốc 6, 12 và 18 tăng sát thương công thành và khả năng sống sót của quân. [Cân bằng cây công nghệ và kết quả theo seed](../Progression/ConquestResearchBalance.md)
+
 ## Dữ liệu và tích hợp
 
 GameSceneCompositionRoot chọn chế độ trước khi tạo đồng hồ và giao diện. Bản sao DayNightCycleDefinition riêng có ngày 120 giây, hoàng hôn 30 giây và đêm 60 giây. Không sửa asset gốc. Sau BindScene, EnemyWaveManager.InitializeOutposts lấy vùng ngoài từ StrategicLayout, mỗi vùng một đồn. Four Frontiers có bốn vùng ngoài xoay theo seed. Tâm vùng có đường nối về Start, được điều chỉnh tới vị trí vừa bán kính lõi trên lưới thực tế.

@@ -4,6 +4,7 @@ using RTS.DOTS;
 public interface IResearchService
 {
     PlayerResearch State { get; }
+    ConquestResearchProgress ConquestProgress { get; }
     float Duration { get; }
     ResearchDefinition Definition { get; }
     ResearchDefinition GetDefinition(string id);
@@ -24,6 +25,7 @@ public sealed class ResearchService : IResearchService
         m_Bridge = bridge;
     }
     public PlayerResearch State => m_Bridge.Gameplay.Research;
+    public ConquestResearchProgress ConquestProgress => m_Bridge.Gameplay.ConquestResearch;
     public float Duration => m_Bridge.Gameplay.ResearchDuration;
     public ResearchDefinition Definition => m_Bridge.Gameplay.ResearchSettings;
     public ResearchDefinition GetDefinition(string id) => m_Bridge.Gameplay.GetResearchDefinition(id);

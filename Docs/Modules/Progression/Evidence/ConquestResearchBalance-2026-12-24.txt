@@ -1,0 +1,262 @@
+# Conquest research balance, Unity Editor, timeScale=21
+
+## Final tuning: wood-funded research available
+seed=0, policy=research-first, gatherOnImpact=True, nodes=50, combined=8
+t=0.0 day=1 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=3 army=1+0+0 wallet=100/100/100 nodes=0 shield=True
+build=BuildBarrackAction at t=0.0 position=(-9.00, -6.00, 0.00)
+t=120.3 day=1 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=6 army=2+0+0 wallet=150/16/2 nodes=0 shield=True
+t=150.8 day=1 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=150/52/2 nodes=1 shield=True
+t=211.0 day=2 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=150/52/2 nodes=1 shield=True
+build=BuildArcheryRangeAction at t=211.0 position=(-19.00, -7.00, 0.00)
+t=331.8 day=2 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=146/36/2 nodes=2 shield=True
+t=363.2 day=2 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=166/96/2 nodes=2 shield=True
+t=424.4 day=3 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=166/96/2 nodes=2 shield=True
+t=544.8 day=3 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=199/111/24 nodes=3 shield=True
+t=575.3 day=3 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=8 army=3+0+1 wallet=196/113/38 nodes=4 shield=True
+t=637.5 day=4 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=9 army=4+0+2 wallet=196/93/1 nodes=4 shield=True
+rally t=748.6 target=1 position=float2(-51.5f, -1.5f)
+t=758.8 day=4 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=11 army=4+0+3 wallet=234/112/11 nodes=5 shield=True
+t=789.1 day=4 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=11 army=4+0+3 wallet=264/122/55 nodes=5 shield=True
+t=849.8 day=5 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=760,2=1600,3=1600,4=3000] hall=1200 workers=11 army=5+0+5 wallet=217/64/20 nodes=6 shield=True
+t=945.3 day=5 phase=Day phaseSeconds=95.6 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=5+0+6 wallet=267/74/17 nodes=6 shield=True
+build=BuildStoragePitAction at t=945.3 position=(32.00, 40.00, 0.00)
+rally t=949.0 target=3 position=float2(26.5f, -3.5f)
+t=971.0 day=5 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=6+0+6 wallet=235/19/28 nodes=7 shield=True
+t=1006.9 day=5 phase=Night phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=7+0+7 wallet=255/64/16 nodes=7 shield=True
+t=1068.0 day=6 phase=Day phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=7+0+8 wallet=255/64/16 nodes=7 shield=True
+t=1189.2 day=6 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1348,4=3000] hall=1200 workers=11 army=8+0+9 wallet=308/63/21 nodes=8 shield=True
+firstArcher day=6 phase=Dusk t=1196.7
+t=1221.9 day=6 phase=Night phaseSeconds=0.0 outcome=Running cores=[2=1600,3=948,4=3000] hall=1200 workers=11 army=9+1+9 wallet=348/98/19 nodes=8 shield=True
+t=1270.6 day=6 phase=Night phaseSeconds=48.7 outcome=Running cores=[2=1600,4=3000] hall=1200 workers=11 army=9+2+9 wallet=278/60/19 nodes=9 shield=True
+rally t=1273.3 target=2 position=float2(-8.5f, -42.5f)
+t=1282.6 day=7 phase=Day phaseSeconds=0.0 outcome=Running cores=[2=1600,4=3000] hall=1200 workers=11 army=9+2+9 wallet=278/60/19 nodes=9 shield=True
+t=1403.8 day=7 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[2=1600,4=3000] hall=1200 workers=11 army=10+3+9 wallet=368/97/32 nodes=9 shield=True
+t=1434.3 day=7 phase=Night phaseSeconds=0.0 outcome=Running cores=[2=1600,4=3000] hall=1200 workers=11 army=11+4+9 wallet=342/151/30 nodes=10 shield=True
+t=1495.0 day=8 phase=Day phaseSeconds=0.0 outcome=Running cores=[2=1056,4=3000] hall=1200 workers=11 army=12+5+9 wallet=342/131/5 nodes=10 shield=True
+t=1518.3 day=8 phase=Day phaseSeconds=23.3 outcome=Running cores=[4=3000] hall=1200 workers=11 army=12+5+9 wallet=342/131/5 nodes=10 shield=True
+rally t=1518.3 target=4 position=float2(-10.5f, 35.5f)
+t=1615.7 day=8 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=11+6+9 wallet=365/191/45 nodes=11 shield=True
+t=1646.4 day=8 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=10 army=11+7+9 wallet=395/191/56 nodes=11 shield=True
+t=1706.7 day=9 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=12+5+9 wallet=343/148/23 nodes=12 shield=True
+t=1827.5 day=9 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=10 army=11+7+9 wallet=433/103/53 nodes=12 shield=True
+t=1857.9 day=9 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=11+7+9 wallet=481/70/74 nodes=13 shield=True
+t=1919.0 day=10 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=10+7+9 wallet=481/30/24 nodes=13 shield=True
+t=2039.7 day=10 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=10 army=8+7+9 wallet=550/19/115 nodes=14 shield=True
+t=2070.5 day=10 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=8+7+9 wallet=580/29/113 nodes=14 shield=True
+t=2131.6 day=11 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=8+7+9 wallet=549/15/113 nodes=15 shield=True
+t=2252.5 day=11 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=9 army=8+7+9 wallet=631/8/158 nodes=16 shield=True
+t=2283.8 day=11 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=10 army=7+7+9 wallet=671/8/169 nodes=16 shield=True
+t=2344.1 day=12 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=6+7+9 wallet=592/8/169 nodes=17 shield=True
+shieldDown t=2425.0 day=12 phase=Day nodes=18
+t=2464.3 day=12 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=228] hall=1200 workers=9 army=5+7+9 wallet=732/8/214 nodes=18 shield=False
+t=2468.5 day=12 phase=Dusk phaseSeconds=4.2 outcome=Running cores=[] hall=1200 workers=9 army=5+7+9 wallet=732/8/214 nodes=18 shield=False
+t=2468.5 day=12 phase=Dusk phaseSeconds=4.2 outcome=Victory cores=[] hall=1200 workers=9 army=5+7+9 wallet=732/8/243 nodes=18 shield=False
+unlocked=economy_tools,economy_cargo,military_archery,military_training,expansion_tower,economy_road,economy_dusk,military_hold,military_volley,triple_shot,arcane_split,arcane_giant,titan_blood,wide_slash,blade_wave,giant_spear,golden_fever,army_of_giants
+locked=expansion_fortify,expansion_beacon,expansion_supply,combo_ammo,combo_focus,combo_rations,piercing_arrow,ricochet,explosive_arrow,arrow_rain,chain_magic,gravity_orb,magic_nova,earth_splitter,berserker,skewer,phantom_spear,impaling_charge,shockwave,twin_turret,giant_ballista,frost_tower,thunder_tower,overdrive,giant_axe,treasure_hunter,adrenaline_rush,battle_workers,arcane_cataclysm,endless_barrage,crimson_legion,natures_wrath
+wall=132.9
+
+seed=1, policy=research-first, gatherOnImpact=True, nodes=50, combined=8
+t=0.0 day=1 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=3 army=1+0+0 wallet=100/100/100 nodes=0 shield=True
+build=BuildBarrackAction at t=0.0 position=(-9.00, -6.00, 0.00)
+t=125.1 day=1 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=5 army=1+0+0 wallet=90/36/39 nodes=0 shield=True
+t=155.5 day=1 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=6 army=2+0+0 wallet=130/16/2 nodes=0 shield=True
+t=216.4 day=2 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=110/12/2 nodes=1 shield=True
+build=BuildArcheryRangeAction at t=285.6 position=(-18.00, -3.00, 0.00)
+t=336.6 day=2 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=46/56/2 nodes=2 shield=True
+t=367.4 day=2 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=46/96/2 nodes=2 shield=True
+t=427.7 day=3 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=46/96/2 nodes=2 shield=True
+t=547.8 day=3 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=19/136/5 nodes=3 shield=True
+t=578.4 day=3 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=19/166/5 nodes=3 shield=True
+t=639.9 day=4 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=8 army=3+0+0 wallet=19/166/5 nodes=4 shield=True
+t=760.7 day=4 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=9 army=3+0+0 wallet=87/168/4 nodes=4 shield=True
+t=791.5 day=4 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=9 army=3+0+1 wallet=87/228/4 nodes=4 shield=True
+t=852.5 day=5 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=9 army=3+0+1 wallet=59/221/4 nodes=5 shield=True
+t=972.6 day=5 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=10 army=3+0+1 wallet=149/216/1 nodes=5 shield=True
+t=1004.0 day=5 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=10 army=4+0+2 wallet=136/218/0 nodes=6 shield=True
+firstArcher day=5 phase=Night t=1054.3
+t=1064.8 day=6 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=11 army=5+1+2 wallet=136/218/0 nodes=6 shield=True
+rally t=1064.8 target=1 position=float2(-10.5f, 35.5f)
+t=1185.8 day=6 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=11 army=5+1+2 wallet=146/273/32 nodes=6 shield=True
+t=1217.0 day=6 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=11 army=5+1+2 wallet=134/262/32 nodes=7 shield=True
+t=1279.0 day=7 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=560,2=1600,3=1600,4=3000] hall=1200 workers=11 army=6+2+3 wallet=124/237/7 nodes=7 shield=True
+t=1374.0 day=7 phase=Day phaseSeconds=94.9 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=6+2+3 wallet=97/299/49 nodes=8 shield=True
+build=BuildStoragePitAction at t=1374.0 position=(-69.00, -22.00, 0.00)
+rally t=1378.1 target=3 position=float2(-9.5f, -43.5f)
+t=1399.2 day=7 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=6+3+3 wallet=47/239/14 nodes=8 shield=True
+t=1429.4 day=7 phase=Night phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=7+3+3 wallet=107/219/35 nodes=8 shield=True
+t=1490.6 day=8 phase=Day phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=8+3+5 wallet=107/174/0 nodes=8 shield=True
+t=1615.5 day=8 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=8+3+5 wallet=154/188/32 nodes=9 shield=True
+t=1646.0 day=8 phase=Night phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=9+3+6 wallet=142/103/8 nodes=10 shield=True
+t=1707.7 day=9 phase=Day phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1080,4=3000] hall=1200 workers=11 army=10+3+7 wallet=142/103/8 nodes=10 shield=True
+t=1818.6 day=9 phase=Day phaseSeconds=110.9 outcome=Running cores=[2=1600,4=3000] hall=1200 workers=11 army=10+3+7 wallet=218/118/50 nodes=10 shield=True
+rally t=1818.6 target=2 position=float2(-51.5f, -4.5f)
+t=1827.9 day=9 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[2=1600,4=3000] hall=1200 workers=11 army=10+3+7 wallet=218/118/50 nodes=10 shield=True
+t=1858.6 day=9 phase=Night phaseSeconds=0.0 outcome=Running cores=[2=1600,4=3000] hall=1200 workers=11 army=11+4+7 wallet=248/53/13 nodes=10 shield=True
+t=1920.7 day=10 phase=Day phaseSeconds=0.0 outcome=Running cores=[2=1600,4=3000] hall=1200 workers=11 army=10+4+8 wallet=178/15/13 nodes=11 shield=True
+t=2040.7 day=10 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[2=1600,4=3000] hall=1200 workers=11 army=10+4+8 wallet=248/70/7 nodes=11 shield=True
+t=2070.9 day=10 phase=Night phaseSeconds=0.0 outcome=Running cores=[2=1304,4=3000] hall=1200 workers=11 army=10+5+8 wallet=238/45/5 nodes=11 shield=True
+t=2116.2 day=10 phase=Night phaseSeconds=45.3 outcome=Running cores=[4=3000] hall=1200 workers=11 army=11+6+8 wallet=202/34/5 nodes=12 shield=True
+rally t=2116.2 target=4 position=float2(26.5f, -3.5f)
+t=2131.4 day=11 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=11+6+8 wallet=202/34/5 nodes=12 shield=True
+t=2253.2 day=11 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=12+7+8 wallet=205/50/12 nodes=13 shield=True
+t=2285.2 day=11 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=10 army=12+7+9 wallet=225/110/104 nodes=13 shield=True
+t=2346.1 day=12 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=12+7+9 wallet=225/110/92 nodes=13 shield=True
+t=2466.2 day=12 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=12+7+9 wallet=213/123/176 nodes=14 shield=True
+t=2496.8 day=12 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=10 army=10+7+9 wallet=243/103/208 nodes=14 shield=True
+t=2557.3 day=13 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=10 army=9+7+9 wallet=212/72/171 nodes=15 shield=True
+t=2678.5 day=13 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=9 army=8+7+9 wallet=201/18/201 nodes=16 shield=True
+t=2709.8 day=13 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=10 army=8+7+9 wallet=231/18/235 nodes=16 shield=True
+t=2770.7 day=14 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=8+7+9 wallet=195/2/235 nodes=17 shield=True
+shieldDown t=2891.5 day=14 phase=Dusk nodes=18
+t=2891.5 day=14 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=2944] hall=1200 workers=10 army=8+7+9 wallet=225/2/292 nodes=18 shield=False
+t=2923.0 day=14 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=1414] hall=1200 workers=11 army=8+7+9 wallet=245/2/361 nodes=18 shield=False
+t=2945.8 day=14 phase=Night phaseSeconds=22.8 outcome=Running cores=[] hall=1200 workers=11 army=8+7+9 wallet=245/2/361 nodes=18 shield=False
+t=2945.8 day=14 phase=Night phaseSeconds=22.8 outcome=Victory cores=[] hall=1200 workers=11 army=8+7+9 wallet=245/2/361 nodes=18 shield=False
+unlocked=economy_tools,economy_cargo,military_archery,military_training,expansion_tower,economy_road,military_hold,military_volley,triple_shot,arcane_split,arcane_giant,titan_blood,wide_slash,blade_wave,earth_splitter,giant_spear,golden_fever,army_of_giants
+locked=expansion_fortify,economy_dusk,expansion_beacon,expansion_supply,combo_ammo,combo_focus,combo_rations,piercing_arrow,ricochet,explosive_arrow,arrow_rain,chain_magic,gravity_orb,magic_nova,berserker,skewer,phantom_spear,impaling_charge,shockwave,twin_turret,giant_ballista,frost_tower,thunder_tower,overdrive,giant_axe,treasure_hunter,adrenaline_rush,battle_workers,arcane_cataclysm,endless_barrage,crimson_legion,natures_wrath
+wall=159.5
+
+seed=1543, policy=research-first, gatherOnImpact=True, nodes=50, combined=8
+t=0.0 day=1 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=3 army=1+0+0 wallet=100/100/100 nodes=0 shield=True
+build=BuildBarrackAction at t=0.0 position=(-9.00, -6.00, 0.00)
+t=122.3 day=1 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=4 army=1+0+0 wallet=70/56/76 nodes=0 shield=True
+t=153.1 day=1 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=5 army=1+0+0 wallet=130/36/39 nodes=0 shield=True
+t=213.7 day=2 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=110/12/2 nodes=1 shield=True
+build=BuildArcheryRangeAction at t=297.9 position=(-25.00, -4.00, 0.00)
+t=334.0 day=2 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=46/56/2 nodes=2 shield=True
+t=364.2 day=2 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=106/56/2 nodes=2 shield=True
+t=424.4 day=3 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=106/56/2 nodes=2 shield=True
+t=544.9 day=3 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=79/76/11 nodes=3 shield=True
+t=575.1 day=3 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=8 army=4+0+0 wallet=139/136/22 nodes=3 shield=True
+t=635.4 day=4 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=10 army=4+0+0 wallet=106/123/2 nodes=4 shield=True
+t=756.4 day=4 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=11 army=5+0+0 wallet=194/102/55 nodes=5 shield=True
+t=788.2 day=4 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=11 army=5+0+0 wallet=224/102/78 nodes=5 shield=True
+t=849.5 day=5 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=11 army=7+0+0 wallet=177/69/53 nodes=6 shield=True
+rally t=849.5 target=1 position=float2(-10.5f, 35.5f)
+t=970.0 day=5 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=11 army=10+0+0 wallet=262/109/83 nodes=7 shield=True
+t=1003.4 day=5 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=11 army=10+0+0 wallet=302/172/127 nodes=7 shield=True
+t=1064.1 day=6 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=512,2=1600,3=1600,4=3000] hall=1200 workers=11 army=12+0+0 wallet=302/152/102 nodes=7 shield=True
+t=1158.6 day=6 phase=Day phaseSeconds=94.5 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=12+0+0 wallet=285/261/194 nodes=8 shield=True
+rally t=1160.0 target=3 position=float2(-9.5f, -43.5f)
+t=1184.2 day=6 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=12+0+0 wallet=315/291/194 nodes=8 shield=True
+t=1216.0 day=6 phase=Night phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=12+0+0 wallet=345/408/263 nodes=8 shield=True
+t=1276.8 day=7 phase=Day phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=12+0+0 wallet=275/370/263 nodes=9 shield=True
+t=1396.9 day=7 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=12+0+0 wallet=369/490/355 nodes=9 shield=True
+t=1431.4 day=7 phase=Night phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=12+0+0 wallet=443/490/355 nodes=10 shield=True
+t=1491.5 day=8 phase=Day phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=12+0+0 wallet=407/479/355 nodes=10 shield=True
+build=BuildStoragePitAction at t=1570.0 position=(27.00, 21.00, 0.00)
+t=1611.5 day=8 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1288,4=3000] hall=1200 workers=11 army=12+0+0 wallet=425/525/412 nodes=11 shield=True
+t=1641.6 day=8 phase=Night phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1216,4=3000] hall=1200 workers=11 army=12+0+1 wallet=455/510/400 nodes=11 shield=True
+t=1702.8 day=9 phase=Day phaseSeconds=0.0 outcome=Running cores=[2=1600,3=820,4=3000] hall=1200 workers=11 army=11+0+3 wallet=413/402/322 nodes=12 shield=True
+t=1823.3 day=9 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[2=1600,3=373,4=3000] hall=1200 workers=11 army=10+0+6 wallet=573/346/234 nodes=12 shield=True
+t=1857.0 day=9 phase=Night phaseSeconds=0.0 outcome=Running cores=[2=1600,3=79,4=3000] hall=1200 workers=11 army=11+0+7 wallet=593/281/220 nodes=12 shield=True
+t=1866.0 day=9 phase=Night phaseSeconds=8.9 outcome=Running cores=[2=1600,4=3000] hall=1200 workers=11 army=11+0+7 wallet=551/268/220 nodes=13 shield=True
+rally t=1866.0 target=2 position=float2(-51.5f, -0.5f)
+t=1917.3 day=10 phase=Day phaseSeconds=0.0 outcome=Running cores=[2=1600,4=3000] hall=1200 workers=11 army=10+0+9 wallet=541/158/110 nodes=13 shield=True
+firstArcher day=10 phase=Day t=1944.7
+t=2037.5 day=10 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[2=1540,4=3000] hall=1200 workers=11 army=12+3+9 wallet=566/52/102 nodes=14 shield=True
+t=2068.3 day=10 phase=Night phaseSeconds=0.0 outcome=Running cores=[2=1381,4=3000] hall=1200 workers=11 army=12+3+9 wallet=640/112/102 nodes=14 shield=True
+t=2113.2 day=10 phase=Night phaseSeconds=44.9 outcome=Running cores=[4=3000] hall=1200 workers=11 army=11+5+9 wallet=620/42/27 nodes=14 shield=True
+rally t=2113.2 target=4 position=float2(26.5f, -3.5f)
+t=2129.0 day=11 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=9 army=11+5+9 wallet=589/28/15 nodes=15 shield=True
+t=2249.4 day=11 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=9 army=11+7+9 wallet=663/147/33 nodes=16 shield=True
+t=2280.7 day=11 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=10 army=11+7+9 wallet=693/218/65 nodes=16 shield=True
+t=2342.1 day=12 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=12+7+9 wallet=693/198/40 nodes=17 shield=True
+t=2462.1 day=12 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=12+7+9 wallet=795/281/178 nodes=17 shield=True
+shieldDown t=2465.4 day=12 phase=Dusk nodes=18
+t=2492.3 day=12 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=508] hall=1200 workers=11 army=12+7+9 wallet=772/258/247 nodes=18 shield=False
+t=2502.6 day=12 phase=Night phaseSeconds=10.3 outcome=Running cores=[] hall=1200 workers=11 army=12+7+9 wallet=772/258/247 nodes=18 shield=False
+t=2502.6 day=12 phase=Night phaseSeconds=10.3 outcome=Victory cores=[] hall=1200 workers=11 army=12+7+9 wallet=772/258/247 nodes=18 shield=False
+unlocked=economy_tools,economy_cargo,military_archery,military_training,expansion_tower,economy_road,military_hold,military_volley,triple_shot,arcane_split,arcane_giant,titan_blood,wide_slash,blade_wave,earth_splitter,giant_spear,golden_fever,army_of_giants
+locked=expansion_fortify,economy_dusk,expansion_beacon,expansion_supply,combo_ammo,combo_focus,combo_rations,piercing_arrow,ricochet,explosive_arrow,arrow_rain,chain_magic,gravity_orb,magic_nova,berserker,skewer,phantom_spear,impaling_charge,shockwave,twin_turret,giant_ballista,frost_tower,thunder_tower,overdrive,giant_axe,treasure_hunter,adrenaline_rush,battle_workers,arcane_cataclysm,endless_barrage,crimson_legion,natures_wrath
+wall=134.5
+
+seed=0, policy=low-research, gatherOnImpact=True, nodes=50, combined=8
+t=0.0 day=1 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=3 army=1+0+0 wallet=100/100/100 nodes=0 shield=True
+build=BuildBarrackAction at t=0.0 position=(-9.00, -6.00, 0.00)
+t=120.8 day=1 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=6 army=2+0+0 wallet=130/16/2 nodes=0 shield=True
+t=151.1 day=1 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=6 army=3+0+0 wallet=150/56/2 nodes=0 shield=True
+t=212.6 day=2 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=130/52/2 nodes=1 shield=True
+build=BuildArcheryRangeAction at t=214.6 position=(-1.00, -12.00, 0.00)
+t=332.9 day=2 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=46/36/2 nodes=2 shield=True
+t=363.4 day=2 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=86/56/2 nodes=2 shield=True
+t=424.6 day=3 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=86/56/2 nodes=2 shield=True
+t=545.2 day=3 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=7 army=3+0+0 wallet=119/102/1 nodes=3 shield=True
+t=575.3 day=3 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=8 army=3+0+1 wallet=146/119/27 nodes=4 shield=True
+firstArcher day=3 phase=Night t=612.6
+t=635.4 day=4 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=9 army=3+1+1 wallet=136/94/2 nodes=4 shield=True
+t=756.1 day=4 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=10 army=3+1+2 wallet=164/92/31 nodes=5 shield=True
+t=792.1 day=4 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=11 army=4+2+2 wallet=173/87/17 nodes=5 shield=True
+t=853.2 day=5 phase=Day phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=11 army=5+2+3 wallet=126/74/17 nodes=6 shield=True
+rally t=855.0 target=1 position=float2(-51.5f, -1.5f)
+t=973.5 day=5 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[1=800,2=1600,3=1600,4=3000] hall=1200 workers=11 army=6+3+4 wallet=227/39/56 nodes=7 shield=True
+t=1005.2 day=5 phase=Night phaseSeconds=0.0 outcome=Running cores=[1=496,2=1600,3=1600,4=3000] hall=1200 workers=11 army=7+3+4 wallet=227/79/100 nodes=7 shield=True
+t=1028.1 day=5 phase=Night phaseSeconds=22.8 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=7+3+5 wallet=227/34/65 nodes=7 shield=True
+rally t=1032.2 target=3 position=float2(26.5f, -3.5f)
+t=1066.3 day=6 phase=Day phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=8+3+6 wallet=227/14/40 nodes=7 shield=True
+build=BuildStoragePitAction at t=1125.9 position=(32.00, 40.00, 0.00)
+t=1187.7 day=6 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1600,4=3000] hall=1200 workers=11 army=10+3+7 wallet=177/4/93 nodes=7 shield=True
+t=1218.8 day=6 phase=Night phaseSeconds=0.0 outcome=Running cores=[2=1600,3=1556,4=3000] hall=1200 workers=11 army=11+3+7 wallet=167/99/137 nodes=7 shield=True
+t=1272.9 day=6 phase=Night phaseSeconds=54.1 outcome=Running cores=[2=1600,4=3000] hall=1200 workers=11 army=12+4+8 wallet=167/34/77 nodes=7 shield=True
+rally t=1272.9 target=2 position=float2(-8.5f, -42.5f)
+t=1280.2 day=7 phase=Day phaseSeconds=0.0 outcome=Running cores=[2=1600,4=3000] hall=1200 workers=11 army=12+4+8 wallet=157/9/52 nodes=7 shield=True
+t=1401.7 day=7 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[2=1600,4=3000] hall=1200 workers=11 army=12+6+8 wallet=147/69/130 nodes=7 shield=True
+t=1432.6 day=7 phase=Night phaseSeconds=0.0 outcome=Running cores=[2=1600,4=3000] hall=1200 workers=11 army=12+6+8 wallet=177/99/176 nodes=7 shield=True
+t=1493.3 day=8 phase=Day phaseSeconds=0.0 outcome=Running cores=[2=1120,4=3000] hall=1200 workers=11 army=11+6+9 wallet=167/54/126 nodes=7 shield=True
+t=1543.3 day=8 phase=Day phaseSeconds=50.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=12+7+9 wallet=167/54/126 nodes=7 shield=True
+rally t=1543.3 target=4 position=float2(-10.5f, 35.5f)
+t=1615.5 day=8 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=12+7+9 wallet=167/204/218 nodes=7 shield=True
+t=1649.0 day=8 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=10 army=12+7+9 wallet=167/204/252 nodes=7 shield=True
+t=1709.1 day=9 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=12+7+9 wallet=167/204/252 nodes=7 shield=True
+t=1829.2 day=9 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=10 army=12+7+9 wallet=197/304/330 nodes=7 shield=True
+t=1860.7 day=9 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=12+7+9 wallet=197/304/376 nodes=7 shield=True
+t=1921.5 day=10 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=11+7+9 wallet=197/284/351 nodes=7 shield=True
+t=2041.7 day=10 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=8 army=8+7+9 wallet=197/224/402 nodes=7 shield=True
+t=2071.8 day=10 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=9 army=8+7+9 wallet=227/224/436 nodes=7 shield=True
+t=2132.9 day=11 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=9+7+9 wallet=227/139/339 nodes=7 shield=True
+t=2253.5 day=11 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=10 army=11+7+9 wallet=247/79/390 nodes=7 shield=True
+t=2284.9 day=11 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=10+7+9 wallet=247/79/413 nodes=7 shield=True
+t=2346.3 day=12 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=9+7+9 wallet=247/39/363 nodes=7 shield=True
+t=2466.3 day=12 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=10 army=11+7+9 wallet=247/19/464 nodes=7 shield=True
+t=2496.8 day=12 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=11+7+9 wallet=277/19/487 nodes=7 shield=True
+t=2557.0 day=13 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=10+7+9 wallet=277/19/487 nodes=7 shield=True
+t=2677.0 day=13 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=10 army=8+7+9 wallet=307/19/636 nodes=7 shield=True
+t=2708.0 day=13 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=8+7+9 wallet=307/89/634 nodes=7 shield=True
+t=2769.7 day=14 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=9+7+9 wallet=307/49/584 nodes=7 shield=True
+t=2890.5 day=14 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=12+7+9 wallet=337/159/683 nodes=7 shield=True
+t=2920.9 day=14 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=12+7+9 wallet=367/249/729 nodes=7 shield=True
+t=2982.2 day=15 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=12+7+9 wallet=367/249/729 nodes=7 shield=True
+t=3103.5 day=15 phase=Dusk phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=10 army=12+7+9 wallet=417/309/878 nodes=7 shield=True
+t=3133.8 day=15 phase=Night phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=11+7+9 wallet=447/319/899 nodes=7 shield=True
+t=3193.8 day=16 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=11+7+9 wallet=447/299/874 nodes=7 shield=True
+unlocked=economy_tools,economy_cargo,military_archery,economy_road,military_hold,titan_blood,wide_slash
+locked=military_training,expansion_tower,expansion_fortify,economy_dusk,military_volley,expansion_beacon,expansion_supply,combo_ammo,combo_focus,combo_rations,triple_shot,piercing_arrow,ricochet,explosive_arrow,arrow_rain,arcane_split,chain_magic,arcane_giant,gravity_orb,magic_nova,blade_wave,earth_splitter,berserker,giant_spear,skewer,phantom_spear,impaling_charge,shockwave,twin_turret,giant_ballista,frost_tower,thunder_tower,overdrive,giant_axe,golden_fever,treasure_hunter,adrenaline_rush,battle_workers,army_of_giants,arcane_cataclysm,endless_barrage,crimson_legion,natures_wrath
+wall=171.2
+
+## Live control observation
+day=9 Night 7.1; cores=4=3000 army=WarriorUnit:12,RangerUnit:7,MonkUnit:9 rank=1 shield=True attackingCore=10 result=Running nodeCount=7 wallet=197/304/376;
+
+## Preliminary tuning before wood-funded research
+Trial with the 12-node ward:
+shieldDown t=1701.4 day=9 phase=Day nodes=12
+t=1759.2 day=9 phase=Day phaseSeconds=57.9 outcome=Victory cores=[] hall=1200 workers=11 army=12+7+9 wallet=411/28/114 nodes=12 shield=False
+wall=98.8
+
+Trial with the 18-node ward and training-first spending:
+t=3828.5 day=19 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=10 army=11+1+7 wallet=459/9/1268 nodes=16 shield=True
+wall=197.6
+
+Trial with the 18-node ward and research-first spending:
+seed=0
+shieldDown t=2694.7 day=13 phase=Dusk nodes=18
+t=2734.0 day=13 phase=Night phaseSeconds=22.1 outcome=Victory cores=[] hall=1200 workers=11 army=10+7+9 wallet=992/11/1098 nodes=18 shield=False
+wall=150.9
+
+seed=1
+t=3841.3 day=19 phase=Day phaseSeconds=0.0 outcome=Running cores=[4=3000] hall=1200 workers=11 army=5+6+9 wallet=1273/0/1174 nodes=17 shield=True
+wall=218.0
+
+seed=1543
+shieldDown t=2704.9 day=13 phase=Dusk nodes=18
+t=2738.8 day=13 phase=Night phaseSeconds=32.3 outcome=Victory cores=[] hall=1200 workers=9 army=8+7+9 wallet=922/2/399 nodes=18 shield=False
+wall=144.7

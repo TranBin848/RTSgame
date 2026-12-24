@@ -397,12 +397,29 @@ namespace RTS.DOTS
         void ApplyDamage()
         {
             var gameplay = World.GetExistingSystemManaged<GameplaySimulationSystem>();
+            var research = gameplay?.ConquestResearch ?? default;
+            int rank = research.Rank;
             m_DamageTotals.Clear();
             m_DamageSources.Clear();
             m_HitDirections.Clear();
             while (m_Damage.TryDequeue(out var hit))
             {
                 if (!TryGetBody(hit.Target, out var body) || body.Faction < 0) continue;
+                if (research.Enabled && body.Faction == 1 && EntityManager.HasComponent<SwarmAgent>(hit.Target))
+                {
+                    var enemy = EntityManager.GetComponentData<SwarmAgent>(hit.Target);
+                    if (enemy.OutpostId == ConquestResearchProgress.StrongholdId && enemy.Order == OutpostOrder.Core && research.StrongholdProtected)
+                        continue;
+                    if (enemy.OutpostId > 0 && hit.Amount > 0 && rank > 0)
+                        hit.Amount = (int)math.round(hit.Amount * (1 + rank * ConquestResearchProgress.DamagePercentPerRank * .01f));
+                }
+                bool enemySource = hit.EnemyAttack != 0 || body.Faction == 0 && EntityManager.HasComponent<SwarmAgent>(hit.Source);
+                if (rank > 0 && body.Faction == 0 && enemySource && hit.Amount > 0 && EntityManager.HasComponent<GameplayActor>(hit.Target))
+                {
+                    var kind = EntityManager.GetComponentData<GameplayActor>(hit.Target).Kind;
+                    if (kind is GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Monk)
+                        hit.Amount = math.max(1, (int)math.round(hit.Amount * (1 - rank * ConquestResearchProgress.ProtectionPercentPerRank * .01f)));
+                }
                 if (CapturePresentationImpacts && hit.Amount > 0 && body.Health > 0 && body.Targetable != 0 && m_PresentationImpacts.Count < 256)
                     m_PresentationImpacts.Enqueue(new PresentationImpact { Position = body.Position, Faction = body.Faction, Amount = hit.Amount, ExternalId = body.ExternalId });
                 if ((hit.Chill > 0 || hit.Pull > 0) && EntityManager.HasComponent<SwarmAgent>(hit.Target))
@@ -422,7 +439,6 @@ namespace RTS.DOTS
                 m_DamageTotals.TryGetValue(hit.Target, out int previous);
                 m_DamageTotals[hit.Target] = previous + hit.Amount;
                 m_DamageSources.TryAdd(hit.Target, hit.Source);
-                bool enemySource = hit.EnemyAttack != 0 || body.Faction == 0 && EntityManager.HasComponent<SwarmAgent>(hit.Source);
                 if ((body.Faction == 1 || body.Faction == 0 && enemySource) && body.Health > 0 && hit.Amount > 0)
                 {
                     float2 direction = hit.IncomingDirection;

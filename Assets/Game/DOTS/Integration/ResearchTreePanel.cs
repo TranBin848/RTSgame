@@ -252,7 +252,11 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
         UpdateLiquidProgress(count);
         RefreshTooltip();
         UpdateResources(m_Wallet, m_Game.Wood, m_Game.Gold, m_Game.Meat);
-        m_Overview.text = $"{count} / {m_Nodes.Count} technologies researched";
+        var conquest = m_Research.ConquestProgress;
+        m_Overview.text = conquest.Enabled
+            ? $"{count}/{m_Nodes.Count}  |  Siege +{conquest.Rank * ConquestResearchProgress.DamagePercentPerRank}%  |  " + (conquest.StrongholdProtected
+                ? $"Shield: {ConquestResearchProgress.StrongholdTechnologies} incl. 1 synergy" : "Stronghold exposed")
+            : $"{count} / {m_Nodes.Count} technologies researched";
         bool selectedDone = m_Research.IsUnlocked(m_Selected.Id), path = Prerequisite(m_Selected), enough = Affordable(m_Selected.Definition);
         bool selectedActive = active == m_Selected.Id;
         m_ProgressTrack.SetActive(selectedActive);

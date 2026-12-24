@@ -1065,6 +1065,86 @@ namespace RTS.DOTS.Tests
             Assert.That(m_Combat.TickCount,Is.EqualTo(combatTicks));
             Assert.That(EM.GetComponentData<CombatBody>(hall).Health,Is.EqualTo(100));
         }
+        [TestCase(false, 35, 10, 3)]
+        [TestCase(true, 20, 4, 2)]
+        public void ResearchPriceUsesMatchModeAndMatchesWalletDebit(bool conquest, int wood, int gold, int meat)
+        {
+            var definition = new ResearchDefinition
+            { Id = "economy_tools", Wood = 35, Gold = 10, Meat = 3, Duration = 20, WoodMultiplier = 1 };
+            m_Gameplay.ConfigureResearchCatalog(new[] { definition }, conquest);
+            var price = m_Gameplay.GetResearchDefinition(definition.Id);
+            Assert.That((price.Wood, price.Gold, price.Meat, price.Duration), Is.EqualTo((wood, gold, meat, 20f)));
+            m_Gameplay.AddResources(wood, gold, meat);
+            Assert.That(m_Gameplay.StartResearch(definition.Id, Building(new float2(15))), Is.EqualTo(ResearchResult.Started));
+            Assert.That((m_Gameplay.Wallet.Wood, m_Gameplay.Wallet.Gold, m_Gameplay.Wallet.Meat), Is.EqualTo((0, 0, 0)));
+        }
+
+        [Test]
+        public void ConquestCanResearchHaulRoadsWithWoodWhenGoldIsExhausted()
+        {
+            m_Gameplay.ConfigureResearchCatalog(new[]
+            {
+                new ResearchDefinition { Id = "economy_tools", WoodMultiplier = 1, Duration = .01f },
+                new ResearchDefinition { Id = "economy_road", Prerequisite = "economy_tools", Wood = 55, Gold = 25, WoodMultiplier = 1, Duration = .01f }
+            }, conquest: true);
+            var hall = Building(new float2(20));
+            Unlock("economy_tools", hall);
+            m_Gameplay.AddResources(67, 0, 0);
+            Assert.That(m_Gameplay.StartResearch("economy_road", hall), Is.EqualTo(ResearchResult.Started));
+            Tick();
+            Assert.That(m_Gameplay.IsTechnologyUnlocked("economy_road"), Is.True);
+            Assert.That(m_Gameplay.Wallet.Wood, Is.Zero);
+            Assert.That(m_Gameplay.Wallet.Gold, Is.Zero);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ConquestResearchRanksStrengthenCombatAndUnlockStrongholdOnlyWithSynergy(bool finishAtThreshold)
+        {
+            string[] normal = { "economy_tools", "economy_cargo", "military_archery", "military_training", "expansion_tower",
+                "expansion_fortify", "economy_road", "economy_dusk", "military_hold", "military_volley", "expansion_beacon", "expansion_supply",
+                "triple_shot", "piercing_arrow", "arcane_split", "chain_magic", "titan_blood", "giant_spear" };
+            var catalog = new System.Collections.Generic.List<ResearchDefinition>();
+            foreach (var id in normal) catalog.Add(new ResearchDefinition { Id = id, WoodMultiplier = 1, Duration = .01f });
+            catalog.Add(new ResearchDefinition { Id = "combo_ammo", Prerequisite = "economy_cargo", SecondPrerequisite = "expansion_beacon",
+                WoodMultiplier = 1, Duration = .01f });
+            m_Gameplay.ConfigureResearchCatalog(catalog.ToArray(), conquest: true);
+            var hall = Building(new float2(20));
+            var soldier = Actor(GameplayKind.Soldier, new float2(20, 21), 0);
+            var keep = Enemy(new float2(5));
+            var guard = Enemy(new float2(5, 6));
+            m_Combat.ConfigureOutpostRoutes(new[] { new float2(5), new float2(5), new float2(5), new float2(5) });
+            var coreAgent = EM.GetComponentData<SwarmAgent>(keep);
+            coreAgent.OutpostId = ConquestResearchProgress.StrongholdId; coreAgent.Order = OutpostOrder.Core;
+            EM.SetComponentData(keep, coreAgent);
+            var guardAgent = EM.GetComponentData<SwarmAgent>(guard);
+            guardAgent.OutpostId = ConquestResearchProgress.StrongholdId; guardAgent.Order = OutpostOrder.Guard;
+            EM.SetComponentData(guard, guardAgent);
+            var keepHealth = EM.GetComponentData<CombatBody>(keep).Health;
+            var guardHealth = EM.GetComponentData<CombatBody>(guard).Health;
+            var soldierHealth = EM.GetComponentData<CombatBody>(soldier).Health;
+            Assert.That(m_Gameplay.ConquestResearch.StrongholdProtected, Is.True);
+            int firstRank = ConquestResearchProgress.TechnologiesPerRank;
+            for (int i = 0; i < firstRank; i++) Unlock(normal[i], hall);
+            m_Combat.QueueDamage(keep, 1000, soldier);
+            m_Combat.QueueDamage(guard, 20, soldier);
+            m_Combat.QueueDamage(soldier, 20, guard);
+            Tick();
+            Assert.That(EM.GetComponentData<CombatBody>(keep).Health, Is.EqualTo(keepHealth));
+            Assert.That(EM.GetComponentData<CombatBody>(guard).Health, Is.EqualTo(guardHealth - 25));
+            Assert.That(EM.GetComponentData<CombatBody>(soldier).Health, Is.EqualTo(soldierHealth - 18));
+            int threshold = ConquestResearchProgress.StrongholdTechnologies;
+            for (int i = firstRank; i < threshold - 1; i++) Unlock(normal[i], hall);
+            if (!finishAtThreshold) Unlock(normal[threshold - 1], hall);
+            Assert.That(m_Gameplay.ConquestResearch.StrongholdProtected, Is.True);
+            Unlock("combo_ammo", hall);
+            Assert.That(m_Gameplay.ConquestResearch.Completed, Is.EqualTo(finishAtThreshold ? threshold : threshold + 1));
+            Assert.That(m_Gameplay.ConquestResearch.StrongholdProtected, Is.False);
+            m_Combat.QueueDamage(keep, 20, soldier);
+            Tick();
+            Assert.That(EM.GetComponentData<CombatBody>(keep).Health, Is.EqualTo(keepHealth - 35));
+        }
+
         [Test] public void ResearchCatalogPrerequisitesRejectWithoutDebitAndUnlockInAnyCatalogOrder()
         {
             var catalog=ResearchCatalog(); m_Gameplay.ConfigureResearchCatalog(catalog);
