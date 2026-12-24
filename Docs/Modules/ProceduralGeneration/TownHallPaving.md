@@ -4,7 +4,17 @@
 
 Thay vòng vàng ban đêm bằng họa tiết lát nền cố định quanh nhà chính. Đường liên vùng có bề mặt đất nện và rìa chuyển dần sang cỏ. Các lối đi và sân đá dùng họa tiết pixel được vẽ từ mã của dự án.
 
-## Đường đất nện và vệt xe
+## Mặt đất liền giữa đường
+
+Ở phiên bản trước, cỏ xuyên qua giữa hai vệt bánh xe. Sỏi tương phản cao, hạt sáng và năm mức alpha khiến đường trông rời rạc. `ProceduralMapPresentation.Paving.cs` hiện dùng khoảng cách tới trục gần nhất để giới hạn cỏ ở hai mép. Trong `PaintTrails`, hai lớp Perlin theo seed điều chỉnh màu đất và nửa bề rộng từ 0,39 đến 0,72 ô. Lớp nhiễu mịn thứ ba chỉ thay đổi màu. SmoothStep chuyển alpha từ 205 xuống 0 trên dải rộng 0,30 ô. Trong phạm vi 0,25 ô tính từ trục, đất luôn giữ alpha 205 trên nền hợp lệ. Vẫn dùng FilterMode.Point ở 16 pixel mỗi ô. Giữ nguyên đường đi, vòng đá và schema save.
+
+Đối chứng trong ProceduralGame bằng AsyncGPUReadback. Trên mỗi nhánh, lấy mẫu mỗi pixel từ 2 đến 40 ô cách tâm nhà. Với mỗi mặt cắt ngang rộng ±5 ô quanh trục gốc, đánh dấu đất khi alpha ≥ 128. Đếm riêng mặt cắt trống và mặt cắt có khoảng hở giữa pixel đất đầu và cuối. Phép đếm cũ chỉ phát hiện mặt cắt trống và chỉ đo trong sân.
+
+Ở seed 1, số mặt cắt có khe giảm từ 1.202/2.436 xuống 0/2.436. Trên bản cuối, cả 7.308 mặt cắt ở seed 0, 1 và 1543 đều có một dải đất liên tục, rộng 11–22 pixel. [Ảnh seed 1 ban ngày, tạm tắt fog](Evidence/PackedEarthDay1.png).
+
+Phép đo giới hạn ở bốn nhánh gần nhà, chưa bao gồm các góc xa và gateway. Chưa đo hiệu năng. Có thể so sánh CPU của PaintTrails trong Unity Profiler khi tải cùng seed.
+
+## Đường đất nện và vệt xe ở bản trước
 
 Trong `ProceduralMapPresentation.Paving.cs`, `PaintTrails` thay viền liền màu và mảng vàng phẳng bằng đường đất nâu ấm. Mỗi pixel lưu khoảng cách tới nhánh gần nhất trong phạm vi một ô. Hai lớp Perlin theo seed tạo các mảng đất rộng và mép cỏ lấn vào, với năm mức alpha và sỏi nhỏ. Hai vệt bánh xe cách tim đường khoảng 0,24 ô. Dải cỏ ở giữa xuất hiện ngắt quãng từ khoảng 1,6 đến 4 ô trở ra. Trục đường vẫn đi qua tâm nhà và bắt đầu uốn sau 2 ô. Tâm phần đất nhìn thấy có thể lệch nhẹ do mép cỏ hai bên khác nhau.
 

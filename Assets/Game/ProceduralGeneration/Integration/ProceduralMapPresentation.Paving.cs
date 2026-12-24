@@ -54,33 +54,18 @@ public sealed partial class ProceduralMapPresentation
             if (proximity[i] == 0) continue;
             int x = i % width, y = i / width;
             float distance = 1 - proximity[i] / 255f;
-            float patch = Mathf.PerlinNoise(seed + x * .063f, y * .057f);
-            float clump = Mathf.PerlinNoise(x * .19f, seed + y * .19f);
-            uint grain = GroundGrain(x, y, m_Map.Seed);
-            float chip = (grain & 255) / 255f - .5f;
-            float wear = .52f + (patch - .5f) * .54f + (clump - .5f) * .42f + chip * .13f - distance;
-            if (wear < -.17f) continue;
+            // Keep the tread continuous. Only the outer verge can expose grass.
+            float patch = Mathf.PerlinNoise(seed + x * .048f, y * .046f) - .5f;
+            float clump = Mathf.PerlinNoise(x * .115f, seed + y * .115f) - .5f;
+            float grit = Mathf.PerlinNoise(seed + x * .37f, y * .41f) - .5f;
+            float verge = Mathf.Clamp(.52f + patch * .38f + clump * .21f, .39f, .72f);
+            float earth = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(verge + .16f, verge - .14f, distance));
+            if (earth <= 0) continue;
 
-            // Let the original meadow show through between intermittent wheel marks.
-            float traffic = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1.6f, 4,
-                Vector2.Distance(new Vector2(x + .5f, y + .5f) / density, hallCell)));
-            float rut = Mathf.Abs(distance - .24f - (clump - .5f) * .14f);
-            float grass = Mathf.Clamp01((.16f - distance) * 8) * traffic
-                * Mathf.InverseLerp(.42f, .68f, Mathf.PerlinNoise(seed + x * .042f, 31 + y * .045f) + chip * .14f);
-            float earth = Mathf.InverseLerp(-.16f, .15f, wear) * (1 - grass);
-            if (earth < .18f) continue;
-            // Small, two-tone chips in the shoulder, aligned to the map's pixel grid.
-            if (distance > .32f && earth > .48f && GroundGrain(x / 2, y / 2, m_Map.Seed) % 39 == 0)
-            {
-                pixels[i] = (y & 1) == 0 ? new Color32(124, 97, 66, 206) : new Color32(221, 192, 139, 222);
-                continue;
-            }
-            int tone = Mathf.RoundToInt((clump - .5f) * 24 + (patch - .5f) * 18 + chip * 9);
-            if (rut < .09f) tone -= Mathf.RoundToInt(traffic * 14 * (1 - rut / .09f));
-            tone = Mathf.RoundToInt(tone / 7f) * 7;
-            if (GroundGrain(x / 2, y, m_Map.Seed) % 63 == 0) tone += 25;
-            pixels[i] = new Color32((byte)(191 + tone), (byte)(146 + tone), (byte)(94 + tone),
-                (byte)(Mathf.RoundToInt(earth * 5) * 48));
+            // Broad changes in the packed soil, with finer texture coming from the ground below.
+            int tone = Mathf.RoundToInt(patch * 27 + clump * 20 + grit * 24);
+            pixels[i] = new Color32((byte)(194 + tone), (byte)(140 + tone), (byte)(91 + tone),
+                (byte)Mathf.RoundToInt(earth * 205));
         }
         AddGroundOverlay("Four Frontiers dirt trails", pixels, width, height, m_Ground.CellToWorld(m_Origin), 1);
 
@@ -224,12 +209,5 @@ public sealed partial class ProceduralMapPresentation
         renderer.sprite = sprite;
         renderer.sortingOrder = order;
         return renderer;
-    }
-
-    static uint GroundGrain(int x, int y, int seed)
-    {
-        uint n = unchecked((uint)x * 0x9e3779b9u ^ (uint)y * 0x85ebca6bu ^ (uint)seed);
-        n = unchecked((n ^ (n >> 16)) * 0x7feb352du);
-        return n ^ (n >> 15);
     }
 }
