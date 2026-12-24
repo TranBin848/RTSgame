@@ -4,7 +4,30 @@
 
 Thay vòng vàng ban đêm bằng họa tiết lát nền cố định quanh nhà chính. Đường liên vùng có bề mặt đất nện và rìa chuyển dần sang cỏ. Các lối đi và sân đá dùng họa tiết pixel được vẽ từ mã của dự án.
 
-## Dữ liệu và luồng xử lý
+## Căn sân theo hình nhà và vùng sáng đầu trận
+
+Trước đây, tâm đường lấy theo ô Start, tâm vòng đá lấy theo collider và hai nhánh dọc có thể lệch tới hai ô do `StrategicLayout.Route` đi theo X trước. Hiện tại `GameSceneCompositionRoot` chờ đăng ký nhà xong, chuyển tâm `SpriteRenderer.bounds` sang `ProceduralMapPresentation.Paving.cs` để vẽ cả đường và đá. Thiếu nhà thì đường dùng Start, bỏ vòng đá.
+
+- Bốn đường thẳng tại sân, nửa rộng 0,59 ô. Từ 3,5 tới 8 ô, SmoothStep nối lại độ lệch của tuyến. Nhánh dọc nội suy X về trục của vùng đích. Trong vùng trống đầu trận cho phép đường đi trên cỏ ngoài mask Routes, bên ngoài phải khớp mask. Đường dùng mảng đất vàng với viền cỏ và hạt sáng thưa thay cho nhiễu từng pixel.
+- `FogOfWarManager.StructureVisionMidpoint` lấy giữa dải chuyển sáng của công trình, hiện là 5 − 1,5/2 = 4,25 ô. Một vòng đá có mặt sáng, cạnh xanh xám và đá nhỏ xen kẽ thay cho hai vòng trước. `UpdatePavingLight` tăng sáng và làm ấm màu đá theo `StructureNightLighting.EvaluateStrength` lúc chạng vạng, giảm trong 8% cuối đêm. Đá vẫn chịu màu môi trường và bị fog che. Vùng nhìn theo ô và tầm nhìn của dân khiến biên sáng thực tế có thể khác vòng đá. Giữ nguyên bán kính wave 8 và tầm bắn cơ bản 1,8 đo từ tâm chiến đấu tới mép địch trong `GameplayActorJobs.cs`.
+- `ProceduralMapPresentation.Bushes.cs` dành tối đa bốn trong số 160 bụi cho bốn góc sân. Seed riêng, tỉ lệ 1,02–1,19. Các vị trí này được phép nằm trên ô dự trữ và hành lang rộng, vẫn kiểm tra cỏ, khoảng cách tài nguyên, chi tiết khác, biên sân và công trình. Dùng lại cơ chế ẩn theo fog và khi xây chồng.
+- Trước đây nhà chỉ đổi màu và hiện số sát thương khi bị đánh. `Unit.OnDamageReceived` nhận chênh lệch HP trên snapshot DOTS hoặc sát thương dương trong luồng cũ. `TownHall` cộng hai chu kỳ nghiêng giảm dần trong 0,24 giây, hệ số 2,6 độ, vào `_ProductionTilt` của FootDepth. Đòn mới khởi động lại hiệu ứng kể cả khi tắt số sát thương. Không dịch Transform hoặc collider. Khi tắt nhà, đặt lại nghiêng và tỉ lệ. Không đổi schema lưu trận, giữ nhận dạng catalog trước trong `SaveContentCatalog`.
+
+### Cách đối chứng
+
+Chạy ProceduralGame seed 0, 1, 1543 với fog. Đọc texture đường bằng AsyncGPUReadback, lấy trung bình tâm các pixel có alpha khác 0 trên mỗi mặt cắt cách nhà 2,5 ô và so với trục sprite. Đổi Day sang Night và kiểm tra màu renderer, giao lộ dưới cửa và bụi. Gửi `Simulation.QueueDamage(hall.DotsEntity, 7)`, lấy mẫu `_ProductionTilt` và Transform qua nhiều frame cho tới khi hết rung. Trên seed 1 trong Editor, HP từ 1200 xuống 1193, độ nghiêng lớn nhất quan sát được 2,27°, kết thúc 0°, độ dịch chuyển 0. Chưa đo hiệu năng Player. Có thể dùng Profiler kiểm tra tải texture lúc vào trận và LateUpdate khi đổi pha.
+
+### Kết quả đo trong Unity Editor
+
+| Seed | Pha | Bụi hiển thị trong sân | Sai lệch hai nhánh ngang (pixel texture) | Sai lệch hai nhánh dọc (pixel texture) |
+|---|---|---:|---:|---:|
+| 0 | [Ngày](Evidence/CourtyardDay0.png) | 3 | 0,30 | 0,26 |
+| 1 | [Đêm](Evidence/CourtyardNight1.png) | 4 | 0,30 | 0,26 |
+| 1543 | Ngày | 3 | 0,30 | 0,26 |
+
+Các số được làm tròn đến hai chữ số thập phân ở mật độ 16 pixel mỗi ô. Lần thử sát thương thứ hai trên seed 1543 đo được góc tối đa 2,28°, cuối hiệu ứng 0° và vị trí đứng yên. Cả ba lần vào scene đều bật fog. Chưa chạy lại một trận từ đầu đến chiến thắng trong đợt kiểm tra này.
+
+## Phiên bản trước và kết quả kiểm tra cũ
 
 Trong bản trước, `EnemyWaveManager` vẽ vòng theo bán kính điều phối wave, mặc định 8 đơn vị. `ProceduralMapPresentation.PaintGround` phủ màu nâu theo từng ô tuyến. Bản mới ẩn `LineRenderer` ở bản đồ có `StrategicLayout`, vẫn tính bán kính cho wave. Scene legacy dùng hiển thị cũ.
 

@@ -33,6 +33,8 @@ public class FogOfWarManager : MonoBehaviour
     private List<FogOfWarAffectable> m_Affectables = new();
     public UnityAction OnFogUpdated = delegate { };
     public bool IsInitialized => m_IsInitialized;
+    public float StructureVisionMidpoint => m_Definition.StructureVisionRadius
+        - .5f * Mathf.Min(m_Definition.SoftEdgeSize, m_Definition.StructureVisionRadius);
     public void RestoreExplored(byte[] mask)
     {
         if (!m_IsInitialized || mask == null || mask.Length != m_Bounds.size.x * m_Bounds.size.y) throw new System.ArgumentException("Invalid explored mask.");

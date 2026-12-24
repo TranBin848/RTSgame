@@ -11,18 +11,36 @@ public sealed partial class ProceduralMapPresentation
     SortingGroup m_GroundOverlayGroup;
     internal Vector3 StartPosition => CellWorld(m_Map.StartX, m_Map.StartY);
 
-    void PaintTrails()
+    SpriteRenderer m_Paving;
+    Vector2 m_Courtyard;
+    float m_CourtyardRadius;
+
+    void PaintTrails(Vector2 hallCell)
     {
         int density = GroundPixelsPerCell;
         int width = m_Map.Width * density, height = m_Map.Height * density;
         var coverage = new byte[width * height];
         float seed = (uint)m_Map.Seed % 1021 * .137f;
+        var start = new Vector2(m_Map.StartX + .5f, m_Map.StartY + .5f);
+        int clearing = m_Map.Layout.Regions[0].Radius;
 
         foreach (var edge in m_Map.Layout.Connections)
         {
-            var from = m_Map.Layout.Regions[edge.From];
             var to = m_Map.Layout.Regions[edge.To];
-            DrawTrail(new Vector2(from.X + .5f, from.Y + .5f), new Vector2(to.X + .5f, to.Y + .5f));
+            Vector2 destination = new Vector2(to.X + .5f, to.Y + .5f);
+            // StrategicLayout routes turn along X first. Ease the lateral jitter of
+            // north/south destinations out of the clearing instead of under the door.
+            if (Mathf.Abs(destination.y - start.y) > Mathf.Abs(destination.x - start.x))
+            {
+                int steps = Mathf.CeilToInt(Mathf.Abs(destination.y - start.y) * 8);
+                for (int i = 0; i <= steps; i++)
+                {
+                    float y = Mathf.Lerp(start.y, destination.y, i / (float)steps);
+                    float t = Mathf.InverseLerp(3.5f, clearing + 1, Mathf.Abs(y - start.y));
+                    Stamp(new Vector2(Mathf.SmoothStep(start.x, destination.x, t), y));
+                }
+            }
+            else DrawTrail(start, destination);
             foreach (var gate in m_Map.Layout.Gateways)
                 if (gate.Region == edge.To)
                     DrawTrail(new Vector2(to.X + .5f, to.Y + .5f), new Vector2(gate.X + .5f, gate.Y + .5f));
@@ -33,14 +51,14 @@ public sealed partial class ProceduralMapPresentation
         {
             if (coverage[i] == 0) continue;
             int x = i % width, y = i / width;
-            uint grain = GroundGrain(x, y, m_Map.Seed);
-            float broad = Mathf.PerlinNoise(seed + x * .022f, y * .027f);
-            int speckle = (int)(grain % 17) - 8;
-            float core = coverage[i] / 255f;
-            if (core < .65f && (grain >> 16 & 255) < (1 - core) * 115) continue;
-            int tone = speckle + Mathf.RoundToInt((broad - .5f) * 24);
-            if (core > .63f && grain % 89 == 0) tone += 20;
-            pixels[i] = new Color32((byte)(122 + tone), (byte)(105 + tone), (byte)(74 + tone), (byte)(coverage[i] * .92f));
+            float patch = Mathf.PerlinNoise(seed + x * .09f, y * .09f);
+            bool fleck = GroundGrain(x / 2, y, m_Map.Seed) % 71 == 0;
+            pixels[i] = coverage[i] < 80 ? new Color32(103, 139, 61, 185)
+                : coverage[i] < 165 ? new Color32(173, 151, 83, 235)
+                : coverage[i] < 220 ? new Color32(191, 139, 78, 255)
+                : fleck ? new Color32(245, 205, 131, 255)
+                : patch < .34f ? new Color32(208, 157, 91, 255)
+                : new Color32(222, 174, 103, 255);
         }
         AddGroundOverlay("Four Frontiers dirt trails", pixels, width, height, m_Ground.CellToWorld(m_Origin), 1);
 
@@ -74,8 +92,9 @@ public sealed partial class ProceduralMapPresentation
         void Stamp(Vector2 position)
         {
             float offset = (Mathf.PerlinNoise(seed + position.x * .28f, position.y * .26f) - .5f) * 1.15f;
-            position += new Vector2(offset, -offset * .75f);
-            float halfWidth = Mathf.Lerp(.55f, 1.0f, Mathf.PerlinNoise(position.x * .19f, seed + position.y * .21f));
+            float blend = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(3.5f, clearing + 1, Vector2.Distance(position, start)));
+            position += Vector2.Lerp(hallCell - start, new Vector2(offset, -offset * .75f), blend);
+            float halfWidth = Mathf.Lerp(.59f, .49f + .25f * Mathf.PerlinNoise(position.x * .19f, seed + position.y * .21f), blend);
             Vector2 center = position * density;
             int minX = Mathf.Max(0, Mathf.FloorToInt(center.x - 21)), maxX = Mathf.Min(width - 1, Mathf.CeilToInt(center.x + 21));
             int minY = Mathf.Max(0, Mathf.FloorToInt(center.y - 21)), maxY = Mathf.Min(height - 1, Mathf.CeilToInt(center.y + 21));
@@ -83,48 +102,46 @@ public sealed partial class ProceduralMapPresentation
             for (int x = minX; x <= maxX; x++)
             {
                 int cell = m_Map.Index(x / density, y / density);
-                if (m_Map.Layout.Routes[cell] == 0 || m_Map.Terrain[cell] != (byte)TerrainCell.Grass) continue;
+                bool inClearing = Mathf.Abs(x / density - m_Map.StartX) <= clearing && Mathf.Abs(y / density - m_Map.StartY) <= clearing;
+                if ((!inClearing && m_Map.Layout.Routes[cell] == 0) || m_Map.Terrain[cell] != (byte)TerrainCell.Grass) continue;
                 float distance = Vector2.Distance(new Vector2(x + .5f, y + .5f), center) / density;
-                float edge = (Mathf.PerlinNoise(seed + x * .15f, y * .14f) - .5f) * .34f;
-                byte opacity = (byte)Mathf.RoundToInt(Mathf.Clamp01((halfWidth + edge - distance) / .31f) * 255);
+                float edge = (Mathf.PerlinNoise(seed + x * .15f, y * .14f) - .5f) * .22f * blend;
+                byte opacity = (byte)Mathf.RoundToInt(Mathf.Clamp01((halfWidth + edge - distance) / .17f) * 255);
                 int pixel = y * width + x;
                 if (opacity > coverage[pixel]) coverage[pixel] = opacity;
             }
         }
     }
 
-    internal void PaintTownHallPaving(Vector2 center, float attackRange, float territoryRadius)
+    internal void PaintTownHallPaving(Vector2 center, float visionCells)
     {
-        if (m_Map?.Layout == null || territoryRadius <= 0) return;
+        if (m_Map?.Layout == null) return;
         float cellSize = m_Ground.layoutGrid.cellSize.x * m_Ground.transform.lossyScale.x;
         float density = GroundPixelsPerCell / cellSize;
-        int half = Mathf.CeilToInt((Mathf.Max(attackRange, territoryRadius) + 1.25f) * density);
+        m_Courtyard = center;
+        m_CourtyardRadius = visionCells * cellSize;
+        PaintTrails((center - (Vector2)m_Ground.CellToWorld(m_Origin)) / cellSize);
+        if (visionCells <= 0) return;
+        int half = Mathf.CeilToInt((m_CourtyardRadius + 1.25f) * density);
         int size = half * 2;
         Vector2 origin = center - Vector2.one * (half / density);
         var pixels = new Color32[size * size];
         var random = new DeterministicRandom(m_Map.Seed, 0x50415645);
         float phase = random.NextFloat() * 2 * Mathf.PI;
-        Ring(territoryRadius, false);
-        if (attackRange > .5f) Ring(attackRange, true);
-        AddGroundOverlay("Town Hall stone paving", pixels, size, size, origin, 2);
-
-        void Ring(float radius, bool inner)
+        int count = Mathf.CeilToInt(2 * Mathf.PI * m_CourtyardRadius / .44f);
+        for (int i = 0; i < count; i++)
         {
-            int count = Mathf.CeilToInt(2 * Mathf.PI * radius / (inner ? .45f : .29f));
-            for (int i = 0; i < count; i++)
-            {
-                float angle = phase + i * 2 * Mathf.PI / count + (random.NextFloat() - .5f) * .022f;
-                float wear = Mathf.Sin(angle * 9 + phase) + Mathf.Sin(angle * 17 - phase) * .5f;
-                if (random.NextFloat() < (inner ? .54f : .07f + Mathf.Max(0, wear) * .16f)) continue;
-                Vector2 normal = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                float jitter = (random.NextFloat() - .5f) * (inner ? .18f : .32f);
-                float uneven = inner ? 0 : Mathf.Sin(angle * 3 + phase) * .24f + Mathf.Sin(angle * 7) * .14f;
-                Vector2 point = center + normal * (radius + jitter + uneven);
-                Stone(point, angle + Mathf.PI * .5f, inner ? 2.0f : 2.4f, inner ? .9f : 1.45f);
-                if (!inner && random.NextFloat() > .62f)
-                    Stone(point + normal * (.24f + random.NextFloat() * .28f), angle + .8f, 1.3f, 1.0f);
-            }
+            float angle = phase + i * 2 * Mathf.PI / count;
+            var normal = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            float radius = m_CourtyardRadius + Mathf.Sin(angle * 5 + phase) * .09f + (random.NextFloat() - .5f) * .14f;
+            var point = center + normal * radius;
+            if (random.NextFloat() < .06f) continue;
+            Stone(point, angle + Mathf.PI * .5f, 2.35f, 1.65f);
+            if (random.NextFloat() < .28f)
+                Stone(point - normal * .32f, angle + .8f, 1.15f, .85f);
         }
+        m_Paving = AddGroundOverlay("Town Hall stone paving", pixels, size, size, origin, 2);
+        UpdatePavingLight();
         void Stone(Vector2 point, float angle, float length, float depth)
         {
             Vector3Int cell = m_Ground.WorldToCell(point) - m_Origin;
@@ -133,7 +150,7 @@ public sealed partial class ProceduralMapPresentation
             int y0 = Mathf.RoundToInt((point.y - origin.y) * density);
             Vector2 tangent = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
             float a = length + random.NextFloat() * .95f, b = depth + random.NextFloat() * .7f;
-            int shade = 116 + random.NextInt(0, 32);
+            int shade = random.NextInt(0, 3) * 9;
             for (int y = -5; y <= 5; y++)
             for (int x = -5; x <= 5; x++)
             {
@@ -142,13 +159,23 @@ public sealed partial class ProceduralMapPresentation
                 float u = Mathf.Abs(x * tangent.x + y * tangent.y) / a;
                 float v = Mathf.Abs(y * tangent.x - x * tangent.y) / b;
                 if (u > 1 || v > 1 || u + v > 1.53f) continue;
-                int tone = shade + (y > 0 ? 12 : y < 0 && u + v > 1.08f ? -23 : 0);
-                pixels[py * size + px] = new Color32((byte)(tone - 4), (byte)tone, (byte)(tone - 8), 245);
+                float edge = Mathf.Max(Mathf.Max(u, v), (u + v) / 1.53f);
+                pixels[py * size + px] = edge > .74f && y <= 0 ? new Color32(72, 86, 102, 255)
+                    : edge > .62f && y > 0 ? new Color32(255, 248, 215, 255)
+                    : y < 0 ? new Color32(144, 163, 179, 255)
+                    : new Color32((byte)(211 + shade), (byte)(216 + shade), (byte)(214 + shade), 255);
             }
         }
     }
 
-    void AddGroundOverlay(string label, Color32[] pixels, int width, int height, Vector3 origin, int order)
+    void UpdatePavingLight()
+    {
+        if (m_Paving == null || m_DetailClock == null) return;
+        float night = StructureNightLighting.EvaluateStrength(m_DetailClock.CurrentPhase, m_DetailClock.CurrentPhaseProgress, .08f);
+        m_Paving.color = Color.Lerp(new Color(.76f, .8f, .85f), new Color(1, .96f, .82f), night);
+    }
+
+    SpriteRenderer AddGroundOverlay(string label, Color32[] pixels, int width, int height, Vector3 origin, int order)
     {
         var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
         { name = label, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
@@ -174,6 +201,7 @@ public sealed partial class ProceduralMapPresentation
         renderer.sharedMaterial = m_WorldMaterial;
         renderer.sprite = sprite;
         renderer.sortingOrder = order;
+        return renderer;
     }
 
     static uint GroundGrain(int x, int y, int seed)

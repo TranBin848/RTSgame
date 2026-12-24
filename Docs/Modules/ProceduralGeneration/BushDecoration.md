@@ -1,5 +1,7 @@
 # Trang trí bụi cỏ bằng prefab sau sinh map
 
+**Cập nhật sân Town Hall**. Tối đa bốn bụi trong ngân sách chung dùng vị trí riêng bên trong vòng đá. Ngoại lệ cho ô Start và hành lang được mô tả ở [Sân Town Hall](TownHallPaving.md). Các quy tắc rải ngẫu nhiên bên dưới áp dụng cho phần còn lại.
+
 **Dọn chi tiết cũ30/11:** theo yêu cầu người dùng, đã bỏ bước tạo các motif E4 trên đất (hoa, cỏ vẽ thủ công, dry earth/pebbles và bướm đi kèm). Giữ bụi prefab Bush1–Bush4, decor landmark và12gợn nước. Sau thay đổi đã kiểm seed1 Gameplay Ready:0chi tiết E4 trên đất,160bush prefab,12water ripples. Màu Tilemap và gameplay giữ nguyên. Khi bỏ motif cũ, các ô trước đó bị chúng chiếm được giải phóng, nên vị trí/variant bụi có thể đổi so với log3seed trước đó; các kết quả phân bố bên dưới là baseline trước bước dọn. Chưa kiểm Player cho thay đổi dọn hình ảnh này.
 
 ## Mục tiêu và phạm vi

@@ -183,7 +183,7 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
         int previousHealth = m_CurrentHealth;
         m_CurrentHealth = Mathf.Max(0, Mathf.CeilToInt(body.Health));
         // Death unregisters the unit from the scene services used by the damage popup.
-        if (m_CurrentHealth < previousHealth) ShowDamagePopup(previousHealth - m_CurrentHealth);
+        if (m_CurrentHealth < previousHealth) OnDamageReceived(previousHealth - m_CurrentHealth);
         CrownAudio.Actor(this, actor, m_CurrentHealth < previousHealth, body.Health <= 0, actor.AttackSequence != m_DotsAttackSequence);
         if (body.Health <= 0 && CurrentState != UnitState.Dead)
         {
@@ -581,7 +581,7 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
             SetTarget(damager);
         }
 
-        ShowDamagePopup(dmg);
+        if (dmg > 0) OnDamageReceived(dmg);
 
         if (m_FlashCoroutine != null)
         {
@@ -599,7 +599,7 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
         }
     }
 
-    private void ShowDamagePopup(int damage)
+    protected virtual void OnDamageReceived(int damage)
     {
         if (!GameFlowMenu.DamageNumbers) return;
         m_GameManager?.ShowAmountPopup(damage, Color.red, GetTopPosition(), transform.position, this, sizeScale: 0.85f);

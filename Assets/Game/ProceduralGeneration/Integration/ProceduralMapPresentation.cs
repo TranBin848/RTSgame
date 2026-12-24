@@ -37,7 +37,6 @@ public sealed partial class ProceduralMapPresentation : MonoBehaviour
         m_Map = map; m_Ground = tilemap.WalkableTilemap; m_Origin = origin; m_Fog = fog;
         if (map.Layout == null) return;
         PaintGround();
-        PaintTrails();
         // Bush art is an eight-frame strip; use one frame, not the entire strip as a billboard.
         var bush = MakeSprite(m_BushTexture, .5f, new Rect(0, 0, m_BushTexture.height, m_BushTexture.height));
         var rock = MakeSprite(m_RockTexture, .5f);
@@ -90,9 +89,10 @@ public sealed partial class ProceduralMapPresentation : MonoBehaviour
             m_Ground.SetColor(cell,color);
         }
     }
-    bool CanDecorate(int x,int y)
+    bool CanDecorate(int x,int y, bool courtyard = false)
     {
-        if (!m_Map.IsGrass(x,y) || m_Map.Reserved[m_Map.Index(x,y)] != 0 || m_Map.Layout.Routes[m_Map.Index(x,y)] != 0) return false;
+        if (!m_Map.IsGrass(x,y)) return false;
+        if (!courtyard && (m_Map.Reserved[m_Map.Index(x,y)] != 0 || m_Map.Layout.Routes[m_Map.Index(x,y)] != 0)) return false;
         foreach (var resource in m_Map.Resources)
             if ((resource.X-x)*(resource.X-x)+(resource.Y-y)*(resource.Y-y)<9) return false;
         return true;

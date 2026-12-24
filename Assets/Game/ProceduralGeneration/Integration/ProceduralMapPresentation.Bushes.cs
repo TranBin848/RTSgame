@@ -36,6 +36,22 @@ public sealed partial class ProceduralMapPresentation
         var random = new DeterministicRandom(m_Map.Seed ^ m_PresentationSeed, 0x42555348);
         int wanted = Mathf.Clamp(m_BushCount, 0, 512);
         var occupied = new HashSet<int>();
+        // Inside the start reservation the painted trail is narrower than the route mask.
+        // Keep the full animation frame clear of the four exits and the stone border.
+        var home = new DeterministicRandom(m_Map.Seed, 0x484F4D45);
+        for (int i = 0; i < 4 && m_PrefabBushes.Count < wanted && m_CourtyardRadius > 0; i++)
+        {
+            var prefab = m_BushPrefabs[home.NextInt(0, m_BushPrefabs.Length)];
+            float scale = 1.02f + home.NextFloat() * .17f;
+            var sprite = prefab.GetComponent<SpriteRenderer>().sprite;
+            Vector2 size = sprite.rect.size / sprite.pixelsPerUnit * scale;
+            Vector2 offset = new Vector2(2.38f + home.NextFloat() * .16f, 1.48f + home.NextFloat() * .38f);
+            if ((offset + size * .5f).magnitude > m_CourtyardRadius - .15f || offset.y - size.y * .5f < .68f) continue;
+            Vector2 center = m_Courtyard + Vector2.Scale(offset, new Vector2(i % 2 == 0 ? -1 : 1, i < 2 ? -1 : 1));
+            var footprint = new Rect(center - size * .5f, size);
+            if (CanPlaceBush(footprint, occupied, true))
+                PlaceBush(prefab, center, scale, footprint, home.NextFloat(), occupied);
+        }
         for (int attempt = 0; attempt < 4096 && m_PrefabBushes.Count < wanted; attempt++)
         {
             int cx = random.NextInt(0, m_Map.Width), cy = random.NextInt(0, m_Map.Height);
@@ -51,21 +67,25 @@ public sealed partial class ProceduralMapPresentation
                 Vector2 center = CellWorld(x, y);
                 var footprint = new Rect(center - size * .5f - Vector2.one * .15f, size + Vector2.one * .3f);
                 if (!CanPlaceBush(footprint, occupied)) continue;
-                var view = Instantiate(prefab, new Vector3(center.x, center.y, 0), Quaternion.identity, transform);
-                view.name = prefab.name + " decor";
-                view.transform.localScale = Vector3.one * scale;
-                var renderer = view.GetComponent<SpriteRenderer>();
-                renderer.sortingOrder = 12;
-                var animator = view.GetComponent<Animator>();
-                animator.Play(0, 0, random.NextFloat());
-                m_PrefabBushes.Add(renderer); m_BushFootprints.Add(renderer, footprint); m_Decor.Add(renderer);
-                GetBushCells(footprint, out var min, out var max);
-                for (int py = min.y; py <= max.y; py++) for (int px = min.x; px <= max.x; px++)
-                    occupied.Add(m_Map.Index(px - m_Origin.x, py - m_Origin.y));
+                PlaceBush(prefab, center, scale, footprint, random.NextFloat(), occupied);
             }
         }
         m_BushesInitialized = true;
         RefreshBushVisibility();
+    }
+
+    void PlaceBush(GameObject prefab, Vector2 center, float scale, Rect footprint, float phase, HashSet<int> occupied)
+    {
+        var view = Instantiate(prefab, center, Quaternion.identity, transform);
+        view.name = prefab.name + " decor";
+        view.transform.localScale = Vector3.one * scale;
+        var renderer = view.GetComponent<SpriteRenderer>();
+        renderer.sortingOrder = 12;
+        view.GetComponent<Animator>().Play(0, 0, phase);
+        m_PrefabBushes.Add(renderer); m_BushFootprints.Add(renderer, footprint); m_Decor.Add(renderer);
+        GetBushCells(footprint, out var min, out var max);
+        for (int py = min.y; py <= max.y; py++) for (int px = min.x; px <= max.x; px++)
+            occupied.Add(m_Map.Index(px - m_Origin.x, py - m_Origin.y));
     }
 
     void GetBushCells(Rect footprint, out Vector3Int min, out Vector3Int max)
@@ -74,14 +94,14 @@ public sealed partial class ProceduralMapPresentation
         max = m_Ground.WorldToCell(new Vector3(footprint.xMax - .001f, footprint.yMax - .001f));
     }
 
-    bool CanPlaceBush(Rect footprint, HashSet<int> occupied)
+    bool CanPlaceBush(Rect footprint, HashSet<int> occupied, bool courtyard = false)
     {
         foreach (var building in m_BuildingRectangles) if (building.Overlaps(footprint)) return false;
         GetBushCells(footprint, out var min, out var max);
         for (int py = min.y; py <= max.y; py++) for (int px = min.x; px <= max.x; px++)
         {
             int x = px - m_Origin.x, y = py - m_Origin.y;
-            if (!CanDecorate(x, y) || !m_Ground.HasTile(new Vector3Int(px, py, 0))) return false;
+            if (!CanDecorate(x, y, courtyard) || !m_Ground.HasTile(new Vector3Int(px, py, 0))) return false;
             int index = m_Map.Index(x, y);
             if (occupied.Contains(index) || m_DetailCells.Contains(index)) return false;
         }

@@ -83,9 +83,9 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
             }
             else { m_Waves.CaptureProceduralStartingRange(); m_Game.BeginGameplay(); m_Bridge.Simulation.Paused = KingdomLoading.Active; }
             if (m_Conquest) m_Waves.InitializeOutposts(DepthPresentation, m_Fog, Resources.Load<Texture2D>("OutpostRuins"), MatchLoadBootstrap.IsLoading);
-            if (m_Game.TryFindClosestTownHall(m_MapPresentation.StartPosition, out var townHall)
-                && m_Bridge.Gameplay.TryGetActor(townHall.DotsEntity, out var hallActor, out var hallBody))
-                m_MapPresentation.PaintTownHallPaving((Vector2)hallBody.Position, hallActor.Range, m_Waves.Definition.MinimumTownHallRange);
+            bool hasHall = m_Game.TryFindClosestTownHall(m_MapPresentation.StartPosition, out var townHall);
+            m_MapPresentation.PaintTownHallPaving(hasHall ? townHall.SpriteRenderer.bounds.center : m_MapPresentation.StartPosition,
+                hasHall ? m_Fog.StructureVisionMidpoint : 0);
             m_MapPresentation.InitializeBushDecor(m_Game);
             var progress = MatchLoadBootstrap.IsLoading ? MatchLoadBootstrap.Pending.TutorialStep
                 : GameFlowMenu.GuideRequested ? "Town" : "";

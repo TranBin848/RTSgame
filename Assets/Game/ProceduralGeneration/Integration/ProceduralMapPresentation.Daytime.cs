@@ -115,7 +115,7 @@ public sealed partial class ProceduralMapPresentation
         foreach (var a in m_Ambient) a.Visible = IsFootprintKnown(a.Home, true);
     }
 
-    void LateUpdate() { UpdateAmbient(Time.time); UpdateBushVisibility(); }
+    void LateUpdate() { UpdateAmbient(Time.time); UpdateBushVisibility(); UpdatePavingLight(); }
 
     void UpdateAmbient(float time)
     {
