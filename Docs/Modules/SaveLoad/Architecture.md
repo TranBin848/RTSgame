@@ -1,5 +1,21 @@
 # Kiến trúc Save/Load
 
+## Tiếp tục trận Survival cũ từ MainMenu
+
+Trước khi sửa, `SaveCodec.Decode` từ chối schema 2 ngay ở phần đầu file. Với schema 3, dựng lại fingerprint từ danh sách prefab, action và công nghệ hiện nay có thể cho kết quả khác thời điểm lưu. `GameFlowMenu.ReadSlots` nhận lỗi và bộ chọn hiển thị Unavailable khi không có bản nào đọc được trong slot.
+
+Trong `Assets/Game/SaveLoad/Core/SaveCodec.cs`, bộ đọc kiểm tra kích thước, checksum, JSON và sự nhất quán giữa phiên bản ngoài và trong. Hai fingerprint nội dung Survival đã kiểm chứng được nhận theo đúng phiên bản tương ứng (`SurvivalV2` và `SurvivalV3`). Mã nhận diện này dùng chung theo bản game, không phụ thuộc tên file, slot, seed hoặc người chơi. Các bản v3 đã được catalog hỗ trợ vẫn đọc như trước.
+
+1. `UpgradeSurvivalV2` chỉ bổ sung các trường mới của actor, kho, tài nguyên, quái, đạn và thống kê với trạng thái ban đầu. Các trường có sẵn phải qua kiểm tra kiểu và cấu trúc.
+2. V2 và v3 khôi phục Survival với OutpostCount bằng 0. Trữ lượng gốc bằng 0 giữ cách khai thác không cạn của trận cũ. Giữ dữ liệu map, công trình, thời gian, ví và tiến độ. Không sinh đồn mới vào bản đồ cũ.
+3. Sau chuyển đổi trong bộ nhớ, `SaveValidator` kiểm tra DTO. `MatchLoadBootstrap.ValidateSnapshot` đối chiếu map, lịch đêm, công nghệ và prefab trước khi vào scene. Đọc không ghi lại file. Lần lưu tiếp theo dùng schema 5. `SaveContentCatalog` cũng giữ mã cấu hình của bản ngay trước thay đổi.
+
+### Đối chứng
+
+Chạy Edit Mode `RTS.SaveLoad.Tests.SaveLoadTests`, đặc biệt `HistoricalSurvivalSavesUpgradeWithoutLosingProgress` cho v2 và v3. Kiểm tra đọc lại sau khi mã hóa, từ chối bản không nhận diện được hoặc thiếu trường Speed gốc. Trong Unity Editor, tắt autosave khi thử và mở MainMenu → Continue → chọn từng slot → Resume. Hai autosave thực ở ngày 2 đã vào ProceduralGame với LastLoadSucceeded và IsReady. Đồng hồ chạy tiếp ở cả hai trận. Đối chiếu hash trước và sau để xác nhận dữ liệu nguồn không đổi.
+
+Phạm vi kiểm chứng gồm hai bản Survival kể trên. Các cấu hình lịch sử khác vẫn cần đối chiếu riêng. Chưa đo tốc độ chuyển đổi hoặc thử chơi tới cuối trận. Để đo, so sánh thời gian Decode và cấp phát bộ nhớ khi quét cùng số slot v2, v3 và v5 bằng Profiler. Xem thêm [luồng chọn slot](SL7-Report.md).
+
 **25/11 — SL7.** MainMenu và Pause dùng cùng `GameFlowMenu` để điều phối slot. Capture và validate config Unity vẫn ở main thread. Worker chỉ đọc hoặc ghi DTO và Core storage. Gate điều hướng giữ thao tác scene và quit chờ đến khi writer xong. Bình minh enqueue tối đa một autosave và lưu đêm đã ghi trong snapshot. [Giao diện và vòng đời](SL7-Report.md)
 
 **25/11 — SL6.** Root hydrate clock trước khi nối listener, sau đó restore wave, ledger, fog và camera trên actor đã remap. Live load tạo checkpoint ở cùng fence cuối frame với capture bình thường. Bootstrap giữ DTO cùng trạng thái pause qua lần đổi scene và chỉ thử rollback một lần. Root phát Ready sau hydrate, còn nhánh double failure giữ chặn các owner. [Luồng SL6](SL6-Report.md)

@@ -11,6 +11,10 @@ namespace RTS.SaveLoad
 {
     public sealed class SaveCodec
     {
+        // Historical Survival builds used different definition/technology manifests.
+        // These are complete content fingerprints, scoped to their original schema.
+        const string SurvivalV2 = "bcc1c3d5908c2424a2965e71dcfefb366ae5744b9ac73ac5e1712c94fac15f0d";
+        const string SurvivalV3 = "3f9dd4ebd6e1b0ed5fe7e34f4520be90077cb3bd252e8791295b4006087467d8";
         readonly SaveCatalog m_Catalog;
         static readonly UTF8Encoding Utf8 = new(false, true);
         sealed class RequiredFields : DefaultContractResolver
@@ -52,7 +56,7 @@ namespace RTS.SaveLoad
                 var envelope = Parse(Utf8.GetString(bytes));
                 SaveValidator.Require(envelope.Count == 5 && (string)envelope["format"] == "RTS.MatchSave"
                     && envelope["schemaVersion"]?.Type == JTokenType.Integer
-                    && ((int)envelope["schemaVersion"] == SaveValidator.SchemaVersion || (int)envelope["schemaVersion"] is 3 or 4)
+                    && ((int)envelope["schemaVersion"] == SaveValidator.SchemaVersion || (int)envelope["schemaVersion"] is 2 or 3 or 4)
                     && envelope["payloadBytes"]?.Type == JTokenType.Integer
                     && envelope["checksum"]?.Type == JTokenType.String && envelope["payload"]?.Type == JTokenType.String, "Invalid file envelope/schema.");
                 string payload = (string)envelope["payload"];
@@ -61,14 +65,17 @@ namespace RTS.SaveLoad
                     && (string)envelope["checksum"] == SaveCatalog.Hash(payloadBytes), "Save checksum/size mismatch.");
                 var token = Parse(payload);
                 ValidateTokens(token);
-                if ((int)envelope["schemaVersion"] == 3)
+                int version = (int)envelope["schemaVersion"];
+                SaveValidator.Require(token["SchemaVersion"]?.Type == JTokenType.Integer && (int)token["SchemaVersion"] == version,
+                    "Inconsistent save schema.");
+                if (version is 2 or 3)
                 {
-                    SaveValidator.Require(token["SchemaVersion"]?.Type == JTokenType.Integer && (int)token["SchemaVersion"] == 3,
-                        "Inconsistent legacy schema.");
-                    token["SchemaVersion"] = SaveValidator.SchemaVersion;
-                    if (m_Catalog.VersionThreeFingerprint != null && token["ContentFingerprint"]?.Type == JTokenType.String
-                        && (string)token["ContentFingerprint"] == m_Catalog.VersionThreeFingerprint)
-                        token["ContentFingerprint"] = m_Catalog.Fingerprint;
+                    string source = token["ContentFingerprint"]?.Type == JTokenType.String ? (string)token["ContentFingerprint"] : null;
+                    SaveValidator.Require(source != null && (version == 2 ? source == SurvivalV2 :
+                        source == SurvivalV3 || source == m_Catalog.VersionThreeFingerprint || source == m_Catalog.Fingerprint),
+                        "Unknown Survival content version.");
+                    if (version == 2) UpgradeSurvivalV2(token);
+                    token["ContentFingerprint"] = m_Catalog.Fingerprint;
                     if (token["Wave"] is JObject wave) wave.Add("OutpostCount", 0);
                     if (token["Objects"] is JArray items)
                         foreach (var item in items)
@@ -80,11 +87,8 @@ namespace RTS.SaveLoad
                                 enemy.Add("RecruitmentTimer", 0f);
                             }
                 }
-                if ((int)envelope["schemaVersion"] is 3 or 4)
+                if (version < 5)
                 {
-                    if ((int)envelope["schemaVersion"] == 4)
-                        SaveValidator.Require(token["SchemaVersion"]?.Type == JTokenType.Integer && (int)token["SchemaVersion"] == 4,
-                            "Inconsistent legacy schema.");
                     token["SchemaVersion"] = SaveValidator.SchemaVersion;
                     if (token["Objects"] is JArray legacyObjects)
                         foreach (var item in legacyObjects)
@@ -97,7 +101,7 @@ namespace RTS.SaveLoad
                 ValidateShape(token, typeof(MatchSaveData));
                 var snapshot = token.ToObject<MatchSaveData>(Serializer());
                 // Tutorial, SFX and camp presentation changed the baked catalog without changing v4 simulation data.
-                if ((int)envelope["schemaVersion"] is 4 or 5 && snapshot.ContentFingerprint != null
+                if (version is 4 or 5 && snapshot.ContentFingerprint != null
                     && m_Catalog.AcceptsPreviousV4(snapshot.ContentFingerprint))
                     snapshot.ContentFingerprint = m_Catalog.Fingerprint;
                 SaveValidator.Validate(snapshot, m_Catalog);
@@ -107,6 +111,44 @@ namespace RTS.SaveLoad
                 || error is FormatException || error is OverflowException || error is InvalidCastException || error is ArgumentException)
             { throw new SaveValidationException("Invalid save JSON: " + error.Message); }
         }
+        // Only supply fields introduced after v2. Missing original fields must still fail ValidateShape.
+        static void UpgradeSurvivalV2(JObject token)
+        {
+            static void Zeros(JObject target, params string[] keys)
+            {
+                foreach (string key in keys) target.Add(key, 0);
+            }
+            foreach (string path in new[] { "Player.Statistics", "Reports.PreviousDawn.Statistics", "Reports.LatestNight.Statistics" })
+                if (token.SelectToken(path) is JObject stats) Zeros(stats, "SupplyArrows", "IssuedCrates");
+            SaveValidator.Require(token["Objects"] is JArray objects && objects.Count <= SaveValidator.MaxObjects,
+                "Invalid legacy object list.");
+            foreach (var item in (JArray)token["Objects"])
+            {
+                if (item is not JObject obj) continue;
+                if (obj["Actor"] is JObject actor)
+                {
+                    Zeros(actor, "MonkCastTarget", "MonkCast", "HitRecoilTime", "HitRecoilDistanceOverride",
+                        "HoldSeconds", "QuietSeconds", "MarkSeconds", "BeaconCooldown", "AmmoShots", "LastBonusDay",
+                        "BaseHealth", "LegionStacks", "Strikes", "Enraged", "SkillTime", "SkillCooldown", "BarrageClock",
+                        "ChargeRemaining", "LancerBackdash", "RangedBackdash", "RangedBackdashCooldown");
+                    actor.Add("HitRecoilDirection", new JObject { ["X"] = 0, ["Y"] = 0 });
+                    actor.Add("MonkHealNext", false);
+                    actor.Add("WarriorCombo", false);
+                    actor.Add("LancerThrust", false);
+                }
+                if (obj["Resource"] is JObject resource) Zeros(resource, "Harvests", "GuardianDay", "GuardianCooldown");
+                if (obj["Depot"] is JObject depot)
+                    Zeros(depot, "Stored", "Crates", "Rations", "SupplyDay", "RationsUsed", "LastRepairDay", "LastMealDay");
+                if (obj["Enemy"] is JObject enemy)
+                {
+                    Zeros(enemy, "Chill", "PullTime", "CollapseDamage");
+                    enemy.Add("PullCenter", new JObject { ["X"] = 0, ["Y"] = 0 });
+                }
+                if (obj["Projectile"] is JObject shot)
+                    Zeros(shot, "PreviousHit", "EarlierHit", "FirstHit", "Effects", "Pierce", "Bounces", "MonkImpactRadius");
+            }
+        }
+
         static JObject Parse(string text)
         {
             using var input = new StringReader(text);

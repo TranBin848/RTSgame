@@ -243,6 +243,55 @@ namespace RTS.SaveLoad.Tests
             Assert.Throws<SaveValidationException>(() => codec.Decode(Repack(x => x["ContentFingerprint"] = Catalog("unrelated").Fingerprint)));
         }
 
+        [TestCase(2)]
+        [TestCase(3)]
+        public void HistoricalSurvivalSavesUpgradeWithoutLosingProgress(int version)
+        {
+            byte[] Legacy(bool removeOriginal = false, bool wrongBuild = false)
+            {
+                var bytes = Repack(x =>
+                {
+                    x["SchemaVersion"] = version;
+                    x["ContentFingerprint"] = wrongBuild ? Catalog("unknown").Fingerprint : version == 2
+                        ? "bcc1c3d5908c2424a2965e71dcfefb366ae5744b9ac73ac5e1712c94fac15f0d"
+                        : "3f9dd4ebd6e1b0ed5fe7e34f4520be90077cb3bd252e8791295b4006087467d8";
+                    if (removeOriginal) ((JObject)x["Objects"][1]["Actor"]).Remove("Speed");
+                    ((JObject)x["Wave"]).Remove("OutpostCount");
+                    foreach (var key in new[] { "InitialStock", "RemainingStock", "Richness" })
+                        ((JObject)x["Objects"][2]["Resource"]).Remove(key);
+                    if (version != 2) return;
+                    x.Remove("TutorialStep");
+                    foreach (JObject stats in x.SelectTokens("$..Statistics"))
+                        foreach (string key in "WorkersLost EnemiesKilled IssuedCrates SupplyArrows".Split(' ')) stats.Remove(key);
+                    foreach (var item in x["Objects"])
+                    {
+                        void Strip(string component, string fields)
+                        {
+                            if (item[component] is JObject obj)
+                                foreach (string field in fields.Split(' ')) obj.Remove(field);
+                        }
+                        Strip("Actor", "MonkCastTarget MonkCast MonkHealNext HitRecoilDirection HitRecoilTime HitRecoilDistanceOverride " +
+                            "HoldSeconds QuietSeconds MarkSeconds BeaconCooldown AmmoShots LastBonusDay BaseHealth LegionStacks Strikes " +
+                            "Enraged SkillTime SkillCooldown BarrageClock ChargeRemaining WarriorCombo LancerThrust LancerBackdash RangedBackdash RangedBackdashCooldown");
+                        Strip("Resource", "Harvests GuardianDay GuardianCooldown");
+                        Strip("Depot", "Stored Crates Rations SupplyDay RationsUsed LastRepairDay LastMealDay");
+                        Strip("Projectile", "PreviousHit EarlierHit FirstHit Effects Pierce Bounces MonkImpactRadius");
+                    }
+                });
+                var envelope = JObject.Parse(Encoding.UTF8.GetString(bytes));
+                envelope["schemaVersion"] = version;
+                return Encoding.UTF8.GetBytes(envelope.ToString(Formatting.None));
+            }
+            var saved = m_Codec.Decode(Legacy());
+            Assert.That(saved.Wave.OutpostCount, Is.Zero);
+            Assert.That(saved.Player.Wallet.Wood, Is.EqualTo(73));
+            Assert.That(saved.Objects[1].Worker.Carried, Is.EqualTo(7));
+            Assert.That(saved.Objects[2].Resource.InitialStock, Is.Zero);
+            Assert.That(m_Codec.Decode(m_Codec.Encode(saved)).Clock.Day, Is.EqualTo(2));
+            Assert.Throws<SaveValidationException>(() => m_Codec.Decode(Legacy(removeOriginal: true)));
+            Assert.Throws<SaveValidationException>(() => m_Codec.Decode(Legacy(wrongBuild: true)));
+        }
+
         [Test] public void VersionThreeLoadsAsSurvival()
         {
             var bytes = Repack(x =>
