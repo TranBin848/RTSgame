@@ -6,7 +6,7 @@ Trước đây mọi va chạm dùng cùng dấu chéo ở tâm CombatBody. Khi 
 
 Hai dải ảnh `Assets/Game/Images/Tiny Swords/Particle FX/Explosion_01.png` và `Explosion_02.png` được cắt lần lượt thành 8 và 10 sprite 192 × 192. `EnvironmentPresentation.asset` lưu khung hình theo thứ tự trái sang phải. Hai clip cũ thiếu liên kết sprite nên phần này đọc trực tiếp danh sách khung hình. Dùng 15 khung hình mỗi giây, không lặp. Mỗi lần chọn một dải, vị trí lệch ngang tối đa 26% chiều rộng, lệch dọc từ −24% đến +16% chiều cao tính từ tâm sprite. Kích thước bằng 48–74% bề rộng nhà, giới hạn 1,1–2,5 đơn vị. Bộ sinh số riêng cho hình ảnh tránh ảnh hưởng RNG gameplay.
 
-Mỗi nhà chỉ tạo tối đa một vụ nổ trong 0,22 giây. Hiệu ứng dùng lại pool có giới hạn của E6, camera, fog, cài đặt Hit Effects và thời gian tạm dừng. Nếu không còn view công trình thì dùng hiệu ứng hit thông thường. Không thêm nguồn sát thương hay thay đổi tầm bắn.
+Bản tinh chỉnh tăng kích thước hiển thị thêm 20% sau khi áp giới hạn trên, cho bề rộng khoảng 1,32–3 đơn vị. Mỗi nhà chỉ tạo tối đa một vụ nổ trong 0,22 giây. Hiệu ứng dùng lại pool có giới hạn của E6, camera, fog, cài đặt Hit Effects và thời gian tạm dừng. Nếu không còn view công trình thì dùng hiệu ứng hit thông thường. Không thêm nguồn sát thương hay thay đổi tầm bắn.
 
 Kiểm tra riêng trong ProceduralGame bằng cách gửi bốn hit 1 HP lên mỗi nhà trong cùng frame. Town Hall còn 1.196/1.200, Barrack còn 96/100. Có đúng hai sprite Blast đang hiển thị tại các tọa độ khác nhau. [Ảnh Play Mode](../Conquest/Evidence/BuildingBlasts.png). Để kiểm tra hiệu năng, so sánh ActivePulseCount, DroppedCount và CPU của RefreshPresentation trong Profiler khi nhiều nhà bị đánh. Chưa đo chi phí Player.
 

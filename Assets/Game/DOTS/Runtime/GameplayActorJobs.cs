@@ -501,8 +501,8 @@ namespace RTS.DOTS
                     }
             }
             bool targetValid = Targets.TryGetValue(actor.Target, out var target) && target.Body.Faction != body.Faction;
-            bool hall = actor.Kind == GameplayKind.TownHall;
-            if (hall && targetValid && GameplayMath.DistanceToBody(body.Position, target.Body) > actor.Range)
+            bool fixedDefense = actor.Kind is GameplayKind.TownHall or GameplayKind.Tower;
+            if (fixedDefense && targetValid && GameplayMath.DistanceToBody(body.Position, target.Body) > actor.Range)
                 targetValid = false;
             if (!targetValid)
             {
@@ -520,7 +520,7 @@ namespace RTS.DOTS
                         do
                         {
                             if (n.Body.Faction != 1) continue;
-                            if (hall && GameplayMath.DistanceToBody(body.Position, n.Body) > actor.Range) continue;
+                            if (fixedDefense && GameplayMath.DistanceToBody(body.Position, n.Body) > actor.Range) continue;
                             float d = math.distancesq(n.Body.Position, body.Position);
                             if (d < best) { best = d; actor.Target = n.Entity; target = n; targetValid = true; }
                         } while (Grid.TryGetNextValue(out n, ref it));

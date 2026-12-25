@@ -1,5 +1,9 @@
 # Kiến trúc DOTS cho AI quái vật, đạn và mô phỏng Swarm
 
+## Chọn mục tiêu cho Tower
+
+Tower có thể từng giữ một mục tiêu hợp lệ về phe và HP ngay cả khi mục tiêu đã ra ngoài tầm. Trong `GameplayActorJob`, Tower nay lọc theo khoảng cách tới collider ngay khi duy trì mục tiêu và lúc quét mục tiêu mới, dùng chung quy tắc với Town Hall. Tầm, sát thương và nhịp quét tiếp tục lấy từ dữ liệu sẵn có. Bài EditMode `TowerDropsOutOfRangeTargetAndHitsEnemyInRange` ra lệnh đánh mục tiêu ở xa rồi xác minh mục tiêu trong tầm mất HP. Chưa đo chi phí CPU riêng của thay đổi.
+
 ## Khoảng cách làm việc và phản hồi HUD ngày 22/12/2026
 
 - Khi đăng ký hoặc nạp lại cây và mỏ, `ResourceNodeBase.DotsRadius` lấy nửa cạnh dài của capsule ở chân tài nguyên theo tỉ lệ thế giới, tối đa bằng `InteractionRadius`. Dùng kích thước gốc vì khi có dân nhận việc, collider có thể bị tắt. Cừu giữ bán kính riêng. `IsGatherInRange` kiểm tra khe hở tối đa 0,08 đơn vị cả khi bắt đầu làm và lúc animation phát sự kiện thu hoạch.

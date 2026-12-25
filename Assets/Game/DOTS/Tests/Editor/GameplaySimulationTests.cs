@@ -1247,6 +1247,21 @@ namespace RTS.DOTS.Tests
             Assert.That(EM.GetComponentData<GameplayActor>(hall).Damage, Is.EqualTo(4));
         }
 
+        [Test] public void TowerDropsOutOfRangeTargetAndHitsEnemyInRange()
+        {
+            var tower = Actor(GameplayKind.Tower, new float2(10), 0);
+            var actor = EM.GetComponentData<GameplayActor>(tower);
+            actor.Range = 2;
+            EM.SetComponentData(tower, actor);
+            var far = Enemy(new float2(10, 13));
+            var near = Enemy(new float2(10.8f, 10));
+            m_Gameplay.Attack(tower, far);
+            Tick(30);
+
+            Assert.That(EM.GetComponentData<CombatBody>(near).Health, Is.LessThan(100));
+            Assert.That(EM.GetComponentData<CombatBody>(far).Health, Is.EqualTo(100));
+        }
+
         [Test] public void CapabilityChecksProtectDirectConstructionAndTrainingCommands()
         {
             var hall=ConfigureAllEffects();var range=Actor(GameplayKind.Building,new float2(12),0);

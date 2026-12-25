@@ -150,7 +150,7 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         if (free == null) { DroppedCount++; return true; }
         float Vary(float min, float max) => Mathf.Lerp(min, max, (float)m_BlastRandom.NextDouble());
         free.Position = bounds.center + new Vector3(bounds.size.x * Vary(-.26f, .26f), bounds.size.y * Vary(-.24f, .16f));
-        free.Size = Mathf.Clamp(bounds.size.x * Vary(.48f, .74f), 1.1f, 2.5f)
+        free.Size = Mathf.Clamp(bounds.size.x * Vary(.48f, .74f), 1.1f, 2.5f) * 1.2f
             * frames[0].pixelsPerUnit / frames[0].rect.width;
         free.Building = building;
         free.Frames = frames;
