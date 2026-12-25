@@ -54,8 +54,8 @@ public sealed class ResearchPanel : MonoBehaviour
         if (display == m_LastDisplay) return;
         m_LastDisplay = display;
         m_Label.text = unlocked ? $"{Title(m_TechnologyId)}: researched\n{m_Effect}"
-            : state.Active != 0 && m_Research.ActiveTechnology == m_TechnologyId ? $"{Title(m_TechnologyId)}: {state.Elapsed:F1}/{m_Research.Duration:F1}s"
-            : $"{Title(m_TechnologyId)}: {m_Effect}\n{definition.Wood}W {definition.Gold}G {definition.Meat}M / {definition.Duration}s\n"
+            : state.Active != 0 && m_Research.ActiveTechnology == m_TechnologyId ? $"{Title(m_TechnologyId)}: {state.Elapsed / m_Research.Speed:F1}/{m_Research.Duration / m_Research.Speed:F1}s"
+            : $"{Title(m_TechnologyId)}: {m_Effect}\n{definition.Wood}W {definition.Gold}G {definition.Meat}M / {definition.Duration / m_Research.Speed:0.#}s\n"
                 + (!prerequisite ? $"Requires {Title(definition.Prerequisite)}" : state.Active != 0 ? "Research slot busy" : "Select completed TownHall. Hall lost: no refund.")
                 + (m_LastResult == ResearchResult.InsufficientResources ? "\nNot enough resources" : m_LastResult == ResearchResult.InvalidTownHall ? "\nA living, completed TownHall is required" : "");
     }

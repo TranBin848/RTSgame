@@ -2,6 +2,14 @@
 
 [Đo lại ba seed ngày 25/12](ConquestTrial-2026-12-25.md) gồm kịch bản chạy lại, số node đã hoàn thành và quan sát quân dừng di chuyển trên seed 1543.
 
+## Mốc 24 node
+
+Conquest yêu cầu 24/50 node hoàn thành, gồm ít nhất một synergy, để hạ khiên thành trì. Sức mạnh công thành vẫn tăng ở các mốc 6, 12 và 18 node. Các mô tả mốc 18 để hạ khiên ở dưới là kết quả của phiên bản trước.
+
+Mỗi đồn đã hạ tăng tốc độ nghiên cứu thêm 25%, tối đa 75%. `TickResearch` nhân tốc độ vào lượng tiến độ mỗi tick và giữ nguyên ngưỡng thời lượng trong catalog. Giao diện quy đổi sang số giây cần ở tốc độ hiện tại. Điều này giữ giá trị tiến độ lưu cũ hợp lệ với công nghệ đang chạy. Bài Edit Mode `CapturedOutpostsAccelerateResearchInConquest` đối chiếu tiến độ sau một giây ở hai chế độ. [Mô phỏng ba seed](ConquestTowerEscort-2026-12-25.md)
+
+Trong `GameplaySimulationSystem.ConfigureResearchCatalog`, Gathering Tools, Cargo, Archery, Training và Tower dùng giá Conquest cũ. Năm node đã đổi sang gỗ giữ công thức cũ. Các node thường còn lại dùng gỗ bằng 45% giá gỗ gốc cộng 40% giá vàng gốc, làm tròn lên từng phần, và giá vàng bằng 0. Giá thịt, synergy và thời lượng gốc giữ theo quy tắc cũ. Như vậy vàng vẫn cần cho quân, công trình và synergy, còn có thể dành gỗ cho các nâng cấp sau đó. UI và giao dịch đọc cùng giá trong catalog runtime. Survival không đi qua nhánh giá Conquest.
+
 ## Mục tiêu
 
 Lượt tham chiếu seed 0 thắng sau 15 đêm với 7/50 node. Bản cân bằng hướng tới một trận khoảng 15 đêm có nhiều nâng cấp hoàn thành hơn, trong đó nghiên cứu giúp đội tấn công sống sót và hạ thành trì. Mục tiêu thử gồm seed 0, 1 và 1543 với cùng kịch bản điều khiển. [Kết quả tham chiếu](../Conquest/Playtest-2026-12-24.md)

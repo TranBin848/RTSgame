@@ -8,6 +8,8 @@
 
 [Thử Tower trong 15 đêm Conquest](Modules/Progression/ConquestTowerTrial-2026-12-25.md) — kết quả theo seed và số lần Tower khai hỏa.
 
+[Hộ tống dân xây Tower và mốc 24 node](Modules/Progression/ConquestTowerEscort-2026-12-25.md) — kết quả thắng, số node và đối chiếu thi công theo ba seed.
+
 [Sân đá Town Hall và đường Four Frontiers](Modules/ProceduralGeneration/TownHallPaving.md) — lớp lát nền, tuyến đất và cách kiểm tra trong fog.
 
 **22/12 — [Hướng dẫn đầu trận](Modules/Tutorial/Architecture.md)** gồm lựa chọn theo trận, tám bước tương tác, lưu tiến độ, gợi ý theo tình huống và kiểm thử seed 1543.

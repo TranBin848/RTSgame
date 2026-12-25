@@ -39,14 +39,14 @@ namespace RTS.DOTS
         public const int StrongholdId = 4;
         public const int TechnologiesPerRank = 6;
         public const int RankCount = 3;
-        public const int StrongholdTechnologies = TechnologiesPerRank * RankCount;
+        public const int StrongholdTechnologies = 24;
         public const int DamagePercentPerRank = 25;
         public const int ProtectionPercentPerRank = 10;
 
         public readonly bool Enabled;
         public readonly int Completed;
         public readonly bool HasCombination;
-        public int Rank => math.min(Completed, StrongholdTechnologies) / TechnologiesPerRank;
+        public int Rank => math.min(RankCount, Completed / TechnologiesPerRank);
         public bool StrongholdProtected => Enabled && (Completed < StrongholdTechnologies || !HasCombination);
 
         internal ConquestResearchProgress(ulong completed, ulong combinations)
@@ -69,6 +69,7 @@ namespace RTS.DOTS
             ? new ConquestResearchProgress(Research.UnlockMask, m_CombinedResearchMask) : default;
         public bool CanUseArchery => !m_ResearchConfigured || IsTechnologyUnlocked("military_archery");
         public bool CanUseTowers => !m_ResearchConfigured || IsTechnologyUnlocked("expansion_tower");
+        public float ResearchSpeed => m_ConquestResearch ? 1f + .25f * math.clamp(OutpostCount - RemainingOutposts, 0, 3) : 1f;
         public float CargoMultiplier => Modifier("economy_cargo", 0);
         public float TrainingMultiplier => Modifier("military_training", 1);
         public float TowerMultiplier => Modifier("expansion_fortify", 2);
@@ -108,10 +109,17 @@ namespace RTS.DOTS
                     technology.Wood = (int)Math.Min(int.MaxValue, (long)ConquestResearchCost(technology.Wood, 75) + technology.Gold);
                     technology.Gold = 0;
                 }
-                else
+                else if (technology.Combined || technology.Id is "economy_tools" or "economy_cargo" or "military_archery"
+                    or "military_training" or "expansion_tower")
                 {
                     technology.Wood = ConquestResearchCost(technology.Wood, technology.Combined ? 70 : 55);
                     technology.Gold = ConquestResearchCost(technology.Gold, technology.Combined ? 50 : 35);
+                }
+                else
+                {
+                    technology.Wood = (int)Math.Min(int.MaxValue, (long)ConquestResearchCost(technology.Wood, 45)
+                        + ConquestResearchCost(technology.Gold, 40));
+                    technology.Gold = 0;
                 }
                 technology.Meat = ConquestResearchCost(technology.Meat, 50);
             }
@@ -234,7 +242,7 @@ namespace RTS.DOTS
             else
             {
                 float duration = m_ResearchCatalog[state.Technology].Duration;
-                state.Elapsed = math.min(duration, state.Elapsed + deltaTime);
+                state.Elapsed = math.min(duration, state.Elapsed + deltaTime * ResearchSpeed);
                 if (state.Elapsed >= duration)
                 {
                     state.Active = 0; state.UnlockMask |= 1UL << state.Technology;

@@ -182,7 +182,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
         m_DetailEffect.text = revealed ? node.Effect + (node.Definition.Combined ? "\nChoose one synergy per match." : "")
             : CombinedLocked(node) ? "You already chose a different synergy." : "Requires " + Title(node.Definition.Prerequisite) + (node.Definition.Combined ? " and " + Title(node.Definition.SecondPrerequisite) : "") + ".";
         m_TooltipCosts.gameObject.SetActive(revealed);
-        m_Duration.text = revealed ? $"{node.Definition.Duration:0} sec" : "";
+        m_Duration.text = revealed ? $"{node.Definition.Duration / m_Research.Speed:0.#} sec" : "";
         if (!revealed) return;
         UpdateResources(m_Cost, node.Definition.Wood, node.Definition.Gold, node.Definition.Meat);
         m_Cost[0].color = m_Game.Wood >= node.Definition.Wood ? Blue : Shortfall;
@@ -259,10 +259,14 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
             : $"{count} / {m_Nodes.Count} technologies researched";
         bool selectedDone = m_Research.IsUnlocked(m_Selected.Id), path = Prerequisite(m_Selected), enough = Affordable(m_Selected.Definition);
         bool selectedActive = active == m_Selected.Id;
+        if (conquest.Enabled && (selectedDone || path))
+            m_Duration.text = $"{m_Selected.Definition.Duration / m_Research.Speed:0.#} sec";
         m_ProgressTrack.SetActive(selectedActive);
         float progress = selectedActive ? Mathf.Clamp01(state.Elapsed / m_Research.Duration) : selectedDone ? 1 : 0;
         m_Progress.fillAmount = progress;
-        string progressText = selectedActive ? $"{state.Elapsed:0.0} / {m_Research.Duration:0} sec" : selectedDone ? "Research complete" : "";
+        string progressText = selectedActive
+            ? $"{state.Elapsed / m_Research.Speed:0.0} / {m_Research.Duration / m_Research.Speed:0.#} sec"
+            : selectedDone ? "Research complete" : "";
         if (m_ProgressLabel.text != progressText) m_ProgressLabel.text = progressText;
         string required = CombinedLocked(m_Selected) ? "You already chose a different synergy." : "Complete the prerequisites first.";
         string statusText = m_Feedback ?? (selectedDone ? "This upgrade is active." : selectedActive ? "The Town Hall is researching this upgrade."

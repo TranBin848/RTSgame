@@ -6,6 +6,7 @@ public interface IResearchService
     PlayerResearch State { get; }
     ConquestResearchProgress ConquestProgress { get; }
     float Duration { get; }
+    float Speed { get; }
     ResearchDefinition Definition { get; }
     ResearchDefinition GetDefinition(string id);
     bool HasTechnology(string id);
@@ -27,6 +28,7 @@ public sealed class ResearchService : IResearchService
     public PlayerResearch State => m_Bridge.Gameplay.Research;
     public ConquestResearchProgress ConquestProgress => m_Bridge.Gameplay.ConquestResearch;
     public float Duration => m_Bridge.Gameplay.ResearchDuration;
+    public float Speed => m_Bridge.Gameplay.ResearchSpeed;
     public ResearchDefinition Definition => m_Bridge.Gameplay.ResearchSettings;
     public ResearchDefinition GetDefinition(string id) => m_Bridge.Gameplay.GetResearchDefinition(id);
     public bool HasTechnology(string id) => m_Bridge.Gameplay.HasTechnology(id);

@@ -1097,13 +1097,28 @@ namespace RTS.DOTS.Tests
             Assert.That(m_Gameplay.Wallet.Gold, Is.Zero);
         }
 
+        [TestCase(false, 1f)]
+        [TestCase(true, 1.75f)]
+        public void CapturedOutpostsAccelerateResearchInConquest(bool conquest, float rate)
+        {
+            var definition = new ResearchDefinition
+            { Id = "economy_tools", Duration = 4, WoodMultiplier = 1 };
+            m_Gameplay.ConfigureResearchCatalog(new[] { definition }, conquest);
+            m_Gameplay.SetOutpostProgress(4, 1);
+            Assert.That(m_Gameplay.StartResearch(definition.Id, Building(new float2(15))), Is.EqualTo(ResearchResult.Started));
+            Tick(60);
+            Assert.That(m_Gameplay.Research.Elapsed, Is.EqualTo(rate).Within(.001f));
+            Assert.That(m_Gameplay.ResearchDuration, Is.EqualTo(4f));
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void ConquestResearchRanksStrengthenCombatAndUnlockStrongholdOnlyWithSynergy(bool finishAtThreshold)
         {
             string[] normal = { "economy_tools", "economy_cargo", "military_archery", "military_training", "expansion_tower",
                 "expansion_fortify", "economy_road", "economy_dusk", "military_hold", "military_volley", "expansion_beacon", "expansion_supply",
-                "triple_shot", "piercing_arrow", "arcane_split", "chain_magic", "titan_blood", "giant_spear" };
+                "triple_shot", "piercing_arrow", "arcane_split", "chain_magic", "titan_blood", "giant_spear",
+                "wide_slash", "blade_wave", "twin_turret", "frost_tower", "giant_axe", "ricochet" };
             var catalog = new System.Collections.Generic.List<ResearchDefinition>();
             foreach (var id in normal) catalog.Add(new ResearchDefinition { Id = id, WoodMultiplier = 1, Duration = .01f });
             catalog.Add(new ResearchDefinition { Id = "combo_ammo", Prerequisite = "economy_cargo", SecondPrerequisite = "expansion_beacon",
@@ -1533,11 +1548,13 @@ namespace RTS.DOTS.Tests
             Tick(5); float progress = EM.GetComponentData<GameplayConstruction>(building).Elapsed;
             m_Gameplay.CancelWork(worker); Tick(10);
             Assert.That(EM.GetComponentData<GameplayConstruction>(building).Elapsed, Is.EqualTo(progress));
-            m_Gameplay.AssignConstruction(worker, building); Tick(30);
+            Entity replacement = Actor(GameplayKind.Worker, new float2(4, 4.6f));
+            m_Gameplay.AssignConstruction(replacement, building); Tick(30);
             Assert.That(EM.GetComponentData<GameplayConstruction>(building).Finished, Is.EqualTo(1));
             int completed = 0; while (m_Gameplay.TryTakeEvent(out var evt)) if (evt.Kind == GameplayEventKind.ConstructionComplete) completed++;
             Assert.That(completed, Is.EqualTo(1));
             Assert.That(EM.GetComponentData<GameplayWorker>(worker).Phase, Is.EqualTo(WorkPhase.None));
+            Assert.That(EM.GetComponentData<GameplayWorker>(replacement).Phase, Is.EqualTo(WorkPhase.None));
         }
         [Test] public void TrainingQueueIsOrderedAndBlockedDuringConstruction()
         {

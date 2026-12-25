@@ -1,0 +1,47 @@
+seed=0 day=1 Day 0.0s outcome=Running remaining=4 hall=1200 nodes=0 wallet=100/100/100
+day=1 Day 0.0s outcome=Running remaining=4 hall=1200 nodes=0 wallet=100/100/100 workers=3 army=1/0/0 towerShots=0
+day=1 build BuildBarrackAction (-9.00, -7.00, 0.00)
+day=1 Dusk 0.0s outcome=Running remaining=4 hall=1200 nodes=0 wallet=35/41/14 workers=5 army=2/0/0 towerShots=0
+day=1 Night 0.0s outcome=Running remaining=4 hall=1200 nodes=1 wallet=36/50/2 workers=6 army=3/0/0 towerShots=0
+day=2 Day 1.5s outcome=Running remaining=4 hall=1200 nodes=1 wallet=36/50/2 workers=7 army=3/0/0 towerShots=0
+day=2 Dusk 0.0s outcome=Running remaining=4 hall=1200 nodes=2 wallet=101/91/54 workers=8 army=3/0/0 towerShots=0
+day=2 Night 0.0s outcome=Running remaining=4 hall=1200 nodes=2 wallet=111/91/42 workers=9 army=3/0/0 towerShots=0
+day=2 build BuildArcheryRangeAction (-16.00, 1.00, 0.00)
+day=3 Day 1.4s outcome=Running remaining=4 hall=1200 nodes=3 wallet=6/26/5 workers=10 army=3/0/0 towerShots=0
+day=3 Dusk 0.0s outcome=Running remaining=4 hall=1200 nodes=3 wallet=78/84/3 workers=11 army=4/0/0 towerShots=0
+day=3 Night 0.0s outcome=Running remaining=4 hall=1200 nodes=3 wallet=108/114/3 workers=11 army=4/0/0 towerShots=0
+day=4 Day 2.9s outcome=Running remaining=4 hall=1200 nodes=4 wallet=41/114/3 workers=11 army=4/1/0 towerShots=0
+day=4 Dusk 1.4s outcome=Running remaining=4 hall=1200 nodes=5 wallet=130/209/16 workers=11 army=4/2/0 towerShots=0
+day=4 Night 0.0s outcome=Running remaining=4 hall=1200 nodes=5 wallet=220/229/62 workers=11 army=4/2/0 towerShots=0
+day=5 Day 3.0s outcome=Running remaining=4 hall=1200 nodes=5 wallet=220/229/62 workers=11 army=4/2/0 towerShots=0
+day=5 tower staging worker=906 camp=1
+day=5 build BuildTowerAction (-55.00, -3.00, 0.00)
+day=5 Dusk 1.2s outcome=Running remaining=3 hall=1200 nodes=6 wallet=279/184/25 workers=11 army=4/2/0 towerShots=0
+day=5 Night 0.0s outcome=Running remaining=3 hall=1200 nodes=6 wallet=309/159/0 workers=11 army=5/2/1 towerShots=0
+day=6 Day 1.5s outcome=Running remaining=3 hall=1200 nodes=7 wallet=258/159/0 workers=11 army=5/3/1 towerShots=0
+day=6 tower ready (-55.00, -3.00, 0.00) range=2
+day=6 Dusk 0.0s outcome=Running remaining=3 hall=1200 nodes=8 wallet=338/241/23 workers=11 army=5/3/0 towerShots=0
+day=6 Night 0.0s outcome=Running remaining=3 hall=1200 nodes=8 wallet=368/241/23 workers=11 army=5/3/0 towerShots=0
+day=7 Day 1.9s outcome=Running remaining=2 hall=1200 nodes=9 wallet=299/241/23 workers=11 army=5/2/0 towerShots=0
+day=7 Dusk 0.0s outcome=Running remaining=2 hall=1200 nodes=9 wallet=466/296/9 workers=11 army=5/1/1 towerShots=0
+day=7 Night 0.0s outcome=Running remaining=2 hall=1200 nodes=9 wallet=529/271/7 workers=11 army=6/1/1 towerShots=0
+day=8 Day 1.6s outcome=Running remaining=2 hall=1200 nodes=10 wallet=492/271/7 workers=11 army=6/2/1 towerShots=0
+day=8 Dusk 0.0s outcome=Running remaining=2 hall=1200 nodes=11 wallet=599/346/18 workers=11 army=5/2/2 towerShots=0
+day=8 Night 0.0s outcome=Running remaining=1 hall=1200 nodes=12 wallet=638/301/6 workers=11 army=4/2/2 towerShots=0
+day=9 Day 1.7s outcome=Running remaining=1 hall=1200 nodes=13 wallet=590/301/6 workers=11 army=3/2/3 towerShots=0
+day=9 Dusk 0.0s outcome=Running remaining=1 hall=1200 nodes=14 wallet=678/356/7 workers=11 army=2/2/3 towerShots=0
+day=9 Night 0.0s outcome=Running remaining=1 hall=1200 nodes=14 wallet=758/331/5 workers=11 army=2/2/4 towerShots=0
+day=10 Day 1.9s outcome=Running remaining=1 hall=1200 nodes=15 wallet=716/331/5 workers=11 army=2/3/4 towerShots=0
+day=10 Dusk 0.0s outcome=Running remaining=1 hall=1200 nodes=16 wallet=861/436/16 workers=11 army=2/3/5 towerShots=0
+day=10 Night 1.6s outcome=Running remaining=1 hall=1200 nodes=17 wallet=887/411/29 workers=11 army=2/3/5 towerShots=0
+day=11 Day 2.0s outcome=Running remaining=1 hall=1200 nodes=18 wallet=850/391/4 workers=11 army=3/3/5 towerShots=0
+day=11 Dusk 7.0s outcome=Running remaining=1 hall=1200 nodes=19 wallet=911/446/23 workers=11 army=4/4/5 towerShots=0
+day=11 Night 0.0s outcome=Running remaining=1 hall=1200 nodes=20 wallet=908/446/23 workers=11 army=4/4/5 towerShots=0
+day=12 Day 1.5s outcome=Running remaining=1 hall=1200 nodes=21 wallet=809/446/11 workers=9 army=4/2/5 towerShots=0
+day=12 Dusk 0.0s outcome=Running remaining=1 hall=1200 nodes=22 wallet=932/396/6 workers=9 army=3/3/5 towerShots=0
+day=12 Night 2.5s outcome=Running remaining=1 hall=1200 nodes=23 wallet=970/396/23 workers=10 army=3/4/5 towerShots=0
+day=13 Day 1.6s outcome=Running remaining=1 hall=1200 nodes=24 wallet=878/396/23 workers=11 army=3/2/5 towerShots=0
+day=13 Dusk 0.0s outcome=Running remaining=1 hall=1200 nodes=25 wallet=1148/326/5 workers=9 army=3/3/5 towerShots=0
+day=13 Night 2.3s outcome=Running remaining=1 hall=1200 nodes=26 wallet=1173/326/5 workers=9 army=3/4/5 towerShots=0
+end day=13 Night 58.6s outcome=Victory remaining=0 hall=1200 nodes=26 wallet=1125/326/5 shielded=False towerOrdered=True towerCompleted=True towerShots=0 towerWorkers=1 elapsed=182.6
+unlocked=economy_tools,economy_cargo,military_archery,military_training,expansion_tower,expansion_fortify,economy_road,economy_dusk,military_hold,military_volley,expansion_beacon,triple_shot,arcane_split,arcane_giant,titan_blood,wide_slash,blade_wave,earth_splitter,giant_spear,twin_turret,frost_tower,giant_axe,golden_fever,adrenaline_rush,battle_workers,army_of_giants

@@ -17,7 +17,7 @@ public static class ConquestTrial
     static T Find<T>() where T : UnityEngine.Object => UnityEngine.Object.FindFirstObjectByType<T>();
     static T Asset<T>(string id) where T : UnityEngine.Object => AssetDatabase.LoadAssetAtPath<T>("Assets/Game/ScriptableObjects/Units/" + id + "Action.asset");
     public static async Task<string> Run(int seed, bool fresh = true, int limit = 15, int seconds = 265,
-        bool closeRally = false, bool siegeTower = true)
+        bool closeRally = false, bool siegeTower = true, bool letTowerLead = false)
     {
         if (!EditorApplication.isPlaying) throw new Exception("Play Mode required");
         const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
@@ -50,8 +50,9 @@ public static class ConquestTrial
             using var mobs = em.CreateEntityQuery(typeof(SwarmAgent), typeof(CombatBody));
             using var nodes = em.CreateEntityQuery(typeof(GameplayResource));
             // Prioritize economic upgrades, archery and a synergy, then keep researching beyond rank three.
-            var plan = "economy_tools economy_cargo military_archery military_training expansion_tower military_hold titan_blood wide_slash giant_spear army_of_giants expansion_fortify economy_road military_volley triple_shot arcane_split arcane_giant blade_wave golden_fever economy_dusk giant_axe battle_workers adrenaline_rush earth_splitter".Split(' ');
+            var plan = "economy_tools economy_cargo military_archery expansion_tower economy_road military_hold titan_blood giant_spear army_of_giants expansion_fortify twin_turret frost_tower military_training military_volley triple_shot arcane_split arcane_giant wide_slash blade_wave golden_fever economy_dusk giant_axe battle_workers adrenaline_rush earth_splitter".Split(' ');
             var all = Enumerable.Range(0, 50).Select(i => gp.GetTechnologyId(i)).ToArray();
+            var researchOrder = plan.Concat(all).Distinct().ToArray();
             int phase = -1, targetId = 0; float next = 0, attackTime = 0; var research = root.Research;
             var rally = new HashSet<Entity>();
             var last = new Dictionary<Entity, (Entity node, float start)>();
@@ -60,9 +61,17 @@ public static class ConquestTrial
             bool towerCompleted = false;
             int towerShots = 0;
             float towerCoverUntil = 0;
+            float nextBuilderCheck = 0;
+            int towerWorkers = 0;
+            int towerCamp = 0;
+            float nextTowerSiteCheck = 0;
+            Entity siegeBuilder = Entity.Null;
+            float siegeBuilderDeadline = 0;
             var raidTraffic = new Dictionary<(int camp, Vector2Int cell), int>();
             string Status() => $"day={clock.CurrentDay} {clock.CurrentPhase} {clock.SavePhaseElapsed:F1}s outcome={gp.Outcome} remaining={gp.RemainingOutposts} hall={(hall ? hall.CurrentHealth : 0)} nodes={gp.ConquestResearch.Completed} wallet={game.Wood}/{game.Gold}/{game.Meat}";
             bool Ready(ProductionBuilding p) => p && !p.isUnderConstruction && em.HasBuffer<TrainingRequest>(p.DotsEntity) && em.GetBuffer<TrainingRequest>(p.DotsEntity).Length == 0;
+            bool AvailableBuilder(WorkerUnit worker) => gp.TryGetWorker(worker.DotsEntity, out var state)
+                && state.Phase is not (WorkPhase.Constructing or WorkPhase.ReturningToShelter or WorkPhase.Sheltered);
             bool Build(BuildActionSo act, WorkerUnit w, Vector3? forwardPosition = null)
             {
                 if (!game.CanBuild(act) || game.Gold < act.GoldCost || game.Wood < act.WoodCost) return false;
@@ -96,7 +105,8 @@ public static class ConquestTrial
             }
             log.AppendLine($"seed={seed} {Status()}");
             Time.timeScale = 21;
-            while (!gp.IsMatchOver && clock.CurrentDay <= limit && watch.Elapsed.TotalSeconds < seconds)
+            while (!gp.IsMatchOver && clock.CurrentDay <= limit && watch.Elapsed.TotalSeconds < seconds
+                && (!letTowerLead || towerShots == 0))
             {
                 if (Time.timeScale == 0 || bridge.Simulation.Paused)
                 {
@@ -108,6 +118,9 @@ public static class ConquestTrial
                 next = Time.time + 1.5f;
                 var units = game.GetFriendlyUnits(true).Where(u => u && u.IsDotsControlled && u.CurrentHealth > 0).ToArray();
                 var workers = units.OfType<WorkerUnit>().OrderBy(w => w.DotsEntity.Index).ToArray();
+                if (siegeBuilder != Entity.Null && (Time.time >= siegeBuilderDeadline
+                    || !workers.Any(w => w.DotsEntity == siegeBuilder && AvailableBuilder(w))))
+                    siegeBuilder = Entity.Null;
                 var army = units.OfType<WarriorUnit>().ToArray();
                 int m = army.Count(u => u is MonkUnit), a = army.Count(u => u is RangerUnit) - m, s = army.Length - a - m;
                 var bar = Find<Barrack>(); var bow = Find<ArcheryRange>();
@@ -133,7 +146,8 @@ public static class ConquestTrial
                     }
                 }
                 bool canTryTower = !towerOrdered && gp.CanUseTowers && bow && !bow.isUnderConstruction
-                    && s + a >= 4 && clock.CurrentDay >= 4;
+                    && s + a >= 4 && clock.CurrentDay >= 3;
+                bool EscortNear(Vector2 site) => army.Count(u => ((Vector2)u.transform.position - site).sqrMagnitude < 64) >= 3;
                 bool saveForTower = !siegeTower && canTryTower && clock.CurrentDay <= 8;
                 if (phase != clock.CurrentDay * 10 + (int)clock.CurrentPhase)
                 {
@@ -142,19 +156,47 @@ public static class ConquestTrial
                 }
                 if (workers.Length > 0)
                 {
+                    if (tower && tower.isUnderConstruction && clock.CurrentPhase == DayNightPhase.Day
+                        && Time.time >= nextBuilderCheck && towerWorkers < 4
+                        && (!siegeTower || targetId == towerCamp && EscortNear(tower.transform.position)))
+                    {
+                        nextBuilderCheck = Time.time + 6;
+                        bool assigned = workers.Any(w => gp.TryGetWorker(w.DotsEntity, out var state)
+                            && state.Phase == WorkPhase.Constructing && state.Structure == tower.DotsEntity
+                            || w.SaveResumeConstruction == tower.DotsEntity && (w.IsSheltered || w.IsReturningToShelter));
+                        if (!assigned && gp.TryGetActor(tower.DotsEntity, out _, out var site))
+                        {
+                            var replacement = workers.Where(AvailableBuilder)
+                                .OrderBy(w => ((Vector2)w.transform.position - (Vector2)site.Position).sqrMagnitude)
+                                .FirstOrDefault(w => gp.TryGetActor(w.DotsEntity, out _, out var body)
+                                    && gp.TryLogisticsRoute(body.Position, body.Radius, site, .75f, out _, out _));
+                            if (replacement)
+                            {
+                                replacement.SendToBuild(tower);
+                                towerWorkers++;
+                                log.AppendLine($"day={clock.CurrentDay} tower replacement worker={replacement.DotsEntity.Index}");
+                            }
+                        }
+                    }
                     if (!bar) Build(barracks, workers[0]);
                     else if (!bow && !bar.isUnderConstruction && game.CanTrainArchers) Build(range, workers[0]);
-                    else if (canTryTower && game.Wood >= towerAction.WoodCost && game.Gold >= towerAction.GoldCost)
+                    else if (canTryTower && clock.CurrentPhase == DayNightPhase.Day && Time.time >= nextTowerSiteCheck
+                        && game.Wood >= towerAction.WoodCost && game.Gold >= towerAction.GoldCost)
                     {
+                        nextTowerSiteCheck = Time.time + 4;
                         using var enemies = mobs.ToEntityArray(Allocator.Temp);
                         var livingCamps = new HashSet<int>();
                         var guardPositions = new List<Vector2>();
+                        CombatBody? campCore = null;
                         foreach (var enemy in enemies)
                         {
                             var agent = em.GetComponentData<SwarmAgent>(enemy);
                             if (!bridge.Simulation.TryGetBody(enemy, out var body) || body.Health <= 0) continue;
                             if (agent.Order == OutpostOrder.Core)
+                            {
                                 livingCamps.Add(agent.OutpostId);
+                                if (agent.OutpostId == targetId) campCore = body;
+                            }
                             if (siegeTower && agent.OutpostId == targetId &&
                                 agent.Order is OutpostOrder.Core or OutpostOrder.Guard or OutpostOrder.Rally)
                                 guardPositions.Add((Vector2)body.Position);
@@ -169,9 +211,15 @@ public static class ConquestTrial
                                 for (int x = -2; x <= 2; x++)
                                     for (int y = -2; y <= 2; y++) sites.Add(center + new Vector2Int(x, y));
                             }
-                            candidates = sites.Where(c => guardPositions.Any(p => (p - c).sqrMagnitude <= 4))
-                                .OrderByDescending(c => guardPositions.Count(p => (p - c).sqrMagnitude <= 4))
-                                .ThenBy(c => ((Vector2)home - c).sqrMagnitude);
+                            candidates = sites.Where(c => EscortNear(c) && guardPositions.Any(p => (p - c).sqrMagnitude <= 4))
+                                .Where(c => !letTowerLead || campCore.HasValue
+                                    && GameplayMath.DistanceToBody((float2)(Vector2)c, campCore.Value) <= 1.8f
+                                    && math.distancesq((float2)(Vector2)c, campCore.Value.Position) < 8.4f)
+                                .OrderByDescending(c => campCore.HasValue
+                                    && GameplayMath.DistanceToBody((float2)(Vector2)c, campCore.Value) <= 1.85f
+                                    && math.distancesq((float2)(Vector2)c, campCore.Value.Position) < 8.4f)
+                                .ThenBy(c => ((Vector2)home - c).sqrMagnitude)
+                                .ThenByDescending(c => guardPositions.Count(p => (p - c).sqrMagnitude <= 4));
                         }
                         else
                         {
@@ -182,11 +230,36 @@ public static class ConquestTrial
                         }
                         foreach (var cell in candidates)
                         {
-                            var near = workers.OrderBy(w => ((Vector2)w.transform.position - cell).sqrMagnitude)
-                                .FirstOrDefault(w => !w.IsSheltered && gp.TryGetWorker(w.DotsEntity, out var state)
-                                    && state.Phase != WorkPhase.Constructing);
-                            if (!near || !Build(towerAction, near, new Vector3(cell.x, cell.y))) continue;
+                            var position = new Vector3(cell.x, cell.y);
+                            var preview = new PlacementProcess(towerAction, map, position, fog);
+                            if (!preview.TryGetPlacementPosition(out var sitePosition) || !fog.IsWorldPositionExplored(sitePosition)) continue;
+                            var near = workers.Where(AvailableBuilder)
+                                .OrderByDescending(w => w.DotsEntity == siegeBuilder)
+                                .ThenBy(w => ((Vector2)w.transform.position - cell).sqrMagnitude).FirstOrDefault();
+                            if (!near) break;
+                            if (siegeTower && ((Vector2)near.transform.position - cell).sqrMagnitude > 64)
+                            {
+                                if (siegeBuilder == Entity.Null)
+                                {
+                                    var safeSide = ((Vector2)home - cell).normalized * 5;
+                                    if (map.TryResolveWalkableDestination((Vector2)cell + safeSide, out var staging)
+                                        && gp.TryGetActor(near.DotsEntity, out _, out var builderBody)
+                                        && gp.TryLogisticsRoute(builderBody.Position, builderBody.Radius,
+                                            new CombatBody { Position = (float2)(Vector2)staging }, .8f, out _, out var reachable))
+                                    {
+                                        siegeBuilder = near.DotsEntity;
+                                        siegeBuilderDeadline = Time.time + 95;
+                                        gp.SetDestination(siegeBuilder, reachable, true);
+                                        log.AppendLine($"day={clock.CurrentDay} tower staging worker={siegeBuilder.Index} camp={targetId}");
+                                    }
+                                }
+                                break;
+                            }
+                            if (!Build(towerAction, near, position)) continue;
+                            siegeBuilder = Entity.Null;
                             towerOrdered = true;
+                            towerWorkers = 1;
+                            towerCamp = targetId;
                             if (siegeTower)
                             {
                                 towerCoverUntil = Time.time + 115;
@@ -198,7 +271,7 @@ public static class ConquestTrial
                 }
                 if (gp.Research.Active == 0 && (!saveForTower || towerOrdered))
                 {
-                    foreach (var id in plan.Concat(all).Distinct())
+                    foreach (var id in researchOrder)
                     {
                         if (!research.HasTechnology(id) || research.IsUnlocked(id)) continue;
                         var t = research.GetDefinition(id);
@@ -212,27 +285,28 @@ public static class ConquestTrial
                 if (workers.Length < 11 && Ready(hall) && game.Meat >= 12) villager.ExecuteAt(game, hall);
                 bool saveForCombination = army.Length >= 8 && gp.Research.Active == 0
                     && research.IsUnlocked("giant_spear") && !gp.ConquestResearch.HasCombination;
-                bool saveSiegeFunds = siegeTower && canTryTower && !towerOrdered && army.Length >= 8
-                    && clock.CurrentDay <= 9 && game.Gold >= 50;
+                bool saveSiegeFunds = siegeTower && canTryTower && !towerOrdered && army.Length >= 6
+                    && clock.CurrentDay <= 8 && game.Gold >= 45;
                 bool saveGold = (!bow && bar && s >= 3) || saveForTower && !towerOrdered || saveForCombination || saveSiegeFunds;
                 if (!saveGold && Ready(bow) && game.CanTrainArchers)
                 {
-                    if (m < 6 && (m < 2 || m <= a + 1) && game.Gold >= monk.GoldCost && game.Meat >= monk.MeatCost) monk.ExecuteAt(game, bow);
-                    else if (a < 7 && game.Gold >= archer.GoldCost && game.Meat >= archer.MeatCost && game.Wood >= archer.WoodCost) archer.ExecuteAt(game, bow);
+                    if (m < 5 && (m < 2 || m <= a + 1) && game.Gold >= monk.GoldCost && game.Meat >= monk.MeatCost) monk.ExecuteAt(game, bow);
+                    else if (a < 6 && game.Gold >= archer.GoldCost && game.Meat >= archer.MeatCost && game.Wood >= archer.WoodCost) archer.ExecuteAt(game, bow);
                 }
-                if (!saveGold && Ready(bar) && s < 10 && game.Meat >= warrior.MeatCost && game.Gold >= warrior.GoldCost && (s < 4 || m >= 2 || game.Gold > 70)) warrior.ExecuteAt(game, bar);
+                if (!saveGold && Ready(bar) && s < 8 && game.Meat >= warrior.MeatCost && game.Gold >= warrior.GoldCost && (s < 4 || m >= 2 || game.Gold > 70)) warrior.ExecuteAt(game, bar);
                 // Avoid retrying a stalled resource immediately. Do not change stock or worker positions.
                 var resources = nodes.ToEntityArray(Allocator.Temp);
-                int[] roles = { 0, 1, 0, 2, 1, 2, 1, 0, 2, 1, 2 };
+                int[] roles = { 0, 1, 0, 2, 1, 2, 1, 0, 0, 1, 0 };
                 for (int i = 0; i < workers.Length; i++)
                 {
                     var worker = workers[i]; var e = worker.DotsEntity;
+                    if (e == siegeBuilder) continue;
                     if (!gp.TryGetWorker(e, out var state) || state.Phase == WorkPhase.Constructing || worker.IsSheltered) continue;
                     // After shelter or node depletion a worker can still carry goods without an active order.
                     if (state.Carried > 0 && state.Phase != WorkPhase.None) continue;
                     int type = roles[i % roles.Length];
                     if (game.Wood < 100 && i == 6) type = 0;
-                    if (game.Meat > 200 && (i == 8 || i == 10)) type = game.Wood < 100 ? 0 : 1;
+                    if (game.Meat > 160 && type == 2) type = game.Wood < 120 ? 0 : 1;
                     if (state.Phase == WorkPhase.ReturningToShelter) continue;
                     if (state.Node != Entity.Null && gp.TryGetResource(state.Node, out var current) && !current.IsDepleted && current.Type == type)
                     {
@@ -257,26 +331,54 @@ public static class ConquestTrial
                 {
                     var enemies = mobs.ToEntityArray(Allocator.Temp);
                     Entity core = Entity.Null; int id = 99; float2 goal = default;
+                    Entity towerThreat = Entity.Null;
+                    float threatDistance = 64;
                     foreach (var e in enemies)
                     {
                         var agent = em.GetComponentData<SwarmAgent>(e);
-                        if (agent.Order != OutpostOrder.Core || agent.OutpostId >= id || !bridge.Simulation.TryGetBody(e, out var body)) continue;
-                        id = agent.OutpostId; core = e; goal = body.Position;
+                        if (!bridge.Simulation.TryGetBody(e, out var body) || body.Health <= 0) continue;
+                        if (agent.Order == OutpostOrder.Core && agent.OutpostId < id)
+                        {
+                            id = agent.OutpostId; core = e; goal = body.Position;
+                        }
+                        if ((tower || letTowerLead && agent.OutpostId == 1) && agent.Order != OutpostOrder.Core)
+                        {
+                            float distance = math.distancesq(body.Position, tower
+                                ? (float2)(Vector2)tower.transform.position : agent.Home);
+                            if (distance < threatDistance) { threatDistance = distance; towerThreat = e; }
+                        }
                     }
                     enemies.Dispose();
                     if (core != Entity.Null)
                     {
                         if (targetId != id) { targetId = id; attackTime = Time.time + 32; rally.Clear(); }
                         var approach = math.normalizesafe((float2)(Vector2)home - goal);
-                        var point = goal + approach * 9;
+                        var point = goal + approach * (letTowerLead && id == 1 ? 5 : 9);
                         if (map.TryResolveWalkableDestination((Vector2)point, out var resolved)) point = (Vector2)resolved;
                         foreach (var u in army)
                         {
                             if (!gp.TryGetActor(u.DotsEntity, out var actor, out var body)) continue;
-                            bool coverTower = siegeTower && towerShots < 2 && Time.time < towerCoverUntil;
-                            if (Time.time < attackTime || coverTower || id == 4 && gp.ConquestResearch.StrongholdProtected)
+                            bool coverTower = siegeTower && tower && id == towerCamp && towerShots < 2 && Time.time < towerCoverUntil;
+                            bool waitForShot = letTowerLead && id == 1 && towerShots == 0;
+                            if (Time.time < attackTime || siegeBuilder != Entity.Null || coverTower || waitForShot
+                                || id == 4 && gp.ConquestResearch.StrongholdProtected)
                             {
-                                if (rally.Add(u.DotsEntity)) gp.SetDestination(u.DotsEntity, point);
+                                if ((coverTower || waitForShot) && towerThreat != Entity.Null)
+                                {
+                                    if (actor.Target != towerThreat) gp.Attack(u.DotsEntity, towerThreat);
+                                    rally.Remove(u.DotsEntity);
+                                    continue;
+                                }
+                                if (rally.Add(u.DotsEntity))
+                                {
+                                    if (coverTower)
+                                    {
+                                        var cover = (Vector2)tower.transform.position + (Vector2)approach * 3.5f;
+                                        if (map.TryResolveWalkableDestination(cover, out var shelter)) cover = (Vector2)shelter;
+                                        gp.SetDestination(u.DotsEntity, (float2)cover, true);
+                                    }
+                                    else gp.SetDestination(u.DotsEntity, point, waitForShot);
+                                }
                             }
                             else if (closeRally && id == 4 && math.distance(body.Position, goal) > 5)
                             {
@@ -294,7 +396,14 @@ public static class ConquestTrial
                 }
                 await Task.Delay(15);
             }
-            log.AppendLine($"end {Status()} towerOrdered={towerOrdered} towerCompleted={towerCompleted} towerShots={towerShots} elapsed={watch.Elapsed.TotalSeconds:F1}");
+            using (var enemies = mobs.ToEntityArray(Allocator.Temp))
+                foreach (var enemy in enemies)
+                {
+                    var agent = em.GetComponentData<SwarmAgent>(enemy);
+                    if (agent.Order == OutpostOrder.Core && bridge.Simulation.TryGetBody(enemy, out var core))
+                        log.AppendLine($"core={agent.OutpostId} hp={core.Health} position={core.Position}");
+                }
+            log.AppendLine($"end {Status()} shielded={gp.ConquestResearch.StrongholdProtected} towerOrdered={towerOrdered} towerCompleted={towerCompleted} towerShots={towerShots} towerWorkers={towerWorkers} elapsed={watch.Elapsed.TotalSeconds:F1}");
             log.AppendLine("unlocked=" + string.Join(",", all.Where(research.IsUnlocked)));
             return log.ToString();
         }
