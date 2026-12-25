@@ -1,5 +1,7 @@
 # Nhịp nghiên cứu trong Conquest
 
+[Đo lại ba seed ngày 25/12](ConquestTrial-2026-12-25.md) gồm kịch bản chạy lại, số node đã hoàn thành và quan sát quân dừng di chuyển trên seed 1543.
+
 ## Mục tiêu
 
 Lượt tham chiếu seed 0 thắng sau 15 đêm với 7/50 node. Bản cân bằng hướng tới một trận khoảng 15 đêm có nhiều nâng cấp hoàn thành hơn, trong đó nghiên cứu giúp đội tấn công sống sót và hạ thành trì. Mục tiêu thử gồm seed 0, 1 và 1543 với cùng kịch bản điều khiển. [Kết quả tham chiếu](../Conquest/Playtest-2026-12-24.md)
