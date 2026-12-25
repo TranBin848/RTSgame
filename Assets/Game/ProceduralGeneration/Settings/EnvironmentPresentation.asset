@@ -12,14 +12,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 04e8fd3c2a3c9ce428db73458e2479f4, type: 3}
   m_Name: EnvironmentPresentation
   m_EditorClassIdentifier: Assembly-CSharp::EnvironmentPresentationDefinition
+  BuildingBlast1:
+  - {fileID: -2011930799, guid: 802cd12f5213d00409310c5a13e807a5, type: 3}
+  - {fileID: -601471074, guid: 802cd12f5213d00409310c5a13e807a5, type: 3}
+  - {fileID: 1844826192, guid: 802cd12f5213d00409310c5a13e807a5, type: 3}
+  - {fileID: 626294457, guid: 802cd12f5213d00409310c5a13e807a5, type: 3}
+  - {fileID: 1575718928, guid: 802cd12f5213d00409310c5a13e807a5, type: 3}
+  - {fileID: -70726891, guid: 802cd12f5213d00409310c5a13e807a5, type: 3}
+  - {fileID: 1222222794, guid: 802cd12f5213d00409310c5a13e807a5, type: 3}
+  - {fileID: -1049959792, guid: 802cd12f5213d00409310c5a13e807a5, type: 3}
+  BuildingBlast2:
+  - {fileID: 883746076, guid: 2a0771e9a24ca1941a42899105d2ef17, type: 3}
+  - {fileID: -1421935953, guid: 2a0771e9a24ca1941a42899105d2ef17, type: 3}
+  - {fileID: 513663362, guid: 2a0771e9a24ca1941a42899105d2ef17, type: 3}
+  - {fileID: -1537362217, guid: 2a0771e9a24ca1941a42899105d2ef17, type: 3}
+  - {fileID: 1960569593, guid: 2a0771e9a24ca1941a42899105d2ef17, type: 3}
+  - {fileID: 930539700, guid: 2a0771e9a24ca1941a42899105d2ef17, type: 3}
+  - {fileID: -1747111041, guid: 2a0771e9a24ca1941a42899105d2ef17, type: 3}
+  - {fileID: 330992889, guid: 2a0771e9a24ca1941a42899105d2ef17, type: 3}
+  - {fileID: -566929915, guid: 2a0771e9a24ca1941a42899105d2ef17, type: 3}
+  - {fileID: -1028256959, guid: 2a0771e9a24ca1941a42899105d2ef17, type: 3}
   Day:
     Filter: {r: 1, g: 0.98, b: 0.91, a: 1}
     Intensity: 1
     Vignette: 0.06
+    SpriteBrightnessBoost: 0
+    BloomIntensity: 0
   Dusk:
     Filter: {r: 1, g: 0.76, b: 0.64, a: 1}
     Intensity: 0.9
     Vignette: 0.16
+    SpriteBrightnessBoost: 0
+    BloomIntensity: 0
   Night:
     Filter: {r: 0.68, g: 0.76, b: 1, a: 1}
     Intensity: 0.72

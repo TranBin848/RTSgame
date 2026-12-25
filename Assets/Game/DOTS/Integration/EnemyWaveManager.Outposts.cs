@@ -41,6 +41,14 @@ public partial class EnemyWaveManager
         return Swarm.TryGetBody(camp.Core, out _);
     }
 
+    internal SpriteRenderer CoreSprite(Entity target)
+    {
+        if (m_Camps != null)
+            foreach (var camp in m_Camps)
+                if (camp != null && camp.Core == target) return camp.Tower;
+        return null;
+    }
+
     internal bool TryPickGate(Vector2 point, out Entity target)
     {
         target = Entity.Null;

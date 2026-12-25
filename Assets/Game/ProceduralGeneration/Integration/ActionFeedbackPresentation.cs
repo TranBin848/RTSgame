@@ -13,7 +13,11 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         public Vector3 Position;
         public Color Tint;
         public float Age, Duration, Size;
+        public Sprite[] Frames;
+        public SpriteRenderer Building;
     }
+    readonly System.Random m_BlastRandom = new();
+    Sprite[] m_Blast1, m_Blast2;
     SwarmGameBridge m_Bridge;
     SwarmSimulationSystem m_Simulation;
     SwarmInstancedRenderer m_Native;
@@ -57,6 +61,8 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         if (shader == null || !shader.isSupported) throw new InvalidOperationException("E6 feedback shader is unavailable.");
         m_Material = new Material(shader) { name = "E6 feedback (owned)" };
         BuildSprites();
+        m_Blast1 = palette.BuildingBlast1;
+        m_Blast2 = palette.BuildingBlast2;
         m_Pulses = new Pulse[Mathf.Clamp(palette.TransientVfxBudget, 0, 128)];
         for (int i = 0; i < m_Pulses.Length; i++) m_Pulses[i] = new Pulse { View = NewView("Action pulse"), Duration = 0 };
         // shortcut: 128 on-screen cargo/fortification badges; raise only after profiling a larger army.
@@ -123,6 +129,34 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
             pulse.Size = size; pulse.Duration = duration; pulse.Age = 0; return;
         }
         DroppedCount++;
+    }
+
+    bool BuildingHit(PresentationImpact hit)
+    {
+        var building = hit.Faction == 0
+            ? (m_Bridge.ViewFor(hit.Target) as StructureUnit)?.SpriteRenderer
+            : m_Bridge.Outposts?.CoreSprite(hit.Target);
+        if (!building || !building.enabled || !building.gameObject.activeInHierarchy) return false;
+        var frames = m_BlastRandom.Next(2) == 0 ? m_Blast1 : m_Blast2;
+        if (frames == null || frames.Length == 0 || !frames[0]) return false;
+        var bounds = building.bounds;
+        if (!Visible(bounds.center)) return true;
+        Pulse free = null;
+        foreach (var p in m_Pulses)
+        {
+            if (p.Duration <= 0) free ??= p;
+            else if (p.Building == building && p.Age < .22f) return true;
+        }
+        if (free == null) { DroppedCount++; return true; }
+        float Vary(float min, float max) => Mathf.Lerp(min, max, (float)m_BlastRandom.NextDouble());
+        free.Position = bounds.center + new Vector3(bounds.size.x * Vary(-.26f, .26f), bounds.size.y * Vary(-.24f, .16f));
+        free.Size = Mathf.Clamp(bounds.size.x * Vary(.48f, .74f), 1.1f, 2.5f)
+            * frames[0].pixelsPerUnit / frames[0].rect.width;
+        free.Building = building;
+        free.Frames = frames;
+        free.Age = 0;
+        free.Duration = frames.Length / 15f;
+        return true;
     }
 
     void OnEvent(GameplayEvent value)
@@ -254,6 +288,7 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
             var point = new Vector3(impact.Position.x, impact.Position.y);
             if (impact.Faction == 1 && Visible(point)) CrownAudio.World("Hit", point, .11f);
             if (!GameFlowMenu.HitEffects) continue;
+            if (BuildingHit(impact)) continue;
             Emit(new Vector3(impact.Position.x, impact.Position.y), m_Impact,
                 impact.Faction == 0 ? new Color(.45f, .85f, 1) : new Color(1, .4f, .22f), .32f, .23f);
         }
@@ -262,12 +297,25 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         foreach (var pulse in m_Pulses)
         {
             pulse.Age += dt;
-            if (pulse.Age >= pulse.Duration) pulse.Duration = 0;
+            if (pulse.Age >= pulse.Duration)
+            {
+                pulse.Duration = 0;
+                pulse.Frames = null;
+                pulse.Building = null;
+            }
             bool active = pulse.Duration > 0 && Visible(pulse.Position);
             pulse.View.enabled = active;
             if (!active) continue;
             ActivePulseCount++;
             float t = pulse.Age / pulse.Duration;
+            if (pulse.Frames != null)
+            {
+                pulse.View.sprite = pulse.Frames[Mathf.Min((int)(t * pulse.Frames.Length), pulse.Frames.Length - 1)];
+                pulse.View.transform.position = pulse.Position;
+                pulse.View.transform.localScale = Vector3.one * pulse.Size;
+                pulse.View.color = Color.white;
+                continue;
+            }
             pulse.View.transform.position = pulse.Position + Vector3.up * (.18f * t);
             pulse.View.transform.localScale = Vector3.one * pulse.Size * (1 + .5f * t);
             var color = Color.Lerp(Color.white, pulse.Tint, Mathf.Min(1, t * 5)); color.a = 1 - t;

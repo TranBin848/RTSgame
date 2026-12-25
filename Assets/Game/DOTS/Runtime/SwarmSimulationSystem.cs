@@ -20,6 +20,7 @@ namespace RTS.DOTS
 
     public struct PresentationImpact
     {
+        public Entity Target;
         public float2 Position;
         public int Faction, Amount, ExternalId;
     }
@@ -421,7 +422,7 @@ namespace RTS.DOTS
                         hit.Amount = math.max(1, (int)math.round(hit.Amount * (1 - rank * ConquestResearchProgress.ProtectionPercentPerRank * .01f)));
                 }
                 if (CapturePresentationImpacts && hit.Amount > 0 && body.Health > 0 && body.Targetable != 0 && m_PresentationImpacts.Count < 256)
-                    m_PresentationImpacts.Enqueue(new PresentationImpact { Position = body.Position, Faction = body.Faction, Amount = hit.Amount, ExternalId = body.ExternalId });
+                    m_PresentationImpacts.Enqueue(new PresentationImpact { Target = hit.Target, Position = body.Position, Faction = body.Faction, Amount = hit.Amount, ExternalId = body.ExternalId });
                 if ((hit.Chill > 0 || hit.Pull > 0) && EntityManager.HasComponent<SwarmAgent>(hit.Target))
                 {
                     var affected = EntityManager.GetComponentData<SwarmAgent>(hit.Target);

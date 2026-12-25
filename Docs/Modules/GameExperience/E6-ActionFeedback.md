@@ -1,5 +1,17 @@
 # E6 — phản hồi hành động và nghiên cứu
 
+## Vụ nổ nhỏ trên công trình
+
+Trước đây mọi va chạm dùng cùng dấu chéo ở tâm CombatBody. Khi `SwarmSimulationSystem.ApplyDamage` nhận hit hợp lệ, `PresentationImpact.Target` giữ Entity của mục tiêu đến lúc `ActionFeedbackPresentation.RefreshPresentation` đọc sự kiện. Với nhà của người chơi, `SwarmGameBridge.ViewFor` trả về StructureUnit. Với lõi địch, `EnemyWaveManager.CoreSprite` đối chiếu Entity với danh sách đồn. Khiên thành trì lọc sát thương trước bước phát sự kiện. Không ghi Entity này vào checkpoint.
+
+Hai dải ảnh `Assets/Game/Images/Tiny Swords/Particle FX/Explosion_01.png` và `Explosion_02.png` được cắt lần lượt thành 8 và 10 sprite 192 × 192. `EnvironmentPresentation.asset` lưu khung hình theo thứ tự trái sang phải. Hai clip cũ thiếu liên kết sprite nên phần này đọc trực tiếp danh sách khung hình. Dùng 15 khung hình mỗi giây, không lặp. Mỗi lần chọn một dải, vị trí lệch ngang tối đa 26% chiều rộng, lệch dọc từ −24% đến +16% chiều cao tính từ tâm sprite. Kích thước bằng 48–74% bề rộng nhà, giới hạn 1,1–2,5 đơn vị. Bộ sinh số riêng cho hình ảnh tránh ảnh hưởng RNG gameplay.
+
+Mỗi nhà chỉ tạo tối đa một vụ nổ trong 0,22 giây. Hiệu ứng dùng lại pool có giới hạn của E6, camera, fog, cài đặt Hit Effects và thời gian tạm dừng. Nếu không còn view công trình thì dùng hiệu ứng hit thông thường. Không thêm nguồn sát thương hay thay đổi tầm bắn.
+
+Kiểm tra riêng trong ProceduralGame bằng cách gửi bốn hit 1 HP lên mỗi nhà trong cùng frame. Town Hall còn 1.196/1.200, Barrack còn 96/100. Có đúng hai sprite Blast đang hiển thị tại các tọa độ khác nhau. [Ảnh Play Mode](../Conquest/Evidence/BuildingBlasts.png). Để kiểm tra hiệu năng, so sánh ActivePulseCount, DroppedCount và CPU của RefreshPresentation trong Profiler khi nhiều nhà bị đánh. Chưa đo chi phí Player.
+
+Kiểm riêng lõi số 1 trên seed 0 với fog tạm tắt để quan sát. Năm hit cách nhau khoảng 0,8 giây mô phỏng làm HP giảm từ 800 xuống 795. Mỗi lần lấy mẫu có một vụ nổ, gồm ba lần Blast1 và hai lần Blast2 với năm vị trí khác nhau. Không dùng các hit thử trong số liệu Conquest.
+
 ## Skull gây damage đúng frame thứ tư — 08/12/2026
 
 Kiểm trong Play Mode với năm prefab quân ta bằng cách bước ECS ở 60 Hz và áp dụng snapshot vào view. Sau khi mục tiêu rời rồi quay lại tầm, Warrior và Lancer giảm 200 → 190 → 180 HP, Archer và Monk giảm 100 → 90 → 80 HP. Cả hai hit của mỗi loại đều dùng sprite `Skull_Attack_3`, bật flash và hiện popup `10`. Kiểm riêng Worker với một nguồn sát thương xác nhận 20 → 10 → 0 HP, cả hai hit đều cùng sprite, có flash và popup `10`. Để giữ popup khi kết liễu, `Unit.ApplyDotsSnapshot` gửi số damage trước khi chạy luồng hủy đăng ký của unit chết.

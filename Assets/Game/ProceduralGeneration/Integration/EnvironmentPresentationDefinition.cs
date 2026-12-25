@@ -6,6 +6,7 @@ using UnityEngine.Rendering.Universal;
 [CreateAssetMenu(menuName = "Game/Presentation/Environment Palette")]
 public sealed class EnvironmentPresentationDefinition : ScriptableObject
 {
+    public Sprite[] BuildingBlast1, BuildingBlast2;
     [Serializable]
     public struct Palette
     {

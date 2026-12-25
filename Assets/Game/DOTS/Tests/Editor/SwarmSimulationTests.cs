@@ -212,11 +212,14 @@ namespace RTS.DOTS.Tests
             Assert.That(m_Simulation.TryTakePresentationImpact(out var first), Is.True);
             Assert.That(m_Simulation.TryTakePresentationImpact(out var second), Is.True);
             Assert.That(first.Amount + second.Amount, Is.EqualTo(30));
+            Assert.That(first.Target, Is.EqualTo(enemy));
+            Assert.That(second.Target, Is.EqualTo(enemy));
             Assert.That(first.Faction, Is.EqualTo(1)); Assert.That(first.ExternalId, Is.Zero);
             Tick(); Assert.That(m_Simulation.TryTakePresentationImpact(out _), Is.False);
             m_Simulation.QueueDamage(enemy, 100); Tick();
             Assert.That(m_Simulation.TryTakePresentationImpact(out var killing), Is.True);
             Assert.That(killing.Amount, Is.EqualTo(100));
+            Assert.That(killing.Target, Is.EqualTo(enemy));
             m_Simulation.QueueDamage(enemy, 10); Tick();
             Assert.That(m_Simulation.TryTakePresentationImpact(out _), Is.False);
         }
