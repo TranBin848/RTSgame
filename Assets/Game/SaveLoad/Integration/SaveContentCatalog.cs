@@ -68,6 +68,12 @@ public sealed class SaveContentCatalog : ScriptableObject
                 "01e7a190c60efb845757d5bde49317d05be789f59b3e67aa1a1158e103b8ef42",
                 "c679e5527e700ae5d1075af74fd9e14b821eb9235eec094e63792bc647169e4f",
                 "5a2039d5b60a7cbbab9b3a96e61c2e19c439af726e5036b7f93d8bd675286f1a",
+                // Tower targeting and blast scale retain the previous save data layout.
+                "a0faa83997cc45188d0665644fc0ce69bd9ce4eabcfc3bdf17d2b2165552947f",
+                "23a487a344b97eea5614e95e0678f1b279928e4cea6f3276caa4e346ed629140",
+                // Tower targeting and blast scale retain the previous save data layout.
+                "a0faa83997cc45188d0665644fc0ce69bd9ce4eabcfc3bdf17d2b2165552947f",
+                "23a487a344b97eea5614e95e0678f1b279928e4cea6f3276caa4e346ed629140",
             });
     }
     public string DefinitionFor(GameObject view)

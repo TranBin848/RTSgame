@@ -6,6 +6,8 @@
 
 [Nhịp nghiên cứu trong Conquest](Modules/Progression/ConquestResearchBalance.md) — giá nghiên cứu, các cấp công thành và điều kiện phá khiên thành trì.
 
+[Thử Tower trong 15 đêm Conquest](Modules/Progression/ConquestTowerTrial-2026-12-25.md) — kết quả theo seed và số lần Tower khai hỏa.
+
 [Sân đá Town Hall và đường Four Frontiers](Modules/ProceduralGeneration/TownHallPaving.md) — lớp lát nền, tuyến đất và cách kiểm tra trong fog.
 
 **22/12 — [Hướng dẫn đầu trận](Modules/Tutorial/Architecture.md)** gồm lựa chọn theo trận, tám bước tương tác, lưu tiến độ, gợi ý theo tình huống và kiểm thử seed 1543.

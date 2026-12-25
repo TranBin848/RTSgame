@@ -2,7 +2,7 @@
 
 ## Điều kiện chạy
 
-Dùng Unity Editor với mã nguồn từ `ae298ce8` cộng thay đổi hiển thị vụ nổ. Chạy từng trận độc lập ở ProceduralGame. Ba seed dùng chung [kịch bản điều khiển](../../../Tools/PlaytestConquest.cs). Không nạp file lưu Survival. Mỗi trận bắt đầu với 100 gỗ, 100 vàng, 100 thịt, ba dân, một Warrior và bốn đồn địch. Giới hạn 18 đêm hoặc 255 giây thực mỗi lượt.
+Dùng Unity Editor với mã nguồn từ `ae298ce8` cộng thay đổi hiển thị vụ nổ. Chạy từng trận độc lập ở ProceduralGame. Ba seed dùng chung `Tools/PlaytestConquest.cs` tại commit `5e881acc`. Không nạp file lưu Survival. Mỗi trận bắt đầu với 100 gỗ, 100 vàng, 100 thịt, ba dân, một Warrior và bốn đồn địch. Giới hạn 18 đêm hoặc 255 giây thực mỗi lượt.
 
 Trong Play Mode riêng cho thử nghiệm, chạy toàn bộ file qua Unity MCP `csharp-exec` ở chế độ class, chọn `ConquestTrial.Run`, đặt `seed` lần lượt là 1, 1543, 0, `fresh=true`, `limit=18`, `seconds=255`, timeout 285 giây. Kịch bản thay scene đang chạy, tắt autosave trong lượt đo, trả timeScale về 0 khi xong. Thoát Play Mode sau lượt cuối.
 
