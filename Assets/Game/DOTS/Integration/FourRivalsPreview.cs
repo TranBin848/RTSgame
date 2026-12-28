@@ -14,6 +14,9 @@ public sealed class FourRivalsPreview : MonoBehaviour
         [Range(.1f, 12f)] public float RecruitmentSeconds;
         public EnemyUnit Leader;
         public EnemyUnit[] Roster;
+        [Min(1)] public int EntryDay;
+        [Min(0)] public int TributeGold;
+        [TextArea] public string Declaration;
     }
 
     internal const int RivalCount = 2;
@@ -39,6 +42,7 @@ public sealed class FourRivalsPreview : MonoBehaviour
         {
             if (rival == null || string.IsNullOrWhiteSpace(rival.Name) || rival.CoreHealth < 1
                 || rival.Guards < 0 || rival.BaseRaid < 1
+                || rival.EntryDay < 1 || rival.TributeGold < 0 || string.IsNullOrWhiteSpace(rival.Declaration)
                 || !(rival.RecruitmentSeconds >= .1f && rival.RecruitmentSeconds <= 12f)
                 || rival.Roster == null || rival.Roster.Length == 0)
                 throw new InvalidOperationException("Invalid rival definition in the Four Rivals preview prefab.");

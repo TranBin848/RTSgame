@@ -56,7 +56,7 @@ namespace RTS.SaveLoad
                 var envelope = Parse(Utf8.GetString(bytes));
                 SaveValidator.Require(envelope.Count == 5 && (string)envelope["format"] == "RTS.MatchSave"
                     && envelope["schemaVersion"]?.Type == JTokenType.Integer
-                    && ((int)envelope["schemaVersion"] == SaveValidator.SchemaVersion || (int)envelope["schemaVersion"] is 2 or 3 or 4)
+                    && ((int)envelope["schemaVersion"] == SaveValidator.SchemaVersion || (int)envelope["schemaVersion"] is 2 or 3 or 4 or 5)
                     && envelope["payloadBytes"]?.Type == JTokenType.Integer
                     && envelope["checksum"]?.Type == JTokenType.String && envelope["payload"]?.Type == JTokenType.String, "Invalid file envelope/schema.");
                 string payload = (string)envelope["payload"];
@@ -89,19 +89,30 @@ namespace RTS.SaveLoad
                 }
                 if (version < 5)
                 {
-                    token["SchemaVersion"] = SaveValidator.SchemaVersion;
                     if (token["Objects"] is JArray legacyObjects)
                         foreach (var item in legacyObjects)
                             if (item is JObject obj && obj["Resource"] is JObject resource)
                                 foreach (string key in new[] { "InitialStock", "RemainingStock", "Richness" })
                                     if (resource[key] == null) resource.Add(key, 0);
                 }
+                if (version < 6)
+                {
+                    token["SchemaVersion"] = SaveValidator.SchemaVersion;
+                    if (token["Wave"] is JObject wave)
+                    {
+                        bool wasPreview = (int?)wave["OutpostCount"] == 2
+                            && token["Map"]?["Regions"] is JArray regions && regions.Count == 5;
+                        wave["RivalHostileMask"] = wasPreview ? 3 : 0;
+                        wave["TributeOfferedDay"] = 0;
+                        wave["TruceUntilDay"] = 0;
+                    }
+                }
                 // Saves predating the guide resume directly in gameplay.
                 if (token["TutorialStep"] == null) token["TutorialStep"] = "";
                 ValidateShape(token, typeof(MatchSaveData));
                 var snapshot = token.ToObject<MatchSaveData>(Serializer());
                 // Tutorial, SFX and camp presentation changed the baked catalog without changing v4 simulation data.
-                if (version is 4 or 5 && snapshot.ContentFingerprint != null
+                if (version >= 4 && snapshot.ContentFingerprint != null
                     && m_Catalog.AcceptsPreviousV4(snapshot.ContentFingerprint))
                     snapshot.ContentFingerprint = m_Catalog.Fingerprint;
                 SaveValidator.Validate(snapshot, m_Catalog);

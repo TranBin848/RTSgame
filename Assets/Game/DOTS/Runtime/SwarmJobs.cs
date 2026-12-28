@@ -11,11 +11,16 @@ namespace RTS.DOTS
     {
         public NativeParallelMultiHashMap<int2, TargetSnapshot>.ParallelWriter Grid;
         public NativeParallelHashMap<Entity, TargetSnapshot>.ParallelWriter Targets;
+        [ReadOnly] public ComponentLookup<SwarmAgent> Agents;
+        public int PassiveOutpostMask;
 
         void Execute(Entity entity, in CombatBody body)
         {
             if (body.Targetable == 0 || body.Health <= 0) return;
             var snapshot = new TargetSnapshot { Entity = entity, Body = body };
+            if (PassiveOutpostMask != 0 && body.Faction == 1 && Agents.TryGetComponent(entity, out var agent)
+                && agent.OutpostId is > 0 and <= 4 && (PassiveOutpostMask & (1 << (agent.OutpostId - 1))) != 0)
+                snapshot.Passive = 1;
             Targets.TryAdd(entity, snapshot);
             int2 min = SwarmMath.SpatialCell(math.min(body.PreviousPosition, body.Position) - body.Radius);
             int2 max = SwarmMath.SpatialCell(math.max(body.PreviousPosition, body.Position) + body.Radius);
@@ -38,6 +43,7 @@ namespace RTS.DOTS
         public float2 Origin, Goal;
         public int2 Size;
         public bool EnemiesHoldPosition;
+        public int PassiveOutpostMask;
 
         void Execute(Entity entity, ref CombatBody body, ref SwarmAgent agent)
         {
@@ -124,11 +130,13 @@ namespace RTS.DOTS
                 }
                 agent.Order = OutpostOrder.Guard;
             }
+            bool passive = agent.OutpostId is > 0 and <= 4 && (PassiveOutpostMask & (1 << (agent.OutpostId - 1))) != 0;
+            if (passive) { agent.Target = Entity.Null; agent.Windup = -1; }
             agent.ThinkTimer -= DeltaTime;
-            bool hasTarget = Targets.TryGetValue(agent.Target, out var target) && target.Body.Faction != body.Faction;
+            bool hasTarget = Targets.TryGetValue(agent.Target, out var target) && target.Body.Faction != body.Faction && !passive;
             if (local && hasTarget && math.distancesq(target.Body.Position, agent.Home) > 64)
             { hasTarget = false; agent.Target = Entity.Null; agent.Windup = -1; }
-            if (agent.ThinkTimer <= 0)
+            if (agent.ThinkTimer <= 0 && !passive)
             {
                 agent.ThinkTimer = 0.25f + (agent.RandomSeed % 7) * 0.013f;
                 float best = agent.DetectionRange * agent.DetectionRange;

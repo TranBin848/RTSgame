@@ -338,6 +338,23 @@ namespace RTS.SaveLoad.Tests
         [Test] public void FractionalIntegerIsNotRounded() => Assert.Throws<SaveValidationException>(() => m_Codec.Decode(Repack(x => x["Objects"][1]["Id"] = 2.4)));
         [Test] public void NumericStringIsNotCoerced() => Assert.Throws<SaveValidationException>(() => m_Codec.Decode(Repack(x => x["NextSaveId"] = "100")));
         [Test] public void MissingZeroFieldIsRejected() => Assert.Throws<SaveValidationException>(() => m_Codec.Decode(Repack(x => ((JObject)x["Wave"]).Remove("FailedSpawnAttempts"))));
+
+        [Test] public void SchemaFiveUpgradesWithoutStartingRivalDiplomacyInSurvival()
+        {
+            var bytes = Repack(x =>
+            {
+                x["SchemaVersion"] = 5;
+                var wave = (JObject)x["Wave"];
+                foreach (string key in new[] { "RivalHostileMask", "TributeOfferedDay", "TruceUntilDay" }) wave.Remove(key);
+            });
+            var envelope = JObject.Parse(Encoding.UTF8.GetString(bytes));
+            envelope["schemaVersion"] = 5;
+            var saved = m_Codec.Decode(Encoding.UTF8.GetBytes(envelope.ToString(Formatting.None)));
+            Assert.That(saved.SchemaVersion, Is.EqualTo(SaveValidator.SchemaVersion));
+            Assert.That(saved.Wave.RivalHostileMask, Is.Zero);
+            Assert.That(saved.Wave.TributeOfferedDay, Is.Zero);
+            Assert.That(saved.Wave.TruceUntilDay, Is.Zero);
+        }
         [Test] public void ObjectCountIsBounded()
         {
             var value = Fixture(); value.Objects = new ObjectSaveData[SaveValidator.MaxObjects + 1];

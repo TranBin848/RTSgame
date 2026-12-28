@@ -73,6 +73,15 @@ namespace RTS.DOTS
         static readonly ProfilerMarker TickMarker = new("RTS.DOTS.Tick");
         public bool Paused { get; set; }
         public bool EnemiesHoldPosition { get; set; }
+        public int PassiveOutpostMask { get; set; }
+        public int ProvokedOutpostMask { get; private set; }
+
+        public int ConsumeOutpostProvocations()
+        {
+            int result = ProvokedOutpostMask;
+            ProvokedOutpostMask = 0;
+            return result;
+        }
         readonly Queue<PresentationImpact> m_PresentationImpacts = new(256);
         public bool CapturePresentationImpacts { get; set; }
         public bool TryTakePresentationImpact(out PresentationImpact impact) => m_PresentationImpacts.TryDequeue(out impact);
@@ -303,6 +312,7 @@ namespace RTS.DOTS
             TotalSpawned = 0; TotalHits = 0;
             TickCount = 0; Generation++;
             m_Outposts = System.Array.Empty<float2>();
+            PassiveOutpostMask = ProvokedOutpostMask = 0;
         }
 
         protected override void OnUpdate()
@@ -330,18 +340,24 @@ namespace RTS.DOTS
                         Goal = (int2)math.floor((m_Outposts[i] - m_Origin) / m_CellSize) }.Schedule(flowHandle);
                 m_FlowDirty = false;
             }
-            var spatial = new BuildSwarmSpatialJob { Grid = m_Grid.AsParallelWriter(), Targets = m_Targets.AsParallelWriter() }.ScheduleParallel(Dependency);
+            var spatialJob = new BuildSwarmSpatialJob
+            {
+                Grid = m_Grid.AsParallelWriter(), Targets = m_Targets.AsParallelWriter(),
+                Agents = GetComponentLookup<SwarmAgent>(true)
+            };
+            var spatial = spatialJob.ScheduleParallel(Dependency);
             var agents = new SwarmAgentJob
             {
                 Grid = m_Grid, Targets = m_Targets, Walkable = m_Walkable, Flow = m_Flow,
                 Damage = m_Damage.AsParallelWriter(), Shots = m_Shots.AsParallelWriter(),
                 Origin = m_Origin, Size = m_Size, CellSize = m_CellSize, Goal = m_Goal,
                 PrimaryTarget = m_PrimaryTarget, DeltaTime = math.min(SystemAPI.Time.DeltaTime, 0.05f),
-                EnemiesHoldPosition = EnemiesHoldPosition
+                EnemiesHoldPosition = EnemiesHoldPosition,
+                PassiveOutpostMask = PassiveOutpostMask
             }.ScheduleParallel(JobHandle.CombineDependencies(spatial, flowHandle));
             agents.Complete(); // Snapshot boundary: queries below must see this tick's agent motion.
             m_Grid.Clear(); m_Targets.Clear();
-            spatial = new BuildSwarmSpatialJob { Grid = m_Grid.AsParallelWriter(), Targets = m_Targets.AsParallelWriter() }.ScheduleParallel(default(JobHandle));
+            spatial = spatialJob.ScheduleParallel(default(JobHandle));
             float deltaTime = math.min(SystemAPI.Time.DeltaTime, 0.05f);
             Dependency = new SwarmProjectileJob { Grid = m_Grid, Targets = m_Targets, Damage = m_Damage.AsParallelWriter(),
                 FollowUps = m_Shots.AsParallelWriter(), SpellImpacts = m_MonkImpactPositions.AsParallelWriter(),
@@ -411,6 +427,8 @@ namespace RTS.DOTS
                     var enemy = EntityManager.GetComponentData<SwarmAgent>(hit.Target);
                     if (enemy.OutpostId == ConquestResearchProgress.StrongholdId && enemy.Order == OutpostOrder.Core && research.StrongholdProtected)
                         continue;
+                    if (enemy.OutpostId is > 0 and <= 4 && hit.Amount > 0 && body.Targetable != 0 && body.Health > 0)
+                        ProvokedOutpostMask |= PassiveOutpostMask & (1 << (enemy.OutpostId - 1));
                     if (enemy.OutpostId > 0 && hit.Amount > 0 && rank > 0)
                         hit.Amount = (int)math.round(hit.Amount * (1 + rank * ConquestResearchProgress.DamagePercentPerRank * .01f));
                 }

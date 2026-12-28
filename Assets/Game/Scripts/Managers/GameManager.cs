@@ -567,6 +567,9 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
             ShowTextPopup($"Stronghold shield: research {RTS.DOTS.ConquestResearchProgress.StrongholdTechnologies} technologies including 1 synergy", Color.cyan, worldPoint);
             return true;
         }
+        string rival = m_Bridge.Outposts?.NeutralRivalName(enemy);
+        if (rival != null)
+            ShowTextPopup($"Attacking will start a war with {rival}", Color.yellow, worldPoint);
         foreach (var selected in m_SelectedUnits)
             if (selected != null && selected.IsSelectable) selected.SetDotsTarget(enemy);
         CrownAudio.Play("Attack");

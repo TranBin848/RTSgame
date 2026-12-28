@@ -439,7 +439,7 @@ namespace RTS.DOTS
                 if (!Grid.TryGetFirstValue(new int2(x, y), out var candidate, out var iterator)) continue;
                 do
                 {
-                    if (candidate.Body.Faction != 1) continue;
+                    if (candidate.Body.Faction != 1 || candidate.Passive != 0) continue;
                     float2 delta = body.Position - candidate.Body.Position;
                     float distance = math.length(delta) - body.Radius - candidate.Body.Radius;
                     if (distance >= nearest) continue;
@@ -518,7 +518,7 @@ namespace RTS.DOTS
             {
                 float best = float.MaxValue;
                 foreach (var candidate in MarkedTargets)
-                    if (Targets.TryGetValue(candidate, out var sight))
+                    if (Targets.TryGetValue(candidate, out var sight) && sight.Passive == 0)
                     {
                         float d = GameplayMath.DistanceToBody(body.Position, sight.Body);
                         if (d <= actor.Range && d < best)
@@ -544,7 +544,7 @@ namespace RTS.DOTS
                         if (!Grid.TryGetFirstValue(new int2(x, y), out var n, out var it)) continue;
                         do
                         {
-                            if (n.Body.Faction != 1) continue;
+                            if (n.Body.Faction != 1 || n.Passive != 0) continue;
                             if (fixedDefense && GameplayMath.DistanceToBody(body.Position, n.Body) > actor.Range) continue;
                             float d = math.distancesq(n.Body.Position, body.Position);
                             if (d < best) { best = d; actor.Target = n.Entity; target = n; targetValid = true; }

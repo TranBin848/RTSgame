@@ -182,6 +182,7 @@ namespace RTS.SaveLoad
         public float CurrentTownHallRange, ProceduralStartingRange, SpawnTimer, DelayTimer;
         public int WaveIndex, SpawnedInWave, StartedWaveCount, FailedSpawnAttempts, FallbackSpawnCount;
         public int WaveSeed, OutpostCount;
+        public int RivalHostileMask, TributeOfferedDay, TruceUntilDay;
     }
     [Serializable] public struct StatisticsSaveData
     {

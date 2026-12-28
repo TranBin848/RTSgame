@@ -133,6 +133,7 @@ namespace RTS.DOTS
     {
         public Entity Entity;
         public CombatBody Body;
+        public byte Passive;
     }
 
     public struct DamageEvent

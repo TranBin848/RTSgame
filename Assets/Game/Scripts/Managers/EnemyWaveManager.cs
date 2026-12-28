@@ -49,12 +49,17 @@ public partial class EnemyWaveManager : MonoBehaviour
         m_SpawnTimer = state.SpawnTimer; m_WaveDelayTimer = state.DelayTimer; m_CurrentWaveIndex = state.WaveIndex;
         m_SpawnedInCurrentWave = state.SpawnedInWave; m_StartedWaveCount = state.StartedWaveCount;
         FailedSpawnAttempts = state.FailedSpawnAttempts; FallbackSpawnCount = state.FallbackSpawnCount;
+        m_RivalHostileMask = state.RivalHostileMask;
+        m_TributeOfferedDay = state.TributeOfferedDay;
+        m_TruceUntilDay = state.TruceUntilDay;
         UpdateRangeVisual(IsNightWaveActive);
         OnWaveScheduleChanged.Invoke();
     }
     public RTS.SaveLoad.WaveSaveData CaptureSaveState() => new()
     {
         OutpostCount = Conquest ? m_Camps.Length : 0, CurrentTownHallRange = m_CurrentTownHallRange, ProceduralStartingRange = m_ProceduralStartingRange ?? 0,
+        RivalHostileMask = m_RivalHostileMask | Swarm.ProvokedOutpostMask,
+        TributeOfferedDay = m_TributeOfferedDay, TruceUntilDay = (Swarm.ProvokedOutpostMask & TributeRivalBit) != 0 ? 0 : m_TruceUntilDay,
         SpawnTimer = m_SpawnTimer, DelayTimer = m_WaveDelayTimer, WaveIndex = m_CurrentWaveIndex,
         SpawnedInWave = m_SpawnedInCurrentWave, StartedWaveCount = m_StartedWaveCount,
         FailedSpawnAttempts = FailedSpawnAttempts, FallbackSpawnCount = FallbackSpawnCount, WaveSeed = TacticalPlan != null ? TacticalPlan.WaveSeed : 0

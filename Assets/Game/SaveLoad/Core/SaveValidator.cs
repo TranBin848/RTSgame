@@ -8,7 +8,7 @@ namespace RTS.SaveLoad
 {
     public static class SaveValidator
     {
-        public const int SchemaVersion = 5, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
+        public const int SchemaVersion = 6, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
         public const int MaxFileBytes = 64 * 1024 * 1024;
         internal static void Require(bool condition, string message)
         { if (!condition) throw new SaveValidationException(message); }
@@ -58,6 +58,13 @@ namespace RTS.SaveLoad
                 return obj;
             }
             Require(save.Wave != null && save.Wave.OutpostCount is 0 or 2 or 4, "Invalid outpost count.");
+            var wave = save.Wave;
+            bool rivalPreview = wave.OutpostCount == 2 && save.Map.Regions.Length == 5;
+            Require(wave.RivalHostileMask is >= 0 and <= 3 && wave.TributeOfferedDay >= 0 && wave.TruceUntilDay >= 0
+                && (wave.TruceUntilDay == 0 || wave.TributeOfferedDay > 0 && (wave.RivalHostileMask & 2) == 0
+                    && wave.TruceUntilDay - 1 == wave.TributeOfferedDay)
+                && (rivalPreview || (wave.RivalHostileMask | wave.TributeOfferedDay | wave.TruceUntilDay) == 0),
+                "Invalid rival diplomacy state.");
             var cores = new HashSet<int>();
             var requests = new HashSet<int>();
             void Request(int id)
@@ -180,6 +187,7 @@ namespace RTS.SaveLoad
             else Require(player.ResearchTownHall == 0, "Inactive research retains a Hall.");
             Require(save.Clock != null && save.Clock.Day >= 1 && (save.Wave.OutpostCount > 0 || save.Clock.Day <= player.SurvivalNights) && save.Clock.Phase >= 0
                 && save.Clock.Phase <= 2 && save.Clock.Elapsed >= 0, "Invalid clock or terminal match.");
+            Require(wave.TributeOfferedDay <= save.Clock.Day, "Tribute offer precedes its campaign day.");
             Require(save.Wave != null && save.Wave.CurrentTownHallRange >= 0 && save.Wave.ProceduralStartingRange >= 0
                 && save.Wave.WaveIndex >= 0 && save.Wave.SpawnedInWave >= 0 && save.Wave.StartedWaveCount >= 0
                 && save.Wave.FailedSpawnAttempts >= 0 && save.Wave.FallbackSpawnCount >= 0, "Invalid wave.");

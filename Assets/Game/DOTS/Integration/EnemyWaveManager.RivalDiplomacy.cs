@@ -1,0 +1,103 @@
+using UnityEngine;
+
+public partial class EnemyWaveManager
+{
+    const int TributeRivalId = 2;
+    const int TributeRivalBit = 1 << (TributeRivalId - 1);
+    int m_RivalHostileMask, m_TributeOfferedDay, m_TruceUntilDay;
+    float m_RivalNoticeUntil;
+
+    internal string RivalNotice { get; private set; }
+    internal Sprite RivalPortrait { get; private set; }
+    internal bool HasRivalNotice => Time.time < m_RivalNoticeUntil;
+    internal int TributeGold => Preview.GetRival(TributeRivalId).TributeGold;
+    internal string TributeNotice => $"{Preview.GetRival(TributeRivalId).Name}\n{Preview.GetRival(TributeRivalId).Declaration}";
+    internal Sprite TributePortrait => Preview.GetRival(TributeRivalId).Leader?.UnitIcon;
+    internal bool RivalMatchActive => !m_Bridge.Gameplay.IsMatchOver && !SnapshotFenced && !Swarm.Paused && Time.timeScale > 0;
+    internal bool TributePending => Preview && m_Camps != null
+        && m_TributeOfferedDay == GetCurrentDay() && m_TruceUntilDay == 0
+        && (m_RivalHostileMask & TributeRivalBit) == 0
+        && m_DayNightCycleManager.CurrentPhase == DayNightPhase.Day
+        && !IsLost(m_Camps[TributeRivalId - 1].Core);
+
+    internal bool IsHostile(int rivalId) => !Preview || (m_RivalHostileMask & (1 << (rivalId - 1))) != 0;
+
+    internal string NeutralRivalName(Unity.Entities.Entity target)
+    {
+        if (!Preview || m_Camps == null || !Entities.HasComponent<RTS.DOTS.SwarmAgent>(target)) return null;
+        int id = Entities.GetComponentData<RTS.DOTS.SwarmAgent>(target).OutpostId;
+        return id > 0 && id <= m_Camps.Length && !IsHostile(id) ? m_Camps[id - 1].Rival.Name : null;
+    }
+
+    internal bool ResolveTribute(bool pay)
+    {
+        if (!RivalMatchActive) return false;
+        UpdateRivalDiplomacy(m_DayNightCycleManager.CurrentPhase);
+        if (!TributePending || pay && m_GameManager.Gold < TributeGold) return false;
+        var camp = m_Camps[TributeRivalId - 1];
+        if (pay)
+        {
+            m_GameManager.AddResources(-TributeGold, 0, 0);
+            m_TruceUntilDay = GetCurrentDay() + 1;
+            SetRivalNotice(camp, "Tribute accepted. The truce lasts until dawn.");
+        }
+        else DeclareWar(camp, "Tribute refused.");
+        return true;
+    }
+
+    void UpdateRivalDiplomacy(DayNightPhase phase)
+    {
+        int provoked = Swarm.ConsumeOutpostProvocations();
+        int day = GetCurrentDay();
+        foreach (var camp in m_Camps)
+        {
+            if (IsHostile(camp.Id) || IsLost(camp.Core)) continue;
+            bool tributeRival = camp.Id == TributeRivalId;
+            if ((provoked & (1 << (camp.Id - 1))) != 0)
+            {
+                if (tributeRival) m_TruceUntilDay = 0;
+                DeclareWar(camp, "Your attack has started a war.");
+                continue;
+            }
+            if (day < camp.Rival.EntryDay) continue;
+            if (!tributeRival || camp.Rival.TributeGold == 0)
+            {
+                DeclareWar(camp, camp.Rival.Declaration);
+                continue;
+            }
+            if (m_TruceUntilDay != 0)
+            {
+                if (day >= m_TruceUntilDay)
+                {
+                    m_TruceUntilDay = 0;
+                    DeclareWar(camp, "The truce has ended.");
+                }
+                continue;
+            }
+            if (m_TributeOfferedDay == 0 && phase == DayNightPhase.Day)
+            {
+                m_TributeOfferedDay = day;
+                SetRivalNotice(camp, camp.Rival.Declaration);
+            }
+            else if (phase != DayNightPhase.Day || m_TributeOfferedDay < day)
+                DeclareWar(camp, "The deadline for tribute has passed.");
+        }
+        SyncRivalHostility();
+    }
+
+    void DeclareWar(Camp camp, string message)
+    {
+        m_RivalHostileMask |= 1 << (camp.Id - 1);
+        SyncRivalHostility();
+        SetRivalNotice(camp, message);
+    }
+
+    void SyncRivalHostility() => Swarm.PassiveOutpostMask = ((1 << m_Camps.Length) - 1) & ~m_RivalHostileMask;
+
+    void SetRivalNotice(Camp camp, string message)
+    {
+        RivalNotice = $"{camp.Rival.Name}\n{message}";
+        RivalPortrait = camp.Rival.Leader ? camp.Rival.Leader.UnitIcon : null;
+        m_RivalNoticeUntil = Time.time + 8f;
+    }
+}

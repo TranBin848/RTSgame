@@ -487,7 +487,11 @@ namespace RTS.DOTS
             if (m_Targets.Capacity < bodies + 16) m_Targets.Capacity = math.ceilpow2(bodies + 16);
             if (m_Spatial.Capacity < bodies * 32 + 65536) m_Spatial.Capacity = bodies * 32 + 65536;
             m_Targets.Clear(); m_Spatial.Clear();
-            Dependency = new BuildSwarmSpatialJob { Targets = m_Targets.AsParallelWriter(), Grid = m_Spatial.AsParallelWriter() }.ScheduleParallel(Dependency);
+            Dependency = new BuildSwarmSpatialJob
+            {
+                Targets = m_Targets.AsParallelWriter(), Grid = m_Spatial.AsParallelWriter(),
+                Agents = GetComponentLookup<SwarmAgent>(true), PassiveOutpostMask = m_Combat.PassiveOutpostMask
+            }.ScheduleParallel(Dependency);
             Dependency = new GameplayActorJob
             {
                 Effects = effects, Events = m_Events.AsParallelWriter(), TowerMultiplier = TowerMultiplier, MarkedTargets = m_MarkedTargets.AsArray(),

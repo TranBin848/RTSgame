@@ -147,6 +147,11 @@ public partial class EnemyWaveManager
             foreach (var node in m_RichNodes)
                 if (fog.IsWorldPositionExplored(node.DotsCenter)) m_RichSeen |= 1 << (int)node.ResourceType;
         Swarm.ConfigureOutpostRoutes(homes);
+        if (Preview)
+        {
+            if (restoring) SyncRivalHostility();
+            else UpdateRivalDiplomacy(m_DayNightCycleManager.CurrentPhase);
+        }
         RefreshCamps();
     }
 
@@ -287,10 +292,11 @@ public partial class EnemyWaveManager
 
     void ChangeOrders(DayNightPhase phase)
     {
+        if (Preview) UpdateRivalDiplomacy(phase);
         bool rally = false, raid = false;
         foreach (var camp in m_Camps)
         {
-            bool alive = Swarm.TryGetBody(camp.Core, out _);
+            bool alive = Swarm.TryGetBody(camp.Core, out _) && IsHostile(camp.Id);
             camp.Troops.RemoveAll(IsLost);
             int quota = Mathf.Min(camp.Quota(GetCurrentDay()), camp.Troops.Count - camp.GuardCount);
             foreach (var entity in camp.Troops)
@@ -320,6 +326,7 @@ public partial class EnemyWaveManager
 
     void TickCamps(float dt)
     {
+        if (Preview) UpdateRivalDiplomacy(m_DayNightCycleManager.CurrentPhase);
         RefreshCamps();
         if (m_DayNightCycleManager.CurrentPhase != DayNightPhase.Day) return;
         foreach (var camp in m_Camps)
