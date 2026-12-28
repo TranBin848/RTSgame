@@ -31,10 +31,11 @@ public sealed partial class GameFlowMenu
         void NextPage()
         {
             int camps = m_Match?.OutpostCount ?? 0;
-            int total = data.Steps.Length + (camps > 0 ? TutorialSequence.ConquestPages.Length : 0);
+            bool campaign = m_Match?.UsesCampaignPricing == true;
+            int total = data.Steps.Length + data.ExtraPages(camps, campaign).Length;
             if (++m_ReviewPage >= total) { CloseReview(); return; }
             m_Review ??= new TutorialPanel(transform, data, NextPage, CloseReview, true);
-            var page = data.Page(m_ReviewPage, camps);
+            var page = data.Page(m_ReviewPage, camps, campaign);
             m_Review.Show(page.Title, page.Instructions, $"{m_ReviewPage + 1} / {total}", true,
                 m_ReviewPage == total - 1 ? "Finish" : "Next");
             m_Review.Draw(null, 0);

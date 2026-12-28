@@ -5,6 +5,7 @@ using RTS.DOTS;
 public sealed class TutorialDirector : MonoBehaviour
 {
     TutorialSequence sequence;
+    TutorialSequence.Step[] rivalLessons;
     TutorialPanel panel;
     GameManager game;
     CameraController cameraControl;
@@ -26,7 +27,9 @@ public sealed class TutorialDirector : MonoBehaviour
     int index = -1;
     float tipUntil;
     int seen;
-    Lesson Current => sequence.Steps[index].Id;
+    int LessonCount => sequence.Steps.Length + rivalLessons.Length;
+    bool IsRivalLesson => index >= sequence.Steps.Length;
+    Lesson Current => IsRivalLesson ? rivalLessons[index - sequence.Steps.Length].Id : sequence.Steps[index].Id;
     public string Progress => index >= 0 ? Current.ToString() : hints ? "Done" + seen : "";
     Camera View => cameraControl.ViewCamera;
 
@@ -43,6 +46,12 @@ public sealed class TutorialDirector : MonoBehaviour
 
         fog = visibility;
         index = System.Array.FindIndex(data.Steps, s => s.Id.ToString() == progress);
+        rivalLessons = sequence.ExtraPages(0, waves.Campaign);
+        if (index < 0)
+        {
+            int rival = System.Array.FindIndex(rivalLessons, s => s.Id.ToString() == progress);
+            if (rival >= 0) index = sequence.Steps.Length + rival;
+        }
         hints = progress != null && progress.StartsWith("Done") && int.TryParse(progress.Substring(4), out seen);
         if (index < 0 && !hints) { enabled = false; return; }
         day.TutorialHold = waves.TutorialHold = index >= 0;
@@ -127,13 +136,13 @@ public sealed class TutorialDirector : MonoBehaviour
 
     void BeginStep()
     {
-        if (index >= sequence.Steps.Length) { Finish(true); return; }
+        if (index >= LessonCount) { Finish(true); return; }
         success = false;
         elapsed = 0;
         from = View.transform.position;
         fromZoom = View.orthographicSize;
-        target = Resolve();
-        reading = Current == Lesson.Town || Current == Lesson.Supplies || Current == Lesson.Night;
+        target = IsRivalLesson ? null : Resolve();
+        reading = IsRivalLesson || Current == Lesson.Town || Current == Lesson.Supplies || Current == Lesson.Night;
         game.TutorialReading = reading;
         bridge.Simulation.Paused = reading;
         cameraControl.LockCamera = true;
@@ -144,10 +153,10 @@ public sealed class TutorialDirector : MonoBehaviour
 
     void ShowStep()
     {
-        var step = sequence.Page(index, waves.Conquest ? waves.CampCount : 0);
-        string action = reading ? (index == sequence.Steps.Length - 1 ? "Finish" : "Next") : "Skip step";
+        var step = sequence.Page(index, waves.Conquest ? waves.CampCount : 0, waves.Campaign);
+        string action = reading ? (index == LessonCount - 1 ? "Finish" : "Next") : "Skip step";
         string message = scouting ? "Select a villager and click the marked ground to explore the fog. Once a tree is revealed, click it to gather wood." : step.Instructions;
-        panel.Show(step.Title, message, $"{index + 1} / {sequence.Steps.Length}", reading, action);
+        panel.Show(step.Title, message, $"{index + 1} / {LessonCount}", reading, action);
     }
 
     void Next()
@@ -272,6 +281,8 @@ public sealed class TutorialDirector : MonoBehaviour
 
     bool ConquestHint()
     {
+        if (waves.Campaign) return RivalHint();
+
         if ((seen & 1) == 0 && day.CurrentPhase == DayNightPhase.Dusk)
             Tip(1, "At dusk", "Recall villagers. Raiders are gathering at surviving gates. Destroy a gate before nightfall to stop its raid.");
         else if ((seen & 2) == 0 && day.CurrentPhase == DayNightPhase.Night)
@@ -284,6 +295,18 @@ public sealed class TutorialDirector : MonoBehaviour
             GuideTip(128, 1);
         else if ((seen & 256) == 0 && day.CurrentPhase == DayNightPhase.Day && day.CurrentDay > 1)
             Tip(256, "Counterattack", "Send soldiers back to a damaged gate. Its health stays low, but it recruits fresh guards during the day.");
+        else return false;
+        return true;
+    }
+
+    bool RivalHint()
+    {
+        if ((seen & 32) == 0 && waves.RemainingCamps < waves.CampCount)
+            Tip(32, "Province captured", "Choose one permanent regional bonus when prompted. Destroy the remaining gates to win.");
+        else if ((seen & 64) == 0 && waves.OutpostSpotted)
+            Tip(64, "Rival outpost", "Attack the supply point to cut off fresh supplies. At the Stronghold, destroy the Relic Shrine to drop the gate's shield.");
+        else if ((seen & 128) == 0 && waves.RichNodeSpotted)
+            GuideTip(128, 1);
         else return false;
         return true;
     }

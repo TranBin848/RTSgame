@@ -19,7 +19,8 @@ public static class ConquestTrial
     public static async Task<string> Run(int seed, bool fresh = true, int limit = 15, int seconds = 265,
         bool closeRally = false, bool siegeTower = true, bool letTowerLead = false, bool earlySiege = false,
         bool preferCoreSite = false, int firstTowerHoldDay = 6, bool siegeApproach = false,
-        int siegeSiteX = 0, int siegeSiteY = 0, bool homeDefense = false)
+        int siegeSiteX = 0, int siegeSiteY = 0, bool homeDefense = false,
+        bool requireRivalCampaign = false, int researchCap = int.MaxValue, bool skipTowerResearch = false)
     {
         if (!EditorApplication.isPlaying) throw new Exception("Play Mode required");
         if (homeDefense)
@@ -49,7 +50,10 @@ public static class ConquestTrial
             var root = Find<GameSceneCompositionRoot>(); var bridge = Find<SwarmGameBridge>(); var gp = bridge.Gameplay;
             var em = gp.EntityManager; var game = Find<GameManager>(); var clock = Find<DayNightCycleManager>();
             var map = Find<TilemapManager>(); var fog = Find<FogOfWarManager>(); var hall = Find<TownHall>(); var home = hall.transform.position;
-            if (Find<ProceduralMapAuthoring>().GeneratedMap.Seed != seed || gp.OutpostCount != 4) throw new Exception("wrong seed/mode");
+            var waves = Find<EnemyWaveManager>();
+            if (Find<ProceduralMapAuthoring>().GeneratedMap.Seed != seed || gp.OutpostCount != 4
+                || requireRivalCampaign && !waves.CaptureSaveState().RivalCampaign)
+                throw new Exception("wrong seed/mode");
             var barracks = Asset<BuildActionSo>("BuildBarrack"); var range = Asset<BuildActionSo>("BuildArcheryRange");
             var towerAction = Asset<BuildActionSo>("BuildTower");
             var villager = Asset<SpawnVillagerActionSO>("SpawnVillager"); var warrior = Asset<SpawnWarriorActionSO>("SpawnWarrior");
@@ -58,8 +62,9 @@ public static class ConquestTrial
             using var nodes = em.CreateEntityQuery(typeof(GameplayResource));
             // Prioritize economic upgrades, archery and a synergy, then keep researching beyond rank three.
             var plan = "economy_tools economy_cargo military_archery expansion_tower economy_road military_hold titan_blood giant_spear army_of_giants expansion_fortify twin_turret frost_tower military_training military_volley triple_shot arcane_split arcane_giant wide_slash blade_wave golden_fever economy_dusk giant_axe battle_workers adrenaline_rush earth_splitter".Split(' ');
-            var all = Enumerable.Range(0, 50).Select(i => gp.GetTechnologyId(i)).ToArray();
+            var all = Enumerable.Range(0, gp.TechnologyCount).Select(i => gp.GetTechnologyId(i)).ToArray();
             var researchOrder = plan.Concat(all).Distinct().ToArray();
+            int lastRemaining = gp.RemainingOutposts;
             int phase = -1, targetId = 0; float next = 0, attackTime = 0; var research = root.Research;
             var rally = new HashSet<Entity>();
             var last = new Dictionary<Entity, (Entity node, float start)>();
@@ -202,6 +207,11 @@ public static class ConquestTrial
                     && s + a >= (earlySiege ? 3 : 4) && clock.CurrentDay >= 3;
                 bool EscortNear(Vector2 site) => army.Count(u => ((Vector2)u.transform.position - site).sqrMagnitude < 64) >= 3;
                 bool saveForTower = !siegeTower && canTryTower && clock.CurrentDay <= 8;
+                if (gp.RemainingOutposts != lastRemaining)
+                {
+                    lastRemaining = gp.RemainingOutposts;
+                    log.AppendLine("capture " + Status());
+                }
                 if (phase != clock.CurrentDay * 10 + (int)clock.CurrentPhase)
                 {
                     phase = clock.CurrentDay * 10 + (int)clock.CurrentPhase;
@@ -350,13 +360,14 @@ public static class ConquestTrial
                         }
                     }
                 }
-                if (gp.Research.Active == 0 && (!saveForTower || towerOrdered))
+                if (gp.Research.Active == 0 && gp.ConquestResearch.Completed < researchCap && (!saveForTower || towerOrdered))
                 {
                     bool finishPrerequisites = siegeApproach && gp.ConquestResearch.HasCombination && gp.ConquestResearch.StrongholdProtected;
                     var order = finishPrerequisites ? researchOrder.OrderBy(id => research.GetDefinition(id).Duration).ToArray() : researchOrder;
                     foreach (var id in order)
                     {
                         if (!research.HasTechnology(id) || research.IsUnlocked(id)) continue;
+                        if (skipTowerResearch && id == "expansion_tower") continue;
                         var t = research.GetDefinition(id);
                         if (t.Combined && gp.ConquestResearch.HasCombination) continue;
                         if (!string.IsNullOrEmpty(t.Prerequisite) && !research.IsUnlocked(t.Prerequisite) || t.Combined && !research.IsUnlocked(t.SecondPrerequisite)) continue;
@@ -366,7 +377,7 @@ public static class ConquestTrial
                     }
                 }
                 if (workers.Length < 11 && (army.Length >= 6 || workers.Length < 6 || game.Meat >= 45) && Ready(hall) && game.Meat >= 12) villager.ExecuteAt(game, hall);
-                bool saveForCombination = army.Length >= 8 && gp.Research.Active == 0
+                bool saveForCombination = army.Length >= 8 && gp.Research.Active == 0 && gp.ConquestResearch.Completed < researchCap
                     && research.IsUnlocked("giant_spear") && !gp.ConquestResearch.HasCombination;
                 bool saveSiegeFunds = siegeTower && canTryTower && !towerOrdered && army.Length >= 6
                     && clock.CurrentDay <= 8 && game.Gold >= 45;
@@ -510,6 +521,8 @@ public static class ConquestTrial
                 }
             ScreenCapture.CaptureScreenshot($"Temp/qa-end-{seed}.png");
             log.AppendLine($"end {Status()} shielded={gp.ConquestResearch.StrongholdProtected} towerOrdered={towerOrdered} towerCompleted={towerCompleted} towerShots={towerShots} towerWorkers={towerWorkers} stuckRetasks={stuckRetasks} immobile={immobile} elapsed={watch.Elapsed.TotalSeconds:F1}");
+            log.AppendLine("captureOrder=" + string.Join(",", waves.CaptureSaveState().RivalJournal
+                .Where(entry => entry.Kind == 5).Select(entry => $"{entry.RivalId}@day{entry.Day}")));
             log.AppendLine("unlocked=" + string.Join(",", all.Where(research.IsUnlocked)));
             return log.ToString();
         }

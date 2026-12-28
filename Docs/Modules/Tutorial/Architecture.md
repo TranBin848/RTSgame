@@ -52,6 +52,29 @@ Tìm node khi vào bước bằng duyệt tuyến tính, ưu tiên vùng đã m�
 - [Kiến trúc DOTS gameplay](../DOTSGameplay/Architecture.md), [quy tắc tích hợp](../DOTS/DevelopmentGuide.md), [luồng trận](../MatchFlow/Architecture.md)
 - [SaveCodec](../../../Assets/Game/SaveLoad/Core/SaveCodec.cs) và [SaveLoadTests](../../../Assets/Game/SaveLoad/Tests/Editor/SaveLoadTests.cs)
 
+## Tutorial chiến dịch Four Rivals
+
+Trước đây, tutorial dùng chung nội dung Conquest cho mọi trận có đồn địch và mô tả đợt tập kết vào hoàng hôn. Four Rivals giờ có thẻ mở đầu nêu điều kiện thắng, thẻ trinh sát giải thích đánh úp và bốn thẻ giới thiệu từng phe cuối phần thực hành.
+
+| Thẻ | Mốc mặc định | Nội dung |
+|---|---:|---|
+| Wildfang | Ngày 1 | Chặn Spider, tản quân khi Bear quét và phá Heartwood Cache. |
+| Ironmaw | Ngày 4 | Cống 50 vàng để đình chiến đến bình minh, chặn Thief và né cú quét chùy của Troll. |
+| Reedhaven | Ngày 7 | Chặn Paddle Fish, đợi Turtle mở mai và cắt nguồn tiếp tế. |
+| Ashen Crown | Ngày 10 | Chặn Skull, tản quân trước đòn búa và phá Relic Shrine trước khi đánh cổng. |
+
+Khi cân bằng lại mốc tham chiến hoặc giá cống nạp trong `FourRivalsCampaign.prefab`, đối chiếu nội dung các thẻ trong `TutorialSequence`.
+
+`TutorialDirector` lấy chế độ trận từ `EnemyWaveManager.Campaign`. Khi vào thẻ phe, nó dùng cơ chế đọc hiện có để giữ đồng hồ và mô phỏng, không lấy tọa độ đồn làm điểm chiếu. Tên `Lesson` là ID tiến độ, gồm bốn ID mới cho thẻ phe. Các checkpoint đang học một trong tám bước cũ giữ ID tương ứng. Bấm Finish ở thẻ Ashen Crown khôi phục camera và cho trận bắt đầu.
+
+Pause → Field guide cho phép đọc lại 12 thẻ kể cả khi đã chọn Skip tutorial. Menu dùng cờ chế độ do match runtime cấp và tái sử dụng nội dung trong `TutorialSequence`. Các gợi ý sau tutorial dùng sự kiện phát hiện đồn, phát hiện tài nguyên quý và chiếm vùng. Chúng dùng lại các bit 64, 128 và 32 của tiến độ. Survival và Conquest cũ vẫn chọn đúng bộ thẻ theo chế độ.
+
+Kiểm bằng New Game → Start tutorial. Đi hết tám bước, xác nhận thứ tự bốn thẻ và mốc ngày, lưu tại một thẻ phe rồi tải lại và Finish. Sau đó mở Pause → Field guide, đi tới thẻ cuối và kiểm tra tiến độ trận qua Resume. Chạy thêm một lượt Skip tutorial và đọc Field guide ngay trong ngày 1. Đối chiếu CPU UI và GC ở cùng độ phân giải với Field guide cũ khi cần đo. Lượt này chưa đo riêng hiệu năng giao diện.
+
+Unity MCP Play Mode seed 1543 đã kiểm bằng callback nút. Tám bước đầu dẫn tới Wildfang, lưu trong bộ nhớ tại Ironmaw và tải lại đúng thẻ 10/12. Hai thẻ sau hiện đúng thứ tự và Finish gỡ trạng thái giữ đồng hồ, mở lại mô phỏng. Trận mới bỏ qua tutorial vẫn đọc được thẻ Ashen Crown tại cuối Field guide. Đối chiếu thêm trang đầu Survival và trang hướng dẫn đánh đồn của Conquest cũ.
+
+[Mã nguồn tutorial](../../../Assets/Game/Tutorial/) · [Luật chiến dịch và mốc tham chiến](../Conquest/FourRivals-R3-Campaign.md) · [Điểm tiếp tế](../Conquest/FourRivals-R4-Supply.md)
+
 ## Conquest và âm thanh ngày 23/12/2026
 
 TutorialSequence.Page giữ 8 bước tương tác của FirstDay. Khi OutpostCount lớn hơn 0, trang đầu nêu mục tiêu, trang cuối nhắc trinh sát và phòng thủ. Trong Pause → Field guide có thêm bốn trang về đánh tháp, tài nguyên quý, xuất quân và kiểm soát vùng đã chiếm. Survival giữ nội dung gốc. Chọn bỏ qua tutorial vẫn mở được sổ tay.

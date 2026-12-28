@@ -98,6 +98,8 @@ Lưu trạng thái phe, ngân sách, trinh sát và tuổi tin, đội đang đi
 
 [R6 — Kiểm thử chiến dịch](FourRivals-R6-Validation.md) ghi ma trận seed, cách build và tình trạng kiểm.
 
+[Đo nhịp ngày thắng và số node](FourRivals-R7-Playtest.md) dùng lệnh gameplay trong trận mới. [Tutorial Four Rivals](../Tutorial/Architecture.md#tutorial-chiến-dịch-four-rivals) hướng dẫn đọc mốc tham chiến và cách đánh từng phe.
+
 1. R0 mở MainMenu → ProceduralGame trên seed 0, 1, 1543. Dùng cùng cấu hình máy và tốc độ mô phỏng. Ghi mốc ngày, số quân, tổn thất, HP Hall và thứ tự phá đồn. Dành seed 137, 901 để kiểm tra sau khi chốt thông số.
 2. Từ R1, chọn cấu hình thử tại composition root trong Editor. Kiểm tra tay ở tốc độ 1× và mở rộng [bot Conquest](../../../Tools/PlaytestConquest.cs) để chạy lại kịch bản. Chạy EditMode cho DOTS, SaveLoad và ProceduralGeneration.
 3. So sánh AI theo lịch và AI mới với cùng quân số, ngân sách và bản đồ trước khi bật giá mới. Đo tỷ lệ đánh vào căn cứ sơ hở, số lần đánh nhầm tin cũ, thời gian phản ứng, tỷ lệ rút về, thiệt hại và ngày thắng. Ghi cả trận thua.

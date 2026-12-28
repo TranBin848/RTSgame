@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum Lesson { Town, Select, Gather, Supplies, Build, Train, Research, Night }
+public enum Lesson { Town, Select, Gather, Supplies, Build, Train, Research, Night, Wildfang, Ironmaw, Reedhaven, AshenCrown }
 
 [CreateAssetMenu(menuName = "Game/Tutorial sequence")]
 public sealed class TutorialSequence : ScriptableObject
@@ -19,11 +19,25 @@ public sealed class TutorialSequence : ScriptableObject
         { Id = id; Title = title; Instructions = instructions; Zoom = zoom; }
     }
 
-    public Step Page(int index, int camps)
+    internal Step[] ExtraPages(int camps, bool campaign) =>
+        campaign ? RivalPages : camps > 0 ? ConquestPages : System.Array.Empty<Step>();
+
+    public Step Page(int index, int camps, bool campaign)
     {
-        if (camps == 0) return Steps[index];
-        if (index >= Steps.Length) return ConquestPages[index - Steps.Length];
+        if (index >= Steps.Length) return ExtraPages(camps, campaign)[index - Steps.Length];
         var step = Steps[index];
+        if (campaign)
+        {
+            return step.Id switch
+            {
+                Lesson.Town => new Step(step.Id, "Defend and conquer",
+                    "Protect your Town Hall and destroy the gates of all four rivals to win. Drag the map or use WASD to explore. Scroll to zoom.", step.Zoom),
+                Lesson.Night => new Step(step.Id, "Watch for scouts",
+                    "Hostile rivals can ambush your Town Hall after scouting it. Intercept scouts and keep defenders near home. Attacking a neutral rival brings it into the war.", step.Zoom),
+                _ => step
+            };
+        }
+        if (camps == 0) return Steps[index];
         return step.Id switch
         {
             Lesson.Town => new Step(step.Id, "Defend and conquer",
@@ -33,6 +47,18 @@ public sealed class TutorialSequence : ScriptableObject
             _ => step
         };
     }
+
+    static readonly Step[] RivalPages =
+    {
+        new(Lesson.Wildfang, "Wildfang • Forest • Day 1",
+            "Intercept Spider scouts to protect your Town Hall. Spread your troops when Bear rears up to swipe. Destroy the Heartwood Cache to cut off fresh supplies, then break the gate.", 8),
+        new(Lesson.Ironmaw, "Ironmaw • Mine • Day 4",
+            "Pay 50 gold for a truce until dawn or prepare to fight. Intercept Thief scouts, step aside as Troll raises its club, and destroy the Ore Depot to cut off fresh supplies.", 8),
+        new(Lesson.Reedhaven, "Reedhaven • Garrison • Day 7",
+            "Intercept Paddle Fish scouts. Turtle takes less damage while tucked in its shell. Spread out before it sweeps, then strike as it opens up. Target the provisions to interrupt resupply.", 8),
+        new(Lesson.AshenCrown, "Ashen Crown • Stronghold • Day 10",
+            "Intercept Skull scouts and spread out before Minotaur swings its hammer. Destroy the Relic Shrine to drop the gate's shield, then attack the gate. This works before Day 10 too.", 8)
+    };
 
     public static readonly Step[] ConquestPages =
     {
