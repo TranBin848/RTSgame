@@ -4,6 +4,7 @@ Shader "RTS/World/Soft Fog"
     {
         _FogColors ("Fog colors", 2D) = "black" {}
         _FogArea ("World origin and size", Vector) = (0,0,1,1)
+        _CinematicArea ("Cinematic center, radius and enabled", Vector) = (0,0,0,0)
         _Unknown ("Unexplored", Color) = (0,0,0,1)
         _Known ("Explored", Color) = (0,0,0,.55)
         _Visible ("Visible", Color) = (0,0,0,0)
@@ -24,6 +25,7 @@ Shader "RTS/World/Soft Fog"
             SAMPLER(sampler_FogColors);
             CBUFFER_START(UnityPerMaterial)
                 float4 _FogArea;
+                float4 _CinematicArea;
                 float4 _FogColors_TexelSize;
                 half4 _Unknown, _Known, _Visible;
             CBUFFER_END
@@ -54,6 +56,12 @@ Shader "RTS/World/Soft Fog"
                 float2 weights = smoothstep(flat, 1 - flat, frac(cell));
                 float2 uv = (floor(cell) + .5 + weights) * _FogColors_TexelSize.xy;
                 float2 coverage = SAMPLE_TEXTURE2D(_FogColors, sampler_FogColors, uv).rg;
+                if (_CinematicArea.w > 0)
+                {
+                    float2 world = input.fogUV * _FogArea.zw + _FogArea.xy;
+                    float reveal = 1 - smoothstep(_CinematicArea.z - 2, _CinematicArea.z, distance(world, _CinematicArea.xy));
+                    coverage = max(coverage, reveal);
+                }
                 float2 edge = max(.018, fwidth(coverage) * .5);
                 float2 region = smoothstep(.5 - edge, .5 + edge, coverage);
                 // Nested masks keep a visible-to-unknown edge free of a spurious explored band.

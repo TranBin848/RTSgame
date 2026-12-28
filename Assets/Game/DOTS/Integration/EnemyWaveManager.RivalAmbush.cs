@@ -67,7 +67,9 @@ public partial class EnemyWaveManager
             guards++;
             if (agent.Target == Unity.Entities.Entity.Null && Swarm.HasCurrentGoalRoute(body.Position)) ready++;
         }
-        int available = Mathf.Min(ready, guards - Mathf.CeilToInt(live * camp.Rival.HomeReserve), camp.Quota(GetCurrentDay()));
+        // A camp that can no longer resupply keeps more of its remaining troops at home.
+        float homeReserve = Campaign && IsLost(camp.Supply) ? Mathf.Max(.65f, camp.Rival.HomeReserve) : camp.Rival.HomeReserve;
+        int available = Mathf.Min(ready, guards - Mathf.CeilToInt(live * homeReserve), camp.Quota(GetCurrentDay()));
         if (available < MinimumAmbushTroops)
         {
             LogAmbushDecision(camp, "hold: insufficient troops or route");

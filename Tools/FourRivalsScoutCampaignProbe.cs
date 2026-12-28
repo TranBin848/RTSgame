@@ -49,6 +49,17 @@ public static class FourRivalsScoutCampaignProbe
             var marched = new Dictionary<int, int>();
             var troopCounts = new Dictionary<int, int>();
             while (clock.CurrentDay < 10) advance.Invoke(clock, null);
+            const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
+            var pending = typeof(EnemyWaveManager).GetProperty("PendingRivalArrival", instance);
+            var answer = typeof(EnemyWaveManager).GetMethod("ResolveRivalArrival", instance);
+            while (pending.GetValue(waves) is int id && id > 0)
+                if (!(bool)answer.Invoke(waves, new object[] { id, false }))
+                    throw new InvalidOperationException($"Cannot start war with rival {id}.");
+            while (GameObject.Find("Rival arrival"))
+            {
+                if (Time.realtimeSinceStartup >= deadline) throw new TimeoutException("Rival introduction did not close.");
+                await Task.Delay(25);
+            }
             Find<GameFlowMenu>().Resume();
             swarm.Paused = false;
             Time.timeScale = 5;

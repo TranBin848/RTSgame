@@ -10,7 +10,9 @@ internal sealed class TutorialPanel
     readonly Image[] shades = new Image[4];
     readonly Image[] edges = new Image[4];
     readonly Text title, body, count, forward;
-    readonly Button next;
+    readonly Button next, back;
+    readonly Image portrait;
+    readonly bool cinematic;
     readonly CanvasGroup group;
     readonly Color gold = new Color32(255, 208, 116, 255);
     readonly Color ink = new Color32(14, 28, 39, 255);
@@ -19,19 +21,29 @@ internal sealed class TutorialPanel
     string message;
     bool reading;
 
-    public TutorialPanel(Transform owner, TutorialSequence sequence, UnityAction advance, UnityAction skip, bool review = false)
+    public TutorialPanel(Transform owner, TutorialSequence sequence, UnityAction advance, UnityAction skip,
+        bool review = false, bool cinematic = false)
     {
         data = sequence;
-        root = new GameObject("First day", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster)).GetComponent<RectTransform>();
+        this.cinematic = cinematic;
+        root = new GameObject(cinematic ? "Rival arrival" : "First day", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster)).GetComponent<RectTransform>();
         // Keep a separate root canvas even when the menu lives below another Canvas.
         UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root.gameObject, owner.gameObject.scene);
         var canvas = root.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = review ? 4100 : 3200;
+        canvas.sortingOrder = cinematic ? 4200 : review ? 4100 : 3200;
         for (int i = 0; i < 4; i++) shades[i] = Box(root, "Shade", Color.clear);
         for (int i = 0; i < 4; i++) edges[i] = Box(root, "Focus", gold);
         pointer = Box(root, "Marker", gold).rectTransform;
         pointer.localRotation = Quaternion.Euler(0, 0, 45);
+        if (cinematic)
+        {
+            foreach (var edge in edges) edge.enabled = false;
+            pointer.gameObject.SetActive(false);
+            shades[0].color = shades[1].color = new Color(.02f, .03f, .04f, .94f);
+            shades[2].raycastTarget = true;
+            shades[3].gameObject.SetActive(false);
+        }
         card = Box(root, "Advisor", gold).rectTransform;
         card.sizeDelta = new Vector2(716, 166);
         group = card.gameObject.AddComponent<CanvasGroup>();
@@ -39,10 +51,9 @@ internal sealed class TutorialPanel
         face.rectTransform.sizeDelta = new Vector2(710, 160);
         face.raycastTarget = true;
         face.gameObject.AddComponent<Button>().onClick.AddListener(() => age = 10);
-        var portrait = Box(card, "Portrait", Color.white);
-        portrait.sprite = data.Advisor;
+        portrait = Box(card, "Portrait", Color.white);
+        SetPortrait(data.Advisor);
         portrait.preserveAspect = true;
-        portrait.enabled = data.Advisor;
         Place(portrait.rectTransform, -295, 20, 86, 86);
         title = Label(card, 28, gold, -35, 54, 416, 34);
         count = Label(card, 21, paper, 274, 54, 110, 30);
@@ -51,7 +62,7 @@ internal sealed class TutorialPanel
         body.resizeTextForBestFit = true;
         body.resizeTextMinSize = 16;
         body.resizeTextMaxSize = 22;
-        ButtonAt(review ? "Close" : "Skip tutorial", -270, skip, false);
+        back = ButtonAt(review ? "Close" : "Skip tutorial", -270, skip, false);
         next = ButtonAt("Next", 265, advance, true);
         forward = next.GetComponentInChildren<Text>();
         Visible(false);
@@ -104,6 +115,20 @@ internal sealed class TutorialPanel
         if (root && root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
     }
 
+    internal void SetPortrait(Sprite sprite)
+    {
+        portrait.sprite = sprite;
+        portrait.enabled = sprite != null;
+    }
+
+    internal void SetChoices(string primary, string secondary)
+    {
+        next.gameObject.SetActive(primary != null);
+        back.gameObject.SetActive(secondary != null);
+        forward.text = primary;
+        back.GetComponentInChildren<Text>(true).text = secondary;
+    }
+
     public void Show(string heading, string text, string progress, bool modal, string action)
     {
         title.text = heading;
@@ -129,6 +154,15 @@ internal sealed class TutorialPanel
         int length = Mathf.Min(message.Length, (int)(age * 75));
         if (body.text.Length != length || length == message.Length && body.text != message)
             body.text = message.Substring(0, length);
+
+        if (cinematic)
+        {
+            float strip = h * .09f;
+            Place(shades[0].rectTransform, 0, (h - strip) / 2, w, strip);
+            Place(shades[1].rectTransform, 0, (strip - h) / 2, w, strip);
+            Place(shades[2].rectTransform, 0, 0, w, h);
+            return;
+        }
 
         Vector2 c = point.GetValueOrDefault() - new Vector2(w, h) * .5f;
         bool focus = point.HasValue && Mathf.Abs(c.x) < w / 2 && Mathf.Abs(c.y) < h / 2;

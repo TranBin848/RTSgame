@@ -21,6 +21,7 @@ public sealed class MatchSession : MonoBehaviour
     RectTransform m_DefeatTitle;
     Vector2 m_TitleOrigin;
     float m_DefeatTime;
+    internal GameFlowMenu Menu => m_Menu;
     public void ShowLoadedPause(CameraController camera) { m_Menu.PauseLoaded(camera); }
     internal void InitializeBestiary(EnemyWaveManager waves)
     {

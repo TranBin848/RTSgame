@@ -49,6 +49,7 @@ public sealed class MatchCaptureService : MonoBehaviour
     }
 
     bool CanRequest() => isActiveAndEnabled && m_Root != null && m_Root.IsReady && !m_Bridge.Gameplay.IsMatchOver
+        && m_Root.RivalDiplomacy?.ArrivalActive != true
         && !IsPending && !IsCapturing && !MatchLoadBootstrap.IsLoading && !m_Bridge.Simulation.SnapshotFenced
         && gameObject.scene.name == "ProceduralGame";
 

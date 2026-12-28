@@ -22,6 +22,7 @@ public sealed class FourRivalsPreview : MonoBehaviour
         [Min(1)] public int EntryDay;
         [Min(0)] public int TributeGold;
         [TextArea] public string Declaration;
+        [TextArea] public string ArrivalGreeting;
         [Header("Campaign supply")]
         public string RegionalSupply;
         [Min(1)] public int SupplyHealth;
@@ -71,6 +72,8 @@ public sealed class FourRivalsPreview : MonoBehaviour
             if (rival.OpportunityRaids && (!rival.Scout || !(rival.RaidThreshold is >= .1f and <= 1f)
                 || !(rival.HomeReserve is >= .4f and <= .95f)))
                 throw new InvalidOperationException($"Invalid opportunity raid settings for {rival.Name}.");
+            if (campaign && string.IsNullOrWhiteSpace(rival.ArrivalGreeting))
+                throw new InvalidOperationException($"Missing arrival greeting for {rival.Name}.");
             if (campaign && (string.IsNullOrWhiteSpace(rival.RegionalSupply) || rival.SupplyHealth <= 0
                 || rival.RecruitCost <= 0 || rival.SupplyCapacity < rival.RecruitCost
                 || rival.InitialSupply < 0 || rival.InitialSupply > rival.SupplyCapacity || rival.RegionalReserve < 0

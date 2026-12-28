@@ -11,6 +11,7 @@ Shader "RTS/Presentation/FootDepth"
         [PerRendererData] _FlashColor("Flash Color", Color) = (1,1,1,1)
         [PerRendererData] _FlashAmount("Flash Amount", Range(0,1)) = 0
         [PerRendererData] _SelectionOutline("Selection Outline", Range(0,1)) = 0
+        [PerRendererData] _CinematicCampSprite("Cinematic Camp Sprite", Float) = 0
         [PerRendererData] _NightSpriteBrightnessBoost("Night Sprite Brightness Boost", Range(0,1)) = 0
         [PerRendererData] _CostumeAccent("Costume Accent Strength", Float) = 0
         [Toggle] _EmissionEnabled("Enable Emission",Float)=0
@@ -37,7 +38,7 @@ Shader "RTS/Presentation/FootDepth"
             float4 _MainTex_TexelSize;
             TEXTURE2D(_DepthFog); SAMPLER(sampler_DepthFog);
             float4 _DepthFogBounds;
-            float _DepthFogEnabled, _DepthFootY, _DepthFade, _DepthRoofY, _DepthMobile;
+            float _DepthFogEnabled, _DepthFootY, _DepthFade, _DepthRoofY, _DepthMobile, _CinematicCampSprite;
             half4 _EmissionColor;
             float _EmissionEnabled,_EmissionIntensity,_EmissionThreshold,_EmissionUseSpriteColor;
             half4 _FlashColor;
@@ -111,7 +112,7 @@ Shader "RTS/Presentation/FootDepth"
                     color.a = max(color.a, edge);
                 }
                 float visibility = 1;
-                if (_DepthFogEnabled > .5)
+                if (_DepthFogEnabled > .5 && _CinematicCampSprite < .5)
                 {
                     float2 uv = (input.world - _DepthFogBounds.xy) / max(_DepthFogBounds.zw, .001);
                     visibility = SAMPLE_TEXTURE2D(_DepthFog, sampler_DepthFog, uv).r

@@ -4,6 +4,7 @@ public partial class EnemyWaveManager
 {
     const int TributeRivalId = 2;
     const int TributeRivalBit = 1 << (TributeRivalId - 1);
+    internal const float ParleyScoutDelay = 25f;
     int m_RivalHostileMask, m_TributeOfferedDay, m_TruceUntilDay;
     float m_RivalNoticeUntil;
 
@@ -14,13 +15,47 @@ public partial class EnemyWaveManager
     internal string TributeNotice => $"{Preview.GetRival(TributeRivalId).Name}\n{TributeDemand(m_Camps[TributeRivalId - 1])}";
     internal Sprite TributePortrait => Preview.GetRival(TributeRivalId).Leader?.UnitIcon;
     internal bool RivalMatchActive => !m_Bridge.Gameplay.IsMatchOver && !SnapshotFenced && !Swarm.Paused && Time.timeScale > 0;
-    internal bool TributePending => Preview && m_Camps != null
+    internal bool TributePending => Preview && !Campaign && m_Camps != null
         && m_TributeOfferedDay == GetCurrentDay() && m_TruceUntilDay == 0
         && (m_RivalHostileMask & TributeRivalBit) == 0
         && m_DayNightCycleManager.CurrentPhase == DayNightPhase.Day
         && !IsLost(m_Camps[TributeRivalId - 1].Core);
 
     internal bool IsHostile(int rivalId) => !Preview || (m_RivalHostileMask & (1 << (rivalId - 1))) != 0;
+
+    internal int PendingRivalArrival
+    {
+        get
+        {
+            if (!Campaign || m_Camps == null) return 0;
+            int day = GetCurrentDay();
+            foreach (var camp in m_Camps)
+                if (day >= camp.Rival.EntryDay && !IsHostile(camp.Id) && !IsLost(camp.Core)
+                    && (camp.Id != TributeRivalId || day >= m_TruceUntilDay))
+                    return camp.Id;
+            return 0;
+        }
+    }
+
+    internal (Vector2 Center, FourRivalsPreview.Rival Rival, SpriteRenderer Gate, SpriteRenderer[] Stations) RivalArrival(int id)
+    {
+        var camp = m_Camps[id - 1];
+        return ((Vector2)camp.Home, camp.Rival, camp.Tower, camp.Stations);
+    }
+
+    internal bool ResolveRivalArrival(int id, bool offerPeace)
+    {
+        if (id <= 0 || id != PendingRivalArrival || SnapshotFenced || m_Bridge.Gameplay.IsMatchOver) return false;
+        var camp = m_Camps[id - 1];
+        if (id == TributeRivalId) m_TruceUntilDay = 0;
+        if (offerPeace)
+        {
+            camp.Scouting.RivalId = id;
+            camp.Scouting.NextSampleAt = ScoutingTime + ParleyScoutDelay;
+        }
+        DeclareWar(camp, null);
+        return true;
+    }
 
     internal string NeutralRivalName(Unity.Entities.Entity target)
     {
@@ -64,7 +99,7 @@ public partial class EnemyWaveManager
                 DeclareWar(camp, "Your attack has started a war.");
                 continue;
             }
-            if (day < camp.Rival.EntryDay) continue;
+            if (Campaign || day < camp.Rival.EntryDay) continue;
             if (!tributeRival || camp.Rival.TributeGold == 0)
             {
                 DeclareWar(camp, camp.Rival.Declaration);
@@ -96,15 +131,12 @@ public partial class EnemyWaveManager
         m_RivalHostileMask |= 1 << (camp.Id - 1);
         RecordCampaignEvent(camp.Id, CampaignEvent.DeclaredWar);
         SyncRivalHostility();
-        SetRivalNotice(camp, message);
+        if (message != null) SetRivalNotice(camp, message);
     }
 
     string TributeDemand(Camp camp)
     {
-        if (!Campaign) return camp.Rival.Declaration;
-        return IsLost(m_Camps[0].Core)
-            ? "Word reached us that Wildfang has fallen. Pay tribute before dusk, or the mines will answer."
-            : "While your army guards the forest, our troops can reach your town. Pay tribute before dusk.";
+        return camp.Rival.Declaration;
     }
 
     void SyncRivalHostility() => Swarm.PassiveOutpostMask = ((1 << m_Camps.Length) - 1) & ~m_RivalHostileMask;

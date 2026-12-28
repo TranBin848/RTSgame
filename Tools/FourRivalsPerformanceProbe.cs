@@ -27,6 +27,16 @@ public static class FourRivalsPerformanceProbe
         if (!waves.CaptureSaveState().RivalCampaign) throw new InvalidOperationException("Expected Four Rivals Campaign.");
         var clock = Find<DayNightCycleManager>();
         var swarm = Find<SwarmGameBridge>().Simulation;
+        const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
+        var resolve = typeof(EnemyWaveManager).GetMethod("ResolveRivalArrival", instance);
+        if ((waves.CaptureSaveState().RivalHostileMask & 1) == 0
+            && !(bool)resolve.Invoke(waves, new object[] { 1, false }))
+            throw new InvalidOperationException("Cannot start war with Wildfang.");
+        while (GameObject.Find("Rival arrival"))
+        {
+            if (Time.realtimeSinceStartup >= deadline) throw new TimeoutException("Wildfang introduction did not close.");
+            await Task.Delay(25);
+        }
         var advance = typeof(DayNightCycleManager).GetMethod("AdvanceToNextPhase", BindingFlags.Instance | BindingFlags.NonPublic);
         advance.Invoke(clock, null);
         advance.Invoke(clock, null);

@@ -59,11 +59,11 @@ Trước đây, tutorial dùng chung nội dung Conquest cho mọi trận có đ
 | Thẻ | Mốc mặc định | Nội dung |
 |---|---:|---|
 | Wildfang | Ngày 1 | Chặn Spider, tản quân khi Bear quét và phá Heartwood Cache. |
-| Ironmaw | Ngày 4 | Cống 50 vàng để đình chiến đến bình minh, chặn Thief và né cú quét chùy của Troll. |
+| Ironmaw | Ngày 4 | Đề nghị hòa hoãn để làm chậm trinh sát, chặn Thief và né cú quét chùy của Troll. |
 | Reedhaven | Ngày 7 | Chặn Paddle Fish, đợi Turtle mở mai và cắt nguồn tiếp tế. |
 | Ashen Crown | Ngày 10 | Chặn Skull, tản quân trước đòn búa và phá Relic Shrine trước khi đánh cổng. |
 
-Khi cân bằng lại mốc tham chiến hoặc giá cống nạp trong `FourRivalsCampaign.prefab`, đối chiếu nội dung các thẻ trong `TutorialSequence`.
+Khi cân bằng lại mốc tham chiến trong `FourRivalsCampaign.prefab`, đối chiếu nội dung các thẻ trong `TutorialSequence`. [Màn ra mắt của từng phe](../Conquest/FourRivals-Arrivals.md) chạy trong trận sau tutorial đầu ngày.
 
 `TutorialDirector` lấy chế độ trận từ `EnemyWaveManager.Campaign`. Khi vào thẻ phe, nó dùng cơ chế đọc hiện có để giữ đồng hồ và mô phỏng, không lấy tọa độ đồn làm điểm chiếu. Tên `Lesson` là ID tiến độ, gồm bốn ID mới cho thẻ phe. Các checkpoint đang học một trong tám bước cũ giữ ID tương ứng. Bấm Finish ở thẻ Ashen Crown khôi phục camera và cho trận bắt đầu.
 

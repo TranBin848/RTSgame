@@ -51,6 +51,8 @@ public static class ConquestTrial
             var em = gp.EntityManager; var game = Find<GameManager>(); var clock = Find<DayNightCycleManager>();
             var map = Find<TilemapManager>(); var fog = Find<FogOfWarManager>(); var hall = Find<TownHall>(); var home = hall.transform.position;
             var waves = Find<EnemyWaveManager>();
+            var pendingArrival = typeof(EnemyWaveManager).GetProperty("PendingRivalArrival", BindingFlags.Instance | BindingFlags.NonPublic);
+            var resolveArrival = typeof(EnemyWaveManager).GetMethod("ResolveRivalArrival", BindingFlags.Instance | BindingFlags.NonPublic);
             if (Find<ProceduralMapAuthoring>().GeneratedMap.Seed != seed || gp.OutpostCount != 4
                 || requireRivalCampaign && !waves.CaptureSaveState().RivalCampaign)
                 throw new Exception("wrong seed/mode");
@@ -127,6 +129,9 @@ public static class ConquestTrial
             {
                 if (Time.timeScale == 0 || bridge.Simulation.Paused)
                 {
+                    int arriving = (int)pendingArrival.GetValue(waves);
+                    if (arriving > 0 && GameObject.Find("Rival arrival"))
+                        resolveArrival.Invoke(waves, new object[] { arriving, false });
                     var report = Find<MatchDialogView>();
                     if (report && report.name.Contains("NightReport")) report.Footer.onClick.Invoke();
                     await Task.Delay(30); continue;

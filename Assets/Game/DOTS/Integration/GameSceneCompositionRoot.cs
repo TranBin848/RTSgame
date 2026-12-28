@@ -37,6 +37,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
     public ExpansionHud ExpansionView { get; private set; }
     public MatchCaptureService SaveCapture { get; private set; }
     internal TutorialDirector Guide { get; private set; }
+    internal RivalDiplomacyView RivalDiplomacy { get; private set; }
     bool m_FinalizeLoad, m_RecoverLoad;
     SwarmGameBridge m_Bridge;
     SceneResourceNodeLocator m_Nodes;
@@ -87,12 +88,15 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
             }
             else { m_Waves.CaptureProceduralStartingRange(); m_Game.BeginGameplay(); m_Bridge.Simulation.Paused = KingdomLoading.Active; }
             if (m_Conquest) m_Waves.InitializeOutposts(DepthPresentation, m_Fog, Resources.Load<Texture2D>("OutpostRuins"), MatchLoadBootstrap.IsLoading);
+            var sequence = Resources.Load<TutorialSequence>("FirstDay");
             if (m_Waves.Preview)
             {
                 var diplomacy = Resources.Load<GameObject>("UI/RivalDiplomacy");
                 if (!diplomacy) throw new InvalidOperationException("Missing rival diplomacy HUD prefab.");
-                Instantiate(diplomacy, m_Minimap.GetComponentInParent<Canvas>(true).transform)
-                    .GetComponent<RivalDiplomacyView>().Bind(m_Waves, m_Game);
+                if (m_Waves.Campaign && !sequence) throw new InvalidOperationException("Missing rival arrival dialog style.");
+                RivalDiplomacy = Instantiate(diplomacy, m_Minimap.GetComponentInParent<Canvas>(true).transform)
+                    .GetComponent<RivalDiplomacyView>();
+                RivalDiplomacy.Bind(m_Waves, m_Game, m_Match.Menu, SaveCapture, m_Camera, m_Fog, m_Bridge, sequence);
             }
             bool hasHall = m_Game.TryFindClosestTownHall(m_MapPresentation.StartPosition, out var townHall);
             m_MapPresentation.PaintTownHallPaving(hasHall ? townHall.SpriteRenderer.bounds.center : m_MapPresentation.StartPosition,
@@ -101,7 +105,6 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
             var progress = MatchLoadBootstrap.IsLoading ? MatchLoadBootstrap.Pending.TutorialStep
                 : GameFlowMenu.GuideRequested ? "Town" : "";
             GameFlowMenu.GuideRequested = false;
-            var sequence = Resources.Load<TutorialSequence>("FirstDay");
             if (sequence && sequence.Steps.Length > 0)
             {
                 Guide = gameObject.AddComponent<TutorialDirector>();

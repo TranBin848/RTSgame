@@ -33,6 +33,8 @@ public class FogOfWarManager : MonoBehaviour
     private List<FogOfWarAffectable> m_Affectables = new();
     public UnityAction OnFogUpdated = delegate { };
     public bool IsInitialized => m_IsInitialized;
+    internal void ShowCinematicArea(Vector2 center, float radius) =>
+        m_FogMaterial?.SetVector("_CinematicArea", new Vector4(center.x, center.y, radius, radius > 0 ? 1 : 0));
     public float StructureVisionMidpoint => m_Definition.StructureVisionRadius
         - .5f * Mathf.Min(m_Definition.SoftEdgeSize, m_Definition.StructureVisionRadius);
     public void RestoreExplored(byte[] mask)

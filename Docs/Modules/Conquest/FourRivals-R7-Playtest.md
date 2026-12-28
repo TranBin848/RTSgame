@@ -1,5 +1,7 @@
 # Four Rivals — đo ngày thắng và tiến độ nghiên cứu
 
+Các số dưới đây được đo trước [thay đổi màn ra mắt và chiến thuật của bốn phe](FourRivals-Arrivals.md).
+
 ## Mục tiêu và phạm vi
 
 Đo một trận mới cho đến khi hạ bốn cổng hoặc chạm giới hạn, ghi ngày hạ từng phe, ngày thắng và số công nghệ thực sự đã hoàn thành. Đối chứng nhánh Tower để đánh giá một trường hợp có thể bỏ qua trong chiến thuật Warrior, Archer và Monk.

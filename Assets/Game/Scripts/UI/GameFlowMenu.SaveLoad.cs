@@ -47,7 +47,8 @@ public sealed partial class GameFlowMenu
             : DateTimeOffset.Parse(Manual.Snapshot.CapturedUtc) >= DateTimeOffset.Parse(Dawn.Snapshot.CapturedUtc) ? Manual : Dawn;
     }
 
-    internal bool SaveOperationBlocksNavigation => KingdomLoading.Active || m_SaveOperation || m_SceneChangeRequested || MatchLoadBootstrap.IsLoading;
+    internal bool SaveOperationBlocksNavigation => KingdomLoading.Active || m_SaveOperation || m_SceneChangeRequested
+        || MatchLoadBootstrap.IsLoading || RivalArrivalActive;
 
     internal void InitializeSaveMenu(MatchCaptureService capture, MatchReportService reports, SaveContentCatalog content, CameraController camera)
     {

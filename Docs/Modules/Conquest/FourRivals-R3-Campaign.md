@@ -1,5 +1,7 @@
 # Four Rivals R3 — mở chiến dịch bốn vùng
 
+[Luồng ra mắt và ngoại giao hiện tại](FourRivals-Arrivals.md) thay lời tuyên chiến và cống nạp theo ngày của chiến dịch R3.
+
 `FourRivalsCampaign.prefab` nối đủ 16 loại quân vào bốn vùng sinh theo seed. Trận mới từ MainMenu mở chiến dịch này theo cấu hình `ProceduralGame`. Có thể bật Four Rivals Preview trong Inspector để thử nhanh R1/R2 với hai phe.
 
 | Vùng | Phe | Thủ lĩnh | Đội hình | Ngày gia nhập |

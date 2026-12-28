@@ -32,8 +32,10 @@ public static class FourRivalsCampaignProbe
             var root = Find<GameSceneCompositionRoot>();
             var swarm = Find<SwarmGameBridge>().Simulation;
             Check(Find<ProceduralMapAuthoring>().GeneratedMap.Seed == seed, "Unexpected generated seed.");
-            Check(waves.CaptureSaveState().RivalCampaign && waves.CampCount == 4 && waves.CaptureSaveState().RivalHostileMask == 1,
-                "Expected four camps and only Wildfang hostile on Day 1.");
+            Check(waves.CaptureSaveState().RivalCampaign && waves.CampCount == 4, "Expected four rival camps.");
+            AnswerDueArrivals(waves);
+            Check(waves.CaptureSaveState().RivalHostileMask == 1, "Only Wildfang should be hostile on Day 1.");
+            await Until(() => !GameObject.Find("Rival arrival"), "Exit Wildfang introduction");
             CheckDayLabel(1);
             Check(Find<SwarmGameBridge>().Gameplay.StrongholdSupplyProtected, "The stronghold shrine should protect its core.");
             Check(waves.CaptureSaveState().RivalSupplies.Length == 4, "Each rival needs its own budget.");
@@ -45,9 +47,11 @@ public static class FourRivalsCampaignProbe
             {
                 var advance = typeof(DayNightCycleManager).GetMethod("AdvanceToNextPhase", BindingFlags.Instance | BindingFlags.NonPublic);
                 while (clock.CurrentDay < 7) advance.Invoke(clock, null);
+                AnswerDueArrivals(waves);
                 Check(waves.CaptureSaveState().RivalHostileMask == 7, "Reedhaven did not declare on Day 7.");
                 CheckDayLabel(7);
                 while (clock.CurrentDay < 10) advance.Invoke(clock, null);
+                AnswerDueArrivals(waves);
                 Check(waves.CaptureSaveState().RivalHostileMask == 15, "Ashen Crown did not declare on Day 10.");
                 CheckDayLabel(10);
             }
@@ -115,6 +119,15 @@ public static class FourRivalsCampaignProbe
             suppress.SetValue(null, previous);
             seedOverride.SetValue(null, previousSeed);
         }
+    }
+
+    static void AnswerDueArrivals(EnemyWaveManager waves)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var pending = typeof(EnemyWaveManager).GetProperty("PendingRivalArrival", flags);
+        var answer = typeof(EnemyWaveManager).GetMethod("ResolveRivalArrival", flags);
+        while (pending.GetValue(waves) is int id && id > 0)
+            Check((bool)answer.Invoke(waves, new object[] { id, false }), $"Could not start war with rival {id}.");
     }
 
     static void CheckDayLabel(int day)

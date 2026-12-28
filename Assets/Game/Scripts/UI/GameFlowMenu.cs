@@ -15,6 +15,7 @@ public sealed partial class GameFlowMenu : MonoBehaviour
     RTS.DOTS.GameplaySimulationSystem m_Match;
     ResearchTreePanel m_ResearchTree;
     CameraController m_LoadedCamera;
+    internal bool RivalArrivalActive { get; set; }
     public void PauseLoaded(CameraController camera)
     {
         m_LoadedCamera = camera;
@@ -67,7 +68,7 @@ public sealed partial class GameFlowMenu : MonoBehaviour
     void RefreshPauseButton()
     {
         if (!m_PauseButton) return;
-        bool visible = !KingdomLoading.Active && !m_Dialog && !m_PausePanel.activeSelf && m_Bestiary?.Visible != true
+        bool visible = !KingdomLoading.Active && !RivalArrivalActive && !m_Dialog && !m_PausePanel.activeSelf && m_Bestiary?.Visible != true
             && !m_OptionsPanel.activeSelf && m_Match?.IsMatchOver != true
             && (m_ResearchTree == null || !m_ResearchTree.BlocksGameplayInput);
         if (m_PauseButton.activeSelf != visible) m_PauseButton.SetActive(visible);
@@ -76,7 +77,7 @@ public sealed partial class GameFlowMenu : MonoBehaviour
     void Update()
     {
         RefreshPauseButton();
-        if (KingdomLoading.Active) return;
+        if (KingdomLoading.Active || RivalArrivalActive) return;
         if (UpdateBestiary()) return;
         if (m_SettingsFrame && m_OptionsPanel.activeSelf) FitSettings();
         if (m_ReviewPage >= 0)
@@ -121,7 +122,7 @@ public sealed partial class GameFlowMenu : MonoBehaviour
 
     public void Pause()
     {
-        if (m_Match?.IsMatchOver == true || (KingdomLoading.Active && !MatchLoadBootstrap.IsLoading)) return;
+        if (RivalArrivalActive || m_Match?.IsMatchOver == true || (KingdomLoading.Active && !MatchLoadBootstrap.IsLoading)) return;
         if (m_ShowingNight || m_PausePanel == null) return;
         Time.timeScale = 0f;
         m_PausePanel.SetActive(true);

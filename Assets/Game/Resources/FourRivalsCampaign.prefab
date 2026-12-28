@@ -57,11 +57,12 @@ MonoBehaviour:
     - {fileID: 5479491761505094682, guid: e3f5bf41e72a436469e64dc6227821f8, type: 3}
     Scout: {fileID: 4831128917847928374, guid: b4a25b010bc567c4dbc8a598d8349131, type: 3}
     OpportunityRaids: 1
-    RaidThreshold: 0.6
+    RaidThreshold: 0.55
     HomeReserve: 0.4
     EntryDay: 1
     TributeGold: 0
     Declaration: This forest belongs to Wildfang. Prepare to defend your town.
+    ArrivalGreeting: You built your hall at the edge of our hunting grounds. Do you come in peace?
     RegionalSupply: Heartwood cache
     SupplyHealth: 260
     SupplyCapacity: 60
@@ -82,11 +83,11 @@ MonoBehaviour:
     Scout: {fileID: 2135627092482177200, guid: 5be3c26fcd6f9ed40a2c8faac5b61c1a, type: 3}
     OpportunityRaids: 1
     RaidThreshold: 0.6
-    HomeReserve: 0.4
+    HomeReserve: 0.5
     EntryDay: 4
     TributeGold: 50
-    Declaration: The mines belong to Ironmaw. Pay tribute before dusk or face our
-      armies.
+    Declaration: The mines belong to Ironmaw. Our soldiers will take what you owe.
+    ArrivalGreeting: Your wagons rattle past our mines. Would you settle this at the table?
     RegionalSupply: Ore depot
     SupplyHealth: 380
     SupplyCapacity: 80
@@ -106,12 +107,13 @@ MonoBehaviour:
     - {fileID: 7265956013732539152, guid: b5ae6b2e9734bcd4381aa40d05c39c47, type: 3}
     Scout: {fileID: 3252458292584686973, guid: 3f27c98a2717e474a846cbd2ec14453b, type: 3}
     OpportunityRaids: 1
-    RaidThreshold: 0.6
-    HomeReserve: 0.4
+    RaidThreshold: 0.65
+    HomeReserve: 0.55
     EntryDay: 7
     TributeGold: 0
     Declaration: Our reedlands will supply your armies no longer. Your roads are
       ours.
+    ArrivalGreeting: We have watched your army cross the reeds. Would you agree to a truce?
     RegionalSupply: Reedhaven provisions
     SupplyHealth: 350
     SupplyCapacity: 70
@@ -136,6 +138,7 @@ MonoBehaviour:
     EntryDay: 10
     TributeGold: 0
     Declaration: Your crown belongs to me. Yield the capital or face my army.
+    ArrivalGreeting: From these walls we can see your kingdom grow. Shall we name terms before the banners rise?
     RegionalSupply: Relic shrine
     SupplyHealth: 550
     SupplyCapacity: 100
