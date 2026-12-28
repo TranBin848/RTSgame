@@ -123,7 +123,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         if (m_Composition != null && (!IsInitialized || m_Bridge == null || !m_Bridge.IsSceneBound))
             throw new System.InvalidOperationException("Gameplay must begin after scene dependencies and actors are bound.");
         m_SharedActionBar?.Bind(this);
-        CrownAudio.Attach(gameObject, this, m_DayNightCycleManager, ViewCamera);
+        CrownAudio.Attach(gameObject, m_DayNightCycleManager, ViewCamera);
         if (grantStartingResources) AddResources(100, 100, 100);
         if (m_DayNightCycleManager != null)
             m_DayNightCycleManager.OnPhaseChanged += HandleDayNightPhaseChanged;

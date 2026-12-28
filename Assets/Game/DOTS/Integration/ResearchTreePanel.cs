@@ -76,12 +76,12 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
     public void Open()
     {
         if (m_Research == null || IsOpen || m_Game.IsMatchOver || ProceduralMapRuntime.IsCompositionBlocked || Time.timeScale <= 0) return;
-        CrownAudio.Play("Scroll");
         m_Game.CancelBuildProcess();
         m_Game.ResetSelectionGesture();
         m_PreviousCameraLock = m_Camera.LockCamera;
         m_Camera.LockCamera = true;
         m_Overlay.SetActive(true);
+        CrownAudio.OpenTree(m_Overlay.transform);
         m_OpenedAt = Time.unscaledTime;
         m_Feedback = null;
         Refresh();
@@ -91,7 +91,8 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
     public void Close()
     {
         if (!IsOpen) return;
-        if (isActiveAndEnabled && !m_Game.IsMatchOver) CrownAudio.Play("Cancel", .16f);
+        if (isActiveAndEnabled && !m_Game.IsMatchOver) CrownAudio.TreeButton("Cancel", .16f);
+        CrownAudio.CloseTree(m_Overlay.transform);
         m_Hovered = null;
         m_Tooltip.gameObject.SetActive(false);
         m_Overlay.SetActive(false);
@@ -163,7 +164,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
     }
     void Select(Node node)
     {
-        CrownAudio.Play("Splash", .13f);
+        CrownAudio.TreeButton("Splash", .13f);
         Pulse(node);
         m_Selected = node; m_Feedback = null;
         Refresh();
@@ -193,6 +194,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
     {
         if (!IsOpen || m_Selected == null) return ResearchResult.Unavailable;
         var result = m_Research.Start(m_Selected.Id, ResearchHall());
+        CrownAudio.TreeButton(result == ResearchResult.Started ? "Quill" : "Deny");
         m_Feedback = result switch
         {
             ResearchResult.Started => "Research started.",

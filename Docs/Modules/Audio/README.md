@@ -4,7 +4,17 @@
 
 ## Cây kỹ năng và sổ quái
 
-[Flow bổ sung](https://elevenlabs.io/app/flows/w3wzbgZpEQF9N4irfLFd) có SkillTree.mp3 (Music v2.5, yêu cầu 48 giây không lời) và Discovery.mp3 (Sound Effects v3). Hai bản MP3 nhập trực tiếp vào Resources/CrownAudio. CrownAudio dùng nguồn lặp riêng cho SkillTree, chuyển âm lượng trong khoảng 0,5 giây theo unscaledDeltaTime. Trong lúc xem cây, nhạc theo pha và môi trường vẫn chạy ở âm lượng 0. Đóng cây sẽ trở về đúng pha hiện tại. Khi kết thúc trận, dừng cả hai nguồn nhạc. Âm báo gameplay tiếp tục hoạt động. Sổ quái dùng Paper khi mở, Scroll khi đổi mục, Discovery khi hiện thông báo loài mới. Cây dùng Scroll sau khi mở thành công và Cancel khi đóng.
+### Tách âm thanh khi mở Technology tree
+
+Trước đây cây chỉ giảm nhạc nền và môi trường, nên tiếng chặt gỗ, bước chân và chuông chuyển pha vẫn phát. Trong `Assets/Game/DOTS/Integration/ResearchTreePanel.cs`, Open và Close báo cho `Scripts/UI/CrownAudio.cs` biết bảng nào đang mở. OpenTree dừng các hiệu ứng dở dang, còi báo, nhạc Boss và chuông, đặt âm lượng nhạc pha cùng môi trường về 0 ngay. Trong thời gian này Play, World và Actor bỏ qua âm bên ngoài. DawnReportPresentation và DuskWarningPresentation trong `ProceduralGeneration/Integration` gửi chuông qua PlayPhaseSignal. Mô phỏng và thông báo hình ảnh vẫn chạy.
+
+Phản hồi nút dùng TreeButton và kiểm tra Selectable thuộc bảng. SkillTree đạt 0,78 sau khoảng 0,5 giây. Khi đóng, nhạc và môi trường hiện tại trở lại, không phát bù âm đã bỏ. EndMatch xóa trạng thái này trước khi phát kết quả. Không đổi âm lượng tổng.
+
+**Kiểm tra Unity MCP, ProceduralGame seed 0.** Cho worker chặt cây, phát thêm Alarm và chuông hoàng hôn, mở cây rồi gửi Step, Coins và chuông 25 lần cách nhau 80 ms. Theo dõi AudioSource với isPlaying, mute và volume. Khi mở chỉ còn Scroll, sau chuyển nhạc cả 25 mẫu chỉ có SkillTree. Worker mang 6 gỗ. Chọn economy_tools có Splash, nghiên cứu thành công có Quill. Mở lại ba lần khi đang nghiên cứu có Deny, không nghe lại Alarm theo trạng thái nguồn. Sau mỗi lần đóng thấy Day, Forest và tiếng chặt gỗ. Chưa đo CPU hoặc kiểm tra đầu ra thiết bị trên bản Player.
+
+### Tài sản âm thanh
+
+[Flow bổ sung](https://elevenlabs.io/app/flows/w3wzbgZpEQF9N4irfLFd) có SkillTree.mp3 (Music v2.5, yêu cầu 48 giây không lời) và Discovery.mp3 (Sound Effects v3). Hai bản MP3 nhập trực tiếp vào Resources/CrownAudio. CrownAudio dùng nguồn lặp riêng cho SkillTree, chuyển âm lượng trong khoảng 0,5 giây theo unscaledDeltaTime. Trong lúc xem cây, nhạc theo pha và môi trường vẫn chạy ở âm lượng 0. Đóng cây sẽ trở về đúng pha hiện tại. Khi kết thúc trận, dừng cả hai nguồn nhạc. Trong cây chỉ phát nhạc SkillTree và phản hồi thao tác của bảng. Sổ quái dùng Paper khi mở, Scroll khi đổi mục, Discovery khi hiện thông báo loài mới. Cây dùng Scroll sau khi mở thành công và Cancel khi đóng.
 
 Kiểm tra bằng cách mở và đóng liên tiếp cây, qua mốc đổi pha rồi kết thúc trận. Theo dõi Audio Profiler để kiểm tra số nguồn phát và nghe thử chỗ nối vòng. Kiểm tra thông báo khám phá lần đầu và khi mở lại sổ. Chưa đo tải âm thanh trên Player.
 
@@ -12,7 +22,7 @@ Kiểm tra bằng cách mở và đóng liên tiếp cây, qua mốc đổi pha 
 
 MainMenu và ProceduralGame dùng Ticketing cho menu, chữ UI.Text và tiêu đề hiện có. MultiType dùng cho HUD và TMP mặc định. MultiType UI.asset tạo từ MultiTypePixel-Regular.otf, SDF 48, padding 5, atlas tĩnh 1024 × 1024 có 286 ký tự. Chọn MultiType cho câu tiếng Việt vì Ticketing thiếu một số chữ có dấu. Chưa có đủ mọi ký hiệu toán học và mũi tên. Khi mở rộng ngôn ngữ cần kiểm tra HasCharacters trên chính chuỗi hiển thị. Lighting/Preview dùng font riêng cho công cụ thử nghiệm.
 
-Unity MCP trên ProceduralGame seed 1543 ghi nhận tất cả UI.Text kể cả đối tượng ẩn dùng Ticketing. TMP dùng Ticketing hoặc một trong ba biến thể MultiType. Kiểm tra HasCharacters đạt với “TỔNG KẾT ĐÊM VỪA QUA Chiến thuật thời gian thực”. Khi mở cây, SkillTree phát với volume 0,16 và Day cùng Forest ở 0. Sau khi đóng, SkillTree dừng, Day và Forest trở về 0,16 và 0,09. Kiểm tra tham chiếu trực tiếp trong mã không thấy tên clip thiếu. Chưa đánh giá bằng tai toàn bộ phối âm.
+Kết quả đo trước khi cân âm và tách tiếng gameplay. Unity MCP trên ProceduralGame seed 1543 ghi nhận tất cả UI.Text kể cả đối tượng ẩn dùng Ticketing. TMP dùng Ticketing hoặc một trong ba biến thể MultiType. Kiểm tra HasCharacters đạt với “TỔNG KẾT ĐÊM VỪA QUA Chiến thuật thời gian thực”. Khi mở cây, SkillTree phát với volume 0,16 và Day cùng Forest ở 0. Sau khi đóng, SkillTree dừng, Day và Forest trở về 0,16 và 0,09. Kiểm tra tham chiếu trực tiếp trong mã không thấy tên clip thiếu. Chưa đánh giá bằng tai toàn bộ phối âm.
 
 ## Phạm vi và dữ liệu
 
@@ -22,7 +32,7 @@ Nguồn là ElevenLabs Music v2.5 và Sound Effects v3, tạo ngày 21/12/2026. 
 
 ## Luồng xử lý
 
-[GameFlowMenu](../../../Assets/Game/Scripts/UI/GameFlowMenu.cs) và [GameManager](../../../Assets/Game/Scripts/Managers/GameManager.cs) gắn [CrownAudio.cs](../../../Assets/Game/Scripts/UI/CrownAudio.cs) khi mở menu hoặc bắt đầu trận. Mỗi scene nạp clip trong Resources một lần. AudioListener dùng MasterVolume hiện có. Nhạc giảm dần trước khi đổi bài và hạ còn 28% khi pause, tải hoặc mở cây nghiên cứu. Nhạc Boss phủ lên nhạc đêm khi Minotaur trong tầm nhìn tấn công hoặc chết. MatchSession dừng nền và phát kết quả.
+[GameFlowMenu](../../../Assets/Game/Scripts/UI/GameFlowMenu.cs) và [GameManager](../../../Assets/Game/Scripts/Managers/GameManager.cs) gắn [CrownAudio.cs](../../../Assets/Game/Scripts/UI/CrownAudio.cs) khi mở menu hoặc bắt đầu trận. Mỗi scene nạp clip trong Resources một lần. AudioListener dùng MasterVolume hiện có. Nhạc giảm dần trước khi đổi bài và hạ còn 28% khi pause hoặc tải. Nhạc Boss phủ lên nhạc đêm khi Minotaur trong tầm nhìn tấn công hoặc chết. MatchSession dừng nền và phát kết quả.
 
 [ActionFeedbackPresentation](../../../Assets/Game/ProceduralGeneration/Integration/ActionFeedbackPresentation.cs) nhận PresentationEvent cho thu hoạch, nộp kho, nghiên cứu, xây và huấn luyện. Unit so sánh HP và AttackSequence khi áp snapshot. Mỗi 0,1 giây đọc RenderData để tìm trạng thái mới của quái và đạn trong tầm nhìn. Lọc theo fog cho quái, theo camera cho âm thế giới. Giới hạn theo từng tên tiếng và dùng chung 12 nguồn, thêm nguồn ưu tiên cho Nhà chính và kết quả. Clip B phát xen kẽ, thay đổi cao độ theo bộ đếm cục bộ. Gameplay và file save không cần lưu bộ đếm này.
 

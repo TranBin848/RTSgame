@@ -14,23 +14,23 @@ public sealed class CrownAudio : MonoBehaviour
     readonly HashSet<string> secondTake = new();
     readonly AudioSource[] effects = new AudioSource[12];
     AudioSource music, study, ambience, accent, alert;
+    AudioSource phaseSignal;
+    Transform treeRoot;
     Camera view;
     DayNightCycleManager clock;
-    GameManager game;
     string track;
     bool finished;
     int variation;
     float nextStep;
     Selectable hover;
 
-    public static void Attach(GameObject owner, GameManager manager = null,
+    public static void Attach(GameObject owner,
         DayNightCycleManager cycle = null, Camera camera = null)
     {
         if (owner.scene.name != "MainMenu" && owner.scene.name != "ProceduralGame") return;
         if (current != null && current.gameObject.scene == owner.scene) return;
         current = owner.AddComponent<CrownAudio>();
         current.clock = cycle;
-        current.game = manager;
         current.view = camera;
     }
 
@@ -81,7 +81,7 @@ public sealed class CrownAudio : MonoBehaviour
             DayNightPhase.Dusk => "Dusk",
             _ => "Night"
         };
-        bool studying = game != null && game.ResearchTree != null && game.ResearchTree.IsOpen;
+        bool studying = treeRoot != null;
         bool duck = KingdomLoading.Active || Time.timeScale == 0;
         float delta = Time.unscaledDeltaTime;
         // Keep the phase track running silently so closing the tree resumes in place.
@@ -108,6 +108,39 @@ public sealed class CrownAudio : MonoBehaviour
         accent.volume = gain * .16f;
     }
 
+    public static void OpenTree(Transform overlay)
+    {
+        if (current == null || current.finished) return;
+        current.treeRoot = overlay;
+        // Stop existing one-shots too. Muted cues must not resume when the panel closes.
+        foreach (var source in current.effects) source.Stop();
+        current.alert.Stop();
+        current.accent.Stop();
+        if (current.phaseSignal != null) current.phaseSignal.Stop();
+        current.music.volume = current.ambience.volume = 0;
+        TreeButton("Scroll");
+    }
+
+    public static void CloseTree(Transform overlay)
+    {
+        if (current != null && current.treeRoot == overlay) current.treeRoot = null;
+    }
+
+    public static void TreeButton(string cue, float volume = .22f)
+    {
+        if (current != null && current.treeRoot != null) current.Emit(cue, volume, .12f, 1, 0);
+    }
+
+    public static void PlayPhaseSignal(AudioSource source)
+    {
+        if (current != null)
+        {
+            if (current.treeRoot != null) return;
+            current.phaseSignal = source;
+        }
+        source.PlayOneShot(source.clip, GameFlowMenu.AlertVolume);
+    }
+
     void UpdateInterface()
     {
         if (Input.GetKeyDown(KeyCode.Escape)) Play("Cancel");
@@ -119,6 +152,7 @@ public sealed class CrownAudio : MonoBehaviour
         system.RaycastAll(pointer, hits);
         var item = hits.Count == 0 ? null : hits[0].gameObject.GetComponentInParent<Selectable>();
         hits.Clear();
+        if (treeRoot != null && item != null && !item.transform.IsChildOf(treeRoot)) item = null;
         if (item != null && Input.GetMouseButtonDown(0))
         {
             string id = item.name.ToLowerInvariant();
@@ -127,10 +161,10 @@ public sealed class CrownAudio : MonoBehaviour
                 id.Contains("random") || id.Contains("dice") ? "Dice" :
                 id.Contains("save") || id.Contains("load") ? "Quill" :
                 item is Toggle ? "Splash" : "Click";
-            Play(cue, .24f);
+            Emit(cue, .24f, .12f, 1, 0);
         }
-        else if (item != null && item != hover && item.IsInteractable()) Play("Click", .075f, .1f, 1.22f);
-        else if (item is Slider && Input.GetMouseButton(0)) Play("Click", .06f, .11f);
+        else if (item != null && item != hover && item.IsInteractable()) Emit("Click", .075f, .1f, 1.22f, 0);
+        else if (item is Slider && Input.GetMouseButton(0)) Emit("Click", .06f, .11f, 1, 0);
         hover = item;
     }
 
@@ -141,6 +175,7 @@ public sealed class CrownAudio : MonoBehaviour
     {
         if (current == null || current.finished) return;
         current.finished = true;
+        current.treeRoot = null;
         current.music.Stop();
         current.study.Stop();
         current.ambience.Stop();
@@ -155,12 +190,12 @@ public sealed class CrownAudio : MonoBehaviour
 
     public static void Play(string cue, float volume = .22f, float interval = .12f, float pitch = 1)
     {
-        if (current != null) current.Emit(cue, volume, interval, pitch, 0);
+        if (current != null && current.treeRoot == null) current.Emit(cue, volume, interval, pitch, 0);
     }
 
     public static void World(string cue, Vector3 position, float volume = .17f, float interval = .18f, float pitch = 1)
     {
-        if (!InView(position, out float pan)) return;
+        if (current == null || current.treeRoot != null || !InView(position, out float pan)) return;
         current.Emit(cue, volume, interval, pitch, pan);
     }
 
@@ -200,7 +235,7 @@ public sealed class CrownAudio : MonoBehaviour
 
     public static void Actor(Unit unit, in GameplayActor actor, bool hit, bool dead, bool attack)
     {
-        if (current == null) return;
+        if (current == null || current.treeRoot != null) return;
         bool structure = actor.Kind is GameplayKind.Building or GameplayKind.Tower or GameplayKind.TownHall;
         if (hit && unit is TownHall) Play("Alarm", .4f, 6);
         if (hit)

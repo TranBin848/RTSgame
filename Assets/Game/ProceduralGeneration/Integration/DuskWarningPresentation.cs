@@ -65,7 +65,7 @@ public sealed class DuskWarningPresentation : MonoBehaviour
         if (phase == DayNightPhase.Dusk)
         {
             DuskSignalCount++;
-            if (isActiveAndEnabled) m_Audio.PlayOneShot(m_Bell, GameFlowMenu.AlertVolume);
+            if (isActiveAndEnabled) CrownAudio.PlayPhaseSignal(m_Audio);
         }
         RefreshPresentation();
     }

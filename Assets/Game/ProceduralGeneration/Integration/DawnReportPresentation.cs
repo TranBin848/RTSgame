@@ -67,7 +67,7 @@ public sealed class DawnReportPresentation : MonoBehaviour
         m_Dawn.text = "DAWN HAS ARRIVED";
         m_DawnMotion.Play();
         m_Banner.SetActive(true);
-        if (isActiveAndEnabled && Time.timeScale > 0) m_Audio.PlayOneShot(m_Chime, GameFlowMenu.AlertVolume);
+        if (isActiveAndEnabled && Time.timeScale > 0) CrownAudio.PlayPhaseSignal(m_Audio);
         if (IsOpen) OpenLatest();
     }
     public void OpenLatest()
