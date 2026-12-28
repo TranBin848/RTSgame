@@ -17,7 +17,8 @@ public static class ConquestTrial
     static T Find<T>() where T : UnityEngine.Object => UnityEngine.Object.FindFirstObjectByType<T>();
     static T Asset<T>(string id) where T : UnityEngine.Object => AssetDatabase.LoadAssetAtPath<T>("Assets/Game/ScriptableObjects/Units/" + id + "Action.asset");
     public static async Task<string> Run(int seed, bool fresh = true, int limit = 15, int seconds = 265,
-        bool closeRally = false, bool siegeTower = true, bool letTowerLead = false)
+        bool closeRally = false, bool siegeTower = true, bool letTowerLead = false, bool earlySiege = false,
+        bool preferCoreSite = false, int firstTowerHoldDay = 6)
     {
         if (!EditorApplication.isPlaying) throw new Exception("Play Mode required");
         const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
@@ -172,7 +173,7 @@ public static class ConquestTrial
                     }
                 }
                 bool canTryTower = !towerOrdered && gp.CanUseTowers && bow && !bow.isUnderConstruction
-                    && s + a >= 4 && clock.CurrentDay >= 3;
+                    && s + a >= (earlySiege ? 3 : 4) && clock.CurrentDay >= 3;
                 bool EscortNear(Vector2 site) => army.Count(u => ((Vector2)u.transform.position - site).sqrMagnitude < 64) >= 3;
                 bool saveForTower = !siegeTower && canTryTower && clock.CurrentDay <= 8;
                 if (phase != clock.CurrentDay * 10 + (int)clock.CurrentPhase)
@@ -235,10 +236,16 @@ public static class ConquestTrial
                             foreach (var guard in guardPositions)
                             {
                                 var center = Vector2Int.RoundToInt(guard);
-                                for (int x = -2; x <= 2; x++)
-                                    for (int y = -2; y <= 2; y++) sites.Add(center + new Vector2Int(x, y));
+                                int span = preferCoreSite ? 3 : 2;
+                                for (int x = -span; x <= span; x++)
+                                    for (int y = -span; y <= span; y++) sites.Add(center + new Vector2Int(x, y));
                             }
-                            candidates = sites.Where(c => EscortNear(c) && guardPositions.Any(p => (p - c).sqrMagnitude <= 4))
+                            bool CoreInRange(Vector2Int c) => campCore.HasValue
+                                && GameplayMath.DistanceToBody((float2)(Vector2)c, campCore.Value) <= 1.8f
+                                && math.distancesq((float2)(Vector2)c, campCore.Value.Position) < 8.4f;
+                            bool prioritizeCore = preferCoreSite && clock.CurrentDay <= 6;
+                            candidates = sites.Where(c => EscortNear(c)
+                                && (prioritizeCore ? CoreInRange(c) : guardPositions.Any(p => (p - c).sqrMagnitude <= 4)))
                                 .Where(c => !letTowerLead || campCore.HasValue
                                     && GameplayMath.DistanceToBody((float2)(Vector2)c, campCore.Value) <= 1.8f
                                     && math.distancesq((float2)(Vector2)c, campCore.Value.Position) < 8.4f)
@@ -359,7 +366,7 @@ public static class ConquestTrial
                 }
                 resources.Dispose();
                 // Rally outside each camp. Wait for the stronghold shield to fall before attacking.
-                if (army.Length >= 6 || targetId != 0)
+                if (army.Length >= (earlySiege ? 4 : 6) || targetId != 0)
                 {
                     var enemies = mobs.ToEntityArray(Allocator.Temp);
                     Entity core = Entity.Null; int id = 99; float2 goal = default;
@@ -385,13 +392,14 @@ public static class ConquestTrial
                     {
                         if (targetId != id) { targetId = id; attackTime = Time.time + 32; rally.Clear(); }
                         var approach = math.normalizesafe((float2)(Vector2)home - goal);
-                        var point = goal + approach * (letTowerLead && id == 1 ? 5 : 9);
+                        var point = goal + approach * ((letTowerLead || earlySiege) && id == 1 ? 5 : 9);
                         if (map.TryResolveWalkableDestination((Vector2)point, out var resolved)) point = (Vector2)resolved;
                         foreach (var u in army)
                         {
                             if (!gp.TryGetActor(u.DotsEntity, out var actor, out var body)) continue;
                             bool coverTower = siegeTower && tower && id == towerCamp && towerShots < 2 && Time.time < towerCoverUntil;
-                            bool waitForShot = letTowerLead && id == 1 && towerShots == 0;
+                            bool waitForShot = id == 1 && towerShots == 0 &&
+                                (letTowerLead || earlySiege && clock.CurrentDay <= firstTowerHoldDay);
                             if (Time.time < attackTime || siegeBuilder != Entity.Null || coverTower || waitForShot
                                 || id == 4 && gp.ConquestResearch.StrongholdProtected)
                             {

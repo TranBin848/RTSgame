@@ -1,5 +1,11 @@
 # Kiến trúc DOTS cho AI quái vật, đạn và mô phỏng Swarm
 
+## Săn cừu ở ô bị chặn
+
+Trong seed 1543, cừu tại (-4,50 / 0,50) xuất hiện trong ô không đi được. Worker tới ô liền kề và đứng Idle ngoài tầm đánh trong khi cừu còn 20 HP. `Assets/Game/DOTS/Runtime/GameplayActorJobs.cs` kiểm tra `SwarmMath.Fits` cho cừu còn sống và dùng `GameplayMath.NearestWalkable` sẵn có khi vị trí bị chặn. Thuật toán tìm tâm ô hợp lệ gần nhất trong phạm vi ±16 ô. Cập nhật CombatBody, xóa waypoint cũ và giữ đích nếu cừu đang chạy. Lệnh săn vẫn theo cùng Entity, cùng tầm đánh và nhịp bỏ chạy.
+
+Tái hiện trong Unity MCP bằng seed 1543, gọi AssignResource cho cừu tại tọa độ trên. Sau sửa cừu rời ô bị chặn, worker hạ nó từ 20 về 0 HP rồi mang 10 thịt trong cửa sổ quan sát. Bài `WorkerCanHuntSheepSpawnedInBlockedTile` kiểm tra cả sát thương và thu thịt. GameplaySimulationTests và SwarmSimulationTests đạt 176/176. Chưa đo CPU riêng. Nếu không có ô hợp lệ trong vùng tìm, vị trí giữ nguyên.
+
 ## Kiểm tra tutorial, khai thác và tầm giáo
 
 Các đường dẫn dưới đây tính từ `Assets/Game`. Chạy ProceduralGame qua Unity MCP với tutorial đến Build (5/8), chọn cây, giao việc rồi đổi sang lệnh đi. Mở và đóng Technology tree để kiểm tra chuyển nhạc.

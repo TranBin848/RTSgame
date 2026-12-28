@@ -1627,6 +1627,26 @@ namespace RTS.DOTS.Tests
             m_Combat.QueueDamage(sheep, 1, hunter); Tick(60);
             Assert.That(EM.GetComponentData<CombatBody>(sheep).Position.x, Is.GreaterThan(9));
         }
+        [Test] public void WorkerCanHuntSheepSpawnedInBlockedTile()
+        {
+            var map = new byte[32 * 32];
+            System.Array.Fill(map, (byte)1);
+            map[8 * 32 + 8] = 0;
+            Configure(map);
+            var sheep = Actor(GameplayKind.Sheep, new float2(8.5f), 0);
+            EM.AddComponentData(sheep, new GameplayResource { Type = 2, Radius = .4f, Capacity = 1, RequiresKill = 1 });
+            var worker = Actor(GameplayKind.Worker, new float2(8.5f, 10.5f));
+            var hunter = EM.GetComponentData<GameplayActor>(worker);
+            hunter.Range = .4f;
+            EM.SetComponentData(worker, hunter);
+
+            Assert.That(m_Gameplay.AssignResource(worker, sheep), Is.True);
+            Tick(420);
+
+            Assert.That(EM.GetComponentData<CombatBody>(sheep).Health, Is.LessThanOrEqualTo(0));
+            Assert.That(EM.GetComponentData<GameplayWorker>(worker).Carried, Is.GreaterThan(0));
+        }
+
         [Test] public void HuntingSheepKeepsCorpseAsMeatResource()
         {
             Entity sheep = Actor(GameplayKind.Sheep, new float2(4), 0);

@@ -86,3 +86,22 @@ Không có lượt nào trong bảng cuối ghi nhận worker có lệnh đi và
 Lượt thắng sau cùng của seed 1543 dùng `siegeTower=true`, `closeRally=false` và sát cánh tiến công đến hết trận. Thắng lúc 5,5 giây ban ngày ngày 13, 26/50 node và Town Hall 1.200 HP. Tower có hai lượt giao dân, chưa xây xong. Bot đổi việc một lần khi săn cừu và không ghi nhận đứng yên với lệnh đi. [Log](Evidence/ConquestQA-1543-victory-final.txt)
 
 Unity MCP xác nhận Camera có màu nền RGBA (0, 0, 0, 1) sau khi nạp lại scene. GameplaySimulationTests và SwarmSimulationTests đạt 175/175, gồm bài mới `WorkerReachesValidDestinationWhenItsCellCenterIsBlocked`.
+
+## Ưu tiên Tower sớm sau bản sửa săn cừu
+
+Chạy `ConquestTrial.Run` với `earlySiege=true`, `siegeTower=true`, `limit=23`, `seconds=279` và timeout 295 giây. Bot tập kết khi có bốn quân, thử xây từ ngày 3 khi có ba Warrior hoặc Archer và đã mở Tower cùng Archery Range. Đội hộ tống áp sát đồn đầu và chờ cơ hội khai hỏa tới hết ngày 6. Lấy mốc xây và phát đầu từ log, số lần khai hỏa từ `GameplayActor.Strikes`, số node từ trạng thái nghiên cứu ECS. Chiến thuật bot dùng lệnh và tài nguyên của trận. Thay đổi trong Tools/PlaytestConquest.cs.
+
+Biến thể `preferCoreSite=true` dò rộng hơn một ô và trong sáu ngày đầu ưu tiên vị trí mà lõi đồn nằm trong tầm dự kiến của Tower.
+
+| Seed | Vị trí xây | Móng / hoàn thành | Phát Tower | Thắng | Node |
+|---|---|---|---:|---|---:|
+| 1 | Gần lính gác | Ngày 5 / 6 | 0 | Đêm 15, sau 2,3 giây | 27/50 |
+| 1 | Ưu tiên gần lõi | Ngày 5 / 7 | 0 | Ban ngày ngày 15 | 26/50 |
+| 1543 | Gần lính gác | Ngày 13 / chưa xong | 0 | Đêm 13 | 27/50 |
+| 1543 | Ưu tiên gần lõi | Ngày 8 / 8 | 5 | Ban ngày ngày 13 | 26/50 |
+
+Biến thể gần lõi ở seed 1543 ghi phát đầu vào hoàng hôn ngày 8. Cả bốn lượt đều không ghi nhận bot phải giao lại việc do Idle khi khai thác hoặc đứng yên đủ 12 giây khi đang có lệnh đi. Kết quả phụ thuộc vị trí xây và thời điểm đồn bị phá.
+
+[Seed 1, gần lính gác](Evidence/SheepAndEarlySiege-1.txt) · [Seed 1, gần lõi](Evidence/SheepAndCoreSiege-1.txt) · [Seed 1543, gần lính gác](Evidence/SheepAndEarlySiege-1543.txt) · [Seed 1543, gần lõi](Evidence/SheepAndCoreSiege-1543.txt)
+
+Thử thêm seed 1 với `firstTowerHoldDay=8` và `preferCoreSite=true`. Móng đặt ngày 7, tháp chưa hoàn thành và chưa bắn. Tới bình minh ngày 24 còn một đồn và mở 43/50 node. Bot không phải giao lại việc vì worker kẹt trong lượt này. [Log](Evidence/SheepAndCoreSiege-1-hold8.txt)
