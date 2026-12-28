@@ -32,6 +32,8 @@ Bot Conquest dùng chi phí xây động và chuyển mục tiêu sang Relic Shr
 
 Chạy nối trận seed 1 thêm 47,9 giây thực. Bot thắng ngày 11, vào cuối ban ngày, khi Town Hall còn 1.200 HP và đã hoàn tất 11 công nghệ. Bot phá Shrine trước lõi Thành trì và dùng lệnh giao chiến để hạ các đồn. Đây là một lượt tự động tăng tốc, chưa thay cho lượt nghiệm thu thủ công hoặc cân bằng nhiều seed.
 
+Sau khi mở trinh sát và đánh úp cho [cả bốn phe](FourRivals-R3-Campaign.md#trinh-sát-của-bốn-phe), bot bắt đầu lại seed 1 và thắng ở giây 67,4 ban ngày của ngày 12. Town Hall còn 1.200 HP, đã hoàn tất 11 công nghệ và không cần Tower. Lượt tăng tốc chạy 139,2 giây thực trong Editor. Các số từ lượt trước được giữ để đối chiếu.
+
 ## Cách chạy lại
 
 1. Chạy `FourRivalsCampaignProbe.Run` trong Play Mode với `seed` và `strongholdFirst`. Chạy các bộ EditMode DOTS, SaveLoad và ProceduralGeneration.
