@@ -229,6 +229,18 @@ namespace RTS.DOTS
             if (body.Health <= 0)
             { actor.State = GameplayState.Dead; actor.Moving = 0; actor.Target = Entity.Null; actor.Windup = -1; actor.Grazing = 0; body.Targetable = 0; path.Clear(); return; }
             if (body.Targetable == 0) return; // Sheltered workers retain ECS data but cannot act or be hit.
+            // Releasing a claim can restore a blocker under the worker before its next step.
+            if (actor.Kind == GameplayKind.Worker && actor.Moving != 0 &&
+                !SwarmMath.Fits(body.Position, body.Radius, Origin, CellSize, Size, Walkable))
+            {
+                float2 exit = GameplayMath.NearestWalkable(body.Position, body.Radius, Origin, CellSize, Size, Walkable);
+                if (math.any(exit != body.Position))
+                {
+                    body.PreviousPosition = body.Position = exit;
+                    path.Clear();
+                    actor.PathDirty = 1;
+                }
+            }
             if (Effects != 0) UpdateSkills(entity, ref actor, ref body);
             actor.RangedBackdashCooldown = math.max(0, actor.RangedBackdashCooldown - DeltaTime);
             if (actor.HitRecoilTime > 0)

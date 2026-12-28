@@ -27,7 +27,7 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
     IResearchService m_Research;
     Pulse[] m_Pulses;
     SpriteRenderer[] m_Badges;
-    Sprite m_Impact, m_Ring, m_Crate, m_Fortify;
+    Sprite m_Impact, m_Ring, m_Fortify;
     Texture2D m_Texture;
     Material m_Material;
     TextMeshProUGUI m_Toast;
@@ -96,19 +96,18 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
     {
         m_Texture = new Texture2D(64, 16, TextureFormat.RGBA32, false) { name = "E6 pixel glyphs (owned)", filterMode = FilterMode.Point };
         var pixels = new Color[64 * 16];
-        for (int shape = 0; shape < 4; shape++)
+        for (int shape = 0; shape < 3; shape++)
         for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++)
         {
             float dx = x - 7.5f, dy = y - 7.5f, r = Mathf.Sqrt(dx * dx + dy * dy);
             bool on = shape == 0 ? (Mathf.Abs(dx - dy) < 1.1f || Mathf.Abs(dx + dy) < 1.1f) && r < 7
                 : shape == 1 ? r > 5 && r < 7
-                : shape == 2 ? Mathf.Abs(dx) < 6 && Mathf.Abs(dy) < 6 && (Mathf.Abs(dx) > 4 || Mathf.Abs(dy) > 4 || Mathf.Abs(dx - dy) < 1)
                 : Mathf.Abs(dy + Mathf.Abs(dx) - 3) < 1.5f || (Mathf.Abs(dx) > 5 && Mathf.Abs(dy) < 5);
             pixels[y * 64 + shape * 16 + x] = on ? Color.white : Color.clear;
         }
         m_Texture.SetPixels(pixels); m_Texture.Apply(false, true);
         Sprite Make(int i) => Sprite.Create(m_Texture, new Rect(i * 16, 0, 16, 16), new Vector2(.5f, .5f), 16);
-        m_Impact = Make(0); m_Ring = Make(1); m_Crate = Make(2); m_Fortify = Make(3);
+        m_Impact = Make(0); m_Ring = Make(1); m_Fortify = Make(2);
     }
 
     bool Visible(Vector3 position)
@@ -325,7 +324,6 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
             m_Toast.rectTransform.anchoredPosition = new Vector2(0, (m_Bar != null ? m_Bar.WarningHeight : 180) + 47);
         m_ToastRemaining = Mathf.Max(0, m_ToastRemaining - dt); m_Toast.gameObject.SetActive(m_ToastRemaining > 0);
         BadgeCount = 0;
-        foreach (var unit in m_Game.GetFriendlyUnits(true)) Badge(unit);
         var structures = m_Game.GetPlayerStructures();
         for (int i = 0; i < structures.Count; i++) Badge(structures[i]);
         for (int i = BadgeCount; i < m_Badges.Length; i++) m_Badges[i].enabled = false;
@@ -335,13 +333,11 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
     {
         if (unit == null || !unit.isActiveAndEnabled || !unit.IsDotsControlled || BadgeCount >= m_Badges.Length
             || !m_Bridge.Gameplay.TryGetActor(unit.DotsEntity, out var actor, out var body) || body.Health <= 0 || body.Targetable == 0) return;
-        bool cargo = m_Bridge.Gameplay.TryGetWorker(unit.DotsEntity, out var worker) && worker.Carried > 0;
-        bool fortify = actor.Kind == GameplayKind.Tower && m_Research.IsUnlocked("expansion_fortify");
-        if (!cargo && !fortify || !Visible(unit.transform.position)) return;
-        var view = m_Badges[BadgeCount++]; view.enabled = true; view.sprite = cargo ? m_Crate : m_Fortify;
-        view.transform.position = unit.transform.position + new Vector3(cargo ? .38f : 0, cargo ? -.27f : .5f, 0);
-        view.transform.localScale = Vector3.one * (cargo ? (m_Research.IsUnlocked("economy_cargo") ? .32f : .23f) : .42f);
-        view.color = cargo ? (worker.ResourceType == 0 ? new Color(.83f, .55f, .25f) : worker.ResourceType == 1 ? Color.yellow : new Color(1, .5f, .45f)) : new Color(1, .82f, .35f);
+        if (actor.Kind != GameplayKind.Tower || !m_Research.IsUnlocked("expansion_fortify") || !Visible(unit.transform.position)) return;
+        var view = m_Badges[BadgeCount++]; view.enabled = true; view.sprite = m_Fortify;
+        view.transform.position = unit.transform.position + Vector3.up * .5f;
+        view.transform.localScale = Vector3.one * .42f;
+        view.color = new Color(1, .82f, .35f);
     }
 
     void OnDestroy()
@@ -355,7 +351,7 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         if (m_Pulses != null) foreach (var pulse in m_Pulses) if (pulse.View != null) Destroy(pulse.View.gameObject);
         if (m_Badges != null) foreach (var badge in m_Badges) if (badge != null) Destroy(badge.gameObject);
         if (m_Toast != null) Destroy(m_Toast.gameObject);
-        foreach (var sprite in new[] { m_Impact, m_Ring, m_Crate, m_Fortify }) if (sprite != null) Destroy(sprite);
+        foreach (var sprite in new[] { m_Impact, m_Ring, m_Fortify }) if (sprite != null) Destroy(sprite);
         if (m_Texture != null) Destroy(m_Texture);
         if (m_Material != null) Destroy(m_Material);
     }

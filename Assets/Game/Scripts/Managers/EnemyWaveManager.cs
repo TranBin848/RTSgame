@@ -616,6 +616,9 @@ public partial class EnemyWaveManager : MonoBehaviour
 
     void ConfigureRangeRenderer(LineRenderer rangeRenderer)
     {
+        // TutorialHold can defer the first draw indefinitely.
+        rangeRenderer.enabled = false;
+        rangeRenderer.positionCount = 0;
         rangeRenderer.useWorldSpace = true;
         rangeRenderer.loop = true;
         rangeRenderer.numCapVertices = 4;

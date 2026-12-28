@@ -418,6 +418,24 @@ namespace RTS.DOTS.Tests
                 if (item.VisualId == MonkSpellVisuals.Impact) count++;
             return count;
         }
+        [TestCase(2.8f, 100)]
+        [TestCase(1.9f, 86)]
+        public void SpearOnlyDamagesHallWithinVerticalReach(float y, int expected)
+        {
+            var hall = m_Simulation.CreateProxy(1, new float2(.75f, y), new float2(1, 1.5f), 100);
+            var settings = EnemySpawnSettings.Default;
+            settings.VisualId = EnemyCombatVisuals.Lancer;
+            settings.AttackRange = 1.4f;
+            settings.AttackInterval = 2;
+            settings.Speed = 0;
+            settings.Damage = 14;
+            m_Simulation.SetGoal(0, hall);
+            m_Simulation.SpawnEnemy(0, settings);
+            Tick(28);
+            m_Simulation.TryGetBody(hall, out var result);
+            Assert.That(result.Health, Is.EqualTo(expected));
+        }
+
         [TestCase(1)]
         [TestCase(-1)]
         public void EnemyLancerDamagesTheSweepOnTheContactFrame(int facing)

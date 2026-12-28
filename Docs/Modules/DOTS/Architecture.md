@@ -1,5 +1,21 @@
 # Kiến trúc DOTS cho AI quái vật, đạn và mô phỏng Swarm
 
+## Kiểm tra tutorial, khai thác và tầm giáo
+
+Các đường dẫn dưới đây tính từ `Assets/Game`. Chạy ProceduralGame qua Unity MCP với tutorial đến Build (5/8), chọn cây, giao việc rồi đổi sang lệnh đi. Mở và đóng Technology tree để kiểm tra chuyển nhạc.
+
+- `Scripts/Managers/EnemyWaveManager.cs` từng để hai LineRenderer với hai điểm mặc định ở gốc thế giới khi TutorialHold ngăn cập nhật. ConfigureRangeRenderer tắt và xóa điểm lúc khởi tạo. DrawCircle vẫn cấp lại điểm khi cần.
+- `DOTS/Runtime/GameplayEconomyJob.cs` chọn điểm bên trái hoặc phải gốc cây theo hướng worker tới, thử hai bên ở ba khoảng cách với SwarmMath.Fits. Trước đây có thể đứng thẳng dưới cây dù rìu vung ngang. `GameplaySimulationSystem.IsGatherInRange` giữ điều kiện bán kính và kiểm tra độ lệch dọc tối đa `min(0.26, |dx| + 0.08)` khi bắt đầu chặt lẫn khi nhận animation event. Với GatherOnImpact, AxeContact nâng điểm đứng tối đa 0,55 đơn vị (1,28 lần bán kính dân) để bù chân sprite Tree1 có 22 pixel trống và rìu nằm thấp. Nếu hai bên đều bị chặn, thử nửa độ nâng rồi trở về tâm cũ. Lúc thu gỗ, yêu cầu |dx| từ 0,72 lần bán kính cây và độ lệch dọc so với điểm đã nâng tối đa 0,11. Vị trí lưu của cây không thay đổi. Không áp dụng giới hạn dọc cho vàng hoặc cừu.
+- `GameplayActorJobs.cs` xử lý trường hợp ô dưới chân bị chặn lại khi nhả tài nguyên. Trước đây bước đầu có thể bị từ chối liên tục. Worker đang di chuyển ở vị trí không hợp lệ được đưa về tâm ô hợp lệ gần nhất bằng NearestWalkable, xóa đường cũ và tìm lại đường tới đích đang có. Dùng phạm vi tìm hiện hữu ±16 ô. Không bảo đảm tìm được đường nếu bị vây kín.
+- `ProceduralGeneration/Integration/ActionFeedbackPresentation.cs` bỏ hình thùng vuông từng vẽ cho worker có hàng. WorkerUnit vẫn đặt CarryType cho animator. Giữ dấu nâng cấp Tower. WorldDepthPresentation giảm riêng _DepthFootY một đơn vị cho WorkerUnit ở trạng thái Chopping để cây không che toàn bộ người khi rìu tiếp xúc. Không đổi vị trí bóng hoặc collider.
+- `DOTS/Runtime/SwarmJobs.cs` từng dùng bán kính bao cả đường chéo công trình. Giáo địch nay kiểm tra hộp công trình theo vùng elip bán trục 0,85 và 0,57 quanh tâm quét lệch 0,75 theo hướng nhìn và 0,20 theo chiều cao, khi vào đòn và khi trúng. Không thay đổi sát thương cơ bản, vùng quét trên lính hoặc đòn Minotaur.
+- `Scripts/UI/CrownAudio.cs` giữ [bản ElevenLabs](../Audio/README.md) trong Resources/CrownAudio/SkillTree.mp3. RMS mẫu giải mã đo qua AudioClip.GetData là 0,0320 so với 0,1566 của Day. Đổi gain riêng từ 0,16 lên 0,78 với thời gian chuyển 0,5 giây theo thời gian thực. Không ghi lại cài đặt âm lượng người chơi.
+- SaveContentCatalog giữ mã v4 trước thay đổi. Chưa đo CPU, FPS hoặc thử lại toàn bộ save. Để so hiệu năng, dùng Profiler đo GameplayActorJob và GameplayEconomyJob khi nhiều dân cùng đổi lệnh ở rừng.
+
+**Đối chứng**. Unity MCP EditMode chạy GameplaySimulationTests và SwarmSimulationTests đạt 174/174, gồm AxeRequiresSideContactBeforeCreditingWood, WorkerLeavesNewBlockerAndKeepsPlayerOrder và SpearOnlyDamagesHallWithinVerticalReach ở hai khoảng cách. Đo sát thương lên proxy công trình kích thước Town Hall, chưa quan sát lại toàn bộ đợt địch trong ảnh. Play Mode seed 0 ở Build cho thấy cả hai đường đều tắt và có 0 điểm. Khi mở cây, nguồn SkillTree phát ở 0,78 với tín hiệu khác 0, khi đóng thì dừng và Day/Forest trở về 0,16/0,09. Chưa kiểm tra bằng tai trên máy người chơi.
+
+[Ảnh bước Build](TutorialBuild.png) và [ảnh worker nhận gỗ](WorkerChop.png) chụp từ Game View. Seed 0, lệnh đi sau khi nhận một gỗ đưa worker về cách điểm yêu cầu 0,072 đơn vị và WorkPhase.None. Các phép thử trên chưa loại trừ nguyên nhân kẹt khác.
+
 ## Chọn mục tiêu cho Tower
 
 Tower có thể từng giữ một mục tiêu hợp lệ về phe và HP ngay cả khi mục tiêu đã ra ngoài tầm. Trong `GameplayActorJob`, Tower nay lọc theo khoảng cách tới collider ngay khi duy trì mục tiêu và lúc quét mục tiêu mới, dùng chung quy tắc với Town Hall. Tầm, sát thương và nhịp quét tiếp tục lấy từ dữ liệu sẵn có. Bài EditMode `TowerDropsOutOfRangeTargetAndHitsEnemyInRange` ra lệnh đánh mục tiêu ở xa rồi xác minh mục tiêu trong tầm mất HP. Chưa đo chi phí CPU riêng của thay đổi.

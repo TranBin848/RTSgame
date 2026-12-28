@@ -288,7 +288,9 @@ public sealed class WorldDepthPresentation : MonoBehaviour
                 b.Properties.SetFloat("_EmissionThreshold", emission.GetFloat("_EmissionThreshold"));
                 b.Properties.SetFloat("_EmissionUseSpriteColor", emission.GetFloat("_EmissionUseSpriteColor"));
             }
-            b.Properties.SetFloat("_DepthFootY", foot.y); b.Properties.SetFloat("_DepthRoofY", roof);
+            // The axe contact pose overlaps the trunk. Keep the worker in front without moving its shadow or collider.
+            float depthY = b.Unit is WorkerUnit worker && worker.CurrentState == UnitState.Chopping ? foot.y - 1f : foot.y;
+            b.Properties.SetFloat("_DepthFootY", depthY); b.Properties.SetFloat("_DepthRoofY", roof);
             b.Properties.SetFloat("_DepthFade", fade ? 1 : 0);
             b.Properties.SetFloat("_SelectionOutline", b.Unit != null && b.Unit.IsSelectable && b.Unit.isTargeted ? 1 : 0);
             bool military = b.Unit is WarriorUnit;

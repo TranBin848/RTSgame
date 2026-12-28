@@ -196,7 +196,10 @@ namespace RTS.DOTS
                     if (timedAttack && agent.State == SwarmState.Attacking) return;
                 }
             }
-            if (hasTarget && distance <= agent.AttackRange)
+            float facing = hasTarget && math.abs(target.Body.Position.x - body.Position.x) > .001f
+                ? math.sign(target.Body.Position.x - body.Position.x) : agent.FacingX;
+            if (hasTarget && distance <= agent.AttackRange &&
+                (!lancerSweep || SpearReachesBuilding(body.Position + new float2(.75f * facing, .20f), target.Body)))
             {
                 if (timedAttack && agent.State != SwarmState.Attacking && agent.Cooldown > 0)
                 {
@@ -234,6 +237,16 @@ namespace RTS.DOTS
             Move(entity, ref body, ref agent, destination, false);
         }
 
+        // A building's broad-phase radius includes its corners. Test the actual box at windup and impact.
+        static bool SpearReachesBuilding(float2 center, CombatBody body)
+        {
+            if (!body.Collider.IsCreated || body.Collider.Value.Type != Unity.Physics.ColliderType.Box) return true;
+            float2 delta = center - body.Position;
+            float2 half = body.Collider.Value.CalculateAabb().Max.xy;
+            float2 gap = math.max(math.abs(delta) - half, 0);
+            return math.lengthsq(gap / new float2(.85f, .57f)) <= 1;
+        }
+
         void SweepMelee(Entity source, float2 center, float2 halfSize, int amount, float knockbackDistance = 0)
         {
             int2 min = SwarmMath.SpatialCell(center - halfSize), max = SwarmMath.SpatialCell(center + halfSize);
@@ -247,6 +260,7 @@ namespace RTS.DOTS
                     var body = target.Body;
                     int2 first = math.max(min, SwarmMath.SpatialCell(math.min(body.Position, body.PreviousPosition) - body.Radius));
                     if (body.Faction != 0 || !math.all(cell == first)) continue;
+                    if (knockbackDistance == 0 && !SpearReachesBuilding(center, body)) continue;
                     if (math.lengthsq((body.Position - center) / (halfSize + body.Radius)) > 1) continue;
                     Damage.Enqueue(new DamageEvent { Source = source, Target = target.Entity, Amount = amount,
                         KnockbackDistance = knockbackDistance });

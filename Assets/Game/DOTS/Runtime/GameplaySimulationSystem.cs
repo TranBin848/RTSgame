@@ -173,7 +173,8 @@ namespace RTS.DOTS
             bool hasBody = EntityManager.HasComponent<CombatBody>(worker.Node);
             var targetBody = hasBody ? EntityManager.GetComponentData<CombatBody>(worker.Node) : default;
             var point = hasBody ? targetBody.Position : node.Position;
-            if ((node.RequiresKill != 0 && hasBody && targetBody.Health > 0) || !IsGatherInRange(body, node, point))
+            float2 contact = AxeContact(body, node, point, m_Origin, m_CellSize, m_Size, m_Walkable);
+            if ((node.RequiresKill != 0 && hasBody && targetBody.Health > 0) || !IsGatherInRange(body, node, contact, true))
                 return false;
 
             foreach (var candidate in EntityManager.GetBuffer<GatheringProfileData>(entity))
@@ -201,8 +202,35 @@ namespace RTS.DOTS
         internal static float GatherContactRadius(CombatBody body, GameplayResource node)
             => node.Radius + body.Radius * (node.RequiresKill != 0 || node.Type > 1 ? 1f : .55f);
 
-        internal static bool IsGatherInRange(CombatBody body, GameplayResource node, float2 point)
-            => math.distance(body.Position, point) <= GatherContactRadius(body, node) + .08f;
+        internal static float2 AxeContact(CombatBody body, GameplayResource node, float2 point,
+            float2 origin, float cellSize, int2 size, NativeArray<byte> walkable)
+        {
+            if (node.Type != 0 || node.RequiresKill != 0) return point;
+            // The trunk starts 22 px above the pivot, and the axe lands below the worker's centre.
+            float lift = math.min(.55f, body.Radius * 1.28f);
+            for (int i = 0; i < 2; i++)
+            {
+                float2 target = point + new float2(0, lift);
+                float2 side = new float2(node.Radius, 0);
+                if (SwarmMath.Fits(target + side, body.Radius, origin, cellSize, size, walkable) ||
+                    SwarmMath.Fits(target - side, body.Radius, origin, cellSize, size, walkable)) return target;
+                lift *= .5f;
+            }
+            return point;
+        }
+
+        internal static bool IsGatherInRange(CombatBody body, GameplayResource node, float2 point, bool animated)
+        {
+            float2 gap = math.abs(body.Position - point);
+            // The axe swings horizontally. A worker directly below the tree misses the trunk.
+            if (node.Type == 0 && node.RequiresKill == 0)
+            {
+                if (gap.y > math.min(.26f, gap.x + .08f)) return false;
+                // Leave room for the animated axe rather than stopping inside the trunk on the way to a side.
+                if (animated && (gap.x < node.Radius * .72f || gap.y > .11f)) return false;
+            }
+            return math.length(gap) <= GatherContactRadius(body, node) + .08f;
+        }
 
         internal static GameplayEvent CollectResource(Entity entity, ref GameplayWorker worker, ref GameplayActor actor,
             ref GameplayResource node, GatheringProfileData profile, float2 point, float woodMultiplier,

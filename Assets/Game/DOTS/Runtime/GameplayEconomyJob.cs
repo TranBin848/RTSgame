@@ -196,7 +196,10 @@ namespace RTS.DOTS
                         else
                         {
                             actor.Target = Entity.Null;
-                            if (GameplaySimulationSystem.IsGatherInRange(body, node, point))
+                            float2 contact = GatherOnImpact
+                                ? GameplaySimulationSystem.AxeContact(body, node, point, Origin, CellSize, Size, Walkable)
+                                : point;
+                            if (GameplaySimulationSystem.IsGatherInRange(body, node, contact, GatherOnImpact))
                             {
                                 actor.Moving = 0; actor.State = profile.State; actor.Task = profile.Task;
                                 actor.Facing = math.normalizesafe(point - body.Position, actor.Facing);
@@ -221,6 +224,8 @@ namespace RTS.DOTS
                                     }
                                 }
                             }
+                            else if (node.Type == 0 && node.RequiresKill == 0)
+                                Approach(ref actor, ChopPosition(body, node, contact));
                             else Approach(ref actor, point + math.normalizesafe(body.Position - point, new float2(1, 0)) * node.Radius);
                         }
                     }
@@ -339,6 +344,20 @@ namespace RTS.DOTS
             return false;
         }
         static float Distance(CombatBody a, CombatBody b) => GameplayMath.DistanceToBody(a.Position, b) - a.Radius;
+        float2 ChopPosition(CombatBody body, GameplayResource node, float2 trunk)
+        {
+            float side = body.Position.x < trunk.x ? -1 : 1;
+            float reach = node.Radius;
+            // Try both sides before moving closer on crowded or coastal tiles.
+            for (int i = 0; i < 6; i++)
+            {
+                float x = i < 2 ? reach : i < 4 ? GameplaySimulationSystem.GatherContactRadius(body, node) : reach * .85f;
+                float2 spot = trunk + new float2((i % 2 == 0 ? side : -side) * x, 0);
+                if (SwarmMath.Fits(spot, body.Radius, Origin, CellSize, Size, Walkable)) return spot;
+            }
+            return trunk + new float2(side * reach, 0);
+        }
+
         public static void Approach(ref GameplayActor actor, float2 destination)
         {
             if (actor.Moving == 0 || math.distancesq(actor.Destination, destination) > 0.25f)

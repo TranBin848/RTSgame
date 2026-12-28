@@ -86,7 +86,9 @@ public sealed class CrownAudio : MonoBehaviour
         float delta = Time.unscaledDeltaTime;
         // Keep the phase track running silently so closing the tree resumes in place.
         if (studying && !study.isPlaying) StartTrack(study, "SkillTree");
-        study.volume = Mathf.MoveTowards(study.volume, studying ? (duck ? .045f : .16f) : 0, delta * .32f);
+        // SkillTree RMS is 0.032 versus 0.157 for Day. Match their playback levels.
+        const float studyGain = .78f;
+        study.volume = Mathf.MoveTowards(study.volume, studying ? studyGain : 0, delta * studyGain * 2);
         if (!studying && study.isPlaying && study.volume <= .001f) study.Stop();
         if (track != wanted && music.volume <= .001f)
         {

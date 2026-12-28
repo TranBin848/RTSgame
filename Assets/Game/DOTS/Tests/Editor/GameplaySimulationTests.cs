@@ -881,6 +881,31 @@ namespace RTS.DOTS.Tests
             Assert.That(data.Phase, Is.EqualTo(WorkPhase.Depositing));
         }
 
+        [Test] public void AxeRequiresSideContactBeforeCreditingWood()
+        {
+            m_Gameplay.GatherOnImpact = true;
+            var worker = Actor(GameplayKind.Worker, new float2(10.5f, 10.1f));
+            var tree = Resource(new float2(10.5f, 10.5f));
+            Assert.That(m_Gameplay.AssignResource(worker, tree), Is.True);
+            Tick();
+            Assert.That(m_Gameplay.TryGatherAtImpact(worker, 0, out _), Is.False);
+            Tick(60);
+            Assert.That(m_Gameplay.TryGatherAtImpact(worker, 0, out _), Is.True);
+            Assert.That(math.abs(EM.GetComponentData<CombatBody>(worker).Position.x - 10.5f), Is.GreaterThanOrEqualTo(.15f));
+        }
+
+        [Test] public void WorkerLeavesNewBlockerAndKeepsPlayerOrder()
+        {
+            var worker = Actor(GameplayKind.Worker, new float2(10.5f));
+            var map = new byte[32 * 32]; System.Array.Fill(map, (byte)1);
+            map[10 * 32 + 10] = 0;
+            Configure(map);
+            float2 goal = new float2(13.5f, 10.5f);
+            m_Gameplay.SetDestination(worker, goal, true);
+            Tick(120);
+            Assert.That(math.distance(EM.GetComponentData<CombatBody>(worker).Position, goal), Is.LessThan(.1f));
+        }
+
         [Test] public void FeedbackImpactsFollowHitsWithoutAddingDamageAndResetClearsThem()
         {
             m_Combat.CapturePresentationImpacts = true;
