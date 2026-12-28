@@ -56,7 +56,8 @@ public static class AuthorFourRivalsRoster
         foreach (var unit in new[] { bear, troll, thief })
         {
             var visual = library.Visuals[unit.DotsVisualId];
-            if (visual.Idle.Any(frame => !frame) || visual.Move.Any(frame => !frame) || visual.Attack.Any(frame => !frame)
+            if (unit.GetComponent<SpriteRenderer>().sprite != visual.Idle[0]
+                || visual.Idle.Any(frame => !frame) || visual.Move.Any(frame => !frame) || visual.Attack.Any(frame => !frame)
                 || save.NativeDefinition(unit.DotsVisualId, false) != unit.name.ToLowerInvariant())
                 throw new InvalidOperationException($"Broken animation or save mapping for {unit.name}.");
         }
@@ -93,12 +94,14 @@ public static class AuthorFourRivalsRoster
             var existing = AssetDatabase.LoadAssetAtPath<GameObject>($"{Units}/{name}.prefab");
             if (existing)
             {
-                if (existing.transform.localPosition != Vector3.zero)
+                if (existing.transform.localPosition != Vector3.zero
+                    || existing.GetComponent<SpriteRenderer>().sprite != idle[0])
                 {
                     var existingContents = PrefabUtility.LoadPrefabContents($"{Units}/{name}.prefab");
                     try
                     {
                         existingContents.transform.localPosition = Vector3.zero;
+                        SetDefaultSprite(existingContents, idle[0]);
                         PrefabUtility.SaveAsPrefabAsset(existingContents, $"{Units}/{name}.prefab");
                     }
                     finally { PrefabUtility.UnloadPrefabContents(existingContents); }
@@ -112,8 +115,6 @@ public static class AuthorFourRivalsRoster
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(skull, stagingScene);
                 instance.name = name;
                 instance.transform.localPosition = Vector3.zero;
-                var renderer = instance.GetComponent<SpriteRenderer>();
-                renderer.sprite = idle[0];
                 var animator = instance.GetComponent<Animator>();
                 var controller = new AnimatorOverrideController(animator.runtimeAnimatorController);
                 var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>();
@@ -151,8 +152,9 @@ public static class AuthorFourRivalsRoster
                 var tag = instance.GetComponent<SaveDefinitionTag>();
                 string id = name.ToLowerInvariant();
                 tag.SetAuthoringId(id);
-                foreach (var changed in new Component[] { instance.transform, renderer, animator, tag })
+                foreach (var changed in new Component[] { instance.transform, animator, tag })
                     PrefabUtility.RecordPrefabInstancePropertyModifications(changed);
+                SetDefaultSprite(instance, idle[0]);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(instance, $"{Units}/{name}.prefab");
                 Register(prefab);
                 return prefab.GetComponent<EnemyUnit>();
@@ -175,6 +177,15 @@ public static class AuthorFourRivalsRoster
                 save.Definitions = save.Definitions.Append(definition).ToArray();
             }
         }
+    }
+
+    static void SetDefaultSprite(GameObject root, Sprite sprite)
+    {
+        var renderer = root.GetComponent<SpriteRenderer>();
+        var data = new SerializedObject(renderer);
+        data.FindProperty("m_Sprite").objectReferenceValue = sprite;
+        data.ApplyModifiedPropertiesWithoutUndo();
+        PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
     }
 
     static void SetRival(SerializedProperty rival, EnemyUnit leader, params EnemyUnit[] units)

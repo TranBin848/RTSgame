@@ -51,7 +51,7 @@ PrefabInstance:
     - target: {fileID: 8068414430592513277, guid: 3bd289a753d575e4cac9347588a6e5e6, type: 3}
       propertyPath: m_Sprite
       value:
-      objectReference: {fileID: -31617048, guid: 4368de02ed3c48a4ab2437450eabe087, type: 3}
+      objectReference: {fileID: 1103481412, guid: 3dd97bcf61b0c9c4a98e242fcb21c821, type: 3}
     - target: {fileID: 8982844406718523801, guid: 3bd289a753d575e4cac9347588a6e5e6, type: 3}
       propertyPath: m_Speed
       value: 2.25

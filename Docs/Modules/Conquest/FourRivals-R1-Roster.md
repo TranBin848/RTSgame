@@ -26,3 +26,7 @@ Các chỉ số là tham số thử nghiệm. Thief hiện đánh cận chiến.
 4. Để đo CPU, dùng cùng seed, thời điểm đêm và quân số theo [R0](FourRivals-R0.md). Chưa có số đo hiệu năng hoặc cân bằng cho đội hình mới.
 
 Unity MCP đã kiểm tra tham chiếu prefab, khung hình, đội hình thử và catalog trong Edit Mode. Kiểm thử EditMode tương thích catalog đạt 1/1. MCP mất kết nối khi yêu cầu vào Play Mode, nên còn mở các phép thử xuất quân, mất thủ lĩnh và lưu/tải đội hình mới. Bảng tuyên chiến, đình chiến và cống nạp thuộc đợt sự kiện R1.
+
+## Sửa sprite mặc định trong Prefab Mode
+
+Ba variant đã lưu nhầm sprite mặc định của Skull trong `SpriteRenderer`, dù controller và thư viện DOTS đã trỏ đến animation riêng. Đã lưu lại override `m_Sprite` của mỗi variant từ khung Idle đầu tiên trong thư viện. Công cụ authoring giờ cũng đối chiếu sprite trên prefab đã lưu với khung Idle trong thư viện. Unity đã đọc lại đúng `Bear_Idle_00`, `Troll_Idle_00` và `Thief_Idle_00` từ ba asset. Mở lại Troll trong Prefab Mode trả về `Troll_Idle_00`.
