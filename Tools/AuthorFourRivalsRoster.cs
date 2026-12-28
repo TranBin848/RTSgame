@@ -19,6 +19,35 @@ public static class AuthorFourRivalsRoster
     const int Ppu = 64;
     const int Fps = 10;
 
+    public static string UpdateTurtleAttack()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Edit Mode required.");
+        const string path = Units + "/Turtle.prefab";
+        var library = AssetDatabase.LoadAssetAtPath<SwarmVisualLibrary>("Assets/Game/DOTS/Resources/DOTS/SwarmVisualLibrary.asset");
+        var attack = TurtleAttack();
+        library.Visuals[EnemyCombatVisuals.Turtle].Attack = attack;
+        EditorUtility.SetDirty(library);
+        Clip("Turtle", "Attack", attack, false);
+        var root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            var unit = new SerializedObject(root.GetComponent<EnemyUnit>());
+            unit.FindProperty("m_AutoAttackDamageDelay").floatValue = EnemyCombatVisuals.TurtleContact;
+            unit.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+        AssetDatabase.SaveAssets();
+        return $"Turtle attack uses {attack.Length} frames and shell-up windup.";
+    }
+
+    static Sprite[] TurtleAttack()
+    {
+        string root = $"{Art}/Turtle/Turtle";
+        return Slice($"{root}_Guard_In.png").Concat(Slice($"{root}_Guard_Out.png"))
+            .Concat(Slice($"{root}_Attack.png")).ToArray();
+    }
+
     public static string Run(bool campaign = false)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -43,7 +72,7 @@ public static class AuthorFourRivalsRoster
                 Create("Snake", "Run", 7, 15, 65, 11, .55f, 1.30f, 2.65f, .30f, -.34f),
                 Create("Lizard", "Run", 13, 16, 105, 13, .65f, 1.70f, 2.15f, .40f, -.77f),
                 Create("Gnome", "Run", 15, 17, 100, 18, .55f, 1.80f, 2.15f, .50f, -.34f),
-                Create("Turtle", "Walk", 8, 18, 440, 24, .85f, 2.60f, 1.65f, .55f, -.73f),
+                Create("Turtle", "Walk", 8, 18, 440, 24, .85f, 2.60f, 1.65f, EnemyCombatVisuals.TurtleContact, -.73f),
                 Create("PaddleFish", "Run", 2, 19, 100, 14, .65f, 1.60f, 2.25f, .30f, -.58f, "Paddle Fish"),
                 Create("HarpoonFish", "Run", 3, 20, 85, 13, 5f, 1.80f, 2.20f, .40f, -.50f, "Harpoon Fish", harpoon),
                 Create("Panda", "Run", 12, 21, 145, 18, .65f, 1.90f, 2.10f, .70f, -.59f)
@@ -126,6 +155,7 @@ public static class AuthorFourRivalsRoster
             var idle = Slice($"{sheets}_Idle.png");
             var move = Slice($"{sheets}_{moveName}.png");
             var attack = Slice($"{sheets}_{(projectile ? "Throw" : "Attack")}.png");
+            if (name == "Turtle") attack = TurtleAttack();
             if (name == "Troll") attack = Slice($"{Art}/{name}/{name}_Windup.png").Concat(attack)
                 .Concat(Slice($"{Art}/{name}/{name}_Recovery.png")).ToArray();
             var dead = name == "Troll" ? Slice($"{Art}/{name}/{name}_Dead.png") : new[] { idle[0] };
@@ -309,7 +339,11 @@ public static class AuthorFourRivalsRoster
 
     static AnimationClip Clip(string unit, string state, Sprite[] sprites, bool loop)
     {
-        var clip = new AnimationClip { name = unit + state, frameRate = Fps };
+        string path = $"{Animations}/{unit}{state}.anim";
+        var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+        bool create = !clip;
+        if (create) clip = new AnimationClip { name = unit + state };
+        clip.frameRate = Fps;
         var binding = EditorCurveBinding.PPtrCurve("", typeof(SpriteRenderer), "m_Sprite");
         var keys = sprites.Select((sprite, index) => new ObjectReferenceKeyframe
         { value = sprite, time = (float)index / Fps }).ToList();
@@ -318,7 +352,8 @@ public static class AuthorFourRivalsRoster
         var settings = AnimationUtility.GetAnimationClipSettings(clip);
         settings.loopTime = loop;
         AnimationUtility.SetAnimationClipSettings(clip, settings);
-        AssetDatabase.CreateAsset(clip, $"{Animations}/{clip.name}.anim");
+        if (create) AssetDatabase.CreateAsset(clip, path);
+        else EditorUtility.SetDirty(clip);
         return clip;
     }
 }

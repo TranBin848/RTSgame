@@ -57,7 +57,8 @@ namespace RTS.DOTS
             if (gnollThrow) agent.AttackDelay = EnemyCombatVisuals.GnollRelease;
             bool minotaurSweep = agent.VisualId == EnemyCombatVisuals.Minotaur;
             if (minotaurSweep) agent.AttackDelay = EnemyCombatVisuals.MinotaurContact;
-            bool timedAttack = skullAttack || lancerSweep || shamanCast || gnollThrow || minotaurSweep;
+            bool rivalLeader = agent.VisualId is EnemyCombatVisuals.Bear or EnemyCombatVisuals.Troll or EnemyCombatVisuals.Turtle;
+            bool timedAttack = skullAttack || lancerSweep || shamanCast || gnollThrow || minotaurSweep || rivalLeader;
             body.PreviousPosition = body.Position;
             agent.WalkSpeed = 0;
             if (agent.FacingX == 0) agent.FacingX = agent.Velocity.x < 0 ? -1 : 1;
@@ -197,6 +198,15 @@ namespace RTS.DOTS
                     else if (lancerSweep)
                         SweepMelee(entity, body.Position + new float2(.75f * agent.FacingX, .20f),
                             new float2(1.05f, .86f), agent.Damage);
+                    else if (agent.VisualId == EnemyCombatVisuals.Bear)
+                        SweepMelee(entity, body.Position + new float2(.65f * agent.FacingX, .15f),
+                            new float2(1.15f, .95f), agent.Damage, .7f);
+                    else if (agent.VisualId == EnemyCombatVisuals.Troll)
+                        SweepMelee(entity, body.Position + new float2(1.1f * agent.FacingX, .1f),
+                            new float2(1.6f, .85f), agent.Damage, 1.8f);
+                    else if (agent.VisualId == EnemyCombatVisuals.Turtle)
+                        SweepMelee(entity, body.Position + new float2(.8f * agent.FacingX, .1f),
+                            new float2(1.2f, .75f), agent.Damage, 1.3f);
                     else if (hasTarget && distance <= agent.AttackRange + 0.25f)
                     {
                         if (agent.Ranged != 0) Shots.Enqueue(new ProjectileRequest

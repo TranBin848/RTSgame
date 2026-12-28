@@ -430,7 +430,7 @@ namespace RTS.DOTS
             while (m_Damage.TryDequeue(out var hit))
             {
                 if (!TryGetBody(hit.Target, out var body) || body.Faction < 0) continue;
-                if (research.Enabled && body.Faction == 1 && EntityManager.HasComponent<SwarmAgent>(hit.Target))
+                if (body.Faction == 1 && EntityManager.HasComponent<SwarmAgent>(hit.Target))
                 {
                     var enemy = EntityManager.GetComponentData<SwarmAgent>(hit.Target);
                     if (enemy.OutpostId == ConquestResearchProgress.StrongholdId && enemy.Order == OutpostOrder.Core && research.StrongholdProtected)
@@ -439,6 +439,10 @@ namespace RTS.DOTS
                         ProvokedOutpostMask |= PassiveOutpostMask & (1 << (enemy.OutpostId - 1));
                     if (enemy.OutpostId > 0 && hit.Amount > 0 && rank > 0)
                         hit.Amount = (int)math.round(hit.Amount * (1 + rank * ConquestResearchProgress.DamagePercentPerRank * .01f));
+                    if (hit.Amount > 0 && enemy.VisualId == EnemyCombatVisuals.Turtle && enemy.State == SwarmState.Attacking
+                        && enemy.Windup >= 0 && enemy.StateTimer >= EnemyCombatVisuals.TurtleShellStart
+                        && enemy.StateTimer < EnemyCombatVisuals.TurtleShellEnd)
+                        hit.Amount = math.max(1, hit.Amount / 2);
                 }
                 bool enemySource = hit.EnemyAttack != 0 || body.Faction == 0 && EntityManager.HasComponent<SwarmAgent>(hit.Source);
                 if (rank > 0 && body.Faction == 0 && enemySource && hit.Amount > 0 && EntityManager.HasComponent<GameplayActor>(hit.Target))

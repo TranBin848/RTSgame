@@ -493,6 +493,51 @@ namespace RTS.DOTS.Tests
             Assert.That(untouched.Health, Is.EqualTo(100));
         }
 
+        [TestCase(EnemyCombatVisuals.Bear, .70f)]
+        [TestCase(EnemyCombatVisuals.Troll, .95f)]
+        [TestCase(EnemyCombatVisuals.Turtle, EnemyCombatVisuals.TurtleContact)]
+        public void RivalLeaderSweepUsesTheVisibleWindup(int visual, float windup)
+        {
+            var primary = m_Simulation.CreateActorBody(1, new float2(.8f, 0), .2f, 100, 0);
+            var side = m_Simulation.CreateActorBody(2, new float2(1.2f, .45f), .2f, 100, 0);
+            var settings = EnemySpawnSettings.Default;
+            settings.VisualId = visual;
+            settings.AttackRange = 1;
+            settings.AttackDelay = windup;
+            settings.AttackInterval = 3;
+            settings.Speed = 0;
+            settings.Damage = 20;
+            m_Simulation.SetGoal(0, primary);
+            m_Simulation.SpawnEnemy(0, settings);
+            Tick((int)(windup * 60) - 1);
+            Assert.That(m_Simulation.TryGetBody(primary, out var before) && before.Health == 100);
+            Tick(5);
+            Assert.That(m_Simulation.TryGetBody(primary, out var after) && after.Health == 80);
+            Assert.That(m_Simulation.TryGetBody(side, out var near) && near.Health == 80);
+        }
+
+        [Test]
+        public void TurtleShellReducesDamageOnlyDuringItsTuck()
+        {
+            var target = m_Simulation.CreateActorBody(1, new float2(.8f, 0), .2f, 100, 0);
+            var settings = EnemySpawnSettings.Default;
+            settings.VisualId = EnemyCombatVisuals.Turtle;
+            settings.Health = 100;
+            settings.AttackRange = 1;
+            settings.AttackDelay = EnemyCombatVisuals.TurtleContact;
+            settings.Speed = 0;
+            m_Simulation.SetGoal(0, target);
+            var turtle = m_Simulation.SpawnEnemy(0, settings);
+            Tick(29);
+            m_Simulation.QueueDamage(turtle, 20, target);
+            Tick();
+            Assert.That(m_Simulation.TryGetBody(turtle, out var tucked) && tucked.Health == 90);
+            Tick(50);
+            m_Simulation.QueueDamage(turtle, 20, target);
+            Tick();
+            Assert.That(m_Simulation.TryGetBody(turtle, out var exposed) && exposed.Health == 70);
+        }
+
         [Test]
         public void ShamanBoltExplodesOnceAgainstNearbyPlayerUnits()
         {
