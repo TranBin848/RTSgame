@@ -8,7 +8,7 @@ namespace RTS.SaveLoad
 {
     public static class SaveValidator
     {
-        public const int SchemaVersion = 6, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
+        public const int SchemaVersion = 7, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
         public const int MaxFileBytes = 64 * 1024 * 1024;
         internal static void Require(bool condition, string message)
         { if (!condition) throw new SaveValidationException(message); }
@@ -66,6 +66,14 @@ namespace RTS.SaveLoad
                 && (rivalPreview || (wave.RivalHostileMask | wave.TributeOfferedDay | wave.TruceUntilDay) == 0),
                 "Invalid rival diplomacy state.");
             var cores = new HashSet<int>();
+            var scoutRivals = new HashSet<int>();
+            Require(wave.RivalScouting != null && wave.RivalScouting.Length <= (rivalPreview ? wave.OutpostCount : 0),
+                "Invalid scouting records.");
+            foreach (var record in wave.RivalScouting)
+                Require(record.RivalId > 0 && record.RivalId <= wave.OutpostCount && scoutRivals.Add(record.RivalId)
+                    && record.Defenders is >= 0 and <= MaxObjects && record.ObservedAt >= 0
+                    && record.NextSampleAt >= 0 && record.NextDispatchAt >= 0, "Invalid scouting record.");
+            var activeScouts = new HashSet<int>();
             var requests = new HashSet<int>();
             void Request(int id)
             { Require(id > 0 && id < save.NextRequestId && requests.Add(id), "Duplicate or invalid request ID."); }
@@ -151,7 +159,8 @@ namespace RTS.SaveLoad
                 }
                 if (obj.Enemy is { } e)
                 {
-                    Require(e.OutpostId >= 0 && e.OutpostId <= save.Wave.OutpostCount && e.Order >= 0 && e.Order <= 5
+                    Require(e.OutpostId >= 0 && e.OutpostId <= save.Wave.OutpostCount && e.Order >= 0 && e.Order <= 6
+                        && (e.Order != 6 || scoutRivals.Contains(e.OutpostId) && activeScouts.Add(e.OutpostId))
                         && (e.Order == 0) == (e.OutpostId == 0) && (e.Order != 1 || cores.Add(e.OutpostId))
                         && e.RecruitmentTimer >= 0 && e.RecruitmentTimer <= 12, "Invalid outpost assignment.");
                     Require(e.Chill >= 0 && e.Chill <= 1.5f && e.PullTime >= 0 && e.PullTime <= 1.5f && e.CollapseDamage >= 0

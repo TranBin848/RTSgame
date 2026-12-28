@@ -355,6 +355,19 @@ namespace RTS.SaveLoad.Tests
             Assert.That(saved.Wave.TributeOfferedDay, Is.Zero);
             Assert.That(saved.Wave.TruceUntilDay, Is.Zero);
         }
+
+        [Test] public void SchemaSixUpgradesWithoutInventingScoutingIntelligence()
+        {
+            var bytes = Repack(x =>
+            {
+                x["SchemaVersion"] = 6;
+                ((JObject)x["Wave"]).Remove("RivalScouting");
+            });
+            var envelope = JObject.Parse(Encoding.UTF8.GetString(bytes));
+            envelope["schemaVersion"] = 6;
+            var restored = m_Codec.Decode(Encoding.UTF8.GetBytes(envelope.ToString(Formatting.None)));
+            Assert.That(restored.Wave.RivalScouting, Is.Empty);
+        }
         [Test] public void ObjectCountIsBounded()
         {
             var value = Fixture(); value.Objects = new ObjectSaveData[SaveValidator.MaxObjects + 1];

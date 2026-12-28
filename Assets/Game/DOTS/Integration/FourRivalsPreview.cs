@@ -14,6 +14,8 @@ public sealed class FourRivalsPreview : MonoBehaviour
         [Range(.1f, 12f)] public float RecruitmentSeconds;
         public EnemyUnit Leader;
         public EnemyUnit[] Roster;
+        [Tooltip("Optional roster unit that can leave camp to observe the player base.")]
+        public EnemyUnit Scout;
         [Min(1)] public int EntryDay;
         [Min(0)] public int TributeGold;
         [TextArea] public string Declaration;
@@ -49,6 +51,8 @@ public sealed class FourRivalsPreview : MonoBehaviour
             foreach (var unit in rival.Roster)
                 if (!unit || unit == rival.Leader)
                     throw new InvalidOperationException($"The roster for {rival.Name} needs valid prefabs distinct from the leader.");
+            if (rival.Scout && Array.IndexOf(rival.Roster, rival.Scout) < 0)
+                throw new InvalidOperationException($"The scout for {rival.Name} must be in its regular roster.");
         }
 
         return configuration;

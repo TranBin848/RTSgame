@@ -11,6 +11,7 @@ public partial class EnemyWaveManager
     {
         public int Id, GuardCount, BaseRaid, MaxHealth;
         public FourRivalsPreview.Rival Rival;
+        public RTS.SaveLoad.RivalScoutSaveData Scouting;
         public Entity Core;
         public bool WasAlive, Announced;
         public float2 Home;
@@ -149,7 +150,11 @@ public partial class EnemyWaveManager
         Swarm.ConfigureOutpostRoutes(homes);
         if (Preview)
         {
-            if (restoring) SyncRivalHostility();
+            if (restoring)
+            {
+                RestoreScouting(MatchLoadBootstrap.Pending.Wave.RivalScouting);
+                SyncRivalHostility();
+            }
             else UpdateRivalDiplomacy(m_DayNightCycleManager.CurrentPhase);
         }
         RefreshCamps();
@@ -326,7 +331,11 @@ public partial class EnemyWaveManager
 
     void TickCamps(float dt)
     {
-        if (Preview) UpdateRivalDiplomacy(m_DayNightCycleManager.CurrentPhase);
+        if (Preview)
+        {
+            UpdateRivalDiplomacy(m_DayNightCycleManager.CurrentPhase);
+            TickScouting();
+        }
         RefreshCamps();
         if (m_DayNightCycleManager.CurrentPhase != DayNightPhase.Day) return;
         foreach (var camp in m_Camps)

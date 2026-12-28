@@ -65,6 +65,7 @@ MonoBehaviour:
     Roster:
     - {fileID: 7728813451301581197, guid: 540a644c92dfc2940b26a4acaa86602b, type: 3}
     - {fileID: 2135627092482177200, guid: 5be3c26fcd6f9ed40a2c8faac5b61c1a, type: 3}
+    Scout: {fileID: 2135627092482177200, guid: 5be3c26fcd6f9ed40a2c8faac5b61c1a, type: 3}
     EntryDay: 4
     TributeGold: 50
     Declaration: The mines belong to Ironmaw. Pay tribute before dusk or face our

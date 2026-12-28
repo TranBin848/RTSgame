@@ -115,6 +115,15 @@ namespace RTS.DOTS
                 return;
             }
 
+            if (agent.Order == OutpostOrder.Scout)
+            {
+                agent.Target = Entity.Null;
+                agent.Windup = -1;
+                agent.State = SwarmState.Moving;
+                Move(entity, ref body, ref agent, Goal, false);
+                return;
+            }
+
             bool local = agent.Order is OutpostOrder.Guard or OutpostOrder.Rally or OutpostOrder.Return;
             float homeDistance = math.distancesq(body.Position, agent.Home);
             if (local && homeDistance > 81) agent.Order = OutpostOrder.Return;

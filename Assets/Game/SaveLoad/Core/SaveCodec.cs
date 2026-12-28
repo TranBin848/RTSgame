@@ -56,7 +56,7 @@ namespace RTS.SaveLoad
                 var envelope = Parse(Utf8.GetString(bytes));
                 SaveValidator.Require(envelope.Count == 5 && (string)envelope["format"] == "RTS.MatchSave"
                     && envelope["schemaVersion"]?.Type == JTokenType.Integer
-                    && ((int)envelope["schemaVersion"] == SaveValidator.SchemaVersion || (int)envelope["schemaVersion"] is 2 or 3 or 4 or 5)
+                    && (int)envelope["schemaVersion"] is >= 2 and <= SaveValidator.SchemaVersion
                     && envelope["payloadBytes"]?.Type == JTokenType.Integer
                     && envelope["checksum"]?.Type == JTokenType.String && envelope["payload"]?.Type == JTokenType.String, "Invalid file envelope/schema.");
                 string payload = (string)envelope["payload"];
@@ -97,7 +97,6 @@ namespace RTS.SaveLoad
                 }
                 if (version < 6)
                 {
-                    token["SchemaVersion"] = SaveValidator.SchemaVersion;
                     if (token["Wave"] is JObject wave)
                     {
                         bool wasPreview = (int?)wave["OutpostCount"] == 2
@@ -106,6 +105,11 @@ namespace RTS.SaveLoad
                         wave["TributeOfferedDay"] = 0;
                         wave["TruceUntilDay"] = 0;
                     }
+                }
+                if (version < 7)
+                {
+                    token["SchemaVersion"] = SaveValidator.SchemaVersion;
+                    if (token["Wave"] is JObject wave) wave["RivalScouting"] = new JArray();
                 }
                 // Saves predating the guide resume directly in gameplay.
                 if (token["TutorialStep"] == null) token["TutorialStep"] = "";
