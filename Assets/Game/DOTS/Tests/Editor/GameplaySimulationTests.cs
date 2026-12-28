@@ -894,6 +894,22 @@ namespace RTS.DOTS.Tests
             Assert.That(math.abs(EM.GetComponentData<CombatBody>(worker).Position.x - 10.5f), Is.GreaterThanOrEqualTo(.15f));
         }
 
+        [Test] public void WorkerReachesValidDestinationWhenItsCellCenterIsBlocked()
+        {
+            var map = new byte[32 * 32];
+            System.Array.Fill(map, (byte)1);
+            map[11 * 32 + 12] = 0;
+            Configure(map);
+            var worker = Actor(GameplayKind.Worker, new float2(10.5f, 10.5f));
+            var body = EM.GetComponentData<CombatBody>(worker);
+            body.Radius = .8f;
+            EM.SetComponentData(worker, body);
+            float2 workPosition = new float2(11.1f, 10.3f);
+            m_Gameplay.SetDestination(worker, workPosition, true);
+            Tick(60);
+            Assert.That(math.distance(EM.GetComponentData<CombatBody>(worker).Position, workPosition), Is.LessThan(.1f));
+        }
+
         [Test] public void WorkerLeavesNewBlockerAndKeepsPlayerOrder()
         {
             var worker = Actor(GameplayKind.Worker, new float2(10.5f));

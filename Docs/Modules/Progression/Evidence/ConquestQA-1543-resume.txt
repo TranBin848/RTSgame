@@ -1,0 +1,34 @@
+seed=1543 day=24 Day 0.0s outcome=Running remaining=1 hall=1200 nodes=43 wallet=1762/1/118
+day=24 Day 2.8s outcome=Running remaining=1 hall=1200 nodes=43 wallet=1762/1/118 workers=11 army=4/1/1 towerShots=0
+day=24 Dusk 0.0s outcome=Running remaining=1 hall=1200 nodes=43 wallet=1802/16/104 workers=10 army=4/2/1 towerShots=0
+day=24 Night 0.0s outcome=Running remaining=1 hall=1200 nodes=43 wallet=1878/16/104 workers=11 army=4/2/1 towerShots=0
+day=25 Day 1.6s outcome=Running remaining=1 hall=1200 nodes=43 wallet=1878/16/104 workers=11 army=4/1/1 towerShots=0
+day=25 Dusk 0.0s outcome=Running remaining=1 hall=1200 nodes=43 wallet=1858/6/65 workers=10 army=4/2/1 towerShots=0
+day=25 Night 0.0s outcome=Running remaining=1 hall=1200 nodes=43 wallet=1958/6/65 workers=11 army=4/3/1 towerShots=0
+day=26 Day 1.7s outcome=Running remaining=1 hall=1200 nodes=43 wallet=1958/6/65 workers=11 army=4/1/1 towerShots=0
+day=26 Dusk 0.0s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2008/21/51 workers=11 army=4/2/1 towerShots=0
+day=26 Night 2.3s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2122/21/51 workers=11 army=4/2/1 towerShots=0
+day=27 Day 1.9s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2122/21/51 workers=11 army=4/1/1 towerShots=0
+day=27 Dusk 0.0s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2102/11/12 workers=10 army=4/2/1 towerShots=0
+day=27 Night 2.6s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2259/11/12 workers=11 army=4/3/1 towerShots=0
+day=28 Day 1.7s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2259/11/12 workers=11 army=4/1/1 towerShots=0
+day=28 Dusk 0.0s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2249/66/10 workers=10 army=4/2/1 towerShots=0
+day=28 Night 0.0s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2349/66/10 workers=10 army=4/2/1 towerShots=0
+day=29 Day 1.6s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2349/66/10 workers=10 army=4/1/1 towerShots=0
+day=29 Dusk 0.0s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2379/106/10 workers=8 army=4/1/1 towerShots=0
+day=29 Night 0.0s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2417/106/10 workers=8 army=4/1/1 towerShots=0
+day=30 Day 1.9s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2417/106/10 workers=8 army=4/1/1 towerShots=0
+day=30 Dusk 0.0s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2417/56/6 workers=7 army=4/2/1 towerShots=0
+day=30 Night 2.2s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2455/56/6 workers=6 army=4/3/1 towerShots=0
+day=31 Day 1.7s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2455/56/6 workers=6 army=4/1/1 towerShots=0
+day=31 Dusk 0.0s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2455/56/6 workers=5 army=4/1/1 towerShots=0
+day=31 Night 1.8s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2493/56/6 workers=5 army=4/1/1 towerShots=0
+day=32 Day 1.4s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2493/56/6 workers=5 army=4/1/1 towerShots=0
+day=32 Dusk 1.4s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2493/76/6 workers=5 army=4/1/1 towerShots=0
+day=32 Night 2.0s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2518/76/6 workers=5 army=4/1/1 towerShots=0
+day=33 Day 1.6s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2518/76/6 workers=5 army=4/1/1 towerShots=0
+day=33 Dusk 1.5s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2518/96/6 workers=5 army=4/1/1 towerShots=0
+day=33 Night 1.7s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2518/96/6 workers=5 army=4/1/1 towerShots=0
+core=4 hp=2977 position=float2(39.5f, -1.5f)
+end day=34 Day 0.0s outcome=Running remaining=1 hall=1200 nodes=43 wallet=2518/96/6 shielded=False towerOrdered=False towerCompleted=False towerShots=0 towerWorkers=0 stuckRetasks=0 immobile=0 elapsed=101.6
+unlocked=economy_tools,economy_cargo,military_archery,military_training,expansion_tower,expansion_fortify,economy_road,economy_dusk,military_hold,military_volley,expansion_beacon,expansion_supply,triple_shot,piercing_arrow,ricochet,explosive_arrow,arrow_rain,arcane_split,chain_magic,arcane_giant,gravity_orb,magic_nova,titan_blood,wide_slash,blade_wave,earth_splitter,berserker,giant_spear,skewer,phantom_spear,impaling_charge,shockwave,twin_turret,giant_ballista,frost_tower,thunder_tower,overdrive,giant_axe,golden_fever,treasure_hunter,adrenaline_rush,battle_workers,army_of_giants

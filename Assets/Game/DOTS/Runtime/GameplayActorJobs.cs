@@ -152,13 +152,26 @@ namespace RTS.DOTS
                 { Heap[length++] = current; current = Parents[current]; }
                 for (int i = length - 1; i >= 0; i--)
                 { int index = Heap[i]; path.Add(new GameplayWaypoint { Position = Origin + (new float2(index % Size.x, index / Size.x) + 0.5f) * CellSize }); }
-                if (nearest == last && SwarmMath.Fits(actor.Destination, body.Radius, Origin, CellSize, Size, Walkable))
+                float2 endpoint = path.Length == 0 ? body.Position : path[path.Length - 1].Position;
+                if (CanFinishDirectly(endpoint, actor.Destination, body.Radius))
                     path.Add(new GameplayWaypoint { Position = actor.Destination });
                 actor.PathDirty = 0; actor.RepathTimer = 0;
                 if (path.Length == 0) { actor.Moving = 0; actor.SuppressAcquire = 0; actor.State = GameplayState.Idle; }
                 Actors[entity] = actor;
             }
         }
+        bool CanFinishDirectly(float2 from, float2 destination, float radius)
+        {
+            // A precise work position can fit near a cell edge even when that cell's center is blocked.
+            float distance = math.distance(from, destination);
+            if (distance > CellSize * 1.5f) return false;
+            int steps = math.max(1, (int)math.ceil(distance / (CellSize * .1f)));
+            for (int i = 1; i <= steps; i++)
+                if (!SwarmMath.Fits(math.lerp(from, destination, (float)i / steps), radius, Origin, CellSize, Size, Walkable))
+                    return false;
+            return true;
+        }
+
         bool Fits(int2 c, float radius) => SwarmMath.Fits(Origin + (new float2(c) + 0.5f) * CellSize, radius, Origin, CellSize, Size, Walkable);
         bool FindGoal(ref int2 goal, float2 destination, float radius)
         {

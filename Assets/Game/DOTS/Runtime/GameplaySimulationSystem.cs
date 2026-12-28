@@ -208,13 +208,14 @@ namespace RTS.DOTS
             if (node.Type != 0 || node.RequiresKill != 0) return point;
             // The trunk starts 22 px above the pivot, and the axe lands below the worker's centre.
             float lift = math.min(.55f, body.Radius * 1.28f);
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < 3; i++)
             {
-                float2 target = point + new float2(0, lift);
+                // A dense grove can block the lower corners of the normal pose across the tile boundary.
+                float height = i == 0 ? lift : i == 1 ? lift * .5f : lift + .22f;
+                float2 target = point + new float2(0, height);
                 float2 side = new float2(node.Radius, 0);
                 if (SwarmMath.Fits(target + side, body.Radius, origin, cellSize, size, walkable) ||
                     SwarmMath.Fits(target - side, body.Radius, origin, cellSize, size, walkable)) return target;
-                lift *= .5f;
             }
             return point;
         }

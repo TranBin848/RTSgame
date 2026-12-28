@@ -78,6 +78,7 @@ public sealed class SaveContentCatalog : ScriptableObject
                 "d5ba8ced90f5f35303196c1d70bac57c13d01a5027cc45d458c9c4d2222e9044",
                 "22dfa2477bc5e799ab201ff1b639e8c9c4d4eb61c835f74042b2a9306290f2e9",
                 "82a025883b228a13faa5f0efe71609f878c5e023214b8e326ee0e71ff5476eef",
+                "cfee0caffc946ce8bcfd64cc097ad8a8c094edbcccaa4379c0df395792169395",
                 // Tower targeting and blast scale retain the previous save data layout.
                 "a0faa83997cc45188d0665644fc0ce69bd9ce4eabcfc3bdf17d2b2165552947f",
                 "23a487a344b97eea5614e95e0678f1b279928e4cea6f3276caa4e346ed629140",

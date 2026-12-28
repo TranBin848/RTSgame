@@ -47,3 +47,38 @@ Chạy Tools/PlaytestConquest.cs qua Unity MCP trong ProceduralGame với seed 0
 ## Kiểm tra lấy phát bắn đầu
 
 Chạy thêm seed 0 với `letTowerLead=true`, `limit=8`, `seconds=165`. Bot giữ quân ở rìa đồn đầu hoặc cho đánh các mối đe dọa gần công trường, đồng thời chọn ô trong tầm dự kiến của Tower tới lõi. Móng đặt ngày 6, giao dân thay ngày 7 và tháp dựng xong ngày 8. Đồn đầu đã mất trước khi tháp khai hỏa. Dừng ở bình minh ngày 9 với 10/50 node, một đồn đã phá và 0 phát. Lượt này xác nhận dân thay hoàn tất Tower trong trận, còn tác dụng bắn của Tower trong các chiến thuật đã đo vẫn chưa quan sát được. [Log](Evidence/ConquestTowerFirstShot-0.txt)
+
+## Chạy lại sau cập nhật âm thanh Tech Tree
+
+Chạy `ConquestTrial.Run` trong Unity Editor qua MCP với `limit=23`, `seconds=279` và timeout 295 giây. Kịch bản bổ sung số lần đổi việc sau 10 giây Idle với lệnh khai thác còn hiệu lực và số lần gần như đứng yên sau 12 giây có lệnh di chuyển. Hai chỉ số đo hai trạng thái khác nhau. Bản cập nhật kịch bản thử thêm các ô xây Tower kề đường địch đã đi. Có ảnh Game View ở đêm 5, khi đo được lần đầu khai hỏa và lúc kết thúc.
+
+Trong `Assets/Game/DOTS/Runtime/GameplayActorJobs.cs`, A* trước đây chỉ ghép vị trí chính xác vào đường đi khi tới tâm ô đích. Điểm đứng làm việc có thể hợp lệ ngay cả khi tâm ô bị chặn. Nay kiểm tra đoạn cuối tối đa 1,5 ô từ điểm đã tìm được, chia đoạn theo bước 0,1 ô và kiểm tra `SwarmMath.Fits` tại mỗi mẫu. Khi đoạn đi bị chặn, giữ đường tới vị trí thay thế đã tìm được. Chưa đo chi phí CPU. Các lần bot đổi việc ở rìa rừng vẫn còn và cần phân biệt với worker không nhận được lệnh mới.
+
+Trong `GameplaySimulationSystem.AxeContact`, nếu các vị trí chặt quen dùng bị vướng, thử nâng thêm 0,22 đơn vị để tránh phần bán kính worker chạm hàng ô bị chặn. Điều kiện nhận gỗ tiếp tục dùng chính điểm đứng này. Lượt tái hiện riêng trên seed 0 giao worker chặt cây tại (-15,48 / -12,35). Trước sửa worker dừng Idle gần (-14,50 / -12,43) và không lấy được gỗ. Sau sửa worker di chuyển tới cạnh gốc, vào Chopping và mang được 18 gỗ trong cửa sổ đo khoảng 13 giây mô phỏng.
+
+Các lượt thử trước khi thêm điểm đứng cho rừng dày:
+
+| Seed | Kết quả | Node lúc dừng | Tower | Đổi việc |
+|---|---|---:|---|---:|
+| 0 phòng thủ | Ngày 24 còn 1 đồn | 43/50 | Xây ngày 7, bắn 25 lần | 19 |
+| 0 phòng thủ lần 2 | Ngày 24 còn 1 đồn | 43/50 | Chưa đặt móng | 17 |
+| 0 công thành | Thắng hoàng hôn ngày 13 | 26/50 | Chưa xây xong | 18 |
+| 1 phòng thủ | Thắng đêm 20 | 28/50 | Chưa đặt móng | 21 |
+| 1 phòng thủ lần 2 | Ngày 24 còn 2 đồn | 39/50 | Chưa đặt móng | 29 |
+| 1543 công thành | Thắng ban ngày ngày 13 | 25/50 | Chưa xây xong | 5 |
+
+[Log phòng thủ seed 0](Evidence/ConquestQA-0-defense.txt) · [Lượt 2](Evidence/ConquestQA-0-defense-retry.txt) · [Log thắng seed 0](Evidence/ConquestQA-0-victory.txt) · [Log thắng seed 1](Evidence/ConquestQA-1-before.txt) · [Lượt 2](Evidence/ConquestQA-1-defense-retry.txt) · [Log thắng seed 1543](Evidence/ConquestQA-1543.txt)
+
+Các lượt sau khi thêm điểm đứng cho rừng dày:
+
+| Seed | Kết quả | Node lúc dừng | Tower | Đổi việc |
+|---|---|---:|---|---:|
+| 0 | Thắng trước đêm 14 | 28/50 | Hoàn thành ngày 5, bắn 4 lần | 0 |
+| 1 | Thắng trước đêm 14 | 26/50 | Đặt móng ngày 6, chưa xây xong | 3 lần săn cừu |
+| 1543 | Ngày 24 còn 1 đồn | 43/50 | Đặt móng ngày 6, chưa xây xong | 1 lần săn cừu |
+
+Không có lượt nào trong bảng cuối ghi nhận worker có lệnh đi và đứng gần như yên tại chỗ quá 12 giây theo ngưỡng của bot. Seed 1543 dùng `closeRally=true`. Chạy nối seed 1543 từ bình minh ngày 24 với `fresh=false`, `closeRally=false`, tạm dừng mua công nghệ để bổ sung quân và đánh đồn còn lại. Khi dừng ở bình minh ngày 34 vẫn còn đồn cuối. Cả lượt thắng và lượt chạy nối dùng kinh tế của trận.
+
+Ảnh lúc Tower ở seed 0 bắn lần đầu cho thấy camera lộ một dải xanh ngoài biên fog. Camera trong `Assets/Scenes/ProceduralGame.unity` chuyển màu nền từ xanh sang đen để khớp fog ở rìa bản đồ. Có thể kiểm tra bằng cách đưa camera tới vị trí Tower (-64 / -4).
+
+[Seed 0](Evidence/ConquestQA-0-final.txt) · [Seed 1](Evidence/ConquestQA-1-final.txt) · [Seed 1543](Evidence/ConquestQA-1543-final-segment.txt) · [Lượt chạy nối](Evidence/ConquestQA-1543-resume.txt)
