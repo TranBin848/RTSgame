@@ -14,11 +14,15 @@ public static class FourRivalsCampaignProbe
 {
     static T Find<T>() where T : UnityEngine.Object => UnityEngine.Object.FindFirstObjectByType<T>();
 
-    public static async Task<string> Run(bool strongholdFirst)
+    public static async Task<string> Run(bool strongholdFirst, int seed = 1)
     {
+        if (!Application.isPlaying) throw new InvalidOperationException("Enter campaign Play Mode first.");
         var suppress = typeof(GameFlowMenu).GetProperty("ValidationSuppressAutosave", BindingFlags.Static | BindingFlags.NonPublic);
+        var seedOverride = typeof(ProceduralMapAuthoring).GetProperty("BenchmarkSeedOverride", BindingFlags.Static | BindingFlags.NonPublic);
         var previous = suppress.GetValue(null);
+        var previousSeed = seedOverride.GetValue(null);
         suppress.SetValue(null, true);
+        seedOverride.SetValue(null, seed);
         try
         {
             var load = SceneManager.LoadSceneAsync("ProceduralGame");
@@ -27,6 +31,7 @@ public static class FourRivalsCampaignProbe
             var clock = Find<DayNightCycleManager>();
             var root = Find<GameSceneCompositionRoot>();
             var swarm = Find<SwarmGameBridge>().Simulation;
+            Check(Find<ProceduralMapAuthoring>().GeneratedMap.Seed == seed, "Unexpected generated seed.");
             Check(waves.CaptureSaveState().RivalCampaign && waves.CampCount == 4 && waves.CaptureSaveState().RivalHostileMask == 1,
                 "Expected four camps and only Wildfang hostile on Day 1.");
             Check(Find<SwarmGameBridge>().Gameplay.StrongholdSupplyProtected, "The stronghold shrine should protect its core.");
@@ -98,9 +103,13 @@ public static class FourRivalsCampaignProbe
             var journal = waves.CaptureSaveState().RivalJournal;
             Check(journal.Where(entry => entry.Kind == 5).Select(entry => entry.RivalId).SequenceEqual(order)
                 && journal.Count(entry => entry.Kind == 6) == 1, "The conquest order or last stand event differs.");
-            return $"PASS: order {string.Join("-", order)}, sabotage stopped income, shrine shield worked, campaign checkpoint restored, Victory.";
+            return $"PASS seed {seed}: order {string.Join("-", order)}, sabotage stopped income, shrine shield worked, campaign checkpoint restored, Victory.";
         }
-        finally { suppress.SetValue(null, previous); }
+        finally
+        {
+            suppress.SetValue(null, previous);
+            seedOverride.SetValue(null, previousSeed);
+        }
     }
 
     static Entity CampObject(SwarmSimulationSystem swarm, int id, OutpostOrder order)

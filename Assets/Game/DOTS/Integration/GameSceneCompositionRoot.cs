@@ -147,7 +147,8 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         if (m_Conquest)
         {
             int regions = m_Generator.GeneratedMap.Layout.Regions.Length;
-            bool campaign = MatchLoadBootstrap.IsLoading ? MatchLoadBootstrap.Pending.Wave.RivalCampaign : m_FourRivalsCampaign;
+            bool campaign = MatchLoadBootstrap.IsLoading ? MatchLoadBootstrap.Pending.Wave.RivalCampaign
+                : m_FourRivalsCampaign && !m_FourRivalsPreview;
             bool preview = campaign || (MatchLoadBootstrap.IsLoading
                 ? FourRivalsPreview.IsPreviewLayout(regions, MatchLoadBootstrap.Pending.Wave.OutpostCount)
                 : m_FourRivalsPreview);

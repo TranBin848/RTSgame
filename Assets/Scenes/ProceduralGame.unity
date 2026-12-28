@@ -15356,6 +15356,7 @@ MonoBehaviour:
   m_ShowReportButton: 0
   m_ShowExpansionHud: 0
   m_ShowObjective: 0
+  m_FourRivalsCampaign: 1
 --- !u!114 &682572419
 MonoBehaviour:
   m_ObjectHideFlags: 0

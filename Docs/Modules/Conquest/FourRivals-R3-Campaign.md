@@ -1,6 +1,6 @@
 # Four Rivals R3 — mở chiến dịch bốn vùng
 
-`FourRivalsCampaign.prefab` nối đủ 16 loại quân vào bốn vùng sinh theo seed. Mở `ProceduralGame`, bật **Four Rivals Campaign** trong `GameSceneCompositionRoot` và Play trực tiếp scene. Cấu hình này dùng luật chiến dịch và cơ chế đánh úp của Ironmaw. Four Rivals Preview hai phe tiếp tục dùng cho thử nhanh R1/R2.
+`FourRivalsCampaign.prefab` nối đủ 16 loại quân vào bốn vùng sinh theo seed. Trận mới từ MainMenu mở chiến dịch này theo cấu hình `ProceduralGame`. Cấu hình dùng luật chiến dịch và cơ chế đánh úp của Ironmaw. Có thể bật Four Rivals Preview trong Inspector để thử nhanh R1/R2 với hai phe.
 
 | Vùng | Phe | Thủ lĩnh | Đội hình | Ngày gia nhập |
 |---|---|---|---|---:|
@@ -9,7 +9,7 @@
 | Quân sự | Reedhaven | Turtle | Paddle Fish, Harpoon Fish, Panda | 7 |
 | Thành trì | Ashen Crown | Minotaur | Skull, Spear Sentinel, Shaman | 10 |
 
-Mỗi phe có thông báo theo ngày, tránh xuất quân khi trung lập và tham chiến khi nhận sát thương. Ironmaw dùng cống nạp và báo cáo trinh sát. Thủ lĩnh chỉ sinh lúc đầu. Khi phá cổng trong chiến dịch, phe dừng tuyển và quân còn sống mất mục tiêu, trở nên không thể chọn rồi rút khỏi trận. Người chơi có thể phá Thành trì trước ngày 10 vì tạm tắt khiên 24 công nghệ cho riêng chiến dịch. Các hạng công thành từ nghiên cứu vẫn được tính.
+Mỗi phe có thông báo theo ngày, tránh xuất quân khi trung lập và tham chiến khi nhận sát thương. Ironmaw dùng cống nạp và báo cáo trinh sát. Thủ lĩnh chỉ sinh lúc đầu. Khi phá cổng trong chiến dịch, phe dừng tuyển và quân còn sống mất mục tiêu rồi rút khỏi trận. Người chơi có thể phá Thành trì trước ngày 10 bằng cách phá Relic Shrine. Các hạng công thành từ nghiên cứu vẫn được tính.
 
 `GameSceneCompositionRoot` chọn prefab theo chế độ. `EnemyWaveManager.Outposts` nối từng mục trong prefab với ID 1–4 và lệnh ECS. Schema 9 thêm `Wave.RivalCampaign` để phân biệt chiến dịch với Conquest bốn đồn trước đây. Các save schema cũ nâng trường này thành false. Bộ kiểm tra yêu cầu bản đồ năm vùng và bốn đồn khi cờ chiến dịch bật. Khi tải, chế độ lấy từ save để tránh dựng nhầm prefab.
 

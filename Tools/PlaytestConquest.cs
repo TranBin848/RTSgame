@@ -85,7 +85,8 @@ public static class ConquestTrial
                 && state.Phase is not (WorkPhase.Constructing or WorkPhase.ReturningToShelter or WorkPhase.Sheltered);
             bool Build(BuildActionSo act, WorkerUnit w, Vector3? forwardPosition = null)
             {
-                if (!game.CanBuild(act) || game.Gold < act.GoldCost || game.Wood < act.WoodCost) return false;
+                var quote = game.QuoteConstruction(act);
+                if (!game.CanBuild(act) || game.Gold < quote.Gold || game.Wood < quote.Wood) return false;
                 if (forwardPosition.HasValue) return TryBuildAt(forwardPosition.Value);
                 for (int d = 4; d <= 9; d++)
                     for (int x = -d; x <= d; x++)
@@ -108,7 +109,7 @@ public static class ConquestTrial
                             for (int b = -2; b <= 2; b++)
                                 if (!map.CanPlaceTiles(center + new Vector3Int(a, b, 0))) return false;
                     }
-                    game.AddResources(-act.GoldCost, -act.WoodCost, 0);
+                    game.AddResources(-quote.Gold, -quote.Wood, 0);
                     new BuildingProcess(act, pos, w, game, bridge);
                     log.AppendLine($"day={clock.CurrentDay} build {act.name} {pos}");
                     return true;
@@ -419,12 +420,14 @@ public static class ConquestTrial
                 {
                     var enemies = mobs.ToEntityArray(Allocator.Temp);
                     Entity core = Entity.Null; int id = 99; float2 goal = default;
+                    Entity shrine = Entity.Null;
                     Entity towerThreat = Entity.Null;
                     float threatDistance = siegeApproach ? 25 : 64;
                     foreach (var e in enemies)
                     {
                         var agent = em.GetComponentData<SwarmAgent>(e);
                         if (!bridge.Simulation.TryGetBody(e, out var body) || body.Health <= 0) continue;
+                        if (agent.Order == OutpostOrder.Supply && agent.OutpostId == 4) shrine = e;
                         if (agent.Order == OutpostOrder.Core && agent.OutpostId < id)
                         {
                             id = agent.OutpostId; core = e; goal = body.Position;
@@ -437,6 +440,12 @@ public static class ConquestTrial
                         }
                     }
                     enemies.Dispose();
+                    bool attackShrine = id == 4 && gp.StrongholdSupplyProtected && shrine != Entity.Null;
+                    if (attackShrine && bridge.Simulation.TryGetBody(shrine, out var shrineBody))
+                    {
+                        core = shrine;
+                        goal = shrineBody.Position;
+                    }
                     if (core != Entity.Null)
                     {
                         if (targetId != id) { targetId = id; attackTime = Time.time + 32; rally.Clear(); }
@@ -454,7 +463,7 @@ public static class ConquestTrial
                                 || siegeApproach && tower && id == towerCamp && towerShots == 0 && clock.CurrentDay <= towerFoundationDay + 1;
                             if (siegeApproach && !waitForShot && !coverTower && actor.Offensive == 0) gp.SetStance(u.DotsEntity, true);
                             if (Time.time < attackTime || siegeBuilder != Entity.Null || coverTower || waitForShot
-                                || id == 4 && gp.ConquestResearch.StrongholdProtected)
+                                || id == 4 && gp.ConquestResearch.StrongholdProtected && !attackShrine)
                             {
                                 if ((coverTower || waitForShot) && towerThreat != Entity.Null)
                                 {
