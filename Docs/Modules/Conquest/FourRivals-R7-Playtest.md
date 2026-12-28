@@ -1,6 +1,22 @@
 # Four Rivals — đo ngày thắng và tiến độ nghiên cứu
 
-Các số dưới đây được đo trước [thay đổi màn ra mắt và chiến thuật của bốn phe](FourRivals-Arrivals.md).
+Các lượt trong phần R7 gốc được đo trước [thay đổi màn ra mắt và chiến thuật của bốn phe](FourRivals-Arrivals.md). Lượt kiểm tra lại dưới đây chạy sau khi tích hợp kiến trúc riêng và giọng thủ lĩnh.
+
+## Kiểm tra lại sau khi thêm giọng thủ lĩnh
+
+Unity Editor chạy working tree trên `5af98277`, có các thay đổi hủy móng đang được phát triển riêng. Dùng bot ở `Tools/PlaytestConquest.cs` với `requireRivalCampaign: true`, `skipTowerResearch: true`, `siegeTower: false` và `seconds: 145`. Seed 1543 đặt `researchCap: 6`. Seed 1 dùng Stand firm. Hai seed còn lại dùng `offerPeace: true`. Bot bấm nút trong hộp thoại khi nút khả dụng để Unity phát câu tuyên chiến và hoàn tất chuyển cảnh. Bản bot trước đó gọi luật tuyên chiến trực tiếp và bỏ qua phần này.
+
+| Seed | Wildfang | Ironmaw | Reedhaven | Ashen Crown | Kết quả quan sát | Node ở cuối lượt |
+|---|---:|---:|---:|---:|---|---:|
+| 1 | 5 | — | — | — | Chạm giới hạn ở hoàng hôn ngày 5, còn 3 đồn | 5 |
+| 1543 | 4 | 6 | 7 | 9 | Thắng ban ngày ở ngày 9 | 6 |
+| 42 | 5 | 6 | 8 | 9 | Thắng ban đêm ở ngày 9 | 15 |
+
+Cột từng phe là ngày hạ thành theo nhật ký. Nhà chính còn 1.200 HP trong cả ba lượt. Khi hết thời gian, seed 1 vẫn ở trạng thái Running. Hai lượt thắng sớm hơn ngày 10 nên không tới cảnh ra mắt theo lịch của Ashen Crown. Đây là phép thử bot ở tốc độ đặt 21×, có giới hạn thời gian thực. Số node giữa các seed có giới hạn nghiên cứu khác nhau và không đo riêng hiệu quả của từng node.
+
+Chạy thêm `Tools/FourRivalsCampaignProbe.cs` cho cả ba seed với sát thương chủ động qua API ECS. Seed 1 hạ đồn theo thứ tự 1–2–3–4, hai seed còn lại phá Shrine và hạ Ashen Crown trước theo thứ tự 4–3–1–2. Cả ba đều xác nhận phá tiếp tế dừng nhập kho, khiên chặn sát thương trước khi phá Shrine, lựa chọn thưởng và nhật ký giữ đúng sau khi nạp checkpoint, cuối cùng hiện Victory. Kịch bản này cô lập luật chiến dịch, không dùng để đo độ khó.
+
+EditMode qua Unity MCP đạt 152/152 ca thuộc SwarmSimulationTests, ProceduralMapGeneratorTests và SaveLoadTests.
 
 ## Mục tiêu và phạm vi
 
