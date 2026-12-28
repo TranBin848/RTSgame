@@ -483,6 +483,14 @@ public partial class EnemyWaveManager
             prop.transform.SetParent(transform, false);
             prop.transform.position = (Vector2)(camp.Home + CampLayout.Station(j));
             prop.sprite = art[j + 1];
+            if (Campaign)
+            {
+                // Each faction shares one atlas PPU. Fit the wings and supply to their own footprints.
+                var size = prop.sprite.bounds.size;
+                float scale = j == 2 ? Mathf.Min(1.7f / size.x, 1.85f / size.y)
+                    : Mathf.Min(2.1f / size.x, 2.25f / size.y);
+                prop.transform.localScale = new Vector3(scale, scale, 1);
+            }
             prop.color = CampTint;
         }
         if (Campaign)
@@ -507,7 +515,7 @@ public partial class EnemyWaveManager
         {
             var bar = new GameObject(label).AddComponent<SpriteRenderer>();
             bar.transform.SetParent(tower.transform, false);
-            bar.transform.localPosition = new Vector3(-.75f, sprite.bounds.max.y - .12f);
+            bar.transform.localPosition = new Vector3(-.75f, sprite.bounds.max.y + (Campaign ? .05f : -.12f));
             bar.transform.localScale = new Vector3(1.5f, .09f, 1);
             bar.sprite = m_Bar;
             bar.sortingOrder = order;

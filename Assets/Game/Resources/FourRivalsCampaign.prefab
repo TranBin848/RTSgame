@@ -46,10 +46,10 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   m_Rivals:
   - Name: Wildfang Clan
-    Keep: {fileID: 21300000, guid: ebe7edacad1f61f47b6d0b22e1c84421, type: 3}
-    LeftWing: {fileID: 21300000, guid: c7c9cd1d6c6f9064aaf7d61aafb1fae6, type: 3}
-    RightWing: {fileID: 21300000, guid: 48ec0d589b8c9914182663f4488fc4e5, type: 3}
-    SupplyBuilding: {fileID: 21300000, guid: 376e7b17ed2e7df45bac5afee76c14df, type: 3}
+    Keep: {fileID: 213848091, guid: aeb299d4698abfd4fb58e300c957742b, type: 3}
+    LeftWing: {fileID: -1170140443, guid: aeb299d4698abfd4fb58e300c957742b, type: 3}
+    RightWing: {fileID: 1000763818, guid: aeb299d4698abfd4fb58e300c957742b, type: 3}
+    SupplyBuilding: {fileID: -79438062, guid: aeb299d4698abfd4fb58e300c957742b, type: 3}
     CoreHealth: 800
     Guards: 4
     BaseRaid: 3
@@ -76,10 +76,10 @@ MonoBehaviour:
     SupplyPerSecond: 0.55
     RecruitCost: 6
   - Name: Ironmaw Dominion
-    Keep: {fileID: 21300000, guid: 52824c30caac59b478fa4bc5131f946c, type: 3}
-    LeftWing: {fileID: 21300000, guid: ef610247a99295146bd9c489a56c338c, type: 3}
-    RightWing: {fileID: 21300000, guid: 48b7d2ef62a77a9498d844bf68645d7d, type: 3}
-    SupplyBuilding: {fileID: 21300000, guid: 246fe78bbd52ccf42a54a4b905d0da3e, type: 3}
+    Keep: {fileID: -1571824111, guid: bd0c1a2405847b3498d62e42bd32085a, type: 3}
+    LeftWing: {fileID: 482298867, guid: bd0c1a2405847b3498d62e42bd32085a, type: 3}
+    RightWing: {fileID: 1916208361, guid: bd0c1a2405847b3498d62e42bd32085a, type: 3}
+    SupplyBuilding: {fileID: 420904569, guid: bd0c1a2405847b3498d62e42bd32085a, type: 3}
     CoreHealth: 1600
     Guards: 8
     BaseRaid: 6
@@ -106,10 +106,10 @@ MonoBehaviour:
     SupplyPerSecond: 0.65
     RecruitCost: 8
   - Name: Reedhaven Alliance
-    Keep: {fileID: 21300000, guid: 3f27c6fe52701154689a38e4d95f2484, type: 3}
-    LeftWing: {fileID: 21300000, guid: 84b8046a43b34f447b12a00f8b0934a2, type: 3}
-    RightWing: {fileID: 21300000, guid: 25b5daa49a0f2d347b7e1bbb2e527b83, type: 3}
-    SupplyBuilding: {fileID: 21300000, guid: 2ac7ca3fcc5a04045867597f2c4dfaf7, type: 3}
+    Keep: {fileID: -235071997, guid: f1c5e7502d7b04847b54c76fd845b3c0, type: 3}
+    LeftWing: {fileID: -250024221, guid: f1c5e7502d7b04847b54c76fd845b3c0, type: 3}
+    RightWing: {fileID: -668788729, guid: f1c5e7502d7b04847b54c76fd845b3c0, type: 3}
+    SupplyBuilding: {fileID: -1016671848, guid: f1c5e7502d7b04847b54c76fd845b3c0, type: 3}
     CoreHealth: 1600
     Guards: 8
     BaseRaid: 6
@@ -137,10 +137,10 @@ MonoBehaviour:
     SupplyPerSecond: 0.7
     RecruitCost: 7
   - Name: Ashen Crown
-    Keep: {fileID: 21300000, guid: 5f294e048ec66ad4fac9ee9e8405cced, type: 3}
-    LeftWing: {fileID: 21300000, guid: b192c0c58317ea6499bf56a20d4a203b, type: 3}
-    RightWing: {fileID: 21300000, guid: 112b8f68c6233b249a6fd6cc72f3245f, type: 3}
-    SupplyBuilding: {fileID: 21300000, guid: a5c9ce0ba50567c4ab1afb172931459c, type: 3}
+    Keep: {fileID: 948767942, guid: 4463df9baa2c20e4dbb3e51be3eab4ce, type: 3}
+    LeftWing: {fileID: 1074709548, guid: 4463df9baa2c20e4dbb3e51be3eab4ce, type: 3}
+    RightWing: {fileID: -1995528950, guid: 4463df9baa2c20e4dbb3e51be3eab4ce, type: 3}
+    SupplyBuilding: {fileID: -1303933535, guid: 4463df9baa2c20e4dbb3e51be3eab4ce, type: 3}
     CoreHealth: 3000
     Guards: 15
     BaseRaid: 10
