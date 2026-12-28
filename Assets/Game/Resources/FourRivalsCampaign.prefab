@@ -68,6 +68,9 @@ MonoBehaviour:
     Declaration: This forest belongs to Wildfang. Prepare to defend your town.
     ArrivalGreeting: You built your hall at the edge of our hunting grounds. Do you
       come in peace?
+    GreetingVoice: {fileID: 8300000, guid: 79ef7a67c0d43ab4caa0d4a6a8a34acc, type: 3}
+    WarVoice: {fileID: 8300000, guid: 2219fba6fc648d8498b38f4b6cf99684, type: 3}
+    ChatterPitch: 1.52
     RegionalSupply: Heartwood cache
     SupplyHealth: 260
     SupplyCapacity: 60
@@ -98,6 +101,9 @@ MonoBehaviour:
     Declaration: The mines belong to Ironmaw. Our soldiers will take what you owe.
     ArrivalGreeting: Your wagons rattle past our mines. Would you settle this at
       the table?
+    GreetingVoice: {fileID: 8300000, guid: bc3a17187de241f40b7423e7c65e71eb, type: 3}
+    WarVoice: {fileID: 8300000, guid: ceb5ccb45aa18974da7c0ca1e6a11d86, type: 3}
+    ChatterPitch: 1.58
     RegionalSupply: Ore depot
     SupplyHealth: 380
     SupplyCapacity: 80
@@ -129,6 +135,9 @@ MonoBehaviour:
       ours.
     ArrivalGreeting: We have watched your army cross the reeds. Would you agree to
       a truce?
+    GreetingVoice: {fileID: 8300000, guid: b7f5a2d3fbbb2d74499e1eb6854d7720, type: 3}
+    WarVoice: {fileID: 8300000, guid: 30a733db7b1602645b51773e94ccdbec, type: 3}
+    ChatterPitch: 1.35
     RegionalSupply: Reedhaven provisions
     SupplyHealth: 350
     SupplyCapacity: 70
@@ -159,6 +168,9 @@ MonoBehaviour:
     Declaration: Your crown belongs to me. Yield the capital or face my army.
     ArrivalGreeting: From these walls we can see your kingdom grow. Shall we name
       terms before the banners rise?
+    GreetingVoice: {fileID: 8300000, guid: 719747606999e5547a757c7f9b91986a, type: 3}
+    WarVoice: {fileID: 8300000, guid: 84cd9683e43f78d438f48594d0b38f6c, type: 3}
+    ChatterPitch: 1.18
     RegionalSupply: Relic shrine
     SupplyHealth: 550
     SupplyCapacity: 100

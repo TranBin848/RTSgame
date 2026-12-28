@@ -17,6 +17,7 @@ public sealed class RivalDiplomacyView : MonoBehaviour
     RTS.DOTS.SwarmSimulationSystem m_Swarm;
     TutorialSequence m_Guide;
     TutorialPanel m_ArrivalPanel;
+    AudioSource m_LeaderVoice;
     const float PanSeconds = 1.25f, ReplySeconds = 2.4f, ReturnSeconds = .65f;
     static readonly int CinematicCampSprite = Shader.PropertyToID("_CinematicCampSprite");
     MaterialPropertyBlock m_CampProperties;
@@ -122,7 +123,8 @@ public sealed class RivalDiplomacyView : MonoBehaviour
             SetCinematicSprite(part, true);
         }
         m_ArrivalPanel.SetPortrait(rival.Leader ? rival.Leader.UnitIcon : null);
-        m_ArrivalPanel.Show(rival.Name, rival.ArrivalGreeting, $"DAY {rival.EntryDay}", true, null);
+        m_ArrivalPanel.Show(rival.Name, rival.ArrivalGreeting, $"DAY {rival.EntryDay}", true, null,
+            Speak(rival.GreetingVoice));
         m_ArrivalPanel.SetChoices(null, null);
         CrownAudio.Play("Paper");
         DrawArrival();
@@ -171,6 +173,23 @@ public sealed class RivalDiplomacyView : MonoBehaviour
         renderer.SetPropertyBlock(m_CampProperties);
     }
 
+    float Speak(AudioClip clip)
+    {
+        if (m_LeaderVoice) m_LeaderVoice.Stop();
+        if (!clip) return 0;
+        if (!m_LeaderVoice)
+        {
+            m_LeaderVoice = gameObject.AddComponent<AudioSource>();
+            m_LeaderVoice.playOnAwake = false;
+            m_LeaderVoice.spatialBlend = 0;
+        }
+        m_LeaderVoice.clip = clip;
+        m_LeaderVoice.volume = .42f * GameFlowMenu.AlertVolume;
+        m_LeaderVoice.pitch = Mathf.Clamp(m_Rival.ChatterPitch, .8f, 1.6f);
+        m_LeaderVoice.Play();
+        return clip.length / m_LeaderVoice.pitch;
+    }
+
     void AnswerArrival(bool offerPeace)
     {
         if (!m_WaitingForAnswer || !m_Waves.ResolveRivalArrival(m_Arriving, offerPeace)) return;
@@ -180,7 +199,8 @@ public sealed class RivalDiplomacyView : MonoBehaviour
         string opening = offerPeace
             ? $"Their scouts wait {EnemyWaveManager.ParleyScoutDelay:0} seconds while your envoy returns."
             : "Their scouts can leave camp immediately.";
-        m_ArrivalPanel.Show(m_Rival.Name, $"{m_Rival.Declaration}\n{opening}", "AT WAR", true, null);
+        m_ArrivalPanel.Show(m_Rival.Name, $"{m_Rival.Declaration}\n{opening}", "AT WAR", true, null,
+            Speak(m_Rival.WarVoice));
         m_ArrivalPanel.SetChoices(null, null);
         CrownAudio.Play("Muster", .2f * GameFlowMenu.AlertVolume);
     }
@@ -189,6 +209,7 @@ public sealed class RivalDiplomacyView : MonoBehaviour
     {
         if (!ArrivalActive) return;
         m_Arriving = 0;
+        if (m_LeaderVoice) m_LeaderVoice.Stop();
         m_ArrivalPanel.Visible(false);
         if (m_Fog) m_Fog.ShowCinematicArea(Vector2.zero, 0);
         foreach (var part in m_Props)

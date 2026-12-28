@@ -18,6 +18,8 @@ internal sealed class TutorialPanel
     readonly Color ink = new Color32(14, 28, 39, 255);
     readonly Color paper = new Color32(255, 241, 212, 255);
     float age;
+    float speechSeconds;
+    int spokenLength;
     string message;
     bool reading;
 
@@ -129,11 +131,14 @@ internal sealed class TutorialPanel
         back.GetComponentInChildren<Text>(true).text = secondary;
     }
 
-    public void Show(string heading, string text, string progress, bool modal, string action)
+    public void Show(string heading, string text, string progress, bool modal, string action, float voiceSeconds = 0)
     {
         title.text = heading;
         count.text = progress;
         message = text;
+        speechSeconds = voiceSeconds;
+        int newline = text.IndexOf('\n');
+        spokenLength = newline < 0 ? text.Length : newline;
         body.text = "";
         age = 0;
         reading = modal;
@@ -151,7 +156,10 @@ internal sealed class TutorialPanel
         card.localScale = Vector3.one * scale;
         float side = reading ? -1 : 1;
         card.anchoredPosition = Vector2.up * side * (h * .5f - (reading ? 116 : 142) * scale + 25 * (1 - group.alpha));
-        int length = Mathf.Min(message.Length, (int)(age * 75));
+        // Only the first line is spoken. Reveal the tactical note when the leader finishes.
+        int length = speechSeconds > 0
+            ? (age >= speechSeconds ? message.Length : (int)(spokenLength * age / speechSeconds))
+            : Mathf.Min(message.Length, (int)(age * 75));
         if (body.text.Length != length || length == message.Length && body.text != message)
             body.text = message.Substring(0, length);
 

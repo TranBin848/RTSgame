@@ -2,6 +2,23 @@
 
 [Danh sách yêu cầu](../AudioChecklist.md) · [Bản thu và prompt](ElevenLabs.csv) · [Flow ElevenLabs](https://elevenlabs.io/app/flows/TW2bb1kBn0F6vHv6mBTX)
 
+## Tiếng thủ lĩnh trong cảnh ra mắt Four Rivals
+
+Trước đây cảnh chỉ phát Paper và Muster. Nay mỗi thủ lĩnh có một câu chào dạng âm tiết hư cấu và một câu tuyên chiến dùng chung cho cả hai lựa chọn. Thông báo chiến thuật và tutorial thường không có giọng. [Flow ElevenLabs](https://elevenlabs.io/app/flows/f3HJ0i8dQlswfdnQlHJq) dùng eleven_v4. Chọn một bản mỗi phe, cắt ở khoảng nghỉ, bỏ im lặng thừa, vuốt âm 10 ms hai đầu và lưu WAV mono 44.1 kHz trong `Assets/Game/Audio/RivalVoices`. Không gọi mạng trong game.
+
+| Phe | Giọng | Bản thu | Điểm cắt (s) | ChatterPitch |
+|---|---|---|---:|---:|
+| Wildfang | Callum | xf9qeaGPOJJC4UnDHgNa | 2.28 | 1.52 |
+| Ironmaw | Harry | h2bqsoUow2sbwF1hC44F | 2.51 | 1.58 |
+| Reedhaven | George | X4QzwBqzHYN8QBWdhAMX | 2.04 | 1.35 |
+| Ashen Crown | Adam | VTGtfhZheLgSh1LmBNQy | 1.82 | 1.18 |
+
+`Assets/Game/Resources/FourRivalsCampaign.prefab` gán GreetingVoice, WarVoice và ChatterPitch cho từng FourRivalsPreview.Rival. Trong `Assets/Game/DOTS/Integration/RivalDiplomacyView.cs`, Speak dùng lại một AudioSource 2D, âm lượng 0.42 × AlertVolume và chịu âm lượng tổng. Dừng nguồn trước khi đổi câu và khi kết thúc hoặc tắt view. `Assets/Game/Tutorial/TutorialPanel.cs` dùng thời gian thực để chạy dòng đầu trong clip.length / pitch, sau đó hiện ghi chú trinh sát. Nếu thiếu clip, giữ 75 ký tự/giây. Đây là đồng bộ theo câu, chưa căn theo từng âm tiết. Khi thay file, giữ câu chào gần 1.25 giây sau chỉnh pitch và câu đáp dưới 2.4 giây.
+
+Kiểm tra trong ProceduralGame các ngày 1, 4, 7, 10 khi mô phỏng tạm dừng. Thử trả lời ngay, chờ đọc lâu, đổi lựa chọn giữa các phe, tắt âm cảnh báo và thoát cảnh. Đối chiếu tên clip, trạng thái phát và số AudioSource trong Unity Profiler mục Audio. Chưa đo chi phí CPU hoặc bộ nhớ trên Player. Xem [luồng ra mắt](../Conquest/FourRivals-Arrivals.md).
+
+Đã kiểm tra Play Mode qua Unity MCP, đặt CurrentDay lên 10 sau lời chào đầu và luân phiên hai lựa chọn. Cả bốn giọng chào phát khi timeScale bằng 0, dừng khi chờ trả lời, rồi phát đúng bốn clip War. Sau cảnh cuối, nguồn giọng dừng và timeScale về 1. Phép thử kiểm trạng thái phát, chưa đánh giá cảm nhận âm thanh bằng tai.
+
 ## Cây kỹ năng và sổ quái
 
 ### Tách âm thanh khi mở Technology tree

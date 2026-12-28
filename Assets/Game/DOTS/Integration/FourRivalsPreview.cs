@@ -26,6 +26,8 @@ public sealed class FourRivalsPreview : MonoBehaviour
         [Min(0)] public int TributeGold;
         [TextArea] public string Declaration;
         [TextArea] public string ArrivalGreeting;
+        public AudioClip GreetingVoice, WarVoice;
+        [Range(.8f, 1.6f)] public float ChatterPitch = 1.25f;
         [Header("Campaign supply")]
         public string RegionalSupply;
         [Min(1)] public int SupplyHealth;
