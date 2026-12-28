@@ -20,6 +20,7 @@ public class WaveProgressUI : MonoBehaviour
     [SerializeField] private float m_IconHorizontalPadding = 8f;
 
     [SerializeField] TMP_Text m_CountdownLabel;
+    [SerializeField] TMP_Text m_CampaignDayLabel;
     [SerializeField] Image m_ThreatIcon;
     [SerializeField] Image m_PhaseTrack;
     Material m_PhaseMaterial;
@@ -62,6 +63,15 @@ public class WaveProgressUI : MonoBehaviour
         }
         m_WaveManager = waves;
         m_Clock = clock;
+        if (m_CampaignDayLabel != null)
+        {
+            m_CampaignDayLabel.gameObject.SetActive(waves.Campaign && clock != null);
+            if (m_CampaignDayLabel.gameObject.activeSelf)
+            {
+                clock.OnDayChanged += RefreshCampaignDay;
+                RefreshCampaignDay(clock.CurrentDay);
+            }
+        }
         ConfigurePhaseTrack();
         m_WaveManager.OnWaveScheduleChanged += RebuildWaveIcons;
         m_WaveManager.OnWaveStarted += HandleWaveStarted;
@@ -71,6 +81,8 @@ public class WaveProgressUI : MonoBehaviour
 
     void OnDestroy()
     {
+        if (m_Clock != null && m_CampaignDayLabel != null)
+            m_Clock.OnDayChanged -= RefreshCampaignDay;
         if (m_PhaseMaterial != null) Destroy(m_PhaseMaterial);
         if (m_WaveManager != null)
         {
@@ -100,10 +112,13 @@ public class WaveProgressUI : MonoBehaviour
 
         if (CompactStyle)
         {
-            bool hasUpcomingWave = m_WaveManager.HasUpcomingWave;
+            bool campaignClock = m_WaveManager.Campaign && showsClock;
+            bool hasUpcomingWave = !campaignClock && m_WaveManager.HasUpcomingWave;
             float seconds = hasUpcomingWave ? m_WaveManager.SecondsUntilNextWave : 0f;
             // After the last wave starts, the next milestone is dawn.
-            if (!hasUpcomingWave && m_Clock != null && m_Clock.Definition != null && m_Clock.CurrentPhase == DayNightPhase.Night)
+            if (campaignClock)
+                seconds = m_Clock.GetCurrentPhaseDuration() - m_Clock.SavePhaseElapsed;
+            else if (!hasUpcomingWave && m_Clock != null && m_Clock.Definition != null && m_Clock.CurrentPhase == DayNightPhase.Night)
                 seconds = m_Clock.Definition.NightDuration - m_Clock.SavePhaseElapsed;
             m_ThreatIcon.enabled = hasUpcomingWave;
             if (showsClock)
@@ -125,6 +140,8 @@ public class WaveProgressUI : MonoBehaviour
         if (m_FillImage != null) m_FillImage.fillAmount = shouldShow ? m_WaveManager.NightProgress : 0f;
         RefreshIconPopStates();
     }
+
+    void RefreshCampaignDay(int day) => m_CampaignDayLabel.text = $"Day {day}";
 
     void ConfigurePhaseTrack()
     {

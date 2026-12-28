@@ -34,6 +34,7 @@ public static class FourRivalsCampaignProbe
             Check(Find<ProceduralMapAuthoring>().GeneratedMap.Seed == seed, "Unexpected generated seed.");
             Check(waves.CaptureSaveState().RivalCampaign && waves.CampCount == 4 && waves.CaptureSaveState().RivalHostileMask == 1,
                 "Expected four camps and only Wildfang hostile on Day 1.");
+            CheckDayLabel(1);
             Check(Find<SwarmGameBridge>().Gameplay.StrongholdSupplyProtected, "The stronghold shrine should protect its core.");
             Check(waves.CaptureSaveState().RivalSupplies.Length == 4, "Each rival needs its own budget.");
             foreach (int visual in new[] { 11, 12, 18, 10 })
@@ -45,8 +46,10 @@ public static class FourRivalsCampaignProbe
                 var advance = typeof(DayNightCycleManager).GetMethod("AdvanceToNextPhase", BindingFlags.Instance | BindingFlags.NonPublic);
                 while (clock.CurrentDay < 7) advance.Invoke(clock, null);
                 Check(waves.CaptureSaveState().RivalHostileMask == 7, "Reedhaven did not declare on Day 7.");
+                CheckDayLabel(7);
                 while (clock.CurrentDay < 10) advance.Invoke(clock, null);
                 Check(waves.CaptureSaveState().RivalHostileMask == 15, "Ashen Crown did not declare on Day 10.");
+                CheckDayLabel(10);
             }
             for (int i = 0; i < order.Length; i++)
             {
@@ -89,12 +92,14 @@ public static class FourRivalsCampaignProbe
                 Check(capture.RequestCapture(1), "Campaign capture was rejected.");
                 await Until(() => !capture.IsPending && !capture.IsCapturing, "Campaign capture");
                 Check(capture.LastSnapshot?.Wave.RivalCampaign == true, capture.LastError ?? "Campaign flag missing.");
+                int savedDay = capture.LastSnapshot.Clock.Day;
                 var bytes = new SaveCodec(capture.Catalog).Encode(capture.LastSnapshot);
                 Check(capture.RequestLoad(bytes), capture.LastError ?? "Campaign load was rejected.");
                 await Until(() => root == null && Find<GameSceneCompositionRoot>()?.IsReady == true, "Restore");
                 waves = Find<EnemyWaveManager>();
                 Check(MatchLoadBootstrap.LastLoadSucceeded && waves.CampCount == 4 && waves.RemainingCamps == 3,
                     MatchLoadBootstrap.LastError ?? "Loaded campaign lost its mode or remaining camp count.");
+                CheckDayLabel(savedDay);
                 Check(waves.CaptureSaveState().RivalJournal.Count(entry => entry.Kind == 5 && entry.RivalId == order[0]) == 1,
                     "The first conquest disappeared from the journal or replayed after restore.");
                 Check(Find<SwarmGameBridge>().Gameplay.RegionalChoice(id) == 2, "Regional reward did not survive loading.");
@@ -110,6 +115,14 @@ public static class FourRivalsCampaignProbe
             suppress.SetValue(null, previous);
             seedOverride.SetValue(null, previousSeed);
         }
+    }
+
+    static void CheckDayLabel(int day)
+    {
+        var clockView = Find<WaveProgressUI>();
+        var label = clockView.GetComponentsInChildren<TMPro.TMP_Text>()
+            .SingleOrDefault(text => text.gameObject.name == "Campaign Day");
+        Check(label != null && label.text == $"Day {day}", $"Visible campaign clock should read Day {day}.");
     }
 
     static Entity CampObject(SwarmSimulationSystem swarm, int id, OutpostOrder order)

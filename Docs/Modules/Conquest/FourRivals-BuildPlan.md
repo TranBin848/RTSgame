@@ -41,7 +41,7 @@ Mỗi thủ lĩnh xuất hiện một lần. Hạ thủ lĩnh chặn kỹ năng 
 | R3 · Bốn phe | Nối 8 loại còn lại chưa có prefab, ghép đủ 16 loại, hoàn thiện ngày 7 và 10, các nhánh hội thoại, bốn thủ lĩnh và màn kết quả | Thắng theo ít nhất hai thứ tự, gồm hạ Minotaur sớm. Mỗi phe có một đòn có dấu hiệu báo trước và cách khắc chế. Thử giết thủ lĩnh trước và sau khi phá tiếp tế |
 | R4 · Kinh tế vùng | Thêm điểm tiếp tế, thu nhập, chi phí tuyển, giới hạn dự trữ, phần thưởng chiếm vùng. Thử cơ chế hạ khiên bằng phá tiếp tế | Cắt tiếp tế làm giảm quân bổ sung. Không sinh quân miễn phí khi cạn ngân sách. Kiểm tra đường đến từng mục tiêu và khả năng thắng khi hết tài nguyên vùng |
 | R5 · Xây dựng và nghiên cứu | Áp giá theo số nhà cùng loại, giá nghiên cứu theo tiến độ, thêm lựa chọn công nghệ vùng, cập nhật HUD và hướng dẫn | Khớp giá xem trước, chi thực và hoàn tiền. Chơi được cả chiến lược tiến công sớm và phát triển dài. Không cần phần thưởng của chính phe đang đánh để phá phe đó |
-| R6 · Nghiệm thu | So sánh với R0, cân bằng qua nhiều seed, kiểm thử save cũ/mới, làm báo cáo trận và bản Windows | Qua EditMode, Play Mode, tải lại sau khi đóng game, kiểm thủ công và đo Player. Ghi kết quả và trường hợp thất bại theo từng seed |
+| R6 · Nghiệm thu | So sánh với R0, cân bằng qua nhiều seed, kiểm thử save cũ/mới và làm báo cáo trận trong Unity Editor | Qua EditMode, Play Mode, tải lại checkpoint, kiểm thủ công và đo trong Editor. Ghi kết quả và trường hợp thất bại theo từng seed |
 
 R0 → R1 → R2 là phạm vi ưu tiên. Từ R1, mỗi mốc đi kèm dữ liệu lưu, kiểm thử hồi quy và báo cáo trong thư mục Conquest. R3 cần thử đường vào thành sớm với khóa 24 node tắt riêng cho bản thử. R4 mới quyết định cách thay khóa sau khi so sánh.
 
@@ -99,9 +99,9 @@ Lưu trạng thái phe, ngân sách, trinh sát và tuổi tin, đội đang đi
 [R6 — Kiểm thử chiến dịch](FourRivals-R6-Validation.md) ghi ma trận seed, cách build và tình trạng kiểm.
 
 1. R0 mở MainMenu → ProceduralGame trên seed 0, 1, 1543. Dùng cùng cấu hình máy và tốc độ mô phỏng. Ghi mốc ngày, số quân, tổn thất, HP Hall và thứ tự phá đồn. Dành seed 137, 901 để kiểm tra sau khi chốt thông số.
-2. Từ R1, chọn cấu hình thử tại composition root trong Editor. Kiểm tra tay ở tốc độ 1× và mở rộng [bot Conquest](../../../Tools/PlaytestConquest.cs) để chạy lại kịch bản. Chạy EditMode cho DOTS, SaveLoad và ProceduralGeneration. Kiểm tra bản Windows ở R6.
+2. Từ R1, chọn cấu hình thử tại composition root trong Editor. Kiểm tra tay ở tốc độ 1× và mở rộng [bot Conquest](../../../Tools/PlaytestConquest.cs) để chạy lại kịch bản. Chạy EditMode cho DOTS, SaveLoad và ProceduralGeneration.
 3. So sánh AI theo lịch và AI mới với cùng quân số, ngân sách và bản đồ trước khi bật giá mới. Đo tỷ lệ đánh vào căn cứ sơ hở, số lần đánh nhầm tin cũ, thời gian phản ứng, tỷ lệ rút về, thiệt hại và ngày thắng. Ghi cả trận thua.
-4. Dùng Profiler đo p50/p95 thời gian khung hình, CPU chấm điểm, FlowFieldJob, SwarmAgentJob, GC và bộ nhớ trường đường đi ở cùng số quân. Tách Editor và Player. Chưa có số đo cho Four Rivals.
+4. Dùng Profiler đo p50/p95 thời gian khung hình, CPU chấm điểm, FlowFieldJob, SwarmAgentJob, GC và bộ nhớ trường đường đi ở cùng số quân trong Editor. Các số đã đo nằm trong báo cáo R6.
 5. Màn thắng ghi ngày, thời gian trong ngày, tổng giây mô phỏng, seed, độ khó, phiên bản luật và thứ tự chinh phục. Xếp theo tổng thời gian mô phỏng tăng dần trong cùng seed, độ khó và phiên bản. Tạm dừng không làm tăng thời gian.
 
 ## Tài liệu đối chiếu

@@ -264,7 +264,7 @@ public class DayNightCycleManager : MonoBehaviour
         }
     }
 
-    float GetCurrentPhaseDuration()
+    internal float GetCurrentPhaseDuration()
     {
         if (m_Definition == null)
         {
