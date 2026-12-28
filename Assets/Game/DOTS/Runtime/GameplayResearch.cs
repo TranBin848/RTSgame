@@ -68,6 +68,24 @@ namespace RTS.DOTS
         ResearchDefinition[] m_ResearchCatalog;
         bool m_ResearchConfigured;
         bool m_ConquestResearch;
+        bool m_CampaignPricing;
+        public bool UsesCampaignPricing => m_CampaignPricing;
+        public int RegionalChoices { get; private set; }
+        public int RegionalChoice(int id) => (RegionalChoices >> ((id - 1) * 2)) & 3;
+        public void RestoreRegionalChoices(int choices)
+        {
+            RequireSnapshotMutable();
+            RegionalChoices = choices;
+        }
+        public void ChooseRegionalReward(int id, int choice)
+        {
+            RequireSnapshotMutable();
+            if (!UsesCampaignPricing || IsMatchOver || id < 1 || id > 4 || choice is not (1 or 2) || RegionalChoice(id) != 0) return;
+            RegionalChoices |= choice << ((id - 1) * 2);
+        }
+        public float RegionalBuildFactor => RegionalChoice(1) == 2 ? .9f : 1f;
+        public float RegionalConstructionSpeed => RegionalChoice(3) == 2 ? 1.15f : 1f;
+        public float RegionalWoodFactor => RegionalChoice(1) == 1 ? 1.15f : 1f;
         bool m_StrongholdShield;
         public bool StrongholdSupplyProtected { get; set; }
         ulong m_CombinedResearchMask;
@@ -75,10 +93,11 @@ namespace RTS.DOTS
             ? new ConquestResearchProgress(Research.UnlockMask, m_CombinedResearchMask, m_StrongholdShield, StrongholdSupplyProtected) : default;
         public bool CanUseArchery => !m_ResearchConfigured || IsTechnologyUnlocked("military_archery");
         public bool CanUseTowers => !m_ResearchConfigured || IsTechnologyUnlocked("expansion_tower");
-        public float ResearchSpeed => m_ConquestResearch ? 1f + .25f * math.clamp(OutpostCount - RemainingOutposts, 0, 3) : 1f;
-        public float CargoMultiplier => Modifier("economy_cargo", 0);
-        public float TrainingMultiplier => Modifier("military_training", 1);
-        public float TowerMultiplier => Modifier("expansion_fortify", 2);
+        public float ResearchSpeed => (m_ConquestResearch ? 1f + .25f * math.clamp(OutpostCount - RemainingOutposts, 0, 3) : 1f)
+            * (RegionalChoice(4) == 2 ? 1.2f : 1f);
+        public float CargoMultiplier => Modifier("economy_cargo", 0) * (RegionalChoice(3) == 1 ? 1.15f : 1f);
+        public float TrainingMultiplier => Modifier("military_training", 1) * (RegionalChoice(2) == 1 ? .85f : 1f);
+        public float TowerMultiplier => Modifier("expansion_fortify", 2) * (RegionalChoice(2) == 2 ? 1.2f : 1f);
         float Modifier(string id, int kind)
         {
             if (!IsTechnologyUnlocked(id)) return 1;
@@ -95,7 +114,8 @@ namespace RTS.DOTS
             definition.Id = EconomyToolsId;
             ConfigureResearchCatalog(new[] { definition });
         }
-        public void ConfigureResearchCatalog(ResearchDefinition[] definitions, bool conquest = false, bool strongholdShield = true)
+        public void ConfigureResearchCatalog(ResearchDefinition[] definitions, bool conquest = false, bool strongholdShield = true,
+            bool campaignPricing = false)
         { RequireSnapshotMutable();
             ValidateResearchCatalog(definitions);
             Dependency.Complete();
@@ -103,6 +123,8 @@ namespace RTS.DOTS
             m_LastMask = 0; m_Effects = 0;
             m_ResearchCatalog = (ResearchDefinition[])definitions.Clone();
             m_ConquestResearch = conquest;
+            m_CampaignPricing = campaignPricing;
+            RegionalChoices = 0;
             m_StrongholdShield = strongholdShield;
             StrongholdSupplyProtected = false;
             m_CombinedResearchMask = 0;
@@ -133,7 +155,7 @@ namespace RTS.DOTS
             }
             m_ResearchDefinition = m_ResearchCatalog[FindTechnology(EconomyToolsId)]; m_ResearchConfigured = true;
         }
-        static int ConquestResearchCost(int price, int percent) => (int)(((long)price * percent + 99) / 100);
+        static int ConquestResearchCost(int price, int percent) => (int)Math.Min(int.MaxValue, ((long)price * percent + 99) / 100);
         public static void ValidateResearchCatalog(ResearchDefinition[] definitions)
         {
             if (definitions == null || definitions.Length == 0 || definitions.Length > 64)
@@ -200,7 +222,18 @@ namespace RTS.DOTS
         {
             int index = FindTechnology(id);
             if (index < 0) throw new ArgumentException("Unknown technology ID.", nameof(id));
-            return m_ResearchCatalog[index];
+            return ResearchQuote(index);
+        }
+        ResearchDefinition ResearchQuote(int index)
+        {
+            var definition = m_ResearchCatalog[index];
+            if (!m_CampaignPricing || (Research.UnlockMask & (1UL << index)) != 0) return definition;
+            int percent = 100 + 10 * math.min(6, math.countbits(Research.UnlockMask) / 5);
+            if (RegionalChoice(4) == 1) percent = (percent * 90 + 99) / 100;
+            definition.Wood = ConquestResearchCost(definition.Wood, percent);
+            definition.Gold = ConquestResearchCost(definition.Gold, percent);
+            definition.Meat = ConquestResearchCost(definition.Meat, percent);
+            return definition;
         }
         public bool IsTechnologyUnlocked(string id)
         {
@@ -220,7 +253,7 @@ namespace RTS.DOTS
             var state = Research;
             if (state.Active != 0) return ResearchResult.Busy;
             if (IsTechnologyUnlocked(id)) return ResearchResult.AlreadyUnlocked;
-            var wallet = Wallet; var cost = m_ResearchCatalog[technology];
+            var wallet = Wallet; var cost = ResearchQuote(technology);
             if (!string.IsNullOrEmpty(cost.Prerequisite) && !IsTechnologyUnlocked(cost.Prerequisite)) return ResearchResult.MissingPrerequisite;
             if (cost.Combined && (!IsTechnologyUnlocked(cost.SecondPrerequisite) || HasCombinedTechnology())) return ResearchResult.MissingPrerequisite;
             if (wallet.Wood < cost.Wood || wallet.Gold < cost.Gold || wallet.Meat < cost.Meat)

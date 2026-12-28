@@ -181,7 +181,7 @@ namespace RTS.DOTS
             {
                 var profile = candidate;
                 if (profile.ResourceType != resourceType || actor.State != profile.State || actor.Task != profile.Task) continue;
-                float woodMultiplier = Research.Unlocked != 0 ? m_ResearchDefinition.WoodMultiplier : 1;
+                float woodMultiplier = (Research.Unlocked != 0 ? m_ResearchDefinition.WoodMultiplier : 1) * RegionalWoodFactor;
                 using var trees = Upgrades.Has(Evolution.GiantAxe) && node.Type == 0
                     ? m_Resources.ToEntityArray(Allocator.Temp) : default;
                 var extra = GameplayEconomyJob.HarvestBonus(Upgrades, worker.Node, ref node, ref profile,
@@ -455,7 +455,8 @@ namespace RTS.DOTS
                 Meals = IsTechnologyUnlocked("combo_rations"), LateShift = IsTechnologyUnlocked("economy_dusk"),
                 Profiles = GetBufferLookup<GatheringProfileData>(true), Requests = GetBufferLookup<TrainingRequest>(),
                 Events = m_Events, Wallet = WalletEntity, DeltaTime = dt, Walkable = m_Walkable, Origin = m_Origin, CellSize = m_CellSize, Size = m_Size,
-                WoodMultiplier = Research.Unlocked != 0 ? m_ResearchDefinition.WoodMultiplier : 1, CargoMultiplier = CargoMultiplier,
+                WoodMultiplier = (Research.Unlocked != 0 ? m_ResearchDefinition.WoodMultiplier : 1) * RegionalWoodFactor,
+                CargoMultiplier = CargoMultiplier, ConstructionSpeed = RegionalConstructionSpeed,
                 GatherOnImpact = GatherOnImpact
             }.Schedule(Dependency);
             Dependency.Complete();

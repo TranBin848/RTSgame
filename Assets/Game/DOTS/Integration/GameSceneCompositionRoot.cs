@@ -171,7 +171,8 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         if (m_Bridge == null) m_Bridge = gameObject.AddComponent<SwarmGameBridge>();
         m_Bridge.Initialize(world, m_Game, m_Map, m_Fog, m_DayNight);
         m_Bridge.Simulation.Paused = true;
-        m_Bridge.Gameplay.ConfigureResearchCatalog(researchData, m_Conquest, strongholdShield: !m_Waves.Campaign);
+        m_Bridge.Gameplay.ConfigureResearchCatalog(researchData, m_Conquest, strongholdShield: !m_Waves.Campaign,
+            campaignPricing: m_Waves.Campaign);
         if (m_Match == null) throw new InvalidOperationException("Match session is required.");
         m_Match.Initialize(m_Bridge.Gameplay, m_DayNight, m_Game, showObjective: m_ShowObjective);
         Research = new ResearchService(m_Bridge);

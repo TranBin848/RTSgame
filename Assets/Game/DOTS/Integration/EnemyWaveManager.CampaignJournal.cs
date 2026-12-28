@@ -2,12 +2,32 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using RTS.SaveLoad;
+using UnityEngine;
 
 public partial class EnemyWaveManager
 {
     enum CampaignEvent { DeclaredWar = 1, TributeOffered, TributePaid, TributeRefused, Conquered, LastStand }
     readonly List<RivalJournalSaveData> m_CampaignJournal = new();
     bool m_LastRivalAnnounced;
+
+    internal int PendingRegionalReward
+    {
+        get
+        {
+            if (!Campaign || m_Camps == null) return 0;
+            foreach (var camp in m_Camps)
+                if (IsLost(camp.Core) && m_Bridge.Gameplay.RegionalChoice(camp.Id) == 0) return camp.Id;
+            return 0;
+        }
+    }
+
+    internal Sprite RegionalPortrait(int id) => Preview.GetRival(id).Leader.UnitIcon;
+
+    internal void ChooseRegionalReward(int id, bool second)
+    {
+        if (RivalMatchActive && !TributePending && id > 0 && id == PendingRegionalReward)
+            m_Bridge.Gameplay.ChooseRegionalReward(id, second ? 2 : 1);
+    }
 
     void RecordCampaignEvent(int rival, CampaignEvent kind)
     {

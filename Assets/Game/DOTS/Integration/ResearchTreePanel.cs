@@ -185,10 +185,11 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
         m_TooltipCosts.gameObject.SetActive(revealed);
         m_Duration.text = revealed ? $"{node.Definition.Duration / m_Research.Speed:0.#} sec" : "";
         if (!revealed) return;
-        UpdateResources(m_Cost, node.Definition.Wood, node.Definition.Gold, node.Definition.Meat);
-        m_Cost[0].color = m_Game.Wood >= node.Definition.Wood ? Blue : Shortfall;
-        m_Cost[1].color = m_Game.Gold >= node.Definition.Gold ? Blue : Shortfall;
-        m_Cost[2].color = m_Game.Meat >= node.Definition.Meat ? Blue : Shortfall;
+        var quote = m_Research.GetDefinition(node.Id);
+        UpdateResources(m_Cost, quote.Wood, quote.Gold, quote.Meat);
+        m_Cost[0].color = m_Game.Wood >= quote.Wood ? Blue : Shortfall;
+        m_Cost[1].color = m_Game.Gold >= quote.Gold ? Blue : Shortfall;
+        m_Cost[2].color = m_Game.Meat >= quote.Meat ? Blue : Shortfall;
     }
     public ResearchResult ResearchSelected()
     {
@@ -261,7 +262,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
                     : $"Shield: {ConquestResearchProgress.StrongholdTechnologies} incl. 1 synergy"
                 : "Stronghold exposed")
             : $"{count} / {m_Nodes.Count} technologies researched";
-        bool selectedDone = m_Research.IsUnlocked(m_Selected.Id), path = Prerequisite(m_Selected), enough = Affordable(m_Selected.Definition);
+        bool selectedDone = m_Research.IsUnlocked(m_Selected.Id), path = Prerequisite(m_Selected), enough = Affordable(m_Research.GetDefinition(m_Selected.Id));
         bool selectedActive = active == m_Selected.Id;
         if (conquest.Enabled && (selectedDone || path))
             m_Duration.text = $"{m_Selected.Definition.Duration / m_Research.Speed:0.#} sec";

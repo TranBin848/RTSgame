@@ -13,6 +13,7 @@ public class PlacementProcess
     private readonly TilemapManager m_Map;
     private readonly FogOfWarManager m_Fog;
     private readonly int m_Radius;
+    private readonly GameManager m_Game;
     private readonly Tile[,] m_MarkerTiles = new Tile[2, 3];
     private Dictionary<Vector3Int, Tile> m_Visible;
     private Dictionary<Vector3Int, Tile> m_Next;
@@ -28,15 +29,16 @@ public class PlacementProcess
     public BuildActionSo BuildAction { get; }
     public Vector3 PreviewPosition => m_Anchor;
     public bool PreviewAreaValid { get; private set; }
-    public int GoldCost => BuildAction.GoldCost;
-    public int WoodCost => BuildAction.WoodCost;
+    public int GoldCost => m_Game != null ? m_Game.QuoteConstruction(BuildAction).Gold : BuildAction.GoldCost;
+    public int WoodCost => m_Game != null ? m_Game.QuoteConstruction(BuildAction).Wood : BuildAction.WoodCost;
 
     public PlacementProcess(BuildActionSo buildAction, TilemapManager map, Vector3 initialPosition,
-        FogOfWarManager fog = null, int radius = 5)
+        FogOfWarManager fog = null, int radius = 5, GameManager game = null)
     {
         BuildAction = buildAction;
         m_Map = map;
         m_Fog = fog;
+        m_Game = game;
         m_Radius = Mathf.Clamp(radius, 2, 8);
         m_Anchor = SnapToGrid(initialPosition);
         int diameter = m_Radius * 2 + 1;

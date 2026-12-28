@@ -13,6 +13,7 @@ public sealed class SharedActionBar : MonoBehaviour
     [SerializeField] float m_ResourceSpacing = 64;
 
     GameManager m_Game;
+    internal (int Gold, int Wood) QuoteConstruction(BuildActionSo action) => m_Game.QuoteConstruction(action);
     SharedCommandButton[] m_Commands;
     TMP_Text[] m_Amounts;
     SharedCommandButton m_Hovered, m_Pinned;

@@ -137,7 +137,11 @@ public partial class EnemyWaveManager
                 }
             }
         }
-        if (Campaign) InitializeSupplies(restoring ? MatchLoadBootstrap.Pending.Wave.RivalSupplies : null);
+        if (Campaign)
+        {
+            InitializeSupplies(restoring ? MatchLoadBootstrap.Pending.Wave.RivalSupplies : null);
+            m_Bridge.Gameplay.RestoreRegionalChoices(restoring ? MatchLoadBootstrap.Pending.Wave.RivalRewardChoices : 0);
+        }
         foreach (var camp in m_Camps)
         {
             homes[camp.Id - 1] = camp.Home;

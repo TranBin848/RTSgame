@@ -33,8 +33,10 @@ public sealed class SharedCommandButton : MonoBehaviour, IPointerEnterHandler, I
     public ActionSO Action => m_Action;
     public KeyCode Key => m_Key;
     internal ProductionBuilding Producer { get; set; }
-    internal int Gold => (m_Action as IResourceCostAction)?.GoldCost ?? 0;
-    internal int Wood => (m_Action as IResourceCostAction)?.WoodCost ?? 0;
+    internal int Gold => m_Action is BuildActionSo build && m_Bar != null
+        ? m_Bar.QuoteConstruction(build).Gold : (m_Action as IResourceCostAction)?.GoldCost ?? 0;
+    internal int Wood => m_Action is BuildActionSo build && m_Bar != null
+        ? m_Bar.QuoteConstruction(build).Wood : (m_Action as IResourceCostAction)?.WoodCost ?? 0;
     internal int Meat => (m_Action as IResourceCostAction)?.MeatCost ?? 0;
 
     internal void Bind(SharedActionBar bar)

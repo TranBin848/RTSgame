@@ -400,6 +400,24 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
                 return true;
         return false;
     }
+
+    public (int Gold, int Wood) QuoteConstruction(BuildActionSo action)
+    {
+        if (m_Bridge?.Gameplay?.UsesCampaignPricing != true) return (action.GoldCost, action.WoodCost);
+        string definition = action.StructureUnitPrefab.GetComponent<SaveDefinitionTag>()?.DefinitionId;
+        int count = 0;
+        foreach (var structure in m_PlayerStructures)
+        {
+            if (!structure || !structure.isActiveAndEnabled || structure.CurrentState == UnitState.Dead
+                || structure.CurrentHealth <= 0) continue;
+            if (definition != null && structure.GetComponent<SaveDefinitionTag>()?.DefinitionId == definition) count++;
+        }
+        double factor = System.Math.Pow(action.StructureUnitPrefab is TowerUnit ? 1.5 : 1.35, count)
+            * m_Bridge.Gameplay.RegionalBuildFactor;
+        int Price(int cost) => cost == 0 ? 0 : (int)System.Math.Min(int.MaxValue,
+            System.Math.Round(cost * factor, System.MidpointRounding.AwayFromZero));
+        return (Price(action.GoldCost), Price(action.WoodCost));
+    }
     public Unit FindClosetUnit(Vector3 originPosition, float maxDistance, bool isPlayer)
     {
         List<Unit> units = isPlayer ? m_PlayerUnits : m_EnemyUnits;
@@ -476,7 +494,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
     }
 
     public bool CanBuild(BuildActionSo action) => !IsMatchOver && action != null && action.StructureUnitPrefab != null
-        && !IsConstructionBusy(action)
+        && (m_Bridge?.Gameplay?.UsesCampaignPricing == true || !IsConstructionBusy(action))
         && (m_Bridge == null || m_Bridge.CanUsePrefab(action.StructureUnitPrefab.gameObject));
     public bool CanTrainArchers => !IsMatchOver && (m_Bridge == null || m_Bridge.Gameplay.CanUseArchery);
     public void StartBuildProcess(BuildActionSo buildAction)
@@ -495,7 +513,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         var tilemapManager = m_Map;
         Vector3 startPosition = ActiveUnit != null ? ActiveUnit.transform.position + Vector3.right : Vector3.zero;
         m_PlacementProcess = new PlacementProcess(buildAction, tilemapManager, startPosition,
-            m_FogOfWarManager, m_PlacementGridRadius);
+            m_FogOfWarManager, m_PlacementGridRadius, this);
         m_PlacementProcess.ShowPlacementOutline();
     }
     void DetectClick(Vector2 inputPosition)
@@ -1065,7 +1083,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
             return;
         }
 
-        if (!TryDeductResources(m_PlacementProcess.GoldCost, m_PlacementProcess.WoodCost))
+        if (!TryStartConstruction(m_PlacementProcess.BuildAction, buildPosition, worker))
         {
             CrownAudio.Play("Deny");
             m_PlacementProcess.Shake();
@@ -1075,15 +1093,19 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
 
         m_PlacementProcess.CleanUp();
         CrownAudio.Play("Stake");
-        new BuildingProcess(
-            m_PlacementProcess.BuildAction,
-            buildPosition,
-            worker,
-            this,
-            m_Bridge
-        );
-
         m_PlacementProcess = null;
+    }
+
+    internal bool TryStartConstruction(BuildActionSo action, Vector3 position, WorkerUnit worker)
+    {
+        if (!CanBuild(action) || !worker || worker.CurrentState == UnitState.Dead
+            || worker.gameObject.scene != gameObject.scene
+            || m_Bridge != null && !m_Bridge.Gameplay.TryGetWorker(worker.DotsEntity, out _)) return false;
+        var quote = QuoteConstruction(action);
+        if (Gold < quote.Gold || Wood < quote.Wood) return false;
+        new BuildingProcess(action, position, worker, this, m_Bridge);
+        AddResources(-quote.Gold, -quote.Wood, 0);
+        return true;
     }
     bool TryDeductResources(int goldCost, int woodCost)
     {

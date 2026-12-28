@@ -8,7 +8,7 @@ namespace RTS.SaveLoad
 {
     public static class SaveValidator
     {
-        public const int SchemaVersion = 11, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
+        public const int SchemaVersion = 12, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
         public const int MaxFileBytes = 64 * 1024 * 1024;
         internal static void Require(bool condition, string message)
         { if (!condition) throw new SaveValidationException(message); }
@@ -60,6 +60,9 @@ namespace RTS.SaveLoad
             Require(save.Wave != null && save.Wave.OutpostCount is 0 or 2 or 4, "Invalid outpost count.");
             var wave = save.Wave;
             Require(!wave.RivalCampaign || wave.OutpostCount == 4 && save.Map.Regions.Length == 5, "Invalid rival campaign layout.");
+            Require(wave.RivalRewardChoices >= 0 && wave.RivalRewardChoices <= 255
+                && (wave.RivalRewardChoices & (wave.RivalRewardChoices >> 1) & 0x55) == 0
+                && (wave.RivalCampaign || wave.RivalRewardChoices == 0), "Invalid regional rewards.");
             bool rivalPreview = save.Map.Regions.Length == 5 && (wave.OutpostCount == 2 || wave.RivalCampaign);
             int possibleRivals = (1 << wave.OutpostCount) - 1;
             Require(wave.RivalHostileMask >= 0 && (wave.RivalHostileMask & ~possibleRivals) == 0
@@ -192,6 +195,9 @@ namespace RTS.SaveLoad
                             "Ambush soldier has no active mission.");
                         ambushUnits[e.OutpostId] = count + 1;
                     }
+                    if (e.Order == 1 && obj.Body.Health > 0)
+                        Require((wave.RivalRewardChoices & (3 << ((e.OutpostId - 1) * 2))) == 0,
+                            "Reward claimed before conquest.");
                     Require(e.Chill >= 0 && e.Chill <= 1.5f && e.PullTime >= 0 && e.PullTime <= 1.5f && e.CollapseDamage >= 0
                         && e.State >= 0 && e.State <= 3 && e.Speed >= 0 && e.AttackRange > 0 && e.DetectionRange > 0
                         && e.AttackInterval > 0 && e.AttackDelay >= 0 && e.Windup >= -1 && e.Damage >= 0

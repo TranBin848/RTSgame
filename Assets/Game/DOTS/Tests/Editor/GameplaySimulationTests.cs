@@ -1125,6 +1125,31 @@ namespace RTS.DOTS.Tests
         }
 
         [Test]
+        public void CampaignResearchQuotesAndChargesTheSameProgressivePrice()
+        {
+            var definitions = new ResearchDefinition[6];
+            string[] ids = { "economy_tools", "economy_cargo", "military_archery", "military_training", "expansion_tower", "expansion_fortify" };
+            for (int i = 0; i < definitions.Length; i++)
+                definitions[i] = new ResearchDefinition
+                { Id = ids[i], Wood = i == 5 ? 100 : 0, Duration = .01f, WoodMultiplier = 1 };
+            m_Gameplay.ConfigureResearchCatalog(definitions, campaignPricing: true);
+            var hall = Building(new float2(15));
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.That(m_Gameplay.StartResearch(definitions[i].Id, hall), Is.EqualTo(ResearchResult.Started));
+                Tick(3);
+            }
+            Assert.That(m_Gameplay.GetResearchDefinition(ids[5]).Wood, Is.EqualTo(110));
+            m_Gameplay.ChooseRegionalReward(4, 1);
+            m_Gameplay.ChooseRegionalReward(4, 2);
+            Assert.That(m_Gameplay.RegionalChoice(4), Is.EqualTo(1));
+            Assert.That(m_Gameplay.GetResearchDefinition(ids[5]).Wood, Is.EqualTo(99));
+            m_Gameplay.AddResources(99, 0, 0);
+            Assert.That(m_Gameplay.StartResearch(ids[5], hall), Is.EqualTo(ResearchResult.Started));
+            Assert.That(m_Gameplay.Wallet.Wood, Is.Zero);
+        }
+
+        [Test]
         public void ConquestCanResearchHaulRoadsWithWoodWhenGoldIsExhausted()
         {
             m_Gameplay.ConfigureResearchCatalog(new[]

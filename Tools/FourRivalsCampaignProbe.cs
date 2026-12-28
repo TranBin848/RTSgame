@@ -74,6 +74,11 @@ public static class FourRivalsCampaignProbe
                 await Until(() => waves.RemainingCamps == remaining, "Core defeat");
                 if (i != 0) continue;
 
+                var choose = typeof(EnemyWaveManager).GetMethod("ChooseRegionalReward", BindingFlags.Instance | BindingFlags.NonPublic);
+                choose.Invoke(waves, new object[] { id, true });
+                choose.Invoke(waves, new object[] { id, false });
+                Check(Find<SwarmGameBridge>().Gameplay.RegionalChoice(id) == 2, "Regional choice was lost or changed by a second click.");
+
                 Time.timeScale = 0;
                 var capture = root.SaveCapture;
                 Check(capture.RequestCapture(1), "Campaign capture was rejected.");
@@ -87,6 +92,7 @@ public static class FourRivalsCampaignProbe
                     MatchLoadBootstrap.LastError ?? "Loaded campaign lost its mode or remaining camp count.");
                 Check(waves.CaptureSaveState().RivalJournal.Count(entry => entry.Kind == 5 && entry.RivalId == order[0]) == 1,
                     "The first conquest disappeared from the journal or replayed after restore.");
+                Check(Find<SwarmGameBridge>().Gameplay.RegionalChoice(id) == 2, "Regional reward did not survive loading.");
             }
             await Until(() => Find<SwarmGameBridge>().Gameplay.Outcome == MatchOutcome.Victory, "Victory");
             var journal = waves.CaptureSaveState().RivalJournal;

@@ -29,6 +29,7 @@ namespace RTS.DOTS
         public float DeltaTime;
         public float WoodMultiplier;
         public float CargoMultiplier;
+        public float ConstructionSpeed;
         public Evolution Effects;
         [ReadOnly] public NativeArray<Entity> Trees;
         public bool GatherOnImpact;
@@ -242,7 +243,7 @@ namespace RTS.DOTS
                     if (Alive(build.Worker) && WorkerData.HasComponent(build.Worker)
                         && WorkerData[build.Worker].Structure == entity && Actors[build.Worker].State == GameplayState.Building)
                     {
-                        build.Elapsed += DeltaTime;
+                        build.Elapsed += DeltaTime * math.max(1, ConstructionSpeed);
                         if (build.Middle == 0 && build.Elapsed >= build.Duration * 0.5f)
                         { build.Middle = 1; Events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.ConstructionMiddle, Entity = entity, RequestId = build.RequestId }); }
                         if (build.Elapsed >= build.Duration)
