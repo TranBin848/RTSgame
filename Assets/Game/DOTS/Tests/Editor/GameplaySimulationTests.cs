@@ -910,9 +910,13 @@ namespace RTS.DOTS.Tests
             Assert.That(math.distance(EM.GetComponentData<CombatBody>(worker).Position, workPosition), Is.LessThan(.1f));
         }
 
-        [Test] public void WorkerLeavesNewBlockerAndKeepsPlayerOrder()
+        [TestCase(GameplayKind.Worker)]
+        [TestCase(GameplayKind.Soldier)]
+        [TestCase(GameplayKind.Archer)]
+        [TestCase(GameplayKind.Monk)]
+        public void MobileUnitLeavesNewBlockerAndKeepsPlayerOrder(GameplayKind kind)
         {
-            var worker = Actor(GameplayKind.Worker, new float2(10.5f));
+            var worker = Actor(kind, new float2(10.5f));
             var map = new byte[32 * 32]; System.Array.Fill(map, (byte)1);
             map[10 * 32 + 10] = 0;
             Configure(map);

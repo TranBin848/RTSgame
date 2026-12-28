@@ -105,3 +105,21 @@ Biến thể gần lõi ở seed 1543 ghi phát đầu vào hoàng hôn ngày 8.
 [Seed 1, gần lính gác](Evidence/SheepAndEarlySiege-1.txt) · [Seed 1, gần lõi](Evidence/SheepAndCoreSiege-1.txt) · [Seed 1543, gần lính gác](Evidence/SheepAndEarlySiege-1543.txt) · [Seed 1543, gần lõi](Evidence/SheepAndCoreSiege-1543.txt)
 
 Thử thêm seed 1 với `firstTowerHoldDay=8` và `preferCoreSite=true`. Móng đặt ngày 7, tháp chưa hoàn thành và chưa bắn. Tới bình minh ngày 24 còn một đồn và mở 43/50 node. Bot không phải giao lại việc vì worker kẹt trong lượt này. [Log](Evidence/SheepAndCoreSiege-1-hold8.txt)
+
+## Chẩn đoán Tower seed 1
+
+Ở lượt cũ gần lõi, số đồn sống giảm từ bốn xuống ba ở đầu ngày 7, trước khi Tower ở (-14 / 47) báo hoàn thành. Lượt dựng ở (-16 / 42) hoàn thành sớm hơn khi đồn còn sống, nhưng log cũ chưa đo khoảng cách tới từng địch. Lượt kiểm tra giữ đội hộ tống sát lõi đặt móng ngày 5 rồi thắng đêm 15 với 27 node khi Tower vẫn đang xây. [Log giữ đội tại đồn](Evidence/TowerSeed1-HoldCore.txt)
+
+Kịch bản `siegeApproach` ghi các ô địch xuất kích đi qua ban đêm cách đồn 5–15 đơn vị, rồi chọn vị trí xây đã khám phá trên tuyến đó khi có hộ tống. Khi Tower hoàn thành, log ghi đồn còn sống hay đã mất, khoảng cách từ tháp tới collider địch gần nhất và số địch trong tầm. Seed 1 ở (-11 / 42) xây xong ban ngày ngày 6 khi lõi còn sống. Địch gần nhất cách 4,15 so với tầm 2, nên tháp chưa có mục tiêu. Đến đêm 6 có địch đi vào tầm và Tower bắn hai lần. Lượt đó còn một đồn và 43 node lúc dừng đêm 23. [Log tuyến tiếp cận](Evidence/TowerSeed1-Approach.txt)
+
+Đây là thay đổi kịch bản thử nghiệm trong `Tools/PlaytestConquest.cs`. Tầm, sát thương và bộ chọn mục tiêu của Tower dùng cấu hình hiện hành. Chưa đo hiệu năng riêng của kịch bản.
+
+Lượt tiếp theo dùng thêm `closeRally=true` để kiểm tra đường đi tới điểm tập kết cạnh đồn cuối. Tower vẫn bắn hai lần, nhưng ở bình minh ngày 24 cả 17 quân đang có lệnh tiến quân đều không đạt `SwarmMath.Fits` tại chỗ đứng. `GameplayActorJobs.cs` trước đó chỉ áp dụng thoát ô chặn cho worker đang di chuyển và cừu. Mở rộng nhánh đó cho đơn vị có lệnh đi và tốc độ dương. Khi gặp ô chặn, dùng `GameplayMath.NearestWalkable` tìm tâm ô hợp lệ gần nhất, giữ đích lệnh và tính lại đường. Bài `MobileUnitLeavesNewBlockerAndKeepsPlayerOrder` chạy chung tình huống cho Worker, Warrior, Archer và Monk. Chưa đo chi phí CPU riêng. [Log quân kẹt](Evidence/TowerSeed1-BlockedArmy.txt)
+
+Sau khi sửa, seed 1 xây Tower ngày 4, hoàn thành ngày 5 và bắn hai lần từ đêm 5. Trận kết thúc Victory lúc bắt đầu hoàng hôn ngày 16, mở 27/50 node. Khiên đồn cuối hạ vào hoàng hôn ngày 14. [Lượt thắng có Tower bắn](Evidence/TowerSeed1-MobileRecovery.txt)
+
+Tower được dùng chủ yếu để bảo vệ Town Hall. Kịch bản `homeDefense=true` lấy hướng tiến của địch từ các ô chúng đi qua vào ban đêm, dò chỗ dựng tháp cách nhà khoảng 4–8 đơn vị và giữ quân trong căn cứ cho tới phát đầu hoặc hết ngày 6. Qua mốc đó, quân tiếp tục tiến công các đồn. Lượt seed 1 dựng Tower ở lối nam (-13 / -11) vào ngày 4. Khi xây xong, địch gần nhất cách 37,18 đơn vị so với tầm 2. Tháp ghi 0 phát trong lượt này. Khi dừng ở bình minh ngày 24, Town Hall còn nguyên 1.200 HP, đã mở 43/50 node và còn một đồn. [Log phòng thủ seed 1](Evidence/TowerSeed1-HomeDefense.txt)
+
+Lượt phòng thủ seed 0 ở phần trên đã ghi nhận Tower bắn 25 lần. Bài `TowerDropsOutOfRangeTargetAndHitsEnemyInRange` kiểm tra tháp bỏ mục tiêu ngoài tầm và bắn trúng mục tiêu gần. Các phép thử tách khả năng tự động phòng thủ khỏi việc một vị trí xây cụ thể có địch đi qua.
+
+Ở biến thể sau, bot chọn công nghệ thời gian ngắn khi đã có node kết hợp và khiên còn bật. Điểm tập kết đồn cuối cách lõi khoảng sáu đơn vị. Lượt tự chọn tuyến thắng lúc 11,2 giây ban ngày ngày 15 với 26/50 node. Khi Tower hoàn thành, lõi đồn đó đã mất và địch gần nhất cách 5,33. Lượt có `siegeSiteX=-11`, `siegeSiteY=35` thắng lúc 34,2 giây ban ngày ngày 15 với 27/50 node. Bot chuyển sang đồn thứ hai trước khi đặt tháp ở điểm chỉ định vì điểm đó vẫn phải qua kiểm tra đặt móng, khám phá và hộ tống. Tower dựng ở (-58 / -2), địch gần nhất cách 5,13 khi xây xong. Hai lượt thắng trước đêm 15 ghi 0 phát Tower. [Log tự chọn tuyến](Evidence/TowerSeed1-Day15.txt) · [Log chỉ định vị trí](Evidence/TowerSeed1-PinnedSite.txt)
