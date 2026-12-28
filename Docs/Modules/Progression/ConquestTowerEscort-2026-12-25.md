@@ -82,3 +82,7 @@ Không có lượt nào trong bảng cuối ghi nhận worker có lệnh đi và
 Ảnh lúc Tower ở seed 0 bắn lần đầu cho thấy camera lộ một dải xanh ngoài biên fog. Camera trong `Assets/Scenes/ProceduralGame.unity` chuyển màu nền từ xanh sang đen để khớp fog ở rìa bản đồ. Có thể kiểm tra bằng cách đưa camera tới vị trí Tower (-64 / -4).
 
 [Seed 0](Evidence/ConquestQA-0-final.txt) · [Seed 1](Evidence/ConquestQA-1-final.txt) · [Seed 1543](Evidence/ConquestQA-1543-final-segment.txt) · [Lượt chạy nối](Evidence/ConquestQA-1543-resume.txt)
+
+Lượt thắng sau cùng của seed 1543 dùng `siegeTower=true`, `closeRally=false` và sát cánh tiến công đến hết trận. Thắng lúc 5,5 giây ban ngày ngày 13, 26/50 node và Town Hall 1.200 HP. Tower có hai lượt giao dân, chưa xây xong. Bot đổi việc một lần khi săn cừu và không ghi nhận đứng yên với lệnh đi. [Log](Evidence/ConquestQA-1543-victory-final.txt)
+
+Unity MCP xác nhận Camera có màu nền RGBA (0, 0, 0, 1) sau khi nạp lại scene. GameplaySimulationTests và SwarmSimulationTests đạt 175/175, gồm bài mới `WorkerReachesValidDestinationWhenItsCellCenterIsBlocked`.
