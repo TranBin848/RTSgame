@@ -102,7 +102,7 @@ public sealed class GameplaySilhouetteShadows : MonoBehaviour
             float margin = m_Settings.MaximumLength + 2;
             if (Mathf.Abs(foot.y - m_Camera.transform.position.y) > m_Camera.orthographicSize + margin
                 || Mathf.Abs(foot.x - m_Camera.transform.position.x) > m_Camera.orthographicSize * m_Camera.aspect + margin) continue;
-            if (!Visible(foot) || source.Opacity <= .01f || source.Texture == null) continue;
+            if ((!source.CinematicReveal && !Visible(foot)) || source.Opacity <= .01f || source.Texture == null) continue;
             accepted++; if (i < monoCount) MonoCasters++; else NativeCasters++;
             if (SunStrength > .001f) { Add(source, default, false, SunStrength); SunShadows++; }
             int points = 0;
@@ -180,7 +180,8 @@ public sealed class GameplaySilhouetteShadows : MonoBehaviour
             b.Vertices.Add(inverse.MultiplyPoint3x4(new Vector3(world.x, world.y, -.8f)));
             b.Uv.Add(new Vector2(source.UV.x + side * source.UV.z, source.UV.y + t * source.UV.w));
             b.Lamps.Add(point ? lamp : Vector4.zero);
-            b.Colors.Add(new Color(1, 1, 1, Mathf.Clamp01(strength * source.Opacity)));
+            // Red holds the per-caster reveal flag even when other sprites share this batch.
+            b.Colors.Add(new Color(source.CinematicReveal ? 1 : 0, 1, 1, Mathf.Clamp01(strength * source.Opacity)));
         }
         for (int row = 0; row < rows; row++)
         {

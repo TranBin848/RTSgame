@@ -84,6 +84,7 @@ public sealed class WorldDepthPresentation : MonoBehaviour
             frame.Foot = r.transform.InverseTransformPoint(foot); frame.LocalToWorld = r.transform.localToWorldMatrix;
             frame.Flip = new Vector2(r.flipX ? -1 : 1, r.flipY ? -1 : 1); frame.Opacity = r.color.a;
             r.GetPropertyBlock(m_ShadowProperties); frame.Shake = m_ShadowProperties.GetFloat("_HitShake");
+            frame.CinematicReveal = m_ShadowProperties.GetFloat("_CinematicCampSprite") > .5f;
             Vector4 exitOffset = m_ShadowProperties.GetVector("_SpawnExitOffset");
             frame.LocalToWorld = Matrix4x4.Translate(new Vector3(exitOffset.x, exitOffset.y, 0)) * frame.LocalToWorld;
             float productionScale = m_ShadowProperties.GetFloat("_ProductionScale");

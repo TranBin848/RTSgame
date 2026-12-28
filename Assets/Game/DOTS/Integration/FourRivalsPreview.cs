@@ -8,6 +8,9 @@ public sealed class FourRivalsPreview : MonoBehaviour
     internal sealed class Rival
     {
         public string Name;
+        [Header("Camp buildings")]
+        public Sprite Keep, LeftWing, RightWing, SupplyBuilding;
+        [Header("Garrison")]
         [Min(1)] public int CoreHealth;
         [Min(0)] public int Guards;
         [Min(1)] public int BaseRaid;
@@ -58,6 +61,8 @@ public sealed class FourRivalsPreview : MonoBehaviour
 
         foreach (var rival in configuration.m_Rivals)
         {
+            if (campaign && rival != null && (!rival.Keep || !rival.LeftWing || !rival.RightWing || !rival.SupplyBuilding))
+                throw new InvalidOperationException($"Missing camp building sprites for {rival.Name}.");
             if (rival == null || string.IsNullOrWhiteSpace(rival.Name) || rival.CoreHealth < 1
                 || rival.Guards < 0 || rival.BaseRaid < 1
                 || rival.EntryDay < 1 || rival.TributeGold < 0 || string.IsNullOrWhiteSpace(rival.Declaration)

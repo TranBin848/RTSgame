@@ -10,6 +10,8 @@
 
 [Màn ra mắt và chiến thuật của Four Rivals](Modules/Conquest/FourRivals-Arrivals.md) — lia camera tới đồn, đối thoại và cách các phe chia quân khi mất tiếp tế.
 
+[Công trình và bóng đổ của bốn phe](Modules/Conquest/FourRivals-CampArt.md) — cấu hình sprite, điểm neo và kiểm tra sương mù trong cảnh ra mắt.
+
 [Nhịp nghiên cứu trong Conquest](Modules/Progression/ConquestResearchBalance.md) — giá nghiên cứu, các cấp công thành và điều kiện phá khiên thành trì.
 
 [Thử Tower trong 15 đêm Conquest](Modules/Progression/ConquestTowerTrial-2026-12-25.md) — kết quả theo seed và số lần Tower khai hỏa.

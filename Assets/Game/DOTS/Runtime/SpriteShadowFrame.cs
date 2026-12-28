@@ -10,5 +10,6 @@ namespace RTS.DOTS
         public Vector2 Min, Size, Foot, Flip;
         public Matrix4x4 LocalToWorld;
         public float HeightOffset, Shake, Opacity;
+        public bool CinematicReveal;
     }
 }

@@ -84,12 +84,15 @@ public partial class EnemyWaveManager
         var map = m_Generator.GeneratedMap;
         var homes = new float2[CampCount];
         m_Camps = new Camp[homes.Length];
-        if (!atlas) throw new InvalidOperationException("Missing outpost sprite atlas.");
-        int half = atlas.width / 2;
-        Sprite Slice(int x, int y, float width, float pivot) => Sprite.Create(atlas,
-            new Rect(x * half, y * half, half, half), new Vector2(.5f, pivot), half / width, 0, SpriteMeshType.FullRect);
-        m_CampArt = new[] { Slice(0, 1, 3.05f, .37f), Slice(0, 0, 2.35f, .24f),
-            Slice(1, 1, 2.65f, .25f), Slice(1, 0, 1.65f, .32f) };
+        if (!Campaign)
+        {
+            if (!atlas) throw new InvalidOperationException("Missing outpost sprite atlas.");
+            int half = atlas.width / 2;
+            Sprite Slice(int x, int y, float width, float pivot) => Sprite.Create(atlas,
+                new Rect(x * half, y * half, half, half), new Vector2(.5f, pivot), half / width, 0, SpriteMeshType.FullRect);
+            m_CampArt = new[] { Slice(0, 1, 3.05f, .37f), Slice(0, 0, 2.35f, .24f),
+                Slice(1, 1, 2.65f, .25f), Slice(1, 0, 1.65f, .32f) };
+        }
         for (int id = 1; id <= homes.Length; id++)
         {
             var region = map.Layout.Regions[id];
@@ -148,7 +151,10 @@ public partial class EnemyWaveManager
             camp.WasAlive = Swarm.TryGetBody(camp.Core, out _);
             camp.Announced = restoring && fog.IsWorldPositionExplored((Vector2)camp.Home);
             OutpostSpotted |= camp.Announced && camp.WasAlive;
-            CreateCampView(camp, m_CampArt[0]);
+            var rival = camp.Rival;
+            CreateCampView(camp, Campaign
+                ? new[] { rival.Keep, rival.LeftWing, rival.RightWing, rival.SupplyBuilding }
+                : m_CampArt);
             depth.RegisterOutpost(camp.Tower);
             foreach (var station in camp.Stations) depth.RegisterOutpost(station);
             Enrich(camp, camp.Id == 1 || camp.Id == 3 ? 0 : 1);
@@ -410,7 +416,7 @@ public partial class EnemyWaveManager
                 bool show = m_CampFog.IsWorldPositionVisible(station.transform.position);
                 if (station.enabled != show) station.enabled = show;
                 bool intact = active && (!Campaign || station != camp.Stations[2] || !IsLost(camp.Supply));
-                if (show) station.color = intact ? Weathered : new Color(.55f, .5f, .48f);
+                if (show) station.color = intact ? CampTint : new Color(.55f, .5f, .48f);
             }
             if (camp.Tower.gameObject.activeSelf != visible) camp.Tower.gameObject.SetActive(visible);
             if (visible)
@@ -456,27 +462,28 @@ public partial class EnemyWaveManager
         }
     }
 
-    static readonly Color Weathered = new(.78f, .79f, .73f);
+    Color CampTint => Campaign ? Color.white : new Color(.78f, .79f, .73f);
     static readonly Color CampHealthColor = new(1, .22f, .12f);
     static readonly Color StrongholdShieldColor = new(.34f, .78f, 1);
     Sprite[] m_CampArt;
     Sprite m_Bar;
-    void CreateCampView(Camp camp, Sprite sprite)
+    void CreateCampView(Camp camp, Sprite[] art)
     {
+        var sprite = art[0];
         if (m_Bar == null) m_Bar = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), new Vector2(0, .5f), 1);
         var tower = camp.Tower = new GameObject(camp.Rival?.Name ?? $"Ruined Keep {camp.Id}").AddComponent<SpriteRenderer>();
         tower.transform.SetParent(transform, false);
         tower.transform.position = (Vector2)camp.Home;
         tower.sprite = sprite;
-        tower.color = Weathered;
+        tower.color = CampTint;
         string[] labels = { "Barracks tent", "Training yard", "Camp kitchen" };
         for (int j = 0; j < camp.Stations.Length; j++)
         {
-            var prop = camp.Stations[j] = new GameObject(labels[j]).AddComponent<SpriteRenderer>();
+            var prop = camp.Stations[j] = new GameObject(Campaign ? art[j + 1].name : labels[j]).AddComponent<SpriteRenderer>();
             prop.transform.SetParent(transform, false);
             prop.transform.position = (Vector2)(camp.Home + CampLayout.Station(j));
-            prop.sprite = m_CampArt[j + 1];
-            prop.color = Weathered;
+            prop.sprite = art[j + 1];
+            prop.color = CampTint;
         }
         if (Campaign)
         {

@@ -25,7 +25,7 @@ Shader "RTS/Lighting/GameplaySilhouetteShadow"
     float2 ground=(i.world-_GroundBounds.xy)/max(_GroundBounds.zw,.001);
     clip(min(min(ground.x,ground.y),min(1-ground.x,1-ground.y)));
     clip(SAMPLE_TEXTURE2D(_GroundTex,sampler_GroundTex,ground).r-.5);
-    if(_FogEnabled>.5){float2 uv=(i.world-_FogBounds.xy)/max(_FogBounds.zw,.001);clip(min(min(uv.x,uv.y),min(1-uv.x,1-uv.y)));clip(SAMPLE_TEXTURE2D(_FogTex,sampler_FogTex,uv).r-.9);}
+    if(_FogEnabled>.5 && i.color.r<.5){float2 uv=(i.world-_FogBounds.xy)/max(_FogBounds.zw,.001);clip(min(min(uv.x,uv.y),min(1-uv.x,1-uv.y)));clip(SAMPLE_TEXTURE2D(_FogTex,sampler_FogTex,uv).r-.9);}
     float falloff=i.lamp.z>0?1-smoothstep(i.lamp.z*.65,i.lamp.z,distance(i.world,i.lamp.xy)):1;
     return half4(_Color.rgb,_Color.a*i.color.a*falloff);
    }
