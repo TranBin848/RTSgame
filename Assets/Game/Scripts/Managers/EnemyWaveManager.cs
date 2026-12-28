@@ -62,6 +62,7 @@ public partial class EnemyWaveManager : MonoBehaviour
         TributeOfferedDay = m_TributeOfferedDay, TruceUntilDay = (Swarm.ProvokedOutpostMask & TributeRivalBit) != 0 ? 0 : m_TruceUntilDay,
         RivalScouting = CaptureScouting(),
         RivalAmbushes = CaptureAmbushes(),
+        RivalCampaign = Campaign,
         SpawnTimer = m_SpawnTimer, DelayTimer = m_WaveDelayTimer, WaveIndex = m_CurrentWaveIndex,
         SpawnedInWave = m_SpawnedInCurrentWave, StartedWaveCount = m_StartedWaveCount,
         FailedSpawnAttempts = FailedSpawnAttempts, FallbackSpawnCount = FallbackSpawnCount, WaveSeed = TacticalPlan != null ? TacticalPlan.WaveSeed : 0

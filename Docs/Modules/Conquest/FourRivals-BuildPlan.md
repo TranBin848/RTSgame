@@ -77,7 +77,7 @@ Sau khi toán đánh úp xuất phát, thử đưa quân về, phục kích đo�
 
 ## Tích hợp và lưu trận
 
-[Đội hình R3](FourRivals-R3-Roster.md) ghi thông số và cách tái tạo các prefab bổ sung.
+[Đội hình R3](FourRivals-R3-Roster.md) ghi thông số và cách tái tạo các prefab bổ sung. [Chiến dịch bốn vùng](FourRivals-R3-Campaign.md) nối đội hình với ngoại giao, thắng trận và lưu trận.
 
 | Nơi đối chiếu | Thay đổi dự kiến |
 |---|---|

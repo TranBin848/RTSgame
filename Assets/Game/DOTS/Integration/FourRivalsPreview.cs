@@ -25,6 +25,7 @@ public sealed class FourRivalsPreview : MonoBehaviour
     }
 
     internal const int RivalCount = 2;
+    internal const int CampaignCount = 4;
     internal const int RegionCount = 5;
     const string ResourcePath = "FourRivalsPreview";
 
@@ -36,12 +37,15 @@ public sealed class FourRivalsPreview : MonoBehaviour
     internal static bool IsPreviewLayout(int regionCount, int outpostCount) =>
         regionCount == RegionCount && outpostCount == RivalCount;
 
-    internal static FourRivalsPreview Load()
+    internal int Count => m_Rivals.Length;
+
+    internal static FourRivalsPreview Load(bool campaign = false)
     {
-        var prefab = Resources.Load<GameObject>(ResourcePath);
+        var prefab = Resources.Load<GameObject>(campaign ? "FourRivalsCampaign" : ResourcePath);
         var configuration = prefab ? prefab.GetComponent<FourRivalsPreview>() : null;
-        if (!configuration || configuration.m_Rivals == null || configuration.m_Rivals.Length != RivalCount)
-            throw new InvalidOperationException("Four Rivals preview requires an ordered two-rival prefab.");
+        int expected = campaign ? CampaignCount : RivalCount;
+        if (!configuration || configuration.m_Rivals == null || configuration.m_Rivals.Length != expected)
+            throw new InvalidOperationException($"Four Rivals requires an ordered {expected}-rival prefab.");
 
         foreach (var rival in configuration.m_Rivals)
         {

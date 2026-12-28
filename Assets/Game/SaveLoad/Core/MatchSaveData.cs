@@ -185,6 +185,7 @@ namespace RTS.SaveLoad
         public int RivalHostileMask, TributeOfferedDay, TruceUntilDay;
         public RivalScoutSaveData[] RivalScouting = Array.Empty<RivalScoutSaveData>();
         public RivalAmbushSaveData[] RivalAmbushes = Array.Empty<RivalAmbushSaveData>();
+        public bool RivalCampaign;
     }
     [Serializable] public struct RivalAmbushSaveData
     {

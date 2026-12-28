@@ -8,7 +8,7 @@ namespace RTS.SaveLoad
 {
     public static class SaveValidator
     {
-        public const int SchemaVersion = 8, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
+        public const int SchemaVersion = 9, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
         public const int MaxFileBytes = 64 * 1024 * 1024;
         internal static void Require(bool condition, string message)
         { if (!condition) throw new SaveValidationException(message); }
@@ -59,8 +59,11 @@ namespace RTS.SaveLoad
             }
             Require(save.Wave != null && save.Wave.OutpostCount is 0 or 2 or 4, "Invalid outpost count.");
             var wave = save.Wave;
-            bool rivalPreview = wave.OutpostCount == 2 && save.Map.Regions.Length == 5;
-            Require(wave.RivalHostileMask is >= 0 and <= 3 && wave.TributeOfferedDay >= 0 && wave.TruceUntilDay >= 0
+            Require(!wave.RivalCampaign || wave.OutpostCount == 4 && save.Map.Regions.Length == 5, "Invalid rival campaign layout.");
+            bool rivalPreview = save.Map.Regions.Length == 5 && (wave.OutpostCount == 2 || wave.RivalCampaign);
+            int possibleRivals = (1 << wave.OutpostCount) - 1;
+            Require(wave.RivalHostileMask >= 0 && (wave.RivalHostileMask & ~possibleRivals) == 0
+                && wave.TributeOfferedDay >= 0 && wave.TruceUntilDay >= 0
                 && (wave.TruceUntilDay == 0 || wave.TributeOfferedDay > 0 && (wave.RivalHostileMask & 2) == 0
                     && wave.TruceUntilDay - 1 == wave.TributeOfferedDay)
                 && (rivalPreview || (wave.RivalHostileMask | wave.TributeOfferedDay | wave.TruceUntilDay) == 0),

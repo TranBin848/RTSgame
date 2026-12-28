@@ -46,14 +46,16 @@ namespace RTS.DOTS
         public readonly bool Enabled;
         public readonly int Completed;
         public readonly bool HasCombination;
+        readonly bool m_StrongholdShield;
         public int Rank => math.min(RankCount, Completed / TechnologiesPerRank);
-        public bool StrongholdProtected => Enabled && (Completed < StrongholdTechnologies || !HasCombination);
+        public bool StrongholdProtected => Enabled && m_StrongholdShield && (Completed < StrongholdTechnologies || !HasCombination);
 
-        internal ConquestResearchProgress(ulong completed, ulong combinations)
+        internal ConquestResearchProgress(ulong completed, ulong combinations, bool strongholdShield)
         {
             Enabled = true;
             Completed = math.countbits(completed);
             HasCombination = (completed & combinations) != 0;
+            m_StrongholdShield = strongholdShield;
         }
     }
 
@@ -64,9 +66,10 @@ namespace RTS.DOTS
         ResearchDefinition[] m_ResearchCatalog;
         bool m_ResearchConfigured;
         bool m_ConquestResearch;
+        bool m_StrongholdShield;
         ulong m_CombinedResearchMask;
         public ConquestResearchProgress ConquestResearch => m_ResearchConfigured && m_ConquestResearch
-            ? new ConquestResearchProgress(Research.UnlockMask, m_CombinedResearchMask) : default;
+            ? new ConquestResearchProgress(Research.UnlockMask, m_CombinedResearchMask, m_StrongholdShield) : default;
         public bool CanUseArchery => !m_ResearchConfigured || IsTechnologyUnlocked("military_archery");
         public bool CanUseTowers => !m_ResearchConfigured || IsTechnologyUnlocked("expansion_tower");
         public float ResearchSpeed => m_ConquestResearch ? 1f + .25f * math.clamp(OutpostCount - RemainingOutposts, 0, 3) : 1f;
@@ -89,7 +92,7 @@ namespace RTS.DOTS
             definition.Id = EconomyToolsId;
             ConfigureResearchCatalog(new[] { definition });
         }
-        public void ConfigureResearchCatalog(ResearchDefinition[] definitions, bool conquest = false)
+        public void ConfigureResearchCatalog(ResearchDefinition[] definitions, bool conquest = false, bool strongholdShield = true)
         { RequireSnapshotMutable();
             ValidateResearchCatalog(definitions);
             Dependency.Complete();
@@ -97,6 +100,7 @@ namespace RTS.DOTS
             m_LastMask = 0; m_Effects = 0;
             m_ResearchCatalog = (ResearchDefinition[])definitions.Clone();
             m_ConquestResearch = conquest;
+            m_StrongholdShield = strongholdShield;
             m_CombinedResearchMask = 0;
             for (int i = 0; i < m_ResearchCatalog.Length; i++)
             {

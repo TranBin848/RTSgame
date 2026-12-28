@@ -44,6 +44,8 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
     [SerializeField] bool m_SurvivalMode;
     [Tooltip("Start the two-rival playtest on the Four Frontiers map.")]
     [SerializeField] bool m_FourRivalsPreview;
+    [Tooltip("Start the four-rival campaign on the Four Frontiers map.")]
+    [SerializeField] bool m_FourRivalsCampaign;
     internal bool UsesSurvivalRules => m_SurvivalMode;
     bool m_Conquest;
     public bool IsInitialized { get; private set; }
@@ -145,14 +147,16 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         if (m_Conquest)
         {
             int regions = m_Generator.GeneratedMap.Layout.Regions.Length;
-            bool preview = MatchLoadBootstrap.IsLoading
+            bool campaign = MatchLoadBootstrap.IsLoading ? MatchLoadBootstrap.Pending.Wave.RivalCampaign : m_FourRivalsCampaign;
+            bool preview = campaign || (MatchLoadBootstrap.IsLoading
                 ? FourRivalsPreview.IsPreviewLayout(regions, MatchLoadBootstrap.Pending.Wave.OutpostCount)
-                : m_FourRivalsPreview;
+                : m_FourRivalsPreview);
             if (preview)
             {
                 if (regions != FourRivalsPreview.RegionCount)
                     throw new InvalidOperationException("The Four Rivals preview needs the Four Frontiers map.");
-                m_Waves.Preview = FourRivalsPreview.Load();
+                m_Waves.Campaign = campaign;
+                m_Waves.Preview = FourRivalsPreview.Load(campaign);
             }
             if (!MatchLoadBootstrap.IsLoading) m_Generator.PrepareOutpostResources();
             m_DayNight.UseConquestClock();
@@ -167,7 +171,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         if (m_Bridge == null) m_Bridge = gameObject.AddComponent<SwarmGameBridge>();
         m_Bridge.Initialize(world, m_Game, m_Map, m_Fog, m_DayNight);
         m_Bridge.Simulation.Paused = true;
-        m_Bridge.Gameplay.ConfigureResearchCatalog(researchData, m_Conquest);
+        m_Bridge.Gameplay.ConfigureResearchCatalog(researchData, m_Conquest, strongholdShield: !m_Waves.Campaign);
         if (m_Match == null) throw new InvalidOperationException("Match session is required.");
         m_Match.Initialize(m_Bridge.Gameplay, m_DayNight, m_Game, showObjective: m_ShowObjective);
         Research = new ResearchService(m_Bridge);

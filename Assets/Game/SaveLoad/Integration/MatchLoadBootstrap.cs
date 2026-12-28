@@ -135,7 +135,7 @@ public static class MatchLoadBootstrap
             bool preview = FourRivalsPreview.IsPreviewLayout(regions, wave.OutpostCount);
             if ((!preview && wave.OutpostCount != regions - 1) || wave.WaveIndex != 0 || wave.StartedWaveCount != 0)
                 throw new SaveValidationException("Invalid conquest layout or cursor.");
-            if (preview) FourRivalsPreview.Load();
+            if (preview || wave.RivalCampaign) FourRivalsPreview.Load(wave.RivalCampaign);
         }
         else if (scheduleDay == 0)
         {

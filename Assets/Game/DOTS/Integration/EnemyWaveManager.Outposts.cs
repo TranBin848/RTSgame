@@ -26,6 +26,7 @@ public partial class EnemyWaveManager
 
     public bool Conquest { get; internal set; }
     internal FourRivalsPreview Preview { get; set; }
+    internal bool Campaign { get; set; }
     Camp[] m_Camps;
     readonly List<ResourceNodeBase> m_RichNodes = new();
     int m_RichSeen;
@@ -35,7 +36,7 @@ public partial class EnemyWaveManager
     FogOfWarManager m_CampFog;
     SwarmSimulationSystem Swarm => m_Bridge.Simulation;
     EntityManager Entities => Swarm.EntityManager;
-    public int CampCount => Preview ? FourRivalsPreview.RivalCount : m_Generator.GeneratedMap.Layout.Regions.Length - 1;
+    public int CampCount => Preview ? Preview.Count : m_Generator.GeneratedMap.Layout.Regions.Length - 1;
     public int RemainingCamps => m_Bridge.Gameplay.RemainingOutposts;
     public bool TryCamp(int index, out Vector3 position)
     {
@@ -369,8 +370,12 @@ public partial class EnemyWaveManager
             if (checkVisibility) DiscoverVisibleTroops(camp);
             bool active = Swarm.TryGetBody(camp.Core, out var body);
             if (active) alive++;
-            else if (camp.WasAlive && m_CampFog.IsWorldPositionVisible((Vector2)camp.Home)
-                && CrownAudio.InView((Vector2)camp.Home, out _)) fallen = (Vector2)camp.Home;
+            else if (camp.WasAlive)
+            {
+                if (Campaign) WithdrawDefeatedRival(camp);
+                if (m_CampFog.IsWorldPositionVisible((Vector2)camp.Home)
+                    && CrownAudio.InView((Vector2)camp.Home, out _)) fallen = (Vector2)camp.Home;
+            }
             camp.WasAlive = active;
             bool visible = active && m_CampFog.IsWorldPositionVisible((Vector2)camp.Home);
             if (visible && checkVisibility && !camp.Announced && Time.time >= m_NextNotice
@@ -406,6 +411,25 @@ public partial class EnemyWaveManager
             CrownAudio.World(node.ResourceType == ResourceType.Wood ? "RichGrove" : "RichVein", node.DotsCenter, .19f);
             m_NextNotice = Time.time + 1.2f;
             break;
+        }
+    }
+
+    void WithdrawDefeatedRival(Camp camp)
+    {
+        var away = math.normalizesafe(camp.Home - Swarm.Goal, new float2(1, 0));
+        foreach (var entity in camp.Troops)
+        {
+            if (!Swarm.TryGetBody(entity, out var body)) continue;
+            var agent = Entities.GetComponentData<SwarmAgent>(entity);
+            agent.Order = OutpostOrder.Guard;
+            agent.State = SwarmState.Retreating;
+            agent.StateTimer = 0;
+            agent.Target = Entity.Null;
+            agent.Windup = -1;
+            agent.RetreatGoal = body.Position + away * 24;
+            body.Targetable = 0;
+            Entities.SetComponentData(entity, body);
+            Entities.SetComponentData(entity, agent);
         }
     }
 
