@@ -4,6 +4,8 @@
 
 [Chinh phạt đồn địch](Modules/Conquest/Architecture.md) — trận mới, quân đồn trú, xuất kích ban đêm, tài nguyên quý và checkpoint v4.
 
+[Kế hoạch Four Rivals](Modules/Conquest/FourRivals-BuildPlan.md) — bản đề xuất cho chiến dịch bốn phe, trinh sát, phản công, kinh tế và tiến độ theo ngày.
+
 [Nhịp nghiên cứu trong Conquest](Modules/Progression/ConquestResearchBalance.md) — giá nghiên cứu, các cấp công thành và điều kiện phá khiên thành trì.
 
 [Thử Tower trong 15 đêm Conquest](Modules/Progression/ConquestTowerTrial-2026-12-25.md) — kết quả theo seed và số lần Tower khai hỏa.
