@@ -34,6 +34,16 @@ Cả ba lượt phá đủ bốn đồn, mở Army of Giants và giữ Town Hall
 
 [Seed 0](Evidence/ConquestTowerEscort-0.txt) · [Seed 1](Evidence/ConquestTowerEscort-1.txt) · [Seed 1543](Evidence/ConquestTowerEscort-1543.txt)
 
+## Kiểm tra giao diện tiếng Anh và khai thác
+
+Trước đây Monk nằm giữa hai nút đỏ, màn kết quả trộn hai ngôn ngữ và mục tiêu phụ vẫn mô tả sinh tồn trong Conquest. Trong `Assets/Game/Prefabs/UI/SharedActionBar.prefab`, đổi thứ tự con của Production để HorizontalLayoutGroup xếp Worker F, Archer Q, Warrior E, Monk G, Lancer R. Giữ nguyên liên kết lệnh, phím và màu. Khi chưa có công trình tương ứng, nút vẫn ẩn. [Ảnh đêm 5](Evidence/TrainingEnglish.png).
+
+MainMenu, DefeatPanel, GameManager, SharedActionBar, ExpansionHud, ExpansionCommandService, DawnReportPresentation và MatchReportService dùng tiếng Anh cho nội dung người chơi thấy. Trong `Assets/Game/DOTS/Integration/MatchSession.cs`, Victory lấy ngày và pha từ DayNightCycleManager, số node đã mở từ ConquestResearch.Completed và tổng số từ GameplayResearch.TechnologyCount. E10ReleaseValidation kiểm tra chuỗi mới. SaveContentCatalog giữ hai mã nội dung v4 trước thay đổi. Không đổi giá hoặc điều kiện mở node.
+
+Trước đây ResourceNodeBase.Hit gọi Animator.SetTrigger cả khi controller của vàng thiếu Hit. Trong `Assets/Game/Scripts/Resources/ResourceNodeBase.cs`, kiểm tra tên và kiểu Trigger khi gặp controller mới, lưu kết quả cho các lần sau và vẫn chạy SpriteHitFlash. Kiểm tra bằng cách cho dân lấy vàng và gỗ rồi so số lần xuất hiện của `Parameter 'Hit' does not exist` trong Editor.log trước và sau trận. Chưa đo chi phí CPU hoặc FPS.
+
+Chạy Tools/PlaytestConquest.cs qua Unity MCP trong ProceduralGame với seed 0, limit 19, seconds 264 và chụp Game View ngày 2, đêm 5, ngày 10. [Log](Evidence/EnglishUI-0.txt) và [màn thắng](Evidence/VictoryEnglish.png) ghi nhận ngày 15 sau 4,4 giây ban ngày, 4 đồn bị phá, 29/50 node, Town Hall còn 1200 HP. Bot chưa đặt móng Tower nên không đo được khả năng bắn. Số cảnh báo Hit giữ nguyên 1200 từ đầu tới cuối trận. Đây là một lượt kiểm tra giao diện, chưa kiểm tra lại việc nạp save cũ.
+
 ## Kiểm tra lấy phát bắn đầu
 
 Chạy thêm seed 0 với `letTowerLead=true`, `limit=8`, `seconds=165`. Bot giữ quân ở rìa đồn đầu hoặc cho đánh các mối đe dọa gần công trường, đồng thời chọn ô trong tầm dự kiến của Tower tới lõi. Móng đặt ngày 6, giao dân thay ngày 7 và tháp dựng xong ngày 8. Đồn đầu đã mất trước khi tháp khai hỏa. Dừng ở bình minh ngày 9 với 10/50 node, một đồn đã phá và 0 phát. Lượt này xác nhận dân thay hoàn tất Tower trong trận, còn tác dụng bắn của Tower trong các chiến thuật đã đo vẫn chưa quan sát được. [Log](Evidence/ConquestTowerFirstShot-0.txt)

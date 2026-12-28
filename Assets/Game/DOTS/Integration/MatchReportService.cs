@@ -61,14 +61,15 @@ public sealed class MatchReportService : IDisposable
 
 public static class MatchReportText
 {
-    static string Resources(ResourceTotals value) => $"Gỗ {value.Wood}   ·   Vàng {value.Gold}   ·   Thịt {value.Meat}";
-    public static string Format(MatchReportSnapshot report)
+    static string Resources(ResourceTotals value) => $"Wood {value.Wood}   ·   Gold {value.Gold}   ·   Meat {value.Meat}";
+    public static string Format(MatchReportSnapshot report, bool includeResearch = true)
     {
         var s = report.Statistics;
-        return $"Nộp kho:  {Resources(s.Deposited)}\nChi phí:  {Resources(s.Spent)}\n"
-            + $"Dân / quân mất:  {s.UnitsLost}   ·   Quái bị hạ:  {s.EnemiesKilled}\nSát thương TownHall đã nhận:  {s.TownHallDamage:0.##}\n"
-            + $"Nghiên cứu hoàn tất:  {s.ResearchCompleted}\nÔ mới khám phá:  {report.ExploredCells}\n"
-            + (s.IssuedCrates == 0 && s.SupplyArrows == 0 ? "" : $"Kiện cấp đạn: {s.IssuedCrates} · Tên bắn thêm: {s.SupplyArrows}\n")
-            + $"Đầu trận / cấp thêm (riêng):  {Resources(s.Granted)}";
+        return $"Gathered  {Resources(s.Deposited)}\nSpent  {Resources(s.Spent)}\n"
+            + $"Units lost  {s.UnitsLost}   ·   Enemies defeated  {s.EnemiesKilled}\nTown Hall damage  {s.TownHallDamage:0.##}\n"
+            + (includeResearch ? $"Research completed  {s.ResearchCompleted}\n" : "")
+            + $"Tiles explored  {report.ExploredCells}\n"
+            + (s.IssuedCrates == 0 && s.SupplyArrows == 0 ? "" : $"Ammo crates {s.IssuedCrates} · Extra arrows {s.SupplyArrows}\n")
+            + $"Starting resources and grants  {Resources(s.Granted)}";
     }
 }

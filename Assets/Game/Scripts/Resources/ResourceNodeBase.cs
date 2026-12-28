@@ -11,6 +11,9 @@ public abstract class ResourceNodeBase : MonoBehaviour, IResourceNode
 
     [Header("Visuals & Interaction")]
     [SerializeField] private Animator m_Animator;
+    static readonly int HitTrigger = UnityEngine.Animator.StringToHash("Hit");
+    RuntimeAnimatorController m_CheckedController;
+    bool m_HasHitTrigger;
     [SerializeField] private float m_InteractionRadius = 0.1f;
     [Tooltip("Số lượng Nông dân tối đa có thể khai thác cùng lúc")]
     [SerializeField] private int m_MaxWorkers = 4;
@@ -174,9 +177,22 @@ public abstract class ResourceNodeBase : MonoBehaviour, IResourceNode
 
     public void Hit()
     {
-        if (m_Animator != null)
+        if (m_Animator != null && m_Animator.isActiveAndEnabled && m_Animator.runtimeAnimatorController != null)
         {
-            m_Animator.SetTrigger("Hit");
+            // Gold has an idle animation only. Check once per controller, including pooled views.
+            if (m_CheckedController != m_Animator.runtimeAnimatorController)
+            {
+                m_CheckedController = m_Animator.runtimeAnimatorController;
+                m_HasHitTrigger = false;
+                for (int i = 0; i < m_Animator.parameterCount; i++)
+                {
+                    var parameter = m_Animator.GetParameter(i);
+                    if (parameter.nameHash != HitTrigger || parameter.type != AnimatorControllerParameterType.Trigger) continue;
+                    m_HasHitTrigger = true;
+                    break;
+                }
+            }
+            if (m_HasHitTrigger) m_Animator.SetTrigger(HitTrigger);
         }
 
         var flash = GetComponent<SpriteHitFlash>();

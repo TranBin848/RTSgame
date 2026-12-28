@@ -484,7 +484,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         if (IsMatchOver || (m_Composition != null && !m_Composition.IsReady)) return;
         if (!CanBuild(buildAction))
         {
-            ShowTextPopup(IsConstructionBusy(buildAction) ? "Đang xây công trình loại này" : "Research required",
+            ShowTextPopup(IsConstructionBusy(buildAction) ? "Already building this structure" : "Research required",
                 Color.red, ActiveUnit != null ? ActiveUnit.transform.position : Vector3.zero);
             return;
         }
@@ -1061,7 +1061,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         {
             CrownAudio.Play("Deny");
             m_PlacementProcess.Shake();
-            ShowTextPopup("Thiếu gỗ hoặc vàng", Color.red, buildPosition);
+            ShowTextPopup("Not enough wood or gold", Color.red, buildPosition);
             return;
         }
 

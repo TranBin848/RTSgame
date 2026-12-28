@@ -2154,7 +2154,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "CHI\u1EBEN THU\u1EACT TH\u1EDCI GIAN TH\u1EF0C"
+  m_text: REAL-TIME STRATEGY
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 6cb4ac78d905dab41808521bef07fa5f, type: 2}
   m_sharedMaterial: {fileID: 984711019989419329, guid: 6cb4ac78d905dab41808521bef07fa5f, type: 2}

@@ -68,7 +68,9 @@ public sealed class MatchSession : MonoBehaviour
         m_MenuButton.onClick.AddListener(m_Menu.ReturnToMenu);
         if (m_ObjectiveLabel != null)
         {
-            m_ObjectiveLabel.text = $"OBJECTIVE: Protect your TownHall through {m_SurvivalNights} nights";
+            m_ObjectiveLabel.text = gameplay.ConquestResearch.Enabled
+                ? "OBJECTIVE: Destroy all enemy outposts"
+                : $"OBJECTIVE: Protect your Town Hall for {m_SurvivalNights} nights";
             m_ObjectiveLabel.gameObject.SetActive(showObjective);
         }
     }
@@ -94,8 +96,23 @@ public sealed class MatchSession : MonoBehaviour
             ShowDefeat(m_Reports?.CompletedNight ?? Mathf.Max(0, m_Day.CurrentDay - 1));
         else
         {
-            m_ResultLabel.text = m_Gameplay.OutpostCount > 0 ? "VICTORY\nAll enemy outposts destroyed!" : $"VICTORY\nSurvived {m_SurvivalNights} nights!";
-            if (m_Reports != null) m_ResultStatistics.text = "TỔNG TRẬN\n" + MatchReportText.Format(m_Reports.Total);
+            string phase = m_Day.CurrentPhase switch
+            {
+                DayNightPhase.Night => "Night",
+                DayNightPhase.Dusk => "Dusk on day",
+                _ => "Day"
+            };
+            string goal = m_Gameplay.OutpostCount > 0
+                ? $"{phase} {m_Day.CurrentDay}   ·   All {m_Gameplay.OutpostCount} outposts destroyed"
+                : $"Survived {m_SurvivalNights} nights!";
+            m_ResultLabel.text = $"<color=#FFD27A><size=64>VICTORY</size></color>\n<size=30>{goal}</size>";
+            if (m_Reports != null)
+            {
+                var progress = m_Gameplay.ConquestResearch;
+                string skills = progress.Enabled ? $"   ·   Skills {progress.Completed}/{m_Gameplay.TechnologyCount}" : "";
+                m_ResultStatistics.text = $"<color=#FFD27A><size=30>MATCH TOTAL{skills}</size></color>\n"
+                    + MatchReportText.Format(m_Reports.Total, includeResearch: !progress.Enabled);
+            }
         }
         m_ResultPanel.SetActive(true);
         Time.timeScale = 0;
@@ -109,7 +126,7 @@ public sealed class MatchSession : MonoBehaviour
         if (m_ResultStatistics != null) m_ResultStatistics.gameObject.SetActive(false);
         m_ResultPanel.GetComponent<Image>().color = new Color(.02f, .04f, .07f, .74f);
         var dialog = Instantiate(Resources.Load<MatchDialogView>("UI/DefeatPanel"), m_ResultPanel.transform);
-        dialog.Hint.text = $"Bạn đã sống sót qua {nights} đêm.";
+        dialog.Hint.text = $"You survived {nights} {(nights == 1 ? "night" : "nights")}.";
         dialog.Footer.onClick.AddListener(m_Menu.ReturnToMenu);
         m_DefeatTitle = dialog.Heading.rectTransform;
         m_TitleOrigin = m_DefeatTitle.anchoredPosition;

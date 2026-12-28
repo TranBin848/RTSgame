@@ -32,7 +32,7 @@ public sealed class DawnReportPresentation : MonoBehaviour
         m_Root.AddComponent<GraphicRaycaster>();
         var launcher = Rect("Reopen report", m_Root.transform, new Vector2(260, 46), new Vector2(156, -112));
         launcher.anchorMin = launcher.anchorMax = new Vector2(0, 1);
-        Button(launcher, "TỔNG KẾT", OpenLatest);
+        Button(launcher, "REPORT", OpenLatest);
         m_Launcher = launcher.gameObject;
         m_Launcher.SetActive(showLauncher);
         var panel = Rect("Report panel", m_Root.transform, new Vector2(760, 540), new Vector2(406, -416));
@@ -42,10 +42,10 @@ public sealed class DawnReportPresentation : MonoBehaviour
         m_Body = Label(panel, "Report values", new Vector2(688, 280), new Vector2(0, -12), 23);
         m_Body.alignment = TextAlignmentOptions.TopLeft; m_Body.textWrappingMode = TextWrappingModes.Normal;
         var note = Label(panel, "Report scope", new Vector2(700, 60), new Vector2(0, -196), 17);
-        note.text = "Chu kỳ từ đầu ngày đến bình minh kế tiếp.\nTrận đấu tiếp tục khi mở bảng; số liệu chốt tại lúc mở.";
-        Button(Rect("Latest cycle", panel, new Vector2(210, 40), new Vector2(-220, 162)), "ĐÊM VỪA QUA", OpenLatest);
-        Button(Rect("Match total", panel, new Vector2(210, 40), new Vector2(0, 162)), "TỔNG TRẬN", OpenTotal);
-        Button(Rect("Close report", panel, new Vector2(130, 40), new Vector2(260, 162)), "ĐÓNG", Close);
+        note.text = "Each report covers one dawn to the next.\nThe game continues. Figures reflect when you opened the report.";
+        Button(Rect("Latest cycle", panel, new Vector2(210, 40), new Vector2(-220, 162)), "LAST NIGHT", OpenLatest);
+        Button(Rect("Match total", panel, new Vector2(210, 40), new Vector2(0, 162)), "MATCH TOTAL", OpenTotal);
+        Button(Rect("Close report", panel, new Vector2(130, 40), new Vector2(260, 162)), "CLOSE", Close);
         m_Panel.SetActive(false);
         var banner = Rect("Dawn signal", m_ActionBar != null ? m_ActionBar.transform : m_Root.transform,
             new Vector2(390, 52), new Vector2(0, m_ActionBar != null ? m_ActionBar.WarningHeight : 180));
@@ -73,14 +73,14 @@ public sealed class DawnReportPresentation : MonoBehaviour
     public void OpenLatest()
     {
         if (!IsInitialized) return;
-        m_Title.text = m_Reports.CompletedNight > 0 ? $"TỔNG KẾT ĐÊM {m_Reports.CompletedNight}" : "CHƯA CÓ ĐÊM KẾT THÚC";
-        m_Body.text = m_Reports.CompletedNight > 0 ? MatchReportText.Format(m_Reports.LatestNight) : "Báo cáo đầu tiên được chốt ở bình minh.\nChọn TỔNG TRẬN để xem số liệu hiện tại.";
+        m_Title.text = m_Reports.CompletedNight > 0 ? $"NIGHT REPORT {m_Reports.CompletedNight}" : "NO COMPLETED NIGHTS";
+        m_Body.text = m_Reports.CompletedNight > 0 ? MatchReportText.Format(m_Reports.LatestNight) : "Your first report will be ready at dawn.\nSelect MATCH TOTAL for current figures.";
         m_Panel.SetActive(true);
     }
     public void OpenTotal()
     {
         if (!IsInitialized) return;
-        m_Title.text = "TỔNG TRẬN · TẠI LÚC MỞ BẢNG";
+        m_Title.text = "MATCH TOTAL · AT TIME OF OPENING";
         m_Body.text = MatchReportText.Format(m_Reports.Total); m_Panel.SetActive(true);
     }
     public void Close() { if (m_Panel != null) m_Panel.SetActive(false); }

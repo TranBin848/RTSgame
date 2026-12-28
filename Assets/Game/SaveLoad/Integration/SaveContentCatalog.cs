@@ -73,6 +73,9 @@ public sealed class SaveContentCatalog : ScriptableObject
                 "23a487a344b97eea5614e95e0678f1b279928e4cea6f3276caa4e346ed629140",
                 // Conquest price and shield threshold changes retain research durations and save fields.
                 "92a9c2e2c69fc4b88665e9345f984ca2d2ca58beb2520d2dfc00f194f345d679",
+                // Before the English UI and harvest feedback update.
+                "4687df95aed34c7e1f20c5f5a895df7de9c67d9b3e1ae1df26a311a13cba134d",
+                "d5ba8ced90f5f35303196c1d70bac57c13d01a5027cc45d458c9c4d2222e9044",
                 // Tower targeting and blast scale retain the previous save data layout.
                 "a0faa83997cc45188d0665644fc0ce69bd9ce4eabcfc3bdf17d2b2165552947f",
                 "23a487a344b97eea5614e95e0678f1b279928e4cea6f3276caa4e346ed629140",

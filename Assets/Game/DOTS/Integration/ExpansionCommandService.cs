@@ -8,7 +8,7 @@ using UnityEngine;
 public struct GroupCommandSummary
 {
     public int Accepted, AlreadyReturning, Rejected;
-    public override string ToString() => $"Nhận {Accepted} · Đã về/đang về {AlreadyReturning} · Từ chối {Rejected}";
+    public override string ToString() => $"Accepted {Accepted} · Recalled {AlreadyReturning} · Rejected {Rejected}";
 }
 
 public sealed class ExpansionCommandService : IDisposable
@@ -117,24 +117,24 @@ public sealed class ExpansionCommandService : IDisposable
     }
     public string Preview(PlacementProcess placement)
     {
-        if (placement == null) return "Chọn xây kho để xem đường lưới và chi phí.\nTập kết quân: ô hợp lệ quanh tâm màn hình (±2 ô), đã khám phá.";
+        if (placement == null) return "Choose a depot to preview routes and costs.\nRally on explored tiles within 2 tiles of screen center.";
         var action = placement.BuildAction; var p = placement.PreviewPosition;
-        string cost = $"Xây: Gỗ {action.WoodCost} · Vàng {action.GoldCost}";
-        if (m_Game.Wood < action.WoodCost || m_Game.Gold < action.GoldCost) cost += " (chưa đủ)";
+        string cost = $"Build cost   Wood {action.WoodCost} · Gold {action.GoldCost}";
+        if (m_Game.Wood < action.WoodCost || m_Game.Gold < action.GoldCost) cost += " (insufficient resources)";
         var min = (Vector2)p + (Vector2)(Vector3)action.OriginalOffset;
         for (int y = 0; y < action.BuildingSize.y; y++) for (int x = 0; x < action.BuildingSize.x; x++)
-            if (!Known(min + new Vector2(x + .5f, y + .5f))) return cost + "\nChưa khám phá toàn bộ vị trí · không gợi ý.";
-        if (!placement.PreviewAreaValid) return cost + "\nKhông đặt được tại vị trí này.";
+            if (!Known(min + new Vector2(x + .5f, y + .5f))) return cost + "\nExplore the entire site to preview routes.";
+        if (!placement.PreviewAreaValid) return cost + "\nCannot build here.";
         var gp = m_Bridge.Gameplay; var em = gp.EntityManager;
-        if (!m_Game.CanBuild(action)) return cost + "\nChưa mở công nghệ cần thiết.";
+        if (!m_Game.CanBuild(action)) return cost + "\nResearch required.";
         if (m_Game.ActiveUnit is not WorkerUnit worker || !worker.IsDotsControlled || !gp.TryGetActor(worker.DotsEntity, out _, out var workerBody) || workerBody.Health <= 0)
-            return cost + "\nChọn dân còn sống để kiểm đường.";
+            return cost + "\nSelect a worker to check the route.";
         var firstCell = new Vector3Int(Mathf.RoundToInt(min.x), Mathf.RoundToInt(min.y), 0);
         float2 blockedMin = (Vector2)m_Fog.FogTilemap.CellToWorld(firstCell);
         float2 blockedMax = (Vector2)m_Fog.FogTilemap.CellToWorld(firstCell + new Vector3Int(action.BuildingSize.x, action.BuildingSize.y, 0));
         var target = new CombatBody { Position = ((float2)blockedMin + blockedMax) * .5f };
         bool approach = gp.TryLogisticsRoute(workerBody.Position, workerBody.Radius, target, .6f, out float buildDistance, out var entrance, blockedMin, blockedMax, true);
-        if (!approach) return cost + "\nKhông có đường lưới tới mép công trình dự kiến.";
+        if (!approach) return cost + "\nNo route to the building site.";
         GameplayResource closest = default; float best = float.MaxValue; bool found = false;
         using var resources = m_Resources.ToComponentDataArray<GameplayResource>(Unity.Collections.Allocator.Temp);
         int mask = (action.StructureUnitPrefab.CanStoreWood ? 1 : 0) | (action.StructureUnitPrefab.CanStoreGold ? 2 : 0) | (action.StructureUnitPrefab.CanStoreMeat ? 4 : 0);
@@ -144,13 +144,13 @@ public sealed class ExpansionCommandService : IDisposable
             float d = math.distancesq(node.Position, entrance);
             if (d < best) { closest = node; best = d; found = true; }
         }
-        string message = cost + $"\nDân → mép xây: {buildDistance:0.#} đơn vị lưới.";
-        if (!found) message += "\nChưa có tài nguyên phù hợp đã khám phá.";
+        string message = cost + $"\nWorker to site {buildDistance:0.#} tiles.";
+        if (!found) message += "\nNo matching resources discovered.";
         else
         {
             var nodeBody = new CombatBody { Position = closest.Position, Radius = closest.Radius };
             bool route = gp.TryLogisticsRoute(entrance, workerBody.Radius, nodeBody, .08f, out float nodeDistance, out var nodeEntrance, blockedMin, blockedMax);
-            message += route ? $"\nMép kho → tài nguyên gần nhất: {nodeDistance:0.#} đơn vị lưới." : "\nTài nguyên gần nhất: không có đường hợp lệ.";
+            message += route ? $"\nDepot to nearest resource {nodeDistance:0.#} tiles." : "\nNo route to the nearest resource.";
             float depotDistance = float.MaxValue;
             if (route) foreach (var structure in m_Game.GetPlayerStructures())
             {
@@ -160,8 +160,8 @@ public sealed class ExpansionCommandService : IDisposable
                     || em.GetComponentData<GameplayConstruction>(structure.DotsEntity).Active != 0) continue;
                 if (gp.TryLogisticsRoute(nodeEntrance, workerBody.Radius, depotBody, .55f, out float distance, out _, blockedMin, blockedMax)) depotDistance = Mathf.Min(depotDistance, distance);
             }
-            message += depotDistance < float.MaxValue ? $"\nTài nguyên → kho hiện có: {depotDistance:0.#} đơn vị lưới." : "\nKho hiện có: chưa tìm thấy đường nộp phù hợp.";
-            if (closest.RequiresKill != 0) message += "\nNguồn thịt cần hạ mục tiêu trước.";
+            message += depotDistance < float.MaxValue ? $"\nResource to existing depot {depotDistance:0.#} tiles." : "\nNo route to a suitable depot.";
+            if (closest.RequiresKill != 0) message += "\nHunt the animal before collecting meat.";
         }
         bool exposed = false;
         foreach (var gate in m_Map.GeneratedMap.Layout.Gateways)
@@ -169,7 +169,7 @@ public sealed class ExpansionCommandService : IDisposable
             var world = m_Fog.FogTilemap.GetCellCenterWorld(m_Map.OriginCell + new Vector3Int(gate.X, gate.Y, 0));
             if (Known(world) && Vector2.Distance(world, p) <= 12) exposed = true;
         }
-        message += exposed ? "\nGần gateway đã khám phá (≤12 world units): cần phòng thủ." : "\nChưa đánh giá được độ an toàn từ thông tin đã khám phá.";
+        message += exposed ? "\nDefend this site. A gateway is within 12 units." : "\nExplore nearby terrain to assess the risk.";
         return message;
     }
     public void Dispose()

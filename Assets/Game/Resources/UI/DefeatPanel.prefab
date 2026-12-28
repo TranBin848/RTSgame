@@ -232,7 +232,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "V\u1EC1 m\xE0n h\xECnh ch\xEDnh"
+  m_Text: Main menu
 --- !u!1 &2950491851156482893
 GameObject:
   m_ObjectHideFlags: 0
@@ -557,7 +557,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "B\u1EA1n \u0111\xE3 s\u1ED1ng s\xF3t qua 3 \u0111\xEAm."
+  m_Text: You survived 3 nights.
 --- !u!1 &6198217848007991336
 GameObject:
   m_ObjectHideFlags: 0
@@ -730,4 +730,4 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "TH\u1EA4T B\u1EA0I"
+  m_Text: DEFEAT

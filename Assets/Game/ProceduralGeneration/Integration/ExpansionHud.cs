@@ -24,11 +24,11 @@ public sealed class ExpansionHud : MonoBehaviour
         m_Service = service; m_Game = game; m_Camera = camera;
         var root = Rect("Expansion HUD", canvas.transform, new Vector2(490, 48), new Vector2(270, -176));
         root.anchorMin = root.anchorMax = new Vector2(0, 1); m_Root = root.gameObject;
-        AddButton("GỌI DÂN VỀ", new Vector2(-120, 0), Recall);
-        AddButton("TẬP KẾT QUÂN", new Vector2(120, 0), Rally);
-        m_ResumeWorkers = AddButton("CHO DÂN ĐI LÀM", new Vector2(-120, -48), ResumeWorkers);
+        AddButton("RECALL WORKERS", new Vector2(-120, 0), Recall);
+        AddButton("RALLY ARMY", new Vector2(120, 0), Rally);
+        m_ResumeWorkers = AddButton("RESUME WORK", new Vector2(-120, -48), ResumeWorkers);
         m_Result = Text("Group result", new Vector2(490, 60), new Vector2(0, -102), 18);
-        m_Result.text = "Dân: trú đến bình minh hoặc cho đi làm ban ngày.\nQuân: tập kết quanh tâm màn hình.";
+        m_Result.text = "Workers shelter until dawn or until released by day.\nTroops rally near the center of the screen.";
         m_Preview = Text("Logistics preview", new Vector2(490, 260), new Vector2(0, -263), 19);
         var panel = Rect("Preview background", root, new Vector2(510, 270), new Vector2(0, -263)); panel.SetAsFirstSibling();
         panel.gameObject.AddComponent<Image>().color = new Color(.02f, .04f, .06f, .94f);
@@ -100,14 +100,14 @@ public sealed class ExpansionHud : MonoBehaviour
         var result = m_Service.ResumeWorkers();
         CrownAudio.Play(result.Accepted > 0 ? "Resume" : "Deny");
         m_Result.text = m_Service.CanResumeWorkers
-            ? $"Cho dân đi làm · Nhận {result.Accepted} · Từ chối {result.Rejected}"
-            : "Chỉ cho dân đi làm vào ban ngày khi trận đang chạy.";
+            ? $"Resume work · Accepted {result.Accepted} · Rejected {result.Rejected}"
+            : "Resume work during daylight while the match is running.";
         if (m_Recall == null) return;
         RefreshRecall();
         m_RecallStatus.text = $"Released: {result.Accepted}";
         m_StatusUntil = Time.time + 4;
     }
-    public void Rally() => m_Result.text = "Quanh tâm ±2 ô · " + m_Service.RallyArmy(m_Camera.transform.position);
+    public void Rally() => m_Result.text = "Within 2 tiles of center · " + m_Service.RallyArmy(m_Camera.transform.position);
     void Update()
     {
         if (m_Recall != null)

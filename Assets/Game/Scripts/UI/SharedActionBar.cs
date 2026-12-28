@@ -160,7 +160,7 @@ public sealed class SharedActionBar : MonoBehaviour
             slot.PlayFeedback(false);
             if (locked)
             {
-                string message = m_Game.IsConstructionBusy(build) ? "Đang xây công trình loại này"
+                string message = m_Game.IsConstructionBusy(build) ? "Already building this structure"
                     : build.StructureUnitPrefab is TowerUnit ? "Research: expansion_tower"
                     : build.StructureUnitPrefab is ArcheryRange ? "Research: military_archery" : "Construction unavailable";
                 m_Game.ShowTextPopup(message, new Color32(255, 158, 126, 255), m_Game.ActiveUnit.transform.position);

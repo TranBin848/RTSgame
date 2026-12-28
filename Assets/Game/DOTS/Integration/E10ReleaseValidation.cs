@@ -73,7 +73,7 @@ public sealed class E10ReleaseValidation : MonoBehaviour
         var result = Find<MatchSession>();
         var panel = (GameObject)typeof(MatchSession).GetField("m_ResultPanel", Private).GetValue(result);
         var back = panel.GetComponentInChildren<MatchDialogView>().Footer;
-        Check(panel.GetComponentsInChildren<UnityEngine.UI.Text>().Any(t => t.text.Contains("0 đêm"))
+        Check(panel.GetComponentsInChildren<UnityEngine.UI.Text>().Any(t => t.text.Contains("0 nights"))
             && panel.GetComponentsInChildren<UnityEngine.UI.Button>().Single() == back
             && string.IsNullOrEmpty(result.ResultStatisticsText), "first day defeat shows zero nights and only Back");
         Capture("defeat.png");
@@ -99,7 +99,7 @@ public sealed class E10ReleaseValidation : MonoBehaviour
         yield return null; yield return new WaitForEndOfFrame();
         Check(clock.CurrentDay == 6 && root.Reports.CompletedNight == 5 && bridge.Gameplay.Outcome == MatchOutcome.Victory
             && Time.timeScale == 0 && root.Reports.IsFrozen, "fifth dawn victory and report freeze");
-        Check(Find<MatchSession>().ResultStatisticsText.Contains("TỔNG TRẬN"), "victory contains cumulative statistics");
+        Check(Find<MatchSession>().ResultStatisticsText.Contains("MATCH TOTAL"), "victory contains cumulative statistics");
         Capture("victory.png");
         var button = (UnityEngine.UI.Button)typeof(MatchSession).GetField("m_MenuButton", Private).GetValue(Find<MatchSession>());
         button.onClick.Invoke(); yield return null; yield return null;

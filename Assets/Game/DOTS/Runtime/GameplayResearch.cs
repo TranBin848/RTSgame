@@ -199,7 +199,8 @@ namespace RTS.DOTS
             int index = FindTechnology(id);
             return index >= 0 && (Research.UnlockMask & (1UL << index)) != 0;
         }
-        public string GetTechnologyId(int index) => m_ResearchCatalog != null && index >= 0 && index < m_ResearchCatalog.Length ? m_ResearchCatalog[index].Id : null;
+        public int TechnologyCount => m_ResearchCatalog?.Length ?? 0;
+        public string GetTechnologyId(int index) => index >= 0 && index < TechnologyCount ? m_ResearchCatalog[index].Id : null;
         public ResearchResult StartResearch(string id, Entity townHall)
         { RequireSnapshotMutable();
             Dependency.Complete();
