@@ -125,6 +125,18 @@ MonoBehaviour:
     Prefab: {fileID: 6846916590832958109, guid: ace83e67ba4262c4c8915f81d582e29a, type: 3}
     Capabilities: 7
     NativeVisualId: -1
+  - Id: bear
+    Prefab: {fileID: 302796790923285740, guid: d0172a453c114ce4da60faf4ebaaf6e0, type: 3}
+    Capabilities: 129
+    NativeVisualId: 11
+  - Id: thief
+    Prefab: {fileID: 7893122573031929718, guid: 5be3c26fcd6f9ed40a2c8faac5b61c1a, type: 3}
+    Capabilities: 129
+    NativeVisualId: 13
+  - Id: troll
+    Prefab: {fileID: 3312134980701417572, guid: ae8e75cf94b4a4547ac2a1801113bf9c, type: 3}
+    Capabilities: 129
+    NativeVisualId: 12
   Actions:
   - Id: action_18ddca89fd1f9a443ba796e6047dc782
     Action: {fileID: 11400000, guid: 18ddca89fd1f9a443ba796e6047dc782, type: 2}

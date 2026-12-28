@@ -1,6 +1,6 @@
 # Four Rivals R1 — prefab kịch bản thử hai phe
 
-Đợt đầu R1 tạo một kịch bản thử trên bản đồ FourFrontiers để kiểm chứng vòng đời hai phe. Conquest mặc định bố trí bốn đồn. Khi bật cấu hình thử, chỉ vùng Rừng và Mỏ có đồn, mỗi đồn lấy thông số và đội hình từ prefab. Hai vùng ngoài còn lại vẫn được sinh theo seed. Cổng thứ hai bị phá thì kết quả trận được xét theo điều kiện chiến thắng Conquest hiện có.
+Đợt đầu R1 tạo một kịch bản thử trên bản đồ FourFrontiers để kiểm chứng vòng đời hai phe. Conquest mặc định bố trí bốn đồn. Khi bật cấu hình thử, chỉ vùng Rừng và Mỏ có đồn, mỗi đồn lấy thông số và đội hình từ prefab. Hai vùng ngoài còn lại vẫn được sinh theo seed. Cổng thứ hai bị phá thì kết quả trận được xét theo điều kiện chiến thắng Conquest hiện có. Bảng dưới ghi cấu hình gốc của đợt đầu. [Đội hình hiện tại](FourRivals-R1-Roster.md)
 
 ## Dữ liệu prefab
 
@@ -28,4 +28,4 @@ Unity 6000.3.11f1 qua MCP đã đọc được hai đội hình và các tham ch
 
 Đã thêm mã nội dung Conquest đã công bố trước R1 vào danh sách tương thích của `SaveContentCatalog`. Chưa xác nhận nạp checkpoint từ bản cũ và chạy lại bản bốn đồn sau thay đổi, do MCP mất kết nối trong lượt kiểm tra hồi quy.
 
-Bear, Troll, Thief, avatar và sự kiện tuyên chiến thuộc đợt R1 tiếp theo. [Kế hoạch Four Rivals](FourRivals-BuildPlan.md) · [Kiến trúc Conquest](Architecture.md)
+[Kế hoạch Four Rivals](FourRivals-BuildPlan.md) · [Kiến trúc Conquest](Architecture.md)

@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 400000}
   - component: {fileID: 11400000}
   m_Layer: 0
-  m_Name: Four Rivals Preview
+  m_Name: FourRivalsPreview
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -50,6 +50,7 @@ MonoBehaviour:
     Guards: 4
     BaseRaid: 3
     RecruitmentSeconds: 6
+    Leader: {fileID: 8366145201456716586, guid: d0172a453c114ce4da60faf4ebaaf6e0, type: 3}
     Roster:
     - {fileID: 6390653063655871277, guid: 3bd289a753d575e4cac9347588a6e5e6, type: 3}
   - Name: Ironmaw Dominion
@@ -57,6 +58,7 @@ MonoBehaviour:
     Guards: 8
     BaseRaid: 6
     RecruitmentSeconds: 6
+    Leader: {fileID: 6763937805957382050, guid: ae8e75cf94b4a4547ac2a1801113bf9c, type: 3}
     Roster:
     - {fileID: 7728813451301581197, guid: 540a644c92dfc2940b26a4acaa86602b, type: 3}
-    - {fileID: 6390653063655871277, guid: 3bd289a753d575e4cac9347588a6e5e6, type: 3}
+    - {fileID: 2135627092482177200, guid: 5be3c26fcd6f9ed40a2c8faac5b61c1a, type: 3}

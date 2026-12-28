@@ -25,6 +25,13 @@ namespace RTS.SaveLoad
         public SaveCatalog(IEnumerable<SaveDefinition> definitions, IEnumerable<string> actions,
             IEnumerable<string> technologies, string configurationJson, string versionThreeConfiguration = null,
             params string[] compatibleV4)
+            : this(definitions, actions, technologies, configurationJson, versionThreeConfiguration, compatibleV4, null)
+        {
+        }
+
+        public SaveCatalog(IEnumerable<SaveDefinition> definitions, IEnumerable<string> actions,
+            IEnumerable<string> technologies, string configurationJson, string versionThreeConfiguration,
+            string[] compatibleV4, IEnumerable<string> additionalDefinitionIds)
         {
             m_Definitions = new Dictionary<string, SaveDefinition>(StringComparer.Ordinal);
             foreach (var definition in definitions ?? throw new ArgumentNullException(nameof(definitions)))
@@ -37,17 +44,24 @@ namespace RTS.SaveLoad
             if (m_Definitions.Count == 0) throw new ArgumentException("Empty save catalog.");
             m_Actions = IdSet(actions); m_Technologies = IdSet(technologies);
             if (string.IsNullOrWhiteSpace(configurationJson)) throw new ArgumentException("Content configuration is required.");
+            var manifest = BuildManifest(null);
+            var additions = additionalDefinitionIds == null ? null : new HashSet<string>(additionalDefinitionIds, StringComparer.Ordinal);
+            var previousManifest = additions == null ? manifest : BuildManifest(additions);
+            if (versionThreeConfiguration != null)
+                VersionThreeFingerprint = Hash(Encoding.UTF8.GetBytes(previousManifest + versionThreeConfiguration));
+            foreach (var config in compatibleV4 ?? Array.Empty<string>())
+                if (!string.IsNullOrEmpty(config)) m_CompatibleV4.Add(Hash(Encoding.UTF8.GetBytes(previousManifest + config)));
+            Fingerprint = Hash(Encoding.UTF8.GetBytes(manifest + configurationJson));
+        }
+        string BuildManifest(HashSet<string> excludedDefinitions)
+        {
             var manifest = new StringBuilder("RTS.SaveLoad/1\n");
             foreach (var item in m_Definitions.OrderBy(x => x.Key, StringComparer.Ordinal))
-                manifest.Append(item.Key).Append(':').Append((int)item.Value.Capabilities).Append('\n');
+                if (excludedDefinitions == null || !excludedDefinitions.Contains(item.Key))
+                    manifest.Append(item.Key).Append(':').Append((int)item.Value.Capabilities).Append('\n');
             foreach (string id in m_Actions.OrderBy(x => x, StringComparer.Ordinal)) manifest.Append("action:").Append(id).Append('\n');
             foreach (string id in m_Technologies.OrderBy(x => x, StringComparer.Ordinal)) manifest.Append("tech:").Append(id).Append('\n');
-            if (versionThreeConfiguration != null)
-                VersionThreeFingerprint = Hash(Encoding.UTF8.GetBytes(manifest.ToString() + versionThreeConfiguration));
-            foreach (var config in compatibleV4 ?? Array.Empty<string>())
-                if (!string.IsNullOrEmpty(config)) m_CompatibleV4.Add(Hash(Encoding.UTF8.GetBytes(manifest.ToString() + config)));
-            manifest.Append(configurationJson);
-            Fingerprint = Hash(Encoding.UTF8.GetBytes(manifest.ToString()));
+            return manifest.ToString();
         }
         static HashSet<string> IdSet(IEnumerable<string> ids)
         {

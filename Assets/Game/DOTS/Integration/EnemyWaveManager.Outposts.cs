@@ -108,7 +108,9 @@ public partial class EnemyWaveManager
                 throw new InvalidOperationException($"No room for outpost {id}");
             camp.Core = Spawn(camp, settings, camp.Home, OutpostOrder.Core);
             if (camp.Core == Entity.Null) throw new InvalidOperationException($"Cannot create outpost {id}");
-            for (int n = 0; n < camp.GuardCount + camp.BaseRaid; n++) Recruit(camp);
+            if (rival != null && rival.Leader && !SpawnCampUnit(camp, rival.Leader))
+                throw new InvalidOperationException($"Cannot place the leader for {rival.Name}.");
+            for (int n = camp.Troops.Count; n < camp.GuardCount + camp.BaseRaid; n++) Recruit(camp);
         }
         if (restoring)
         {
@@ -225,19 +227,26 @@ public partial class EnemyWaveManager
         var unit = camp.Rival == null
             ? LegacyRecruit(camp, n)
             : camp.Rival.Roster[n % camp.Rival.Roster.Length];
+        SpawnCampUnit(camp, unit);
+    }
+
+    bool SpawnCampUnit(Camp camp, EnemyUnit unit)
+    {
+        int n = camp.Troops.Count;
         var settings = unit.GetDotsSettings();
         settings.VisualId = unit.DotsVisualId;
         settings.ProjectileVisualId = unit.DotsProjectileVisualId;
         float angle = n * 2.4f;
         var preferred = new float2(math.cos(angle), math.sin(angle)) * (3f + n % 4 * 1.15f);
         float2 post = FindPost(camp, settings.Radius, preferred);
-        if (!math.any(post != 0)) return;
+        if (!math.any(post != 0)) return false;
         var entity = Spawn(camp, settings, camp.Home + post, OutpostOrder.Guard);
-        if (entity == Entity.Null) return;
+        if (entity == Entity.Null) return false;
         var agent = Entities.GetComponentData<SwarmAgent>(entity);
         agent.GuardPost = post;
         Entities.SetComponentData(entity, agent);
         camp.Troops.Add(entity);
+        return true;
     }
 
     EnemyUnit LegacyRecruit(Camp camp, int n)
@@ -266,8 +275,10 @@ public partial class EnemyWaveManager
             int slot = Entities.GetComponentData<SwarmAgent>(entity).VisualId switch
             {
                 EnemyCombatVisuals.Gnoll => 1, EnemyCombatVisuals.Lancer => 2,
-                EnemyCombatVisuals.Shaman => 3, EnemyCombatVisuals.Minotaur => 4, _ => 0
+                EnemyCombatVisuals.Shaman => 3, EnemyCombatVisuals.Minotaur => 4,
+                SkullAttackTiming.VisualId => 0, _ => -1
             };
+            if (slot < 0) continue;
             if ((m_Discovered & (1 << slot)) != 0 || !m_CampFog.IsWorldPositionVisible((Vector2)body.Position)) continue;
             m_Discovered |= 1 << slot;
             Spawned?.Invoke(new WaveSpawnRecord { Day = GetCurrentDay(), PrefabSlot = slot, Position = (Vector2)body.Position });

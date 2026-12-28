@@ -54,14 +54,17 @@ namespace RTS.SaveLoad.Tests
             m_Directory = Path.Combine(Path.GetTempPath(), "RTS-SaveLoadTests-" + Guid.NewGuid().ToString("N"));
         }
         [TearDown] public void Cleanup() { if (Directory.Exists(m_Directory)) Directory.Delete(m_Directory, true); }
-        static SaveCatalog Catalog(string config, string legacy = null, string previousConquest = null) => new(new[]
+        static readonly SaveDefinition[] BaseDefinitions =
         {
             new SaveDefinition("hall", SaveCapability.Body | SaveCapability.Actor | SaveCapability.Depot | SaveCapability.Construction | SaveCapability.Producer),
             new SaveDefinition("worker", SaveCapability.Body | SaveCapability.Actor | SaveCapability.Worker),
             new SaveDefinition("warrior", SaveCapability.Body | SaveCapability.Actor),
             new SaveDefinition("tree", SaveCapability.Resource),
             new SaveDefinition("arrow", SaveCapability.Projectile)
-        }, new[] { "train_worker", "build_hall" }, new[] { "economy_tools" }, config, legacy, previousConquest);
+        };
+
+        static SaveCatalog Catalog(string config, string legacy = null, string previousConquest = null) =>
+            new(BaseDefinitions, new[] { "train_worker", "build_hall" }, new[] { "economy_tools" }, config, legacy, previousConquest);
         public MatchSaveData Fixture(long generation = 1)
         {
             return new MatchSaveData
@@ -241,6 +244,21 @@ namespace RTS.SaveLoad.Tests
             var codec = new SaveCodec(current);
             Assert.That(codec.Decode(bytes).ContentFingerprint, Is.EqualTo(current.Fingerprint));
             Assert.Throws<SaveValidationException>(() => codec.Decode(Repack(x => x["ContentFingerprint"] = Catalog("unrelated").Fingerprint)));
+        }
+
+        [Test] public void AdditiveEnemyDefinitionsKeepPublishedConquestSavesReadable()
+        {
+            var previous = Catalog("published conquest");
+            var current = new SaveCatalog(
+                BaseDefinitions.Append(new SaveDefinition("bear", SaveCapability.Body | SaveCapability.Enemy)),
+                new[] { "train_worker", "build_hall" }, new[] { "economy_tools" }, "rival roster",
+                null, new[] { "published conquest" }, new[] { "bear" });
+            var codec = new SaveCodec(current);
+            Assert.That(codec.Decode(Repack(x => x["ContentFingerprint"] = previous.Fingerprint)).ContentFingerprint,
+                Is.EqualTo(current.Fingerprint));
+            Assert.That(current.TryDefinition("bear", out _), Is.True);
+            Assert.Throws<SaveValidationException>(() =>
+                codec.Decode(Repack(x => x["ContentFingerprint"] = Catalog("unpublished conquest").Fingerprint)));
         }
 
         [TestCase(2)]

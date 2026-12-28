@@ -86,7 +86,9 @@ public sealed class SaveContentCatalog : ScriptableObject
                 "23a487a344b97eea5614e95e0678f1b279928e4cea6f3276caa4e346ed629140",
                 // Published Conquest content immediately before the opt-in Four Rivals preview.
                 "9b14024144b159ee313514d20661459a5489b81f0f2353dacec5e46e7d5a5f83",
-            });
+            },
+            // Published fingerprints above predate these additive roster definitions.
+            additionalDefinitionIds: new[] { "bear", "troll", "thief" });
     }
     public string DefinitionFor(GameObject view)
     {

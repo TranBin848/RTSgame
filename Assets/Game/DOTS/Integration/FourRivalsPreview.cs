@@ -12,6 +12,7 @@ public sealed class FourRivalsPreview : MonoBehaviour
         [Min(0)] public int Guards;
         [Min(1)] public int BaseRaid;
         [Range(.1f, 12f)] public float RecruitmentSeconds;
+        public EnemyUnit Leader;
         public EnemyUnit[] Roster;
     }
 
@@ -42,7 +43,8 @@ public sealed class FourRivalsPreview : MonoBehaviour
                 || rival.Roster == null || rival.Roster.Length == 0)
                 throw new InvalidOperationException("Invalid rival definition in the Four Rivals preview prefab.");
             foreach (var unit in rival.Roster)
-                if (!unit) throw new InvalidOperationException($"Missing enemy prefab for {rival.Name}.");
+                if (!unit || unit == rival.Leader)
+                    throw new InvalidOperationException($"The roster for {rival.Name} needs valid prefabs distinct from the leader.");
         }
 
         return configuration;
