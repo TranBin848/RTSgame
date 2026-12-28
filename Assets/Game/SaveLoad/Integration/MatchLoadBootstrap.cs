@@ -131,8 +131,11 @@ public static class MatchLoadBootstrap
         int scheduleDay = phase == DayNightPhase.Night ? save.Clock.Day : save.Clock.Day - 1;
         if (wave.OutpostCount > 0)
         {
-            if (wave.OutpostCount != save.Map.Regions.Length - 1 || wave.WaveIndex != 0 || wave.StartedWaveCount != 0)
+            int regions = save.Map.Regions.Length;
+            bool preview = FourRivalsPreview.IsPreviewLayout(regions, wave.OutpostCount);
+            if ((!preview && wave.OutpostCount != regions - 1) || wave.WaveIndex != 0 || wave.StartedWaveCount != 0)
                 throw new SaveValidationException("Invalid conquest layout or cursor.");
+            if (preview) FourRivalsPreview.Load();
         }
         else if (scheduleDay == 0)
         {

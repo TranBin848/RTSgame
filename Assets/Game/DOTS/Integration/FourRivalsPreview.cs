@@ -1,0 +1,50 @@
+using System;
+using UnityEngine;
+
+[DisallowMultipleComponent]
+public sealed class FourRivalsPreview : MonoBehaviour
+{
+    [Serializable]
+    internal sealed class Rival
+    {
+        public string Name;
+        [Min(1)] public int CoreHealth;
+        [Min(0)] public int Guards;
+        [Min(1)] public int BaseRaid;
+        [Range(.1f, 12f)] public float RecruitmentSeconds;
+        public EnemyUnit[] Roster;
+    }
+
+    internal const int RivalCount = 2;
+    internal const int RegionCount = 5;
+    const string ResourcePath = "FourRivalsPreview";
+
+    [Tooltip("Ordered by region ID. Element 0 is the Forest and element 1 is the Mine.")]
+    [SerializeField] Rival[] m_Rivals;
+
+    internal Rival GetRival(int regionId) => m_Rivals[regionId - 1];
+
+    internal static bool IsPreviewLayout(int regionCount, int outpostCount) =>
+        regionCount == RegionCount && outpostCount == RivalCount;
+
+    internal static FourRivalsPreview Load()
+    {
+        var prefab = Resources.Load<GameObject>(ResourcePath);
+        var configuration = prefab ? prefab.GetComponent<FourRivalsPreview>() : null;
+        if (!configuration || configuration.m_Rivals == null || configuration.m_Rivals.Length != RivalCount)
+            throw new InvalidOperationException("Four Rivals preview requires an ordered two-rival prefab.");
+
+        foreach (var rival in configuration.m_Rivals)
+        {
+            if (rival == null || string.IsNullOrWhiteSpace(rival.Name) || rival.CoreHealth < 1
+                || rival.Guards < 0 || rival.BaseRaid < 1
+                || !(rival.RecruitmentSeconds >= .1f && rival.RecruitmentSeconds <= 12f)
+                || rival.Roster == null || rival.Roster.Length == 0)
+                throw new InvalidOperationException("Invalid rival definition in the Four Rivals preview prefab.");
+            foreach (var unit in rival.Roster)
+                if (!unit) throw new InvalidOperationException($"Missing enemy prefab for {rival.Name}.");
+        }
+
+        return configuration;
+    }
+}

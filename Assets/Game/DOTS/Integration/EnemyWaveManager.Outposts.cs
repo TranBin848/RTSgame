@@ -10,6 +10,7 @@ public partial class EnemyWaveManager
     sealed class Camp
     {
         public int Id, GuardCount, BaseRaid, MaxHealth;
+        public FourRivalsPreview.Rival Rival;
         public Entity Core;
         public bool WasAlive, Announced;
         public float2 Home;
@@ -21,6 +22,7 @@ public partial class EnemyWaveManager
     }
 
     public bool Conquest { get; internal set; }
+    internal FourRivalsPreview Preview { get; set; }
     Camp[] m_Camps;
     readonly List<ResourceNodeBase> m_RichNodes = new();
     int m_RichSeen;
@@ -30,7 +32,7 @@ public partial class EnemyWaveManager
     FogOfWarManager m_CampFog;
     SwarmSimulationSystem Swarm => m_Bridge.Simulation;
     EntityManager Entities => Swarm.EntityManager;
-    public int CampCount => m_Generator.GeneratedMap.Layout.Regions.Length - 1;
+    public int CampCount => Preview ? FourRivalsPreview.RivalCount : m_Generator.GeneratedMap.Layout.Regions.Length - 1;
     public int RemainingCamps => m_Bridge.Gameplay.RemainingOutposts;
     public bool TryCamp(int index, out Vector3 position)
     {
@@ -87,11 +89,15 @@ public partial class EnemyWaveManager
             var region = map.Layout.Regions[id];
             var tile = m_Generator.OriginCell + new Vector3Int(region.X, region.Y, 0);
             float2 center = (Vector2)m_TilemapManager.WalkableTilemap.GetCellCenterWorld(tile);
+            var rival = Preview ? Preview.GetRival(id) : null;
             var camp = m_Camps[id - 1] = new Camp
             {
-                Id = id, GuardCount = id == 1 ? 4 : id == 4 ? 15 : 8,
-                BaseRaid = id == 1 ? 3 : id == 4 ? 10 : 6,
-                MaxHealth = id == 1 ? 800 : id == 4 ? 3000 : 1600, Home = center
+                Id = id,
+                Rival = rival,
+                GuardCount = rival?.Guards ?? (id == 1 ? 4 : id == 4 ? 15 : 8),
+                BaseRaid = rival?.BaseRaid ?? (id == 1 ? 3 : id == 4 ? 10 : 6),
+                MaxHealth = rival?.CoreHealth ?? (id == 1 ? 800 : id == 4 ? 3000 : 1600),
+                Home = center
             };
             if (restoring) continue;
             var settings = EnemySpawnSettings.Default;
@@ -216,18 +222,9 @@ public partial class EnemyWaveManager
     void Recruit(Camp camp)
     {
         int n = camp.Troops.Count;
-        bool boss = camp.Id == 4 && !camp.Troops.Exists(e =>
-            Entities.GetComponentData<SwarmAgent>(e).VisualId == EnemyCombatVisuals.Minotaur);
-        int slot = boss ? 4 : camp.Id switch
-        {
-            2 when n % 2 == 0 => 1,
-            3 when n % 3 == 1 => 2,
-            4 when n % 5 == 2 => 3,
-            >= 3 when n % 3 == 0 => 1,
-            _ => 0
-        };
-        var prefab = TacticalPlan.PrefabForSlot(slot);
-        var unit = prefab.GetComponent<EnemyUnit>();
+        var unit = camp.Rival == null
+            ? LegacyRecruit(camp, n)
+            : camp.Rival.Roster[n % camp.Rival.Roster.Length];
         var settings = unit.GetDotsSettings();
         settings.VisualId = unit.DotsVisualId;
         settings.ProjectileVisualId = unit.DotsProjectileVisualId;
@@ -241,6 +238,21 @@ public partial class EnemyWaveManager
         agent.GuardPost = post;
         Entities.SetComponentData(entity, agent);
         camp.Troops.Add(entity);
+    }
+
+    EnemyUnit LegacyRecruit(Camp camp, int n)
+    {
+        bool boss = camp.Id == 4 && !camp.Troops.Exists(e =>
+            Entities.GetComponentData<SwarmAgent>(e).VisualId == EnemyCombatVisuals.Minotaur);
+        int slot = boss ? 4 : camp.Id switch
+        {
+            2 when n % 2 == 0 => 1,
+            3 when n % 3 == 1 => 2,
+            4 when n % 5 == 2 => 3,
+            >= 3 when n % 3 == 0 => 1,
+            _ => 0
+        };
+        return TacticalPlan.PrefabForSlot(slot).GetComponent<EnemyUnit>();
     }
 
     int m_Discovered;
@@ -308,7 +320,7 @@ public partial class EnemyWaveManager
             camp.Troops.RemoveAll(IsLost);
             RecoverBlockedGuards(camp);
             if (camp.Troops.Count < camp.GuardCount + camp.Quota(GetCurrentDay())) Recruit(camp);
-            core.RecruitmentTimer = camp.Id == 3 ? 3 : 6;
+            core.RecruitmentTimer = camp.Rival?.RecruitmentSeconds ?? (camp.Id == 3 ? 3 : 6);
             Entities.SetComponentData(camp.Core, core);
         }
     }
@@ -373,7 +385,7 @@ public partial class EnemyWaveManager
     void CreateCampView(Camp camp, Sprite sprite)
     {
         if (m_Bar == null) m_Bar = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), new Vector2(0, .5f), 1);
-        var tower = camp.Tower = new GameObject($"Ruined Keep {camp.Id}").AddComponent<SpriteRenderer>();
+        var tower = camp.Tower = new GameObject(camp.Rival?.Name ?? $"Ruined Keep {camp.Id}").AddComponent<SpriteRenderer>();
         tower.transform.SetParent(transform, false);
         tower.transform.position = (Vector2)camp.Home;
         tower.sprite = sprite;

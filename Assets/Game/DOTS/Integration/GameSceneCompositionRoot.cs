@@ -42,6 +42,8 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
     SceneResourceNodeLocator m_Nodes;
     SceneResourceDepotLocator m_Depots;
     [SerializeField] bool m_SurvivalMode;
+    [Tooltip("Start the two-rival playtest on the Four Frontiers map.")]
+    [SerializeField] bool m_FourRivalsPreview;
     internal bool UsesSurvivalRules => m_SurvivalMode;
     bool m_Conquest;
     public bool IsInitialized { get; private set; }
@@ -135,6 +137,16 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         m_Conquest = MatchLoadBootstrap.IsLoading ? MatchLoadBootstrap.Pending.Wave.OutpostCount > 0 : !m_SurvivalMode;
         if (m_Conquest)
         {
+            int regions = m_Generator.GeneratedMap.Layout.Regions.Length;
+            bool preview = MatchLoadBootstrap.IsLoading
+                ? FourRivalsPreview.IsPreviewLayout(regions, MatchLoadBootstrap.Pending.Wave.OutpostCount)
+                : m_FourRivalsPreview;
+            if (preview)
+            {
+                if (regions != FourRivalsPreview.RegionCount)
+                    throw new InvalidOperationException("The Four Rivals preview needs the Four Frontiers map.");
+                m_Waves.Preview = FourRivalsPreview.Load();
+            }
             if (!MatchLoadBootstrap.IsLoading) m_Generator.PrepareOutpostResources();
             m_DayNight.UseConquestClock();
         }

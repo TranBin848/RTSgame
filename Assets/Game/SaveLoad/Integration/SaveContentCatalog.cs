@@ -84,6 +84,8 @@ public sealed class SaveContentCatalog : ScriptableObject
                 // Tower targeting and blast scale retain the previous save data layout.
                 "a0faa83997cc45188d0665644fc0ce69bd9ce4eabcfc3bdf17d2b2165552947f",
                 "23a487a344b97eea5614e95e0678f1b279928e4cea6f3276caa4e346ed629140",
+                // Published Conquest content immediately before the opt-in Four Rivals preview.
+                "9b14024144b159ee313514d20661459a5489b81f0f2353dacec5e46e7d5a5f83",
             });
     }
     public string DefinitionFor(GameObject view)

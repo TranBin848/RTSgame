@@ -14,7 +14,7 @@ public static class FourRivalsBaseline
 {
     static T Find<T>() where T : UnityEngine.Object => UnityEngine.Object.FindFirstObjectByType<T>();
 
-    public static async Task<string> Run(int seed)
+    public static async Task<string> Run(int seed, int expectedOutposts = 4, bool fresh = true)
     {
         if (!Application.isPlaying) throw new InvalidOperationException("Enter Play Mode first.");
         const BindingFlags staticFlags = BindingFlags.Static | BindingFlags.NonPublic;
@@ -27,8 +27,12 @@ public static class FourRivalsBaseline
         {
             seedOverride.SetValue(null, seed);
             suppressAutosave.SetValue(null, true);
-            var load = SceneManager.LoadSceneAsync("ProceduralGame");
-            await Until(() => load.isDone && Find<GameSceneCompositionRoot>()?.IsReady == true);
+            if (fresh)
+            {
+                var load = SceneManager.LoadSceneAsync("ProceduralGame");
+                await Until(() => load.isDone && Find<GameSceneCompositionRoot>()?.IsReady == true);
+            }
+            else await Until(() => Find<GameSceneCompositionRoot>()?.IsReady == true);
             Time.timeScale = 0;
             var root = Find<GameSceneCompositionRoot>();
             var clock = Find<DayNightCycleManager>();
@@ -43,7 +47,7 @@ public static class FourRivalsBaseline
             await Until(() => !capture.IsPending && !capture.IsCapturing);
             var snapshot = capture.LastSnapshot;
             Require(snapshot != null, capture.LastError ?? "Snapshot missing.");
-            Require(snapshot.Map.Seed == seed && snapshot.Wave.OutpostCount == 4, "Wrong seed or mode.");
+            Require(snapshot.Map.Seed == seed && snapshot.Wave.OutpostCount == expectedOutposts, "Wrong seed or mode.");
             var bytes = new SaveCodec(capture.Catalog).Encode(snapshot);
             var hall = Find<TownHall>().CurrentHealth;
             Require(capture.RequestLoad(bytes), capture.LastError ?? "Load not accepted.");
@@ -52,7 +56,7 @@ public static class FourRivalsBaseline
             var gameplay = Find<SwarmGameBridge>().Gameplay;
             Require(clock == null && restoredClock.CurrentDay == snapshot.Clock.Day
                 && restoredClock.CurrentPhase == DayNightPhase.Night, "Clock changed on restore.");
-            Require(gameplay.OutpostCount == 4 && gameplay.RemainingOutposts == 4
+            Require(gameplay.OutpostCount == expectedOutposts && gameplay.RemainingOutposts == expectedOutposts
                 && gameplay.Outcome == MatchOutcome.Running, "Match state changed on restore.");
             Require(night == Roster() && hall == Find<TownHall>().CurrentHealth, "Roster or Hall HP changed on restore.");
             return $"seed={seed} day=1 {start} | dusk {dusk} | night {night} | hall={hall} schema={snapshot.SchemaVersion} bytes={bytes.Length} restored=PASS";
