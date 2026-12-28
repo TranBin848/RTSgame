@@ -63,8 +63,13 @@ public static class FourRivalsCampaignProbe
                 waves = Find<EnemyWaveManager>();
                 Check(MatchLoadBootstrap.LastLoadSucceeded && waves.CampCount == 4 && waves.RemainingCamps == 3,
                     MatchLoadBootstrap.LastError ?? "Loaded campaign lost its mode or remaining camp count.");
+                Check(waves.CaptureSaveState().RivalJournal.Count(entry => entry.Kind == 5 && entry.RivalId == order[0]) == 1,
+                    "The first conquest disappeared from the journal or replayed after restore.");
             }
             await Until(() => Find<SwarmGameBridge>().Gameplay.Outcome == MatchOutcome.Victory, "Victory");
+            var journal = waves.CaptureSaveState().RivalJournal;
+            Check(journal.Where(entry => entry.Kind == 5).Select(entry => entry.RivalId).SequenceEqual(order)
+                && journal.Count(entry => entry.Kind == 6) == 1, "The conquest order or last stand event differs.");
             return $"PASS: order {string.Join("-", order)}, campaign checkpoint restored, Victory with Hall alive.";
         }
         finally { suppress.SetValue(null, previous); }

@@ -16,12 +16,17 @@ public sealed class MatchSession : MonoBehaviour
     GameplaySimulationSystem m_Gameplay;
     DayNightCycleManager m_Day;
     GameManager m_Game;
+    EnemyWaveManager m_Waves;
     bool m_ResultShown;
     RectTransform m_DefeatTitle;
     Vector2 m_TitleOrigin;
     float m_DefeatTime;
     public void ShowLoadedPause(CameraController camera) { m_Menu.PauseLoaded(camera); }
-    internal void InitializeBestiary(EnemyWaveManager waves) => m_Menu.InitializeBestiary(waves);
+    internal void InitializeBestiary(EnemyWaveManager waves)
+    {
+        m_Waves = waves;
+        m_Menu.InitializeBestiary(waves);
+    }
     internal void InitializeSaveMenu(MatchCaptureService capture, MatchReportService reports, SaveContentCatalog content, CameraController camera)
         => m_Menu.InitializeSaveMenu(capture, reports, content, camera);
     internal MatchPauseState CapturePauseState(CameraController camera) => m_Menu.CapturePauseState(camera);
@@ -112,6 +117,7 @@ public sealed class MatchSession : MonoBehaviour
                 string skills = progress.Enabled ? $"   ·   Skills {progress.Completed}/{m_Gameplay.TechnologyCount}" : "";
                 m_ResultStatistics.text = $"<color=#FFD27A><size=30>MATCH TOTAL{skills}</size></color>\n"
                     + MatchReportText.Format(m_Reports.Total, includeResearch: !progress.Enabled);
+                if (m_Waves && m_Waves.Campaign) m_ResultStatistics.text += "\n<size=19>" + m_Waves.CampaignResult() + "</size>";
             }
         }
         m_ResultPanel.SetActive(true);
@@ -127,6 +133,7 @@ public sealed class MatchSession : MonoBehaviour
         m_ResultPanel.GetComponent<Image>().color = new Color(.02f, .04f, .07f, .74f);
         var dialog = Instantiate(Resources.Load<MatchDialogView>("UI/DefeatPanel"), m_ResultPanel.transform);
         dialog.Hint.text = $"You survived {nights} {(nights == 1 ? "night" : "nights")}.";
+        if (m_Waves && m_Waves.Campaign) dialog.Hint.text += "\n" + m_Waves.CampaignResult();
         dialog.Footer.onClick.AddListener(m_Menu.ReturnToMenu);
         m_DefeatTitle = dialog.Heading.rectTransform;
         m_TitleOrigin = m_DefeatTitle.anchoredPosition;

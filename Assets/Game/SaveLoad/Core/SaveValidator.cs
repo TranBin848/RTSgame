@@ -8,7 +8,7 @@ namespace RTS.SaveLoad
 {
     public static class SaveValidator
     {
-        public const int SchemaVersion = 9, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
+        public const int SchemaVersion = 10, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
         public const int MaxFileBytes = 64 * 1024 * 1024;
         internal static void Require(bool condition, string message)
         { if (!condition) throw new SaveValidationException(message); }
@@ -218,6 +218,16 @@ namespace RTS.SaveLoad
             Require(save.Clock != null && save.Clock.Day >= 1 && (save.Wave.OutpostCount > 0 || save.Clock.Day <= player.SurvivalNights) && save.Clock.Phase >= 0
                 && save.Clock.Phase <= 2 && save.Clock.Elapsed >= 0, "Invalid clock or terminal match.");
             Require(wave.TributeOfferedDay <= save.Clock.Day, "Tribute offer precedes its campaign day.");
+            Require(wave.RivalJournal != null && wave.RivalJournal.Length <= (wave.RivalCampaign ? 24 : 0), "Invalid rival journal.");
+            var journalKeys = new HashSet<(int rival, int kind)>();
+            float previousEvent = 0;
+            foreach (var entry in wave.RivalJournal)
+            {
+                Require(entry.RivalId is >= 1 and <= 4 && entry.Kind is >= 1 and <= 6
+                    && entry.Day > 0 && entry.Day <= save.Clock.Day && entry.Time >= previousEvent
+                    && journalKeys.Add((entry.RivalId, entry.Kind)), "Invalid rival journal event.");
+                previousEvent = entry.Time;
+            }
             Require(save.Wave != null && save.Wave.CurrentTownHallRange >= 0 && save.Wave.ProceduralStartingRange >= 0
                 && save.Wave.WaveIndex >= 0 && save.Wave.SpawnedInWave >= 0 && save.Wave.StartedWaveCount >= 0
                 && save.Wave.FailedSpawnAttempts >= 0 && save.Wave.FallbackSpawnCount >= 0, "Invalid wave.");

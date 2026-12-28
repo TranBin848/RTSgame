@@ -157,6 +157,7 @@ public partial class EnemyWaveManager
             {
                 RestoreScouting(MatchLoadBootstrap.Pending.Wave.RivalScouting);
                 RestoreAmbushes(MatchLoadBootstrap.Pending.Wave.RivalAmbushes);
+                m_CampaignJournal.AddRange(MatchLoadBootstrap.Pending.Wave.RivalJournal);
                 SyncRivalHostility();
             }
             else UpdateRivalDiplomacy(m_DayNightCycleManager.CurrentPhase);
@@ -372,7 +373,11 @@ public partial class EnemyWaveManager
             if (active) alive++;
             else if (camp.WasAlive)
             {
-                if (Campaign) WithdrawDefeatedRival(camp);
+                if (Campaign)
+                {
+                    RecordCampaignEvent(camp.Id, CampaignEvent.Conquered);
+                    WithdrawDefeatedRival(camp);
+                }
                 if (m_CampFog.IsWorldPositionVisible((Vector2)camp.Home)
                     && CrownAudio.InView((Vector2)camp.Home, out _)) fallen = (Vector2)camp.Home;
             }
@@ -399,6 +404,7 @@ public partial class EnemyWaveManager
             }
         }
         m_Bridge.Gameplay.SetOutpostProgress(m_Camps.Length, alive);
+        if (Campaign && alive == 1) AnnounceLastRival();
         if (fallen.HasValue && alive > 0) CrownAudio.World("CampFall", fallen.Value, .3f);
         if (!checkVisibility || m_RichSeen == 3 || Time.time < m_NextNotice || alive == 0) return;
         foreach (var node in m_RichNodes)
@@ -457,6 +463,15 @@ public partial class EnemyWaveManager
         }
         camp.HealthFill = Bar("Health", 301, CampHealthColor);
         Bar("Track", 300, Color.black);
+        if (Campaign && camp.Rival.Leader && camp.Rival.Leader.UnitIcon)
+        {
+            var portrait = new GameObject("Leader emblem").AddComponent<SpriteRenderer>();
+            portrait.transform.SetParent(tower.transform, false);
+            portrait.sprite = camp.Rival.Leader.UnitIcon;
+            portrait.transform.localPosition = new Vector3(0, sprite.bounds.max.y + .35f);
+            portrait.transform.localScale = Vector3.one * (.65f / portrait.sprite.bounds.size.x);
+            portrait.sortingOrder = 302;
+        }
 
         SpriteRenderer Bar(string label, int order, Color color)
         {

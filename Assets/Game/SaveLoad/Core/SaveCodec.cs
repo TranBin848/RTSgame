@@ -116,8 +116,12 @@ namespace RTS.SaveLoad
                 }
                 if (version < 9)
                 {
-                    token["SchemaVersion"] = SaveValidator.SchemaVersion;
                     if (token["Wave"] is JObject wave) wave["RivalCampaign"] = false;
+                }
+                if (version < 10)
+                {
+                    token["SchemaVersion"] = SaveValidator.SchemaVersion;
+                    if (token["Wave"] is JObject wave) wave["RivalJournal"] = new JArray();
                 }
                 // Saves predating the guide resume directly in gameplay.
                 if (token["TutorialStep"] == null) token["TutorialStep"] = "";
