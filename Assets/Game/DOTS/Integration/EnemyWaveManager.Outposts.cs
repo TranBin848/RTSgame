@@ -15,6 +15,8 @@ public partial class EnemyWaveManager
         public RTS.SaveLoad.RivalAmbushSaveData Ambush;
         public string AmbushDecision;
         public Entity Core;
+        public Entity Supply;
+        public RivalSupplyBudget Budget;
         public bool WasAlive, Announced;
         public float2 Home;
         public readonly List<Entity> Troops = new();
@@ -125,6 +127,7 @@ public partial class EnemyWaveManager
                 var camp = m_Camps[a.OutpostId - 1];
                 camp.Home = a.Home;
                 if (a.Order == OutpostOrder.Core) camp.Core = entity;
+                else if (a.Order == OutpostOrder.Supply) camp.Supply = entity;
                 else
                 {
                     var body = Entities.GetComponentData<CombatBody>(entity);
@@ -134,6 +137,7 @@ public partial class EnemyWaveManager
                 }
             }
         }
+        if (Campaign) InitializeSupplies(restoring ? MatchLoadBootstrap.Pending.Wave.RivalSupplies : null);
         foreach (var camp in m_Camps)
         {
             homes[camp.Id - 1] = camp.Home;
@@ -236,13 +240,14 @@ public partial class EnemyWaveManager
         }
     }
 
-    void Recruit(Camp camp)
+    void Recruit(Camp camp, bool pay = false)
     {
+        if (pay && camp.Budget.Stock < camp.Rival.RecruitCost) return;
         int n = camp.Troops.Count;
         var unit = camp.Rival == null
             ? LegacyRecruit(camp, n)
             : camp.Rival.Roster[n % camp.Rival.Roster.Length];
-        SpawnCampUnit(camp, unit);
+        if (SpawnCampUnit(camp, unit) && pay) camp.Budget.Stock -= camp.Rival.RecruitCost;
     }
 
     bool SpawnCampUnit(Camp camp, EnemyUnit unit)
@@ -348,12 +353,13 @@ public partial class EnemyWaveManager
         foreach (var camp in m_Camps)
         {
             if (IsLost(camp.Core)) continue;
+            if (Campaign) AccrueSupply(camp, dt);
             var core = Entities.GetComponentData<SwarmAgent>(camp.Core);
             core.RecruitmentTimer = Mathf.Max(0, core.RecruitmentTimer - dt);
             if (core.RecruitmentTimer > 0) { Entities.SetComponentData(camp.Core, core); continue; }
             camp.Troops.RemoveAll(IsLost);
             RecoverBlockedGuards(camp);
-            if (camp.Troops.Count < camp.GuardCount + camp.Quota(GetCurrentDay())) Recruit(camp);
+            if (camp.Troops.Count < camp.GuardCount + camp.Quota(GetCurrentDay())) Recruit(camp, pay: Campaign);
             core.RecruitmentTimer = camp.Rival?.RecruitmentSeconds ?? (camp.Id == 3 ? 3 : 6);
             Entities.SetComponentData(camp.Core, core);
         }
@@ -365,6 +371,11 @@ public partial class EnemyWaveManager
         if (checkVisibility) m_NextDiscovery = Time.time + .2f;
         int alive = 0;
         Vector3? fallen = null;
+        if (Campaign)
+        {
+            var stronghold = m_Camps[ConquestResearchProgress.StrongholdId - 1];
+            m_Bridge.Gameplay.StrongholdSupplyProtected = !IsLost(stronghold.Supply) && !IsLost(stronghold.Core);
+        }
         bool shielded = m_Bridge.Gameplay.ConquestResearch.StrongholdProtected;
         foreach (var camp in m_Camps)
         {
@@ -394,7 +405,8 @@ public partial class EnemyWaveManager
             {
                 bool show = m_CampFog.IsWorldPositionVisible(station.transform.position);
                 if (station.enabled != show) station.enabled = show;
-                if (show) station.color = active ? Weathered : new Color(.55f, .5f, .48f);
+                bool intact = active && (!Campaign || station != camp.Stations[2] || !IsLost(camp.Supply));
+                if (show) station.color = intact ? Weathered : new Color(.55f, .5f, .48f);
             }
             if (camp.Tower.gameObject.activeSelf != visible) camp.Tower.gameObject.SetActive(visible);
             if (visible)
@@ -422,6 +434,7 @@ public partial class EnemyWaveManager
 
     void WithdrawDefeatedRival(Camp camp)
     {
+        if (!IsLost(camp.Supply)) Swarm.Remove(camp.Supply);
         var away = math.normalizesafe(camp.Home - Swarm.Goal, new float2(1, 0));
         foreach (var entity in camp.Troops)
         {
@@ -460,6 +473,12 @@ public partial class EnemyWaveManager
             prop.transform.position = (Vector2)(camp.Home + CampLayout.Station(j));
             prop.sprite = m_CampArt[j + 1];
             prop.color = Weathered;
+        }
+        if (Campaign)
+        {
+            camp.Stations[2].name = camp.Rival.RegionalSupply;
+            if (Swarm.TryGetBody(camp.Supply, out var supply))
+                camp.Stations[2].transform.position = (Vector2)supply.Position;
         }
         camp.HealthFill = Bar("Health", 301, CampHealthColor);
         Bar("Track", 300, Color.black);

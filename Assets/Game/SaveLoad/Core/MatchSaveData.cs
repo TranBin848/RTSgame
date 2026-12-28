@@ -187,6 +187,12 @@ namespace RTS.SaveLoad
         public RivalAmbushSaveData[] RivalAmbushes = Array.Empty<RivalAmbushSaveData>();
         public bool RivalCampaign;
         public RivalJournalSaveData[] RivalJournal = Array.Empty<RivalJournalSaveData>();
+        public RivalSupplySaveData[] RivalSupplies = Array.Empty<RivalSupplySaveData>();
+    }
+    [Serializable] public struct RivalSupplySaveData
+    {
+        public int RivalId;
+        public float Stock, Reserve;
     }
     [Serializable] public struct RivalJournalSaveData
     {

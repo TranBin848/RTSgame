@@ -73,7 +73,7 @@ namespace RTS.DOTS
                 agent.Velocity = 0;
                 return;
             }
-            if (agent.Order == OutpostOrder.Core) return;
+            if (agent.Order is OutpostOrder.Core or OutpostOrder.Supply) return;
             agent.Chill = math.max(0, agent.Chill - DeltaTime);
             if (agent.PullTime > 0)
             {
@@ -621,7 +621,7 @@ namespace RTS.DOTS
         public bool EnemiesHoldPosition;
         void Execute(Entity entity, in CombatBody body, in SwarmAgent agent)
         {
-            if (agent.Order == OutpostOrder.Core) return;
+            if (agent.Order is OutpostOrder.Core or OutpostOrder.Supply) return;
             float hit = agent.HitTimeRemaining / SwarmAgent.HitReactionSeconds;
             Output.AddNoResize(new SwarmRenderData
             {

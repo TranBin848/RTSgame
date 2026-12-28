@@ -22,6 +22,14 @@ public sealed class FourRivalsPreview : MonoBehaviour
         [Min(1)] public int EntryDay;
         [Min(0)] public int TributeGold;
         [TextArea] public string Declaration;
+        [Header("Campaign supply")]
+        public string RegionalSupply;
+        [Min(1)] public int SupplyHealth;
+        [Min(1)] public int SupplyCapacity;
+        [Min(0)] public int InitialSupply;
+        [Min(0)] public int RegionalReserve;
+        [Min(0f)] public float SupplyPerSecond;
+        [Min(1)] public int RecruitCost;
     }
 
     internal const int RivalCount = 2;
@@ -63,6 +71,11 @@ public sealed class FourRivalsPreview : MonoBehaviour
             if (rival.OpportunityRaids && (!rival.Scout || !(rival.RaidThreshold is >= .1f and <= 1f)
                 || !(rival.HomeReserve is >= .4f and <= .95f)))
                 throw new InvalidOperationException($"Invalid opportunity raid settings for {rival.Name}.");
+            if (campaign && (string.IsNullOrWhiteSpace(rival.RegionalSupply) || rival.SupplyHealth <= 0
+                || rival.RecruitCost <= 0 || rival.SupplyCapacity < rival.RecruitCost
+                || rival.InitialSupply < 0 || rival.InitialSupply > rival.SupplyCapacity || rival.RegionalReserve < 0
+                || !(rival.SupplyPerSecond >= 0) || float.IsInfinity(rival.SupplyPerSecond)))
+                throw new InvalidOperationException($"Invalid campaign supply settings for {rival.Name}.");
         }
 
         return configuration;

@@ -62,6 +62,20 @@ MonoBehaviour:
     EntryDay: 1
     TributeGold: 0
     Declaration: This forest belongs to Wildfang. Prepare to defend your town.
+    RegionalSupply: Heartwood cache
+    SupplyHealth: 260
+    SupplyCapacity: 60
+    InitialSupply: 12
+    RegionalReserve: 180
+    SupplyPerSecond: 0.55
+    RecruitCost: 6
+    RegionalSupply: Heartwood cache
+    SupplyHealth: 260
+    SupplyCapacity: 60
+    InitialSupply: 12
+    RegionalReserve: 180
+    SupplyPerSecond: 0.55
+    RecruitCost: 6
   - Name: Ironmaw Dominion
     CoreHealth: 1600
     Guards: 8
@@ -80,6 +94,20 @@ MonoBehaviour:
     TributeGold: 50
     Declaration: The mines belong to Ironmaw. Pay tribute before dusk or face our
       armies.
+    RegionalSupply: Ore depot
+    SupplyHealth: 380
+    SupplyCapacity: 80
+    InitialSupply: 24
+    RegionalReserve: 290
+    SupplyPerSecond: 0.65
+    RecruitCost: 8
+    RegionalSupply: Ore depot
+    SupplyHealth: 380
+    SupplyCapacity: 80
+    InitialSupply: 24
+    RegionalReserve: 290
+    SupplyPerSecond: 0.65
+    RecruitCost: 8
   - Name: Reedhaven Alliance
     CoreHealth: 1600
     Guards: 8
@@ -98,6 +126,20 @@ MonoBehaviour:
     TributeGold: 0
     Declaration: Our reedlands will supply your armies no longer. Your roads are
       ours.
+    RegionalSupply: Reedhaven provisions
+    SupplyHealth: 350
+    SupplyCapacity: 70
+    InitialSupply: 21
+    RegionalReserve: 250
+    SupplyPerSecond: 0.7
+    RecruitCost: 7
+    RegionalSupply: Reedhaven provisions
+    SupplyHealth: 350
+    SupplyCapacity: 70
+    InitialSupply: 21
+    RegionalReserve: 250
+    SupplyPerSecond: 0.7
+    RecruitCost: 7
   - Name: Ashen Crown
     CoreHealth: 3000
     Guards: 15
@@ -115,3 +157,17 @@ MonoBehaviour:
     EntryDay: 10
     TributeGold: 0
     Declaration: Your crown belongs to me. Yield the capital or face my army.
+    RegionalSupply: Relic shrine
+    SupplyHealth: 550
+    SupplyCapacity: 100
+    InitialSupply: 30
+    RegionalReserve: 360
+    SupplyPerSecond: 0.8
+    RecruitCost: 10
+    RegionalSupply: Relic shrine
+    SupplyHealth: 550
+    SupplyCapacity: 100
+    InitialSupply: 30
+    RegionalReserve: 360
+    SupplyPerSecond: 0.8
+    RecruitCost: 10

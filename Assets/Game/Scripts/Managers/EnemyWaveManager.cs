@@ -64,6 +64,7 @@ public partial class EnemyWaveManager : MonoBehaviour
         RivalAmbushes = CaptureAmbushes(),
         RivalCampaign = Campaign,
         RivalJournal = m_CampaignJournal.ToArray(),
+        RivalSupplies = CaptureSupplies(),
         SpawnTimer = m_SpawnTimer, DelayTimer = m_WaveDelayTimer, WaveIndex = m_CurrentWaveIndex,
         SpawnedInWave = m_SpawnedInCurrentWave, StartedWaveCount = m_StartedWaveCount,
         FailedSpawnAttempts = FailedSpawnAttempts, FallbackSpawnCount = FallbackSpawnCount, WaveSeed = TacticalPlan != null ? TacticalPlan.WaveSeed : 0

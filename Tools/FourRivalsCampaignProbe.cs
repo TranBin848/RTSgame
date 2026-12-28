@@ -29,7 +29,8 @@ public static class FourRivalsCampaignProbe
             var swarm = Find<SwarmGameBridge>().Simulation;
             Check(waves.CaptureSaveState().RivalCampaign && waves.CampCount == 4 && waves.CaptureSaveState().RivalHostileMask == 1,
                 "Expected four camps and only Wildfang hostile on Day 1.");
-            Check(!Find<SwarmGameBridge>().Gameplay.ConquestResearch.StrongholdProtected, "The campaign trial should allow early siege.");
+            Check(Find<SwarmGameBridge>().Gameplay.StrongholdSupplyProtected, "The stronghold shrine should protect its core.");
+            Check(waves.CaptureSaveState().RivalSupplies.Length == 4, "Each rival needs its own budget.");
             foreach (int visual in new[] { 11, 12, 18, 10 })
                 Check(Agents().Count(a => a.Order != OutpostOrder.Core && a.VisualId == visual) == 1, $"Missing leader {visual}.");
 
@@ -47,7 +48,28 @@ public static class FourRivalsCampaignProbe
                 swarm = Find<SwarmGameBridge>().Simulation;
                 swarm.Paused = false;
                 Time.timeScale = 1;
-                swarm.QueueDamage(Core(swarm, order[i]), 100000);
+                int id = order[i];
+                if (id == 4)
+                {
+                    var core = CampObject(swarm, id, OutpostOrder.Core);
+                    int hits = swarm.TotalHits;
+                    long tick = swarm.TickCount;
+                    swarm.QueueDamage(core, 100000);
+                    await Until(() => swarm.TickCount > tick + 1, "Stronghold shield");
+                    Check(swarm.TryGetBody(core, out var shielded) && shielded.Health == 3000 && swarm.TotalHits >= hits,
+                        "Shield allowed damage before its shrine was destroyed.");
+                }
+                var point = CampObject(swarm, id, OutpostOrder.Supply);
+                swarm.QueueDamage(point, 100000);
+                await Until(() => !swarm.TryGetBody(point, out _), "Sabotage");
+                if (id == 4)
+                    await Until(() => !Find<SwarmGameBridge>().Gameplay.StrongholdSupplyProtected, "Shrine shield exposed");
+                float reserve = waves.CaptureSaveState().RivalSupplies.Single(rival => rival.RivalId == id).Reserve;
+                long sabotagedTick = swarm.TickCount;
+                await Until(() => swarm.TickCount >= sabotagedTick + 5, "Budget after sabotage");
+                Check(waves.CaptureSaveState().RivalSupplies.Single(rival => rival.RivalId == id).Reserve == reserve,
+                    "Sabotaged depot still delivered supplies.");
+                swarm.QueueDamage(CampObject(swarm, id, OutpostOrder.Core), 100000);
                 int remaining = 3 - i;
                 await Until(() => waves.RemainingCamps == remaining, "Core defeat");
                 if (i != 0) continue;
@@ -70,12 +92,12 @@ public static class FourRivalsCampaignProbe
             var journal = waves.CaptureSaveState().RivalJournal;
             Check(journal.Where(entry => entry.Kind == 5).Select(entry => entry.RivalId).SequenceEqual(order)
                 && journal.Count(entry => entry.Kind == 6) == 1, "The conquest order or last stand event differs.");
-            return $"PASS: order {string.Join("-", order)}, campaign checkpoint restored, Victory with Hall alive.";
+            return $"PASS: order {string.Join("-", order)}, sabotage stopped income, shrine shield worked, campaign checkpoint restored, Victory.";
         }
         finally { suppress.SetValue(null, previous); }
     }
 
-    static Entity Core(SwarmSimulationSystem swarm, int id)
+    static Entity CampObject(SwarmSimulationSystem swarm, int id, OutpostOrder order)
     {
         var em = swarm.EntityManager;
         using var query = em.CreateEntityQuery(typeof(SwarmAgent));
@@ -83,7 +105,7 @@ public static class FourRivalsCampaignProbe
         return units.ToArray().Single(x =>
         {
             var agent = em.GetComponentData<SwarmAgent>(x);
-            return agent.Order == OutpostOrder.Core && agent.OutpostId == id && swarm.TryGetBody(x, out _);
+            return agent.Order == order && agent.OutpostId == id && swarm.TryGetBody(x, out _);
         });
     }
 

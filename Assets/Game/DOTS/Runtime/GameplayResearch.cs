@@ -46,16 +46,18 @@ namespace RTS.DOTS
         public readonly bool Enabled;
         public readonly int Completed;
         public readonly bool HasCombination;
-        readonly bool m_StrongholdShield;
+        readonly bool m_StrongholdShield, m_SupplyShield;
         public int Rank => math.min(RankCount, Completed / TechnologiesPerRank);
-        public bool StrongholdProtected => Enabled && m_StrongholdShield && (Completed < StrongholdTechnologies || !HasCombination);
+        public bool StrongholdProtected => Enabled && (m_SupplyShield || m_StrongholdShield && (Completed < StrongholdTechnologies || !HasCombination));
+        public bool StrongholdSupplyProtected => Enabled && m_SupplyShield;
 
-        internal ConquestResearchProgress(ulong completed, ulong combinations, bool strongholdShield)
+        internal ConquestResearchProgress(ulong completed, ulong combinations, bool strongholdShield, bool supplyShield)
         {
             Enabled = true;
             Completed = math.countbits(completed);
             HasCombination = (completed & combinations) != 0;
             m_StrongholdShield = strongholdShield;
+            m_SupplyShield = supplyShield;
         }
     }
 
@@ -67,9 +69,10 @@ namespace RTS.DOTS
         bool m_ResearchConfigured;
         bool m_ConquestResearch;
         bool m_StrongholdShield;
+        public bool StrongholdSupplyProtected { get; set; }
         ulong m_CombinedResearchMask;
         public ConquestResearchProgress ConquestResearch => m_ResearchConfigured && m_ConquestResearch
-            ? new ConquestResearchProgress(Research.UnlockMask, m_CombinedResearchMask, m_StrongholdShield) : default;
+            ? new ConquestResearchProgress(Research.UnlockMask, m_CombinedResearchMask, m_StrongholdShield, StrongholdSupplyProtected) : default;
         public bool CanUseArchery => !m_ResearchConfigured || IsTechnologyUnlocked("military_archery");
         public bool CanUseTowers => !m_ResearchConfigured || IsTechnologyUnlocked("expansion_tower");
         public float ResearchSpeed => m_ConquestResearch ? 1f + .25f * math.clamp(OutpostCount - RemainingOutposts, 0, 3) : 1f;
@@ -101,6 +104,7 @@ namespace RTS.DOTS
             m_ResearchCatalog = (ResearchDefinition[])definitions.Clone();
             m_ConquestResearch = conquest;
             m_StrongholdShield = strongholdShield;
+            StrongholdSupplyProtected = false;
             m_CombinedResearchMask = 0;
             for (int i = 0; i < m_ResearchCatalog.Length; i++)
             {

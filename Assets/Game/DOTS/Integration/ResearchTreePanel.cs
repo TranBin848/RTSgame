@@ -257,7 +257,9 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
         var conquest = m_Research.ConquestProgress;
         m_Overview.text = conquest.Enabled
             ? $"{count}/{m_Nodes.Count}  |  Siege +{conquest.Rank * ConquestResearchProgress.DamagePercentPerRank}%  |  " + (conquest.StrongholdProtected
-                ? $"Shield: {ConquestResearchProgress.StrongholdTechnologies} incl. 1 synergy" : "Stronghold exposed")
+                ? conquest.StrongholdSupplyProtected ? "Shield: destroy the Relic Shrine"
+                    : $"Shield: {ConquestResearchProgress.StrongholdTechnologies} incl. 1 synergy"
+                : "Stronghold exposed")
             : $"{count} / {m_Nodes.Count} technologies researched";
         bool selectedDone = m_Research.IsUnlocked(m_Selected.Id), path = Prerequisite(m_Selected), enough = Affordable(m_Selected.Definition);
         bool selectedActive = active == m_Selected.Id;

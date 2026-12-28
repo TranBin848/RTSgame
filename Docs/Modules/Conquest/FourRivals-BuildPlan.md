@@ -67,6 +67,8 @@ Sau khi toán đánh úp xuất phát, thử đưa quân về, phục kích đo�
 
 ## Tham số kinh tế cần thử
 
+[R4 — Dự trữ và điểm tiếp tế](FourRivals-R4-Supply.md) ghi cơ chế bổ sung quân, số liệu trong prefab và cách phá khiên Thành trì.
+
 **Phe địch.** Mỗi vùng có một nguồn dự trữ riêng, thu theo nhịp từ điểm tiếp tế đang hoạt động. Mỗi lần tuyển phải đủ tiền, chỗ và thời gian. Chỉ ghi chi khi sinh quân thành công. Phá điểm tiếp tế dừng thu, quân có sẵn vẫn chiến đấu. Giai đoạn đầu mô phỏng sản lượng theo vùng. Dân địch tự khai thác, xây lại nhà, thủy chiến và chiến tranh giữa các rival là các hướng mở rộng.
 
 **Người chơi.** Giữ ví gỗ, vàng, thịt. Thử bốn đặc sản dưới dạng quyền mở công nghệ theo vùng đã chiếm. Có thể phát triển thành hàng hóa tiêu hao sau khi đo nhịp kinh tế. Bến Lau hoạt động trên đất liền vì FourFrontiers chưa bảo đảm bờ nước ở vùng 3.

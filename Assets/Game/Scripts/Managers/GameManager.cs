@@ -564,12 +564,17 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         if (m_Bridge == null || !m_Bridge.TryFindEnemy(worldPoint, 0.65f, out var enemy)) return false;
         if (m_Bridge.Outposts?.IsProtectedStronghold(enemy) == true)
         {
-            ShowTextPopup($"Stronghold shield: research {RTS.DOTS.ConquestResearchProgress.StrongholdTechnologies} technologies including 1 synergy", Color.cyan, worldPoint);
+            string shield = m_Bridge.Gameplay.StrongholdSupplyProtected
+                ? "Destroy the Relic Shrine to lower the shield"
+                : $"Stronghold shield: research {RTS.DOTS.ConquestResearchProgress.StrongholdTechnologies} technologies including 1 synergy";
+            ShowTextPopup(shield, Color.cyan, worldPoint);
             return true;
         }
         string rival = m_Bridge.Outposts?.NeutralRivalName(enemy);
         if (rival != null)
             ShowTextPopup($"Attacking will start a war with {rival}", Color.yellow, worldPoint);
+        else if (m_Bridge.Outposts?.SupplyTargetName(enemy) is string supply)
+            ShowTextPopup(supply, Color.yellow, worldPoint);
         foreach (var selected in m_SelectedUnits)
             if (selected != null && selected.IsSelectable) selected.SetDotsTarget(enemy);
         CrownAudio.Play("Attack");
