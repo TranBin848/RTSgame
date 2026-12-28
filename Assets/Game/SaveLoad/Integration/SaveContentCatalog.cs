@@ -88,7 +88,11 @@ public sealed class SaveContentCatalog : ScriptableObject
                 "9b14024144b159ee313514d20661459a5489b81f0f2353dacec5e46e7d5a5f83",
             },
             // Published fingerprints above predate these additive roster definitions.
-            additionalDefinitionIds: new[] { "bear", "troll", "thief" });
+            additionalDefinitionIds: new[]
+            {
+                "bear", "troll", "thief", "spider", "snake", "lizard", "gnome",
+                "turtle", "paddlefish", "harpoonfish", "panda", "harpoon"
+            });
     }
     public string DefinitionFor(GameObject view)
     {

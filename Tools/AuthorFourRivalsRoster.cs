@@ -19,7 +19,7 @@ public static class AuthorFourRivalsRoster
     const int Ppu = 64;
     const int Fps = 10;
 
-    public static string Run()
+    public static string Run(bool campaign = false)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
             throw new InvalidOperationException("Author the roster in Edit Mode.");
@@ -27,13 +27,31 @@ public static class AuthorFourRivalsRoster
         var library = AssetDatabase.LoadAssetAtPath<SwarmVisualLibrary>("Assets/Game/DOTS/Resources/DOTS/SwarmVisualLibrary.asset");
         var save = AssetDatabase.LoadAssetAtPath<SaveContentCatalog>("Assets/Game/SaveLoad/Resources/ProceduralSaveCatalog.asset");
         var skull = AssetDatabase.LoadAssetAtPath<GameObject>($"{Units}/Skull.prefab");
-        var gnoll = AssetDatabase.LoadAssetAtPath<GameObject>($"{Units}/Gnoll.prefab").GetComponent<EnemyUnit>();
+        var gnoll = AssetDatabase.LoadAssetAtPath<GameObject>($"{Units}/Gnoll.prefab").GetComponent<EnemyRangerUnit>();
         if (typeof(FourRivalsPreview).GetNestedType("Rival", System.Reflection.BindingFlags.NonPublic)
             ?.GetField("Leader") == null)
             throw new InvalidOperationException("Refresh assets and let Unity compile the preview first.");
 
         if (!AssetDatabase.IsValidFolder(Animations))
             AssetDatabase.CreateFolder("Assets/Game/Animations/Enemy", "FourRivals");
+        if (campaign)
+        {
+            var harpoon = CreateHarpoon();
+            var newUnits = new[]
+            {
+                Create("Spider", "Run", 11, 14, 75, 9, .45f, 1.35f, 2.75f, .50f, -.63f),
+                Create("Snake", "Run", 7, 15, 65, 11, .55f, 1.30f, 2.65f, .30f, -.34f),
+                Create("Lizard", "Run", 13, 16, 105, 13, .65f, 1.70f, 2.15f, .40f, -.77f),
+                Create("Gnome", "Run", 15, 17, 100, 18, .55f, 1.80f, 2.15f, .50f, -.34f),
+                Create("Turtle", "Walk", 8, 18, 440, 24, .85f, 2.60f, 1.65f, .55f, -.73f),
+                Create("PaddleFish", "Run", 2, 19, 100, 14, .65f, 1.60f, 2.25f, .30f, -.58f, "Paddle Fish"),
+                Create("HarpoonFish", "Run", 3, 20, 85, 13, 5f, 1.80f, 2.20f, .40f, -.50f, "Harpoon Fish", harpoon),
+                Create("Panda", "Run", 12, 21, 145, 18, .65f, 1.90f, 2.10f, .70f, -.59f)
+            };
+            SaveAndVerify(newUnits);
+            return "PASS: eight campaign unit prefabs and Harpoon projectile.";
+        }
+
         var bear = Create("Bear", "Run", 14, 11, 380, 24, .6f, 2.2f, 2.25f, .70f, -.73f);
         var troll = Create("Troll", "Walk", 16, 12, 520, 34, .8f, 3f, 1.6f, .95f, -1.39f);
         var thief = Create("Thief", "Run", 6, 13, 75, 9, .3f, 1.25f, 2.85f, .3f, -.47f);
@@ -49,27 +67,65 @@ public static class AuthorFourRivalsRoster
             PrefabUtility.SaveAsPrefabAsset(contents, PreviewPath);
         }
         finally { PrefabUtility.UnloadPrefabContents(contents); }
-        EditorUtility.SetDirty(library);
-        EditorUtility.SetDirty(save);
-        AssetDatabase.SaveAssets();
-
-        foreach (var unit in new[] { bear, troll, thief })
-        {
-            var visual = library.Visuals[unit.DotsVisualId];
-            if (unit.GetComponent<SpriteRenderer>().sprite != visual.Idle[0]
-                || visual.Idle.Any(frame => !frame) || visual.Move.Any(frame => !frame) || visual.Attack.Any(frame => !frame)
-                || save.NativeDefinition(unit.DotsVisualId, false) != unit.name.ToLowerInvariant())
-                throw new InvalidOperationException($"Broken animation or save mapping for {unit.name}.");
-        }
-        save.BuildRuntimeCatalog();
+        SaveAndVerify(new[] { bear, troll, thief });
         return "PASS: Bear, Troll and Thief prefab references, sprite frames, preview roster and save catalog.";
 
-        EnemyUnit Create(string name, string moveName, int avatarId, int visualId, int health, int damage,
-            float range, float interval, float speed, float hitTime, float footOffset)
+        void SaveAndVerify(EnemyUnit[] units)
         {
-            var idle = Slice($"{Art}/{name}/{name}_Idle.png");
-            var move = Slice($"{Art}/{name}/{name}_{moveName}.png");
-            var attack = Slice($"{Art}/{name}/{name}_Attack.png");
+            EditorUtility.SetDirty(library);
+            EditorUtility.SetDirty(save);
+            AssetDatabase.SaveAssets();
+            foreach (var unit in units)
+            {
+                var visual = library.Visuals[unit.DotsVisualId];
+                if (unit.GetComponent<SpriteRenderer>().sprite != visual.Idle[0]
+                    || visual.Idle.Any(frame => !frame) || visual.Move.Any(frame => !frame) || visual.Attack.Any(frame => !frame)
+                    || save.NativeDefinition(unit.DotsVisualId, false) != unit.name.ToLowerInvariant())
+                    throw new InvalidOperationException($"Broken animation or save mapping for {unit.name}.");
+            }
+            save.BuildRuntimeCatalog();
+        }
+
+        Projectile CreateHarpoon()
+        {
+            const string path = "Assets/Game/Prefabs/Objects/Harpoon.prefab";
+            const int visualId = EnemyCombatVisuals.Harpoon;
+            var sprite = Slice($"{Art}/Harpoon Fish/Harpoon.png")[0];
+            if (library.Visuals.Length <= visualId) Array.Resize(ref library.Visuals, visualId + 1);
+            library.Visuals[visualId] = new SwarmVisualLibrary.Visual
+            { Name = "Harpoon", Idle = new[] { sprite }, RotateWithVelocity = true };
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (!prefab)
+            {
+                var staging = EditorSceneManager.NewPreviewScene();
+                try
+                {
+                    var instance = (GameObject)PrefabUtility.InstantiatePrefab(gnoll.DotsProjectilePrefab.gameObject, staging);
+                    instance.name = "Harpoon";
+                    var animator = instance.GetComponent<Animator>();
+                    animator.enabled = false;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(animator);
+                    var tag = instance.GetComponent<SaveDefinitionTag>();
+                    tag.SetAuthoringId("harpoon");
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(tag);
+                    SetDefaultSprite(instance, sprite);
+                    prefab = PrefabUtility.SaveAsPrefabAsset(instance, path);
+                }
+                finally { EditorSceneManager.ClosePreviewScene(staging); }
+            }
+            if (!save.Definitions.Any(item => item.Id == "harpoon"))
+                save.Definitions = save.Definitions.Append(new SaveContentCatalog.Definition
+                { Id = "harpoon", Prefab = prefab, Capabilities = SaveContentCatalog.CapabilitiesFor(prefab), NativeVisualId = visualId }).ToArray();
+            return prefab.GetComponent<Projectile>();
+        }
+
+        EnemyUnit Create(string name, string moveName, int avatarId, int visualId, int health, int damage,
+            float range, float interval, float speed, float hitTime, float footOffset, string folder = null, Projectile projectile = null)
+        {
+            string sheets = $"{Art}/{folder ?? name}/{name}";
+            var idle = Slice($"{sheets}_Idle.png");
+            var move = Slice($"{sheets}_{moveName}.png");
+            var attack = Slice($"{sheets}_{(projectile ? "Throw" : "Attack")}.png");
             if (name == "Troll") attack = Slice($"{Art}/{name}/{name}_Windup.png").Concat(attack)
                 .Concat(Slice($"{Art}/{name}/{name}_Recovery.png")).ToArray();
             var dead = name == "Troll" ? Slice($"{Art}/{name}/{name}_Dead.png") : new[] { idle[0] };
@@ -112,20 +168,21 @@ public static class AuthorFourRivalsRoster
             var stagingScene = EditorSceneManager.NewPreviewScene();
             try
             {
-                var instance = (GameObject)PrefabUtility.InstantiatePrefab(skull, stagingScene);
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(projectile ? gnoll.gameObject : skull, stagingScene);
                 instance.name = name;
                 instance.transform.localPosition = Vector3.zero;
                 var animator = instance.GetComponent<Animator>();
                 var controller = new AnimatorOverrideController(animator.runtimeAnimatorController);
                 var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>();
                 controller.GetOverrides(overrides);
+                string source = projectile ? "Gnoll" : "Skull";
                 var clips = new Dictionary<string, AnimationClip>
                 {
-                    ["SkullIdle"] = Clip(name, "Idle", idle, true),
-                    ["SkullGuard"] = Clip(name, "Guard", idle, true),
-                    ["SkullRun"] = Clip(name, "Move", move, true),
-                    ["SkullAttack"] = Clip(name, "Attack", attack, false),
-                    ["SkullDead"] = Clip(name, "Dead", dead, false)
+                    [source + "Idle"] = Clip(name, "Idle", idle, true),
+                    [source + (projectile ? "Hit" : "Guard")] = Clip(name, "Guard", idle, true),
+                    [source + (projectile ? "Walk" : "Run")] = Clip(name, "Move", move, true),
+                    [source + (projectile ? "Throw" : "Attack")] = Clip(name, "Attack", attack, false),
+                    [source + "Dead"] = Clip(name, "Dead", dead, false)
                 };
                 if (overrides.Count != clips.Count || overrides.Any(pair => !clips.ContainsKey(pair.Key.name)))
                     throw new InvalidOperationException("The base enemy controller differs from the expected Skull controller.");
@@ -145,6 +202,13 @@ public static class AuthorFourRivalsRoster
                 stats.FindProperty("m_AttackRange").floatValue = range;
                 stats.FindProperty("m_AutoAttackFrequency").floatValue = interval;
                 stats.FindProperty("m_AutoAttackDamageDelay").floatValue = hitTime;
+                if (projectile)
+                {
+                    stats.FindProperty("m_DotsProjectileVisualId").intValue = EnemyCombatVisuals.Harpoon;
+                    stats.FindProperty("m_ProjectilePrefab").objectReferenceValue = projectile;
+                    stats.FindProperty("m_FireByAnimationEvent").boolValue = false;
+                    stats.FindProperty("m_FallbackShootDelay").floatValue = hitTime;
+                }
                 stats.ApplyModifiedPropertiesWithoutUndo();
                 var movement = new SerializedObject(instance.GetComponent<AIPawn>());
                 movement.FindProperty("m_Speed").floatValue = speed;

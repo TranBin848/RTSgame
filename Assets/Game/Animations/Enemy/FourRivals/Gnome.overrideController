@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Gnome
+  m_Controller: {fileID: 9100000, guid: 48c157d24e02d1041b3869e324ed3458, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: 9f78a8a6c0ecdfe4f9ca9a9a904dad0b, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: e9d1c152d40faf54eb0b3c1ccac33442, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 18f36ce8452e90c4dbb88514c1606ed9, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 907e56b12d900224aa18c67ed4d7e530, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 3141e3504bcd3664b84be8cdbdf61ffc, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 6ee74f07954805e4aa349b1fc7c3d4d9, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: ddd4e2acb4c93e64283d730d30916ab7, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 92f60ef12bc48c941b0eb1dd99b19e34, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 526b3ce1fe64e8c4586a2beb9e337097, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: ca61e3bbc7e9e60468e093e70e91d239, type: 2}

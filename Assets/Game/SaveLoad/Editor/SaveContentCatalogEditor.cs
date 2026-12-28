@@ -60,7 +60,8 @@ public sealed class SaveContentCatalogEditor : IPreprocessBuildWithReport
             int visual = prefab.TryGetComponent<EnemyUnit>(out var enemy) ? enemy.DotsVisualId
                 : prefab.GetComponent<MonkBolt>() != null ? RTS.DOTS.MonkSpellVisuals.Bolt
                 : prefab.GetComponent<Projectile>() != null ? (id == "arrow" ? 2 : id == "gnoll_bone" ? 3
-                    : id == "shaman_orb" ? RTS.DOTS.EnemyCombatVisuals.ShamanBolt : -1) : -1;
+                    : id == "shaman_orb" ? RTS.DOTS.EnemyCombatVisuals.ShamanBolt
+                    : id == "harpoon" ? RTS.DOTS.EnemyCombatVisuals.Harpoon : -1) : -1;
             definitions.Add(new SaveContentCatalog.Definition { Id = id, Prefab = prefab, Capabilities = capabilities, NativeVisualId = visual });
         }
         catalog.Definitions = definitions.ToArray();

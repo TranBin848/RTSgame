@@ -31,6 +31,7 @@ namespace RTS.DOTS
         public const float ShamanRadius = 1.6f, ShamanImpactDuration = .9f;
         public const float ShamanKnockbackDistance = 1.2f;
         public const int Minotaur = 10;
+        public const int Harpoon = 22;
         public const float MinotaurContact = .6f;
         public const float MinotaurKnockbackDistance = 2.4f;
     }

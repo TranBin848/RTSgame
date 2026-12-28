@@ -77,6 +77,8 @@ Sau khi toán đánh úp xuất phát, thử đưa quân về, phục kích đo�
 
 ## Tích hợp và lưu trận
 
+[Đội hình R3](FourRivals-R3-Roster.md) ghi thông số và cách tái tạo các prefab bổ sung.
+
 | Nơi đối chiếu | Thay đổi dự kiến |
 |---|---|
 | `Assets/Game/ProceduralGeneration/Core/StrategicLayout.cs` | Ánh xạ ID vùng, kiểm tra điểm đặt và đường đi, giữ cấu trúc bốn tuyến |

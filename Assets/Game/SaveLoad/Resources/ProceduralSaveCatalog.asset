@@ -137,6 +137,42 @@ MonoBehaviour:
     Prefab: {fileID: 3312134980701417572, guid: ae8e75cf94b4a4547ac2a1801113bf9c, type: 3}
     Capabilities: 129
     NativeVisualId: 12
+  - Id: harpoon
+    Prefab: {fileID: 4029688392658945845, guid: d110cf2cdd1728541b32a424dd55f2e9, type: 3}
+    Capabilities: 256
+    NativeVisualId: 22
+  - Id: spider
+    Prefab: {fileID: 3684747723166687728, guid: b4a25b010bc567c4dbc8a598d8349131, type: 3}
+    Capabilities: 129
+    NativeVisualId: 14
+  - Id: snake
+    Prefab: {fileID: 589200288553256020, guid: 6e1bc66ce4ad3d84fb19e2233826ec4f, type: 3}
+    Capabilities: 129
+    NativeVisualId: 15
+  - Id: lizard
+    Prefab: {fileID: 4333118245621335004, guid: e3f5bf41e72a436469e64dc6227821f8, type: 3}
+    Capabilities: 129
+    NativeVisualId: 16
+  - Id: gnome
+    Prefab: {fileID: 9038422268678445052, guid: 58d47738a4a75e249a8ae4227de2493d, type: 3}
+    Capabilities: 129
+    NativeVisualId: 17
+  - Id: turtle
+    Prefab: {fileID: 1685989204047936336, guid: 259ca5897902a0e408365004a8095e36, type: 3}
+    Capabilities: 129
+    NativeVisualId: 18
+  - Id: paddlefish
+    Prefab: {fileID: 6704251509464263355, guid: 3f27c98a2717e474a846cbd2ec14453b, type: 3}
+    Capabilities: 129
+    NativeVisualId: 19
+  - Id: harpoonfish
+    Prefab: {fileID: 7660776417199540173, guid: 8b9ad757943bb554fad91c0ef4353f28, type: 3}
+    Capabilities: 129
+    NativeVisualId: 20
+  - Id: panda
+    Prefab: {fileID: 1512251597803152598, guid: b5ae6b2e9734bcd4381aa40d05c39c47, type: 3}
+    Capabilities: 129
+    NativeVisualId: 21
   Actions:
   - Id: action_18ddca89fd1f9a443ba796e6047dc782
     Action: {fileID: 11400000, guid: 18ddca89fd1f9a443ba796e6047dc782, type: 2}

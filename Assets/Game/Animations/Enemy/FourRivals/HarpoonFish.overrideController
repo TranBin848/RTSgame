@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HarpoonFish
+  m_Controller: {fileID: 9100000, guid: d39043d0c1323804298fe2c5c34a7537, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: 21eaf3a97e4e7e644a5e4f2e4c5c2646, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 5b82ec14ae9ff8a4b99bb346fcb11949, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 488e52a51ef8837499ce33d8632b681c, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 627f5f2978a330a46b94568a5ad5adda, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 16828b88be11aa541b15003a667b080c, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 7f552b8170c115f4a98760e4f644565d, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 9af3196c3f251fc4aa0972338bfcd1ee, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 083eb4f84ed709942a8577066b97b3d2, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: c98a908e972a7234885ac040eaacbe37, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 7f1c2c3f98e9840459f3568471ed99cd, type: 2}
