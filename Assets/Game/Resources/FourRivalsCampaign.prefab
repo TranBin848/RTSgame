@@ -55,20 +55,13 @@ MonoBehaviour:
     - {fileID: 4831128917847928374, guid: b4a25b010bc567c4dbc8a598d8349131, type: 3}
     - {fileID: 8648043944718928786, guid: 6e1bc66ce4ad3d84fb19e2233826ec4f, type: 3}
     - {fileID: 5479491761505094682, guid: e3f5bf41e72a436469e64dc6227821f8, type: 3}
-    Scout: {fileID: 0}
-    OpportunityRaids: 0
+    Scout: {fileID: 4831128917847928374, guid: b4a25b010bc567c4dbc8a598d8349131, type: 3}
+    OpportunityRaids: 1
     RaidThreshold: 0.6
     HomeReserve: 0.4
     EntryDay: 1
     TributeGold: 0
     Declaration: This forest belongs to Wildfang. Prepare to defend your town.
-    RegionalSupply: Heartwood cache
-    SupplyHealth: 260
-    SupplyCapacity: 60
-    InitialSupply: 12
-    RegionalReserve: 180
-    SupplyPerSecond: 0.55
-    RecruitCost: 6
     RegionalSupply: Heartwood cache
     SupplyHealth: 260
     SupplyCapacity: 60
@@ -101,13 +94,6 @@ MonoBehaviour:
     RegionalReserve: 290
     SupplyPerSecond: 0.65
     RecruitCost: 8
-    RegionalSupply: Ore depot
-    SupplyHealth: 380
-    SupplyCapacity: 80
-    InitialSupply: 24
-    RegionalReserve: 290
-    SupplyPerSecond: 0.65
-    RecruitCost: 8
   - Name: Reedhaven Alliance
     CoreHealth: 1600
     Guards: 8
@@ -118,21 +104,14 @@ MonoBehaviour:
     - {fileID: 3252458292584686973, guid: 3f27c98a2717e474a846cbd2ec14453b, type: 3}
     - {fileID: 2570333346075500940, guid: 8b9ad757943bb554fad91c0ef4353f28, type: 3}
     - {fileID: 7265956013732539152, guid: b5ae6b2e9734bcd4381aa40d05c39c47, type: 3}
-    Scout: {fileID: 0}
-    OpportunityRaids: 0
+    Scout: {fileID: 3252458292584686973, guid: 3f27c98a2717e474a846cbd2ec14453b, type: 3}
+    OpportunityRaids: 1
     RaidThreshold: 0.6
     HomeReserve: 0.4
     EntryDay: 7
     TributeGold: 0
     Declaration: Our reedlands will supply your armies no longer. Your roads are
       ours.
-    RegionalSupply: Reedhaven provisions
-    SupplyHealth: 350
-    SupplyCapacity: 70
-    InitialSupply: 21
-    RegionalReserve: 250
-    SupplyPerSecond: 0.7
-    RecruitCost: 7
     RegionalSupply: Reedhaven provisions
     SupplyHealth: 350
     SupplyCapacity: 70
@@ -150,20 +129,13 @@ MonoBehaviour:
     - {fileID: 6390653063655871277, guid: 3bd289a753d575e4cac9347588a6e5e6, type: 3}
     - {fileID: 6390653063655871277, guid: fbc47f961e6124045bd45cacd1933d30, type: 3}
     - {fileID: 7728813451301581197, guid: e3796f9aa6f976e4bb5ef691727fb6a1, type: 3}
-    Scout: {fileID: 0}
-    OpportunityRaids: 0
+    Scout: {fileID: 6390653063655871277, guid: 3bd289a753d575e4cac9347588a6e5e6, type: 3}
+    OpportunityRaids: 1
     RaidThreshold: 0.6
     HomeReserve: 0.4
     EntryDay: 10
     TributeGold: 0
     Declaration: Your crown belongs to me. Yield the capital or face my army.
-    RegionalSupply: Relic shrine
-    SupplyHealth: 550
-    SupplyCapacity: 100
-    InitialSupply: 30
-    RegionalReserve: 360
-    SupplyPerSecond: 0.8
-    RecruitCost: 10
     RegionalSupply: Relic shrine
     SupplyHealth: 550
     SupplyCapacity: 100
