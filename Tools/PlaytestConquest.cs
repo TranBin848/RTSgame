@@ -21,7 +21,7 @@ public static class ConquestTrial
         bool preferCoreSite = false, int firstTowerHoldDay = 6, bool siegeApproach = false,
         int siegeSiteX = 0, int siegeSiteY = 0, bool homeDefense = false,
         bool requireRivalCampaign = false, int researchCap = int.MaxValue, bool skipTowerResearch = false,
-        bool offerPeace = false)
+        bool offerPeace = false, bool prioritizeArchery = false)
     {
         if (!EditorApplication.isPlaying) throw new Exception("Play Mode required");
         if (homeDefense)
@@ -64,7 +64,8 @@ public static class ConquestTrial
             // Prioritize economic upgrades, archery and a synergy, then keep researching beyond rank three.
             var plan = "economy_tools economy_cargo military_archery expansion_tower economy_road military_hold titan_blood giant_spear army_of_giants expansion_fortify twin_turret frost_tower military_training military_volley triple_shot arcane_split arcane_giant wide_slash blade_wave golden_fever economy_dusk giant_axe battle_workers adrenaline_rush earth_splitter".Split(' ');
             var all = Enumerable.Range(0, gp.TechnologyCount).Select(i => gp.GetTechnologyId(i)).ToArray();
-            var researchOrder = plan.Concat(all).Distinct().ToArray();
+            var preferredOrder = prioritizeArchery ? new[] { "military_archery" }.Concat(plan) : plan;
+            var researchOrder = preferredOrder.Concat(all).Distinct().ToArray();
             int lastRemaining = gp.RemainingOutposts;
             int phase = -1, targetId = 0; float next = 0, attackTime = 0; var research = root.Research;
             var rally = new HashSet<Entity>();
@@ -394,7 +395,9 @@ public static class ConquestTrial
                     && research.IsUnlocked("giant_spear") && !gp.ConquestResearch.HasCombination;
                 bool saveSiegeFunds = siegeTower && canTryTower && !towerOrdered && army.Length >= 6
                     && clock.CurrentDay <= 8 && game.Gold >= 45;
-                bool saveGold = (!bow && bar && s >= 3) || saveForTower && !towerOrdered || saveForCombination || saveSiegeFunds;
+                bool canReachArchery = game.CanTrainArchers || gp.ConquestResearch.Completed < researchCap;
+                bool saveForRange = !bow && bar && s >= 3 && canReachArchery;
+                bool saveGold = saveForRange || saveForTower && !towerOrdered || saveForCombination || saveSiegeFunds;
                 if (!saveGold && Ready(bow) && game.CanTrainArchers)
                 {
                     if (m < 5 && (m < 2 || m <= a + 1) && game.Gold >= monk.GoldCost && game.Meat >= monk.MeatCost) monk.ExecuteAt(game, bow);

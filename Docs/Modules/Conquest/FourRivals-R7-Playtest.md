@@ -18,6 +18,26 @@ Chạy thêm `Tools/FourRivalsCampaignProbe.cs` cho cả ba seed với sát thư
 
 EditMode qua Unity MCP đạt 152/152 ca thuộc SwarmSimulationTests, ProceduralMapGeneratorTests và SaveLoadTests.
 
+## Chạy tới kết quả và thử dưới 6 node
+
+Chạy lại seed 1 từ trận mới vì lượt trước đã đóng Play Mode. Giữ lựa chọn Stand firm và bỏ nhánh Tower. Bot hạ Wildfang ngày 5 với 5 node, Ironmaw ngày 6 với 7 node, Reedhaven ngày 7 với 9 node và Ashen Crown ngày 9 với 12 node. Unity ghi Victory ở giây 42,9 ban ngày của ngày 9, sau 134,1 giây chạy bot. Town Hall còn 1.200 HP.
+
+Lượt đầu ở trần 0 của seed 1543 được dừng khi phát hiện bot giữ vàng cho Archery Range và ngừng huấn luyện ở ba Warrior. Khi trần đã đạt mà Archery vẫn khóa, bot nay tiếp tục chi vàng huấn luyện Warrior. Sửa đổi nằm trong `Tools/PlaytestConquest.cs` và chỉ áp dụng cho phép thử. Các lượt trần thấp bắt đầu từ ví mặc định, chọn Offer peace khi hộp thoại xuất hiện và kết thúc khi trận có kết quả, qua hết ngày 18 hoặc chạm 410 giây thực. Bot gửi lệnh khai thác, xây, huấn luyện và chiến đấu qua API gameplay.
+
+Để tái hiện, chạy `ConquestTrial.Run` với `requireRivalCampaign: true`, `skipTowerResearch: true`, `siegeTower: false`, `offerPeace: true`, `researchCap: 0`, `limit: 18` và `seconds: 410`.
+
+| Seed | Node | Wildfang | Ironmaw | Reedhaven | Ashen Crown | Kết quả |
+|---|---:|---:|---:|---:|---:|---|
+| 1543 | 0 | 5 | 6 | 8 | — | Đến đầu ngày 19 còn Shrine và thành cuối |
+| 42 | 0 | 4 | 6 | 7 | 17 | Victory đêm ngày 17, giây 59,4 |
+| 7 | 0 | 5 | 6 | 8 | — | Đến đầu ngày 19 còn Shrine và thành cuối |
+| 1543 | 1 | 5 | 7 | 8 | 11 | Victory ban ngày của ngày 11, giây 75,1 |
+| 7 | 1 | 5 | 7 | 8 | — | Đến đầu ngày 19 còn Shrine và thành cuối |
+
+Seed 42 chứng minh 0 node đã đủ để hạ cả bốn phe trong một lượt. Trận dùng Warrior, nhà chính còn 1.200 HP và danh sách công nghệ hoàn thành rỗng. Seed 1543 và seed 7 hạ ba phe ở cùng mức nghiên cứu trong khoảng đo. Ở lượt kiểm trước, seed 42 thắng ngày 9 với 15 node. Chênh lệch ngày phản ánh cả đội hình, diễn biến trận và tiến độ nghiên cứu.
+
+Các lượt 1 node giữ nguyên giới hạn trận và dùng `researchCap: 1`, `prioritizeArchery: true`. Node `military_archery` được nghiên cứu trước, cho phép xây Archery Range để tuyển Archer và Monk. Kết quả thắng với 1 node được xác nhận ở seed 1543. Mức thấp nhất để thắng seed 7 chưa xác định. Nhà chính còn 1.200 HP trong cả năm lượt trần thấp.
+
 ## Mục tiêu và phạm vi
 
 Đo một trận mới cho đến khi hạ bốn cổng hoặc chạm giới hạn, ghi ngày hạ từng phe, ngày thắng và số công nghệ thực sự đã hoàn thành. Đối chứng nhánh Tower để đánh giá một trường hợp có thể bỏ qua trong chiến thuật Warrior, Archer và Monk.
