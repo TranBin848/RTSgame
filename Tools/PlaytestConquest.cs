@@ -67,6 +67,7 @@ public static class ConquestTrial
             var preferredOrder = prioritizeArchery ? new[] { "military_archery" }.Concat(plan) : plan;
             var researchOrder = preferredOrder.Concat(all).Distinct().ToArray();
             int lastRemaining = gp.RemainingOutposts;
+            bool shrineWasProtected = gp.StrongholdSupplyProtected;
             int phase = -1, targetId = 0; float next = 0, attackTime = 0; var research = root.Research;
             var rally = new HashSet<Entity>();
             var last = new Dictionary<Entity, (Entity node, float start)>();
@@ -127,6 +128,11 @@ public static class ConquestTrial
             while (!gp.IsMatchOver && clock.CurrentDay <= limit && watch.Elapsed.TotalSeconds < seconds
                 && (!letTowerLead || towerShots == 0))
             {
+                if (shrineWasProtected && !gp.StrongholdSupplyProtected)
+                {
+                    shrineWasProtected = false;
+                    log.AppendLine("shrine " + Status());
+                }
                 if (Time.timeScale == 0 || bridge.Simulation.Paused)
                 {
                     var arrival = GameObject.Find("Rival arrival");

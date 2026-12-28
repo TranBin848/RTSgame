@@ -38,6 +38,23 @@ Seed 42 chứng minh 0 node đã đủ để hạ cả bốn phe trong một lư
 
 Các lượt 1 node giữ nguyên giới hạn trận và dùng `researchCap: 1`, `prioritizeArchery: true`. Node `military_archery` được nghiên cứu trước, cho phép xây Archery Range để tuyển Archer và Monk. Kết quả thắng với 1 node được xác nhận ở seed 1543. Mức thấp nhất để thắng seed 7 chưa xác định. Nhà chính còn 1.200 HP trong cả năm lượt trần thấp.
 
+### Tăng trần nghiên cứu trên seed 7
+
+Tiếp tục từ trần 2, giữ `prioritizeArchery: true`, `skipTowerResearch: true`, `siegeTower: false`, `offerPeace: true`, `limit: 18` và `seconds: 410`. Mỗi trần chạy lại từ trận mới để đếm công nghệ và quân thực sự huấn luyện trong lượt đó. Dòng `shrine` của bot ghi trạng thái đầu tiên khi cờ bảo vệ bởi nguồn tiếp tế của thành Ashen Crown tắt. Nhật ký `captureOrder` ghi thứ tự và ngày của bốn đồn.
+
+| Trần | Node hoàn thành ngoài `military_archery` và `economy_tools` | Ngày hạ Wildfang, Ironmaw, Reedhaven | Shrine | Kết quả |
+|---:|---|---|---|---|
+| 2 | — | 4, 5, 6 | Còn sau ngày 18 | Hạ 3/4 |
+| 3 | `economy_cargo` | 4, 5, 6 | Còn sau ngày 18 | Hạ 3/4 |
+| 4 | `economy_cargo`, `military_hold` | 4, 5, 6 | Còn sau ngày 18 | Hạ 3/4 |
+| 5 | `economy_cargo`, `economy_road`, `military_hold` | 3, 5, 6 | Còn sau ngày 18 | Hạ 3/4 |
+| 6 | `economy_cargo`, `economy_road`, `military_hold`, `titan_blood` | 4, 5, 6 | Còn sau ngày 18 | Hạ 3/4 |
+| 7 | `economy_cargo`, `economy_road`, `military_hold`, `titan_blood`, `giant_spear` | 4, 6, 7 | Phá đêm ngày 8, giây 11,0 | Victory ban ngày ngày 10, giây 117,0 |
+
+Bot chọn theo thứ tự ưu tiên và tài nguyên hiện có, do đó mỗi dòng ghi danh sách node thực sự hoàn thành trong lượt.
+
+Town Hall còn 1.200 HP trong toàn bộ lượt 2–7 node. Lượt thắng không xây Tower và hoàn tất ở bậc công thành 1. Trần 7 là mức thấp nhất đã thắng trên seed 7 với bot và cửa sổ thời gian này. `giant_spear` là node bổ sung so với lượt 6. Phép thử chưa cô lập tác dụng của node đó hoặc thử mọi cách phối node khác.
+
 ## Mục tiêu và phạm vi
 
 Đo một trận mới cho đến khi hạ bốn cổng hoặc chạm giới hạn, ghi ngày hạ từng phe, ngày thắng và số công nghệ thực sự đã hoàn thành. Đối chứng nhánh Tower để đánh giá một trường hợp có thể bỏ qua trong chiến thuật Warrior, Archer và Monk.
