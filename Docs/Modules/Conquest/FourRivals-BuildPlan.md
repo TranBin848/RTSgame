@@ -1,6 +1,6 @@
 # Four Rivals — kế hoạch phát triển Conquest
 
-**Bản đề xuất để duyệt.** Các mốc ngày, tên phe, công thức và ngưỡng dưới đây là tham số thử nghiệm. Chưa triển khai hoặc đo cân bằng. Mốc chơi thử đầu tiên là R2, khi người chơi có thể tự tạo và hóa giải một cuộc đánh úp.
+Các mốc ngày, tên phe, công thức và ngưỡng dưới đây là tham số thử nghiệm. [R0 ghi lại hành vi Conquest hiện tại](FourRivals-R0.md). Mốc chơi thử đầu tiên là R2, khi người chơi có thể tự tạo và hóa giải một cuộc đánh úp.
 
 ## Trải nghiệm cần đạt
 
@@ -35,7 +35,7 @@ Mỗi thủ lĩnh xuất hiện một lần. Hạ thủ lĩnh chặn kỹ năng 
 
 | Mốc | Việc cần làm | Chơi thử và điều kiện hoàn thành |
 |---|---|---|
-| R0 · Đối chứng | Ghi cấu hình, seed, ngày, quân xuất phát, thiệt hại, chi phí CPU và save v4. Tách cấu hình thử nghiệm khỏi trận cũ | Chạy lại trận cũ, nạp checkpoint giữa đêm, đối chiếu số đồn, quân và kết quả |
+| R0 · Đối chứng | Ghi cấu hình, seed, ngày, quân xuất phát, thiệt hại, chi phí CPU và checkpoint schema 5. Tách cấu hình thử nghiệm khỏi trận cũ | Chạy lại trận cũ, nạp checkpoint giữa đêm, đối chiếu số đồn, quân và kết quả |
 | R1 · Hai phe | Dùng vùng Rừng và Mỏ ở bản thử riêng. Nối Bear, Troll, Thief với Gnoll hiện có. Làm cổng, avatar, cảnh báo, ngày 1 và 4, tuyên chiến sớm, loại phe | Thử đánh Mỏ ngày 2 và chờ ngày 4. Chỉ một lần tuyên chiến. Hạ cổng khi thủ lĩnh đi xa vẫn loại đúng phe. Điều kiện thắng hai phe chỉ có trong kịch bản thử |
 | R2 · Đánh úp | Thêm trinh sát, trí nhớ, quyết định giữ nhà/đánh úp, cảnh báo và lệnh rút. Dùng quân trong đồn. Ghi lý do chọn mục tiêu | Chạy ba nhánh từ cùng checkpoint ở phần dưới. Tải lại lúc đang hành quân phải giữ ý định và quân số. Chơi thử thủ công trước khi mở rộng |
 | R3 · Bốn phe | Nối 8 loại còn lại chưa có prefab, ghép đủ 16 loại, hoàn thiện ngày 7 và 10, các nhánh hội thoại, bốn thủ lĩnh và màn kết quả | Thắng theo ít nhất hai thứ tự, gồm hạ Minotaur sớm. Mỗi phe có một đòn có dấu hiệu báo trước và cách khắc chế. Thử giết thủ lĩnh trước và sau khi phá tiếp tế |
@@ -44,6 +44,8 @@ Mỗi thủ lĩnh xuất hiện một lần. Hạ thủ lĩnh chặn kỹ năng 
 | R6 · Nghiệm thu | So sánh với R0, cân bằng qua nhiều seed, kiểm thử save cũ/mới, làm báo cáo trận và bản Windows | Qua EditMode, Play Mode, tải lại sau khi đóng game, kiểm thủ công và đo Player. Ghi kết quả và trường hợp thất bại theo từng seed |
 
 R0 → R1 → R2 là phạm vi ưu tiên. Từ R1, mỗi mốc đi kèm dữ liệu lưu, kiểm thử hồi quy và báo cáo trong thư mục Conquest. R3 cần thử đường vào thành sớm với khóa 24 node tắt riêng cho bản thử. R4 mới quyết định cách thay khóa sau khi so sánh.
+
+Mỗi đợt được kiểm thử, commit và push riêng. Chia R1 thành hai đợt. Đợt đầu thêm cấu hình thử riêng và vòng đời hai phe với đội hình có sẵn. Đợt sau đưa Bear, Troll và Thief vào đội hình, nối avatar và sự kiện tuyên chiến. R2 có thể kiểm thử trinh sát và độ tin cậy trước khi bật quyết định đánh úp.
 
 ## Thử nghiệm trọng tâm ở R2
 
