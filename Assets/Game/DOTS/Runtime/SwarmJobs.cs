@@ -124,7 +124,7 @@ namespace RTS.DOTS
                 return;
             }
 
-            bool local = agent.Order is OutpostOrder.Guard or OutpostOrder.Rally or OutpostOrder.Return;
+            bool local = agent.Order is OutpostOrder.Guard or OutpostOrder.Rally or OutpostOrder.Return or OutpostOrder.AmbushRally;
             float homeDistance = math.distancesq(body.Position, agent.Home);
             if (local && homeDistance > 81) agent.Order = OutpostOrder.Return;
             if (agent.Order == OutpostOrder.Return)
@@ -238,7 +238,7 @@ namespace RTS.DOTS
             float2 destination = hasTarget ? target.Body.Position : Goal;
             if (local && !hasTarget)
             {
-                bool rally = agent.Order == OutpostOrder.Rally;
+                bool rally = agent.Order is OutpostOrder.Rally or OutpostOrder.AmbushRally;
                 destination = agent.Home + agent.GuardPost;
                 float2 stop = destination + CampLayout.PatrolOffset(agent.RandomSeed, agent.StateTimer);
                 if (!rally && CampLayout.Clearance(stop - agent.Home) > 0 &&
@@ -345,7 +345,7 @@ namespace RTS.DOTS
         {
             float2 direction = math.normalizesafe(destination - body.Position);
             int2 cell = (int2)math.floor((body.Position - Origin) / CellSize);
-            bool posted = agent.Order is OutpostOrder.Guard or OutpostOrder.Rally && math.any(agent.GuardPost != 0);
+            bool posted = agent.Order is OutpostOrder.Guard or OutpostOrder.Rally or OutpostOrder.AmbushRally && math.any(agent.GuardPost != 0);
             if (posted && agent.Target == Entity.Null && !retreat)
             {
                 agent.CampRepath -= DeltaTime;
@@ -358,7 +358,7 @@ namespace RTS.DOTS
             }
             else if (!retreat && SwarmMath.InBounds(cell, Size))
             {
-                int offset = agent.Order is OutpostOrder.Guard or OutpostOrder.Rally or OutpostOrder.Return
+                int offset = agent.Order is OutpostOrder.Guard or OutpostOrder.Rally or OutpostOrder.Return or OutpostOrder.AmbushRally
                     ? agent.OutpostId * Walkable.Length : 0;
                 float2 flow = Flow[offset + SwarmMath.GridIndex(cell, Size)];
                 // Direct steering only with a clear short corridor. Otherwise follow the shared field.

@@ -12,6 +12,8 @@ public partial class EnemyWaveManager
         public int Id, GuardCount, BaseRaid, MaxHealth;
         public FourRivalsPreview.Rival Rival;
         public RTS.SaveLoad.RivalScoutSaveData Scouting;
+        public RTS.SaveLoad.RivalAmbushSaveData Ambush;
+        public string AmbushDecision;
         public Entity Core;
         public bool WasAlive, Announced;
         public float2 Home;
@@ -153,6 +155,7 @@ public partial class EnemyWaveManager
             if (restoring)
             {
                 RestoreScouting(MatchLoadBootstrap.Pending.Wave.RivalScouting);
+                RestoreAmbushes(MatchLoadBootstrap.Pending.Wave.RivalAmbushes);
                 SyncRivalHostility();
             }
             else UpdateRivalDiplomacy(m_DayNightCycleManager.CurrentPhase);
@@ -309,7 +312,8 @@ public partial class EnemyWaveManager
                 var a = Entities.GetComponentData<SwarmAgent>(entity);
                 if (phase == DayNightPhase.Day && a.Order == OutpostOrder.Raid)
                     a.Order = OutpostOrder.Return;
-                else if (phase == DayNightPhase.Dusk && alive && a.Order == OutpostOrder.Guard && quota-- > 0)
+                else if (phase == DayNightPhase.Dusk && alive && camp.Rival?.OpportunityRaids != true
+                    && a.Order == OutpostOrder.Guard && quota-- > 0)
                     a.Order = OutpostOrder.Rally;
                 else if (phase == DayNightPhase.Night && a.Order == OutpostOrder.Rally)
                     a.Order = alive ? OutpostOrder.Raid : OutpostOrder.Guard;
@@ -335,6 +339,7 @@ public partial class EnemyWaveManager
         {
             UpdateRivalDiplomacy(m_DayNightCycleManager.CurrentPhase);
             TickScouting();
+            TickAmbushes();
         }
         RefreshCamps();
         if (m_DayNightCycleManager.CurrentPhase != DayNightPhase.Day) return;

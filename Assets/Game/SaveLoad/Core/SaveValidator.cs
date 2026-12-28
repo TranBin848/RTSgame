@@ -8,7 +8,7 @@ namespace RTS.SaveLoad
 {
     public static class SaveValidator
     {
-        public const int SchemaVersion = 7, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
+        public const int SchemaVersion = 8, MaxObjects = 50000, MaxQueue = 256, MaxDimension = 1024;
         public const int MaxFileBytes = 64 * 1024 * 1024;
         internal static void Require(bool condition, string message)
         { if (!condition) throw new SaveValidationException(message); }
@@ -74,6 +74,17 @@ namespace RTS.SaveLoad
                     && record.Defenders is >= 0 and <= MaxObjects && record.ObservedAt >= 0
                     && record.NextSampleAt >= 0 && record.NextDispatchAt >= 0, "Invalid scouting record.");
             var activeScouts = new HashSet<int>();
+            var ambushes = new Dictionary<int, RivalAmbushSaveData>();
+            Require(wave.RivalAmbushes != null && wave.RivalAmbushes.Length <= (rivalPreview ? wave.OutpostCount : 0),
+                "Invalid ambush records.");
+            foreach (var record in wave.RivalAmbushes)
+                Require(record.RivalId > 0 && record.RivalId <= wave.OutpostCount && ambushes.TryAdd(record.RivalId, record)
+                    && record.Warned is 0 or 1 && record.Committed is >= 0 and <= MaxObjects
+                    && record.NextDecisionAt >= 0 && record.RetryAt >= 0
+                    && (record.Committed == 0 ? record.LaunchAt == 0 && record.EndsAt == 0
+                        : record.LaunchAt > 0 && record.EndsAt > record.LaunchAt && record.CoreHealth > 0),
+                    "Invalid ambush record.");
+            var ambushUnits = new Dictionary<int, int>();
             var requests = new HashSet<int>();
             void Request(int id)
             { Require(id > 0 && id < save.NextRequestId && requests.Add(id), "Duplicate or invalid request ID."); }
@@ -159,10 +170,17 @@ namespace RTS.SaveLoad
                 }
                 if (obj.Enemy is { } e)
                 {
-                    Require(e.OutpostId >= 0 && e.OutpostId <= save.Wave.OutpostCount && e.Order >= 0 && e.Order <= 6
+                    Require(e.OutpostId >= 0 && e.OutpostId <= save.Wave.OutpostCount && e.Order >= 0 && e.Order <= 8
                         && (e.Order != 6 || scoutRivals.Contains(e.OutpostId) && activeScouts.Add(e.OutpostId))
                         && (e.Order == 0) == (e.OutpostId == 0) && (e.Order != 1 || cores.Add(e.OutpostId))
                         && e.RecruitmentTimer >= 0 && e.RecruitmentTimer <= 12, "Invalid outpost assignment.");
+                    if (e.Order is 7 or 8)
+                    {
+                        ambushUnits.TryGetValue(e.OutpostId, out int count);
+                        Require(ambushes.TryGetValue(e.OutpostId, out var ambush) && count < ambush.Committed,
+                            "Ambush soldier has no active mission.");
+                        ambushUnits[e.OutpostId] = count + 1;
+                    }
                     Require(e.Chill >= 0 && e.Chill <= 1.5f && e.PullTime >= 0 && e.PullTime <= 1.5f && e.CollapseDamage >= 0
                         && e.State >= 0 && e.State <= 3 && e.Speed >= 0 && e.AttackRange > 0 && e.DetectionRange > 0
                         && e.AttackInterval > 0 && e.AttackDelay >= 0 && e.Windup >= -1 && e.Damage >= 0

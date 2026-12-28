@@ -83,7 +83,7 @@ namespace RTS.DOTS
         }
     }
 
-    public enum OutpostOrder : byte { None, Core, Guard, Rally, Raid, Return, Scout }
+    public enum OutpostOrder : byte { None, Core, Guard, Rally, Raid, Return, Scout, AmbushRally, Ambush }
 
     public struct SwarmAgent : IComponentData
     {

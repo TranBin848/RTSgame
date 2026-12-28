@@ -98,6 +98,14 @@ namespace RTS.DOTS
         public NativeArray<SwarmRenderData> RenderData => m_RenderData.AsArray();
         public float2 Goal => m_Goal;
 
+        public bool HasCurrentGoalRoute(float2 position)
+        {
+            if (!m_Configured || m_FlowDirty || !m_Flow.IsCreated) return false;
+            var cell = (int2)math.floor((position - m_Origin) / m_CellSize);
+            return SwarmMath.InBounds(cell, m_Size)
+                && (math.all(cell == m_LastGoalCell) || math.any(m_Flow[SwarmMath.GridIndex(cell, m_Size)] != 0));
+        }
+
         protected override void OnCreate()
         {
             m_Grid = new NativeParallelMultiHashMap<int2, TargetSnapshot>(65536, Allocator.Persistent);

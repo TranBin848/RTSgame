@@ -184,6 +184,13 @@ namespace RTS.SaveLoad
         public int WaveSeed, OutpostCount;
         public int RivalHostileMask, TributeOfferedDay, TruceUntilDay;
         public RivalScoutSaveData[] RivalScouting = Array.Empty<RivalScoutSaveData>();
+        public RivalAmbushSaveData[] RivalAmbushes = Array.Empty<RivalAmbushSaveData>();
+    }
+    [Serializable] public struct RivalAmbushSaveData
+    {
+        public int RivalId, Committed, Warned;
+        public float NextDecisionAt, LaunchAt, EndsAt, RetryAt, CoreHealth;
+        public SaveVector Hall;
     }
     [Serializable] public struct RivalScoutSaveData
     {

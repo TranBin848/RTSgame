@@ -45,7 +45,7 @@ Mỗi thủ lĩnh xuất hiện một lần. Hạ thủ lĩnh chặn kỹ năng 
 
 R0 → R1 → R2 là phạm vi ưu tiên. Từ R1, mỗi mốc đi kèm dữ liệu lưu, kiểm thử hồi quy và báo cáo trong thư mục Conquest. R3 cần thử đường vào thành sớm với khóa 24 node tắt riêng cho bản thử. R4 mới quyết định cách thay khóa sau khi so sánh.
 
-Mỗi đợt được kiểm thử, commit và push riêng. [Đợt đầu R1](FourRivals-R1-Preview.md) thêm cấu hình thử riêng dạng prefab và vòng đời hai phe. [Đợt đội hình R1](FourRivals-R1-Roster.md) nối prefab Bear, Troll và Thief với DOTS và Save/Load. [Đợt sự kiện R1](FourRivals-R1-Diplomacy.md) nối chân dung vào thông báo tuyên chiến và xử lý cống nạp. [Đợt trinh sát R2](FourRivals-R2-Scouting.md) bổ sung thông tin quan sát và độ tin cậy trước khi dùng dữ liệu này để quyết định đánh úp.
+Mỗi đợt được kiểm thử, commit và push riêng. [Đợt đầu R1](FourRivals-R1-Preview.md) thêm cấu hình thử riêng dạng prefab và vòng đời hai phe. [Đợt đội hình R1](FourRivals-R1-Roster.md) nối prefab Bear, Troll và Thief với DOTS và Save/Load. [Đợt sự kiện R1](FourRivals-R1-Diplomacy.md) nối chân dung vào thông báo tuyên chiến và xử lý cống nạp. R2 gồm [trinh sát](FourRivals-R2-Scouting.md) và [quyết định đánh úp Town Hall](FourRivals-R2-Ambush.md).
 
 ## Thử nghiệm trọng tâm ở R2
 

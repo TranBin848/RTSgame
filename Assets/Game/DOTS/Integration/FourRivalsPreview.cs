@@ -16,6 +16,9 @@ public sealed class FourRivalsPreview : MonoBehaviour
         public EnemyUnit[] Roster;
         [Tooltip("Optional roster unit that can leave camp to observe the player base.")]
         public EnemyUnit Scout;
+        public bool OpportunityRaids;
+        [Range(0.1f, 1f)] public float RaidThreshold = .6f;
+        [Range(0.4f, 0.95f)] public float HomeReserve = .4f;
         [Min(1)] public int EntryDay;
         [Min(0)] public int TributeGold;
         [TextArea] public string Declaration;
@@ -53,6 +56,9 @@ public sealed class FourRivalsPreview : MonoBehaviour
                     throw new InvalidOperationException($"The roster for {rival.Name} needs valid prefabs distinct from the leader.");
             if (rival.Scout && Array.IndexOf(rival.Roster, rival.Scout) < 0)
                 throw new InvalidOperationException($"The scout for {rival.Name} must be in its regular roster.");
+            if (rival.OpportunityRaids && (!rival.Scout || !(rival.RaidThreshold is >= .1f and <= 1f)
+                || !(rival.HomeReserve is >= .4f and <= .95f)))
+                throw new InvalidOperationException($"Invalid opportunity raid settings for {rival.Name}.");
         }
 
         return configuration;

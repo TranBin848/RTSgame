@@ -61,17 +61,17 @@ public partial class EnemyWaveManager
                 else if (hostile && now < camp.Scouting.NextDispatchAt)
                     continue;
                 else camp.Scouting.NextDispatchAt = now + ScoutRetry;
-                SetScoutOrder(scout, OutpostOrder.Return);
+                SetExpeditionOrder(scout, OutpostOrder.Return);
                 continue;
             }
 
-            if (!hostile || available == Entity.Null || guards - 1 < Mathf.CeilToInt(camp.GuardCount * .4f)
+            if (!hostile || camp.Ambush.Committed > 0 || available == Entity.Null || guards - 1 < Mathf.CeilToInt(camp.GuardCount * .4f)
                 || m_DayNightCycleManager.CurrentPhase != DayNightPhase.Day || now < camp.Scouting.NextDispatchAt
                 || ScoutingConfidence(camp.Id) > 0)
                 continue;
 
             camp.Scouting.NextDispatchAt = now + ScoutTimeout;
-            SetScoutOrder(available, OutpostOrder.Scout);
+            SetExpeditionOrder(available, OutpostOrder.Scout);
         }
     }
 
@@ -118,7 +118,7 @@ public partial class EnemyWaveManager
         return true;
     }
 
-    void SetScoutOrder(Entity entity, OutpostOrder order)
+    void SetExpeditionOrder(Entity entity, OutpostOrder order)
     {
         var agent = Entities.GetComponentData<SwarmAgent>(entity);
         agent.Order = order;

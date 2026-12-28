@@ -368,6 +368,19 @@ namespace RTS.SaveLoad.Tests
             var restored = m_Codec.Decode(Encoding.UTF8.GetBytes(envelope.ToString(Formatting.None)));
             Assert.That(restored.Wave.RivalScouting, Is.Empty);
         }
+
+        [Test] public void SchemaSevenUpgradesWithoutStartingAnAmbush()
+        {
+            var bytes = Repack(x =>
+            {
+                x["SchemaVersion"] = 7;
+                ((JObject)x["Wave"]).Remove("RivalAmbushes");
+            });
+            var envelope = JObject.Parse(Encoding.UTF8.GetString(bytes));
+            envelope["schemaVersion"] = 7;
+            var restored = m_Codec.Decode(Encoding.UTF8.GetBytes(envelope.ToString(Formatting.None)));
+            Assert.That(restored.Wave.RivalAmbushes, Is.Empty);
+        }
         [Test] public void ObjectCountIsBounded()
         {
             var value = Fixture(); value.Objects = new ObjectSaveData[SaveValidator.MaxObjects + 1];
