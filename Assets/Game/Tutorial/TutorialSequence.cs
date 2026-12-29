@@ -51,13 +51,13 @@ public sealed class TutorialSequence : ScriptableObject
     static readonly Step[] RivalPages =
     {
         new(Lesson.Wildfang, "Wildfang • Forest • Day 1",
-            "Intercept Spider scouts to protect your Town Hall. Spread your troops when Bear rears up to swipe. Destroy the Heartwood Cache to cut off fresh supplies, then break the gate.", 8),
+            "+30% damage: Archers vs Spider and Snake, Warriors vs Lizard, Lancers vs Bear. Destroy the Heartwood Cache to cut off fresh supplies.", 8),
         new(Lesson.Ironmaw, "Ironmaw • Mine • Day 5",
-            "Ironmaw declares war either way. Offer peace to delay its scouts, or stand firm. Intercept Thieves, step aside as Troll raises its club, and destroy the Ore Depot.", 8),
+            "+30% damage: Warriors vs Thief, Gnome and Gnoll, Lancers vs Troll. Offer peace to delay the scouts. Destroy the Ore Depot to stop resupply.", 8),
         new(Lesson.Reedhaven, "Reedhaven • Garrison • Day 10",
-            "Intercept Paddle Fish scouts. Turtle takes less damage while tucked in its shell. Spread out before it sweeps, then strike as it opens up. Target the provisions to interrupt resupply.", 8),
+            "+30% damage: Archers vs Paddle Fish and Harpoon Fish, Lancers vs Panda, Monks vs Turtle. Turtle still takes less damage while in its shell.", 8),
         new(Lesson.AshenCrown, "Ashen Crown • Stronghold • Day 15",
-            "Intercept Skull scouts and spread out before Minotaur swings its hammer. Research 12 technologies to reach Siege II and destroy the Relic Shrine before attacking the gate.", 8)
+            "+30% damage: Monks vs Skull, Spear Sentinel and Shaman, Lancers vs Minotaur. Defend your Town Hall. Reach Siege II (12 techs) and destroy the Relic Shrine.", 8)
     };
 
     public static readonly Step[] ConquestPages =

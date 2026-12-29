@@ -1,0 +1,34 @@
+using Unity.Mathematics;
+
+namespace RTS.DOTS
+{
+    public static class RivalCombatBalance
+    {
+        public const int CounterBonusPercent = 30;
+        public const int VanguardProtectionPercent = 55;
+        public const int VanguardHallBonusPercent = 50;
+        public const float VanguardMoveFactor = 1.35f;
+        public const float VanguardKnockbackFactor = .5f;
+
+        // Roster IDs come from the campaign prefab and the swarm visual library.
+        const int Thief = 13, Spider = 14, Snake = 15, Lizard = 16, Gnome = 17;
+        const int PaddleFish = 19, HarpoonFish = 20, Panda = 21;
+
+        public static bool Counters(GameplayKind attacker, bool lancer, int enemyVisualId) => attacker switch
+        {
+            GameplayKind.Soldier when lancer => enemyVisualId is
+                EnemyCombatVisuals.Bear or EnemyCombatVisuals.Troll or Panda or EnemyCombatVisuals.Minotaur,
+            GameplayKind.Soldier => enemyVisualId is Lizard or Thief or Gnome or EnemyCombatVisuals.Gnoll,
+            GameplayKind.Archer => enemyVisualId is Spider or Snake or PaddleFish or HarpoonFish,
+            GameplayKind.Monk => enemyVisualId is
+                EnemyCombatVisuals.Turtle or SkullAttackTiming.VisualId or EnemyCombatVisuals.Lancer or EnemyCombatVisuals.Shaman,
+            _ => false
+        };
+
+        public static bool IsVanguard(in SwarmAgent agent) =>
+            agent.OutpostId == ConquestResearchProgress.StrongholdId && agent.Order == OutpostOrder.Raid;
+
+        internal static int AdjustDamage(int amount, int percent) =>
+            math.max(1, (int)math.round(amount * (1 + percent * .01f)));
+    }
+}

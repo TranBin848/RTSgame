@@ -443,17 +443,36 @@ namespace RTS.DOTS
                         ProvokedOutpostMask |= PassiveOutpostMask & (1 << (enemy.OutpostId - 1));
                     if (enemy.OutpostId > 0 && hit.Amount > 0 && rank > 0)
                         hit.Amount = (int)math.round(hit.Amount * (1 + rank * ConquestResearchProgress.DamagePercentPerRank * .01f));
+                    if (research.Campaign && enemy.OutpostId is > 0 and <= 4 && hit.Amount > 0)
+                    {
+                        if (enemy.Order is not (OutpostOrder.Core or OutpostOrder.Supply)
+                            && TryGetBody(hit.Source, out var sourceBody) && sourceBody.Faction == 0
+                            && EntityManager.HasComponent<GameplayActor>(hit.Source))
+                        {
+                            var sourceActor = EntityManager.GetComponentData<GameplayActor>(hit.Source);
+                            if (RivalCombatBalance.Counters(sourceActor.Kind, sourceActor.LancerThrust != 0, enemy.VisualId))
+                                hit.Amount = RivalCombatBalance.AdjustDamage(hit.Amount, RivalCombatBalance.CounterBonusPercent);
+                        }
+                        if (RivalCombatBalance.IsVanguard(enemy))
+                        {
+                            hit.Amount = RivalCombatBalance.AdjustDamage(hit.Amount, -RivalCombatBalance.VanguardProtectionPercent);
+                            hit.KnockbackDistance *= RivalCombatBalance.VanguardKnockbackFactor;
+                        }
+                    }
                     if (hit.Amount > 0 && enemy.VisualId == EnemyCombatVisuals.Turtle && enemy.State == SwarmState.Attacking
                         && enemy.Windup >= 0 && enemy.StateTimer >= EnemyCombatVisuals.TurtleShellStart
                         && enemy.StateTimer < EnemyCombatVisuals.TurtleShellEnd)
                         hit.Amount = math.max(1, hit.Amount / 2);
                 }
                 bool enemySource = hit.EnemyAttack != 0 || body.Faction == 0 && EntityManager.HasComponent<SwarmAgent>(hit.Source);
-                if (rank > 0 && body.Faction == 0 && enemySource && hit.Amount > 0 && EntityManager.HasComponent<GameplayActor>(hit.Target))
+                if (body.Faction == 0 && enemySource && hit.Amount > 0 && EntityManager.HasComponent<GameplayActor>(hit.Target))
                 {
                     var kind = EntityManager.GetComponentData<GameplayActor>(hit.Target).Kind;
-                    if (kind is GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Monk)
+                    if (rank > 0 && kind is GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Monk)
                         hit.Amount = math.max(1, (int)math.round(hit.Amount * (1 - rank * ConquestResearchProgress.ProtectionPercentPerRank * .01f)));
+                    if (research.Campaign && kind == GameplayKind.TownHall && EntityManager.HasComponent<SwarmAgent>(hit.Source)
+                        && RivalCombatBalance.IsVanguard(EntityManager.GetComponentData<SwarmAgent>(hit.Source)))
+                        hit.Amount = RivalCombatBalance.AdjustDamage(hit.Amount, RivalCombatBalance.VanguardHallBonusPercent);
                 }
                 if (CapturePresentationImpacts && hit.Amount > 0 && body.Health > 0 && body.Targetable != 0 && m_PresentationImpacts.Count < 256)
                     m_PresentationImpacts.Enqueue(new PresentationImpact { Target = hit.Target, Position = body.Position, Faction = body.Faction, Amount = hit.Amount, ExternalId = body.ExternalId });

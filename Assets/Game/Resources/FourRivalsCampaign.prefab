@@ -164,7 +164,7 @@ MonoBehaviour:
     RaidThreshold: 0.6
     HomeReserve: 0.4
     EntryDay: 15
-    OpeningRaid: 8
+    OpeningRaid: 14
     TributeGold: 0
     Declaration: Your crown belongs to me. Yield the capital or face my army.
     ArrivalGreeting: From these walls we can see your kingdom grow. Shall we name

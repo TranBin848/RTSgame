@@ -68,9 +68,9 @@ public partial class EnemyWaveManager
             if (remaining <= 0) break;
             var agent = Entities.GetComponentData<RTS.DOTS.SwarmAgent>(entity);
             if (agent.Order != RTS.DOTS.OutpostOrder.Guard
-                || camp.Rival.Leader && agent.VisualId == camp.Rival.Leader.DotsVisualId
-                || !Swarm.TryGetBody(entity, out var body) || !Swarm.HasCurrentGoalRoute(body.Position))
+                || camp.Rival.Leader && agent.VisualId == camp.Rival.Leader.DotsVisualId)
                 continue;
+            // The introduction pauses simulation. Path data may rebuild on the first tick back in play.
             SetExpeditionOrder(entity, RTS.DOTS.OutpostOrder.Raid);
             remaining--;
         }

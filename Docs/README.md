@@ -10,6 +10,8 @@
 
 [Cân bằng Four Rivals đến ngày 15](Modules/Conquest/FourRivals-Day15-Balance.md) — lịch tuyên chiến, Công thành II, Shrine và báo cáo ba seed.
 
+[Khắc chế đơn vị và đội tiên phong Ashen Crown](Modules/Conquest/FourRivals-Counters.md) — hệ số theo cặp lính và số đo sát thương lên Town Hall.
+
 [Màn ra mắt và chiến thuật của Four Rivals](Modules/Conquest/FourRivals-Arrivals.md) — lia camera tới đồn, đối thoại và cách các phe chia quân khi mất tiếp tế.
 
 [Công trình và bóng đổ của bốn phe](Modules/Conquest/FourRivals-CampArt.md) — cấu hình sprite, điểm neo và kiểm tra sương mù trong cảnh ra mắt.

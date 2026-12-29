@@ -1,5 +1,7 @@
 # Cân bằng Four Rivals đến ngày 15
 
+[Bản thử khắc chế đơn vị và đội tiên phong 14 lính](FourRivals-Counters.md) tiếp tục từ kết quả trang này.
+
 ## Mục tiêu
 
 Tạo khoảng chuẩn bị giữa các đối thủ và đưa tiến độ cây công nghệ vào điều kiện thắng. Ở bản trước, phe ra mắt vào ngày 1, 4, 7 và 10, có thể bị kéo vào chiến tranh sớm bằng sát thương. Khiên Ashen Crown chỉ phụ thuộc Relic Shrine, nên một lượt seed 42 đã thắng với 0 node. [Kết quả bản trước](FourRivals-R7-Playtest.md)
