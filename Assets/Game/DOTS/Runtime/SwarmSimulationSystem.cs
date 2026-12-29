@@ -470,9 +470,11 @@ namespace RTS.DOTS
                     var kind = EntityManager.GetComponentData<GameplayActor>(hit.Target).Kind;
                     if (rank > 0 && kind is GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Monk)
                         hit.Amount = math.max(1, (int)math.round(hit.Amount * (1 - rank * ConquestResearchProgress.ProtectionPercentPerRank * .01f)));
-                    if (research.Campaign && kind == GameplayKind.TownHall && EntityManager.HasComponent<SwarmAgent>(hit.Source)
-                        && RivalCombatBalance.IsVanguard(EntityManager.GetComponentData<SwarmAgent>(hit.Source)))
-                        hit.Amount = RivalCombatBalance.AdjustDamage(hit.Amount, RivalCombatBalance.VanguardHallBonusPercent);
+                    if (research.Campaign && kind == GameplayKind.TownHall && EntityManager.HasComponent<SwarmAgent>(hit.Source))
+                    {
+                        int siegeBonus = RivalCombatBalance.TownHallBonusPercent(EntityManager.GetComponentData<SwarmAgent>(hit.Source));
+                        if (siegeBonus > 0) hit.Amount = RivalCombatBalance.AdjustDamage(hit.Amount, siegeBonus);
+                    }
                 }
                 if (CapturePresentationImpacts && hit.Amount > 0 && body.Health > 0 && body.Targetable != 0 && m_PresentationImpacts.Count < 256)
                     m_PresentationImpacts.Enqueue(new PresentationImpact { Target = hit.Target, Position = body.Position, Faction = body.Faction, Amount = hit.Amount, ExternalId = body.ExternalId });

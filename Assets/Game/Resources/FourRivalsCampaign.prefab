@@ -101,7 +101,7 @@ MonoBehaviour:
     RaidThreshold: 0.6
     HomeReserve: 0.5
     EntryDay: 5
-    OpeningRaid: 6
+    OpeningRaid: 7
     TributeGold: 50
     Declaration: The mines belong to Ironmaw. Our soldiers will take what you owe.
     ArrivalGreeting: Your wagons rattle past our mines. Would you settle this at
@@ -137,7 +137,7 @@ MonoBehaviour:
     RaidThreshold: 0.65
     HomeReserve: 0.55
     EntryDay: 10
-    OpeningRaid: 9
+    OpeningRaid: 12
     TributeGold: 0
     Declaration: Our reedlands will supply your armies no longer. Your roads are
       ours.

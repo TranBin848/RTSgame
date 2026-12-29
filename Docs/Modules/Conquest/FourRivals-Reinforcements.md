@@ -35,3 +35,22 @@ Chạy `ConquestTrial.Run` trong Unity Editor với Stand firm, `requireRivalCam
 | 7 | 4 / 5 / 10 / 15 | Ban ngày ngày 15 | 14 | 32 | 1.178/1.200 | 22 |
 
 Hai lượt lần lượt đo được 6 lính Ironmaw, 9 lính Reedhaven và 14 hoặc 16 lính Ashen Crown nhận lệnh Raid ở màn tuyên chiến. Mức 20 của Ashen Crown là trần, số thực tế còn phụ thuộc số lính đủ điều kiện sau khi dành quân giữ đồn. Seed 1 mất máu trong khoảng từ khi Ironmaw tuyên chiến đến khi thành phe đó sập. Seed 7 mất máu trong cuộc đánh Ashen Crown. Probe seed 7 đạt lịch ra mắt, khiên Shrine và Công thành II, lưu/nạp giữa trận và Victory.
+
+## Đợt thử sức ép trực tiếp lên Town Hall
+
+Tăng quân mở màn của Ironmaw từ 6 lên 7 và Reedhaven từ 9 lên 12. Cả ba phe từ Ironmaw trở đi ghim mục tiêu Town Hall cho đội mở màn, sử dụng flow field cũ. Đội mở màn Ironmaw tăng 12% tốc độ, Reedhaven tăng 20%. Ashen Crown giữ hệ số di chuyển 1,35 và bảo vệ tiên phong hiện có.
+
+`RivalCombatBalance.TownHallBonusPercent` trả hệ số +60% cho Ironmaw, +180% cho Reedhaven và +200% cho Ashen Crown khi quân đang dùng lệnh Raid hoặc Ambush. `SwarmSimulationSystem.ApplyDamage` chỉ áp hệ số nếu đòn đánh có nguồn là lính thuộc đợt đánh và mục tiêu là Town Hall trong Four Rivals. Người chơi có thể chặn địch như các đợt khác. Khắc chế lính và hệ số đánh các công trình khác dùng quy tắc hiện hành.
+
+Đo lại cùng ví, cùng lựa chọn Stand firm và cùng tham số bot ở trên. Trong EditMode, kiểm tra hệ số lên Town Hall và các trường hợp lính Guard, công trình khác và ngoài Four Rivals.
+
+Ở lần thử đầu, Ironmaw có tám lính mở màn, tăng 20% tốc độ và gây thêm 150% sát thương lên Town Hall. Seed 1 thắng với 384 HP nhưng seed 7 thua ở đêm ngày 5. Lượt đó dùng để chọn mức giảm sức ép cho ngày 5. Hai phe ra mắt muộn giữ hệ số như bảng cấu hình thử cuối.
+
+Cấu hình chốt đạt 15/15 ca EditMode và cả hai lượt Play Mode từ đầu. Seed 1 chịu 125 sát thương trước khi Ironmaw thất thủ rồi chịu thêm 258 sát thương sau khi Ashen Crown ra mắt. Seed 7 chịu toàn bộ 605 sát thương trong khoảng Ironmaw tuyên chiến đến khi hạ đồn. Số đêm là số đêm đã hoàn tất.
+
+| Seed | Thời điểm thắng | Đêm hoàn tất | Node | HP Town Hall | Sát thương Town Hall |
+|---|---|---:|---:|---:|---:|
+| 1 | Đêm ngày 15 | 14 | 24 | 817/1.200 | 383 |
+| 7 | Ban ngày ngày 15 | 14 | 28 | 595/1.200 | 605 |
+
+Kết quả đo bằng bot Editor ở tốc độ cài đặt 21×. Mức sát thương phụ thuộc bản đồ và diễn biến phòng thủ. Chưa đo độ khó khi chơi tay.

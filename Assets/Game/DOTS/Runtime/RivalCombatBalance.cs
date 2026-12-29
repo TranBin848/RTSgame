@@ -6,9 +6,10 @@ namespace RTS.DOTS
     {
         public const int CounterBonusPercent = 30;
         public const int VanguardProtectionPercent = 55;
-        public const int VanguardHallBonusPercent = 50;
         public const float VanguardMoveFactor = 1.35f;
         public const float VanguardKnockbackFactor = .5f;
+        public const float OpeningRaidMoveFactor = 1.2f;
+        public const float IronmawRaidMoveFactor = 1.12f;
 
         // Roster IDs come from the campaign prefab and the swarm visual library.
         const int Thief = 13, Spider = 14, Snake = 15, Lizard = 16, Gnome = 17;
@@ -27,6 +28,21 @@ namespace RTS.DOTS
 
         public static bool IsVanguard(in SwarmAgent agent) =>
             agent.OutpostId == ConquestResearchProgress.StrongholdId && agent.Order == OutpostOrder.Raid;
+
+        public static bool IsOpeningRaid(in SwarmAgent agent) =>
+            agent.OutpostId is >= 2 and <= ConquestResearchProgress.StrongholdId && agent.Order == OutpostOrder.Raid;
+
+        internal static int TownHallBonusPercent(in SwarmAgent agent)
+        {
+            if (agent.Order is not (OutpostOrder.Raid or OutpostOrder.Ambush)) return 0;
+            return agent.OutpostId switch
+            {
+                2 => 60,
+                3 => 180,
+                ConquestResearchProgress.StrongholdId => 200,
+                _ => 0
+            };
+        }
 
         internal static int AdjustDamage(int amount, int percent) =>
             math.max(1, (int)math.round(amount * (1 + percent * .01f)));

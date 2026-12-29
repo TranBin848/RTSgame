@@ -147,8 +147,8 @@ namespace RTS.DOTS
             bool hasTarget = Targets.TryGetValue(agent.Target, out var target) && target.Body.Faction != body.Faction && !passive;
             if (local && hasTarget && math.distancesq(target.Body.Position, agent.Home) > 64)
             { hasTarget = false; agent.Target = Entity.Null; agent.Windup = -1; }
-            // The Ashen vanguard is on a siege mission. Nearby troops can intercept it without luring it off course.
-            if (Campaign && !passive && RivalCombatBalance.IsVanguard(agent)
+            // Opening raiders keep their siege target even when defenders approach.
+            if (Campaign && !passive && RivalCombatBalance.IsOpeningRaid(agent)
                 && Targets.TryGetValue(PrimaryTarget, out var hall))
             {
                 if (agent.Target != PrimaryTarget) agent.Windup = -1;
@@ -421,7 +421,13 @@ namespace RTS.DOTS
                 return;
             }
             float2 desired = SwarmMath.CrowdSteering(direction, separation * 2.5f, distance) * agent.Speed;
-            if (Campaign && RivalCombatBalance.IsVanguard(agent)) desired *= RivalCombatBalance.VanguardMoveFactor;
+            if (Campaign && RivalCombatBalance.IsOpeningRaid(agent))
+                desired *= agent.OutpostId switch
+                {
+                    2 => RivalCombatBalance.IronmawRaidMoveFactor,
+                    ConquestResearchProgress.StrongholdId => RivalCombatBalance.VanguardMoveFactor,
+                    _ => RivalCombatBalance.OpeningRaidMoveFactor
+                };
             if (agent.Order == OutpostOrder.Guard && agent.Target == Entity.Null) desired *= .52f;
             if (agent.Chill > 0) desired *= agent.VisualId == EnemyCombatVisuals.Minotaur ? .9f : .75f;
             if (agent.PullTime > 0 && agent.VisualId != EnemyCombatVisuals.Minotaur) desired *= .2f;
