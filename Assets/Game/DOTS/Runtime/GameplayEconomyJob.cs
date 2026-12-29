@@ -90,7 +90,10 @@ namespace RTS.DOTS
                 {
                     if (!Alive(worker.Shelter))
                     { worker.Phase = WorkPhase.None; actor.Moving = 0; }
-                    else if (Distance(body, Bodies[worker.Shelter]) <= 0.5f)
+                    else if (Distance(body, Bodies[worker.Shelter]) <= .55f &&
+                        (Distance(body, Bodies[worker.Shelter]) <= .12f ||
+                         math.distancesq(body.Position, actor.Destination) <= .20f * .20f ||
+                         math.distancesq(actor.Destination, Bodies[worker.Shelter].Position) < .001f))
                     {
                         body.Position = Bodies[worker.Shelter].Position; body.PreviousPosition = body.Position;
                         body.Targetable = 0; actor.Moving = 0; actor.State = GameplayState.Idle;

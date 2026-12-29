@@ -151,7 +151,7 @@ public partial class EnemyWaveManager
         {
             camp.Ambush.Warned = 1;
             SetRivalNotice(camp, "A raiding party is marching toward your Town Hall.");
-            CrownAudio.Play("RaidHorn", .29f * GameFlowMenu.AlertVolume);
+            CrownAudio.Play("RaidHorn", .46f * GameFlowMenu.AlertVolume, .8f);
         }
     }
 

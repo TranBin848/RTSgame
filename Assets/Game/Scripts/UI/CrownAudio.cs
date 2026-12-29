@@ -13,7 +13,8 @@ public sealed class CrownAudio : MonoBehaviour
     readonly Dictionary<string, AudioClip> alternate = new();
     readonly HashSet<string> secondTake = new();
     readonly AudioSource[] effects = new AudioSource[12];
-    AudioSource music, study, ambience, accent, alert;
+    AudioSource music, study, ambience, accent, alert, raidAlert;
+    readonly Vector3?[] worldPositions = new Vector3?[12];
     AudioSource phaseSignal;
     Transform treeRoot;
     Camera view;
@@ -54,6 +55,7 @@ public sealed class CrownAudio : MonoBehaviour
         ambience = Source(true);
         accent = Source();
         alert = Source();
+        raidAlert = Source();
         for (int i = 0; i < effects.Length; i++) effects[i] = Source();
     }
 
@@ -74,6 +76,7 @@ public sealed class CrownAudio : MonoBehaviour
     void Update()
     {
         UpdateInterface();
+        UpdateWorldSources();
         if (finished) return;
         string wanted = clock == null ? "Menu" : clock.CurrentPhase switch
         {
@@ -115,6 +118,7 @@ public sealed class CrownAudio : MonoBehaviour
         // Stop existing one-shots too. Muted cues must not resume when the panel closes.
         foreach (var source in current.effects) source.Stop();
         current.alert.Stop();
+        current.raidAlert.Stop();
         current.accent.Stop();
         if (current.phaseSignal != null) current.phaseSignal.Stop();
         current.music.volume = current.ambience.volume = 0;
@@ -180,6 +184,7 @@ public sealed class CrownAudio : MonoBehaviour
         current.study.Stop();
         current.ambience.Stop();
         current.accent.Stop();
+        current.raidAlert.Stop();
         if (victory && conquest)
         {
             Play("LastKeep", .28f);
@@ -190,13 +195,28 @@ public sealed class CrownAudio : MonoBehaviour
 
     public static void Play(string cue, float volume = .22f, float interval = .12f, float pitch = 1)
     {
-        if (current != null && current.treeRoot == null) current.Emit(cue, volume, interval, pitch, 0);
+        if (current != null && (current.treeRoot == null || cue == "RaidHorn")) current.Emit(cue, volume, interval, pitch, 0);
     }
 
     public static void World(string cue, Vector3 position, float volume = .17f, float interval = .18f, float pitch = 1)
     {
         if (current == null || current.treeRoot != null || !InView(position, out float pan)) return;
-        current.Emit(cue, volume, interval, pitch, pan);
+        current.Emit(cue, volume, interval, pitch, pan, position: position);
+    }
+
+    void UpdateWorldSources()
+    {
+        for (int i = 0; i < effects.Length; i++)
+        {
+            if (worldPositions[i] is not Vector3 position) continue;
+            if (!effects[i].isPlaying || !InView(position, out float pan))
+            {
+                effects[i].Stop();
+                worldPositions[i] = null;
+                continue;
+            }
+            effects[i].panStereo = pan;
+        }
     }
 
     internal static bool InView(Vector3 position, out float pan)
@@ -208,13 +228,14 @@ public sealed class CrownAudio : MonoBehaviour
         return point.z > 0 && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1;
     }
 
-    void Emit(string cue, float volume, float interval, float pitch, float pan, float delay = 0, bool actionImpact = false)
+    void Emit(string cue, float volume, float interval, float pitch, float pan, float delay = 0, bool actionImpact = false, Vector3? position = null)
     {
         if (!clips.TryGetValue(cue, out var clip)) return;
         float now = Time.unscaledTime;
         if (next.TryGetValue(cue, out var until) && now < until) return;
         AudioSource source = null;
-        if (cue is "Alarm" or "Victory" or "Defeat") source = alert;
+        if (cue == "RaidHorn") source = raidAlert;
+        else if (cue is "Alarm" or "Victory" or "Defeat") source = alert;
         else
         {
             const int reserved = 4;
@@ -222,8 +243,12 @@ public sealed class CrownAudio : MonoBehaviour
             int count = actionImpact ? effects.Length : effects.Length - reserved;
             for (int slot = 0; slot < count; slot++)
             {
-                var candidate = effects[(first + slot) % effects.Length];
-                if (!candidate.isPlaying) { source = candidate; break; }
+                int index = (first + slot) % effects.Length;
+                var candidate = effects[index];
+                if (candidate.isPlaying) continue;
+                worldPositions[index] = position;
+                source = candidate;
+                break;
             }
         }
         if (source == null) return;
@@ -269,7 +294,7 @@ public sealed class CrownAudio : MonoBehaviour
     static void ActionImpact(string clip, Vector3 position, float volume)
     {
         if (current == null || current.treeRoot != null || !InView(position, out float pan)) return;
-        current.Emit(clip, volume, .08f, 1, pan, actionImpact: true);
+        current.Emit(clip, volume, .08f, 1, pan, actionImpact: true, position: position);
     }
 
     public static void Actor(Unit unit, in GameplayActor actor, bool hit, bool dead, bool attackStarted)

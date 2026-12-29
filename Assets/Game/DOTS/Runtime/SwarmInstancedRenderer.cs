@@ -14,6 +14,7 @@ namespace RTS.DOTS
         public int VisibleInstances { get; private set; }
         public int DrawCalls { get; private set; }
         public Texture FogTexture { get; set; }
+        public Texture SoftFogTexture { get; set; }
         public Vector4 FogBounds { get; set; }
         public bool FogEnabled { get; set; }
         public Color EnvironmentColor { get; set; } = Color.white;
@@ -301,7 +302,8 @@ namespace RTS.DOTS
             batch.Properties.SetFloatArray(BrightnessId, batch.Brightness);
             batch.Properties.SetFloatArray("_IsActor", batch.Actor);
             batch.Properties.SetFloatArray(HitFlashId, batch.HitFlash);
-            batch.Properties.SetTexture("_SwarmFog", FogTexture != null ? FogTexture : m_White);
+            batch.Properties.SetTexture("_SwarmFog", SoftFogTexture != null ? SoftFogTexture : FogTexture != null ? FogTexture : m_White);
+            batch.Properties.SetFloat("_SwarmSoftFog", SoftFogTexture != null ? 1 : 0);
             batch.Properties.SetVector("_SwarmFogBounds", FogBounds);
             batch.Properties.SetFloat("_SwarmFogEnabled", FogEnabled ? 1 : 0);
             batch.Properties.SetColor("_SwarmLight", EnvironmentColor);

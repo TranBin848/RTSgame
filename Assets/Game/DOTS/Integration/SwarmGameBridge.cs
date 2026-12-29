@@ -300,7 +300,12 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
             m_FogPixels[y * width + x] = visible ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 255);
         }
         m_FogTexture.SetPixels32(m_FogPixels); m_FogTexture.Apply(false);
-        m_Renderer.FogTexture = m_FogTexture; m_Renderer.FogBounds = new Vector4(bounds.xMin, bounds.yMin, width, height); m_Renderer.FogEnabled = true;
+        Vector3 min = m_Fog.FogTilemap.CellToWorld(bounds.min);
+        Vector3 max = m_Fog.FogTilemap.CellToWorld(bounds.max);
+        m_Renderer.FogTexture = m_FogTexture;
+        m_Renderer.SoftFogTexture = m_Fog.SoftCoverage;
+        m_Renderer.FogBounds = new Vector4(min.x, min.y, max.x - min.x, max.y - min.y);
+        m_Renderer.FogEnabled = !m_Fog.IsDisabled;
     }
     void OnDestroy()
     {

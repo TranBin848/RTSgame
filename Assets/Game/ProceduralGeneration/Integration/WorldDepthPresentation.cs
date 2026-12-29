@@ -157,7 +157,9 @@ public sealed class WorldDepthPresentation : MonoBehaviour
         }
         m_Memory.SetPixels32(m_FogPixels); m_Memory.Apply(false, false);
         var min = m_Fog.FogTilemap.CellToWorld(bounds.min); var max = m_Fog.FogTilemap.CellToWorld(bounds.max);
-        m_BodyMaterial.SetTexture("_DepthFog", m_Memory);
+        m_BodyMaterial.SetTexture("_DepthFog", m_Fog.SoftCoverage != null ? m_Fog.SoftCoverage : m_Memory);
+        m_BodyMaterial.SetFloat("_DepthSoftFog", m_Fog.SoftCoverage != null ? 1 : 0);
+        m_BodyMaterial.SetFloat("_DepthExploredOpacity", m_Fog.ExploredOpacity);
         m_GlowFogBounds = new Vector4(min.x, min.y, max.x - min.x, max.y - min.y);
         m_BodyMaterial.SetVector("_DepthFogBounds", m_GlowFogBounds);
         m_BodyMaterial.SetFloat("_DepthFogEnabled", m_Fog.IsDisabled ? 0 : 1);

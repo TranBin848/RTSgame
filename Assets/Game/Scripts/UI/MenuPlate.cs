@@ -18,6 +18,7 @@ public static class MenuPlate
 
         var face = Object.Instantiate(Resources.Load<Image>("UI/MenuFace"), button.transform);
         face.transform.SetAsFirstSibling();
+        if (face.transform.Find("Bloom rim") is Transform rim) rim.gameObject.SetActive(false);
         button.targetGraphic = face;
         button.transition = Selectable.Transition.ColorTint;
         var colors = ColorBlock.defaultColorBlock;
@@ -27,6 +28,7 @@ public static class MenuPlate
         colors.pressedColor = dark ? Ink : new Color32(213, 163, 90, 255);
         colors.disabledColor = new Color32(116, 130, 136, 255);
         colors.fadeDuration = .08f;
+        colors.colorMultiplier = .88f;
         button.colors = colors;
         var tmp = button.GetComponentInChildren<TMP_Text>(true);
         if (tmp) tmp.color = dark ? Cream : Ink;

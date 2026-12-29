@@ -565,7 +565,12 @@ public abstract class Unit : MonoBehaviour, IPooledRuntimeObject
         }
     }
     private Coroutine m_FlashCoroutine;
-    bool ShouldFlashOnDamage() => this is not SheepUnit || !TryGetComponent<SpriteHitFlash>(out var flash) || !flash.PlayedRecently;
+    bool ShouldFlashOnDamage()
+    {
+        if (this is TownHall && m_SpriteRenderer != null && m_SpriteRenderer.sharedMaterial != null &&
+            m_SpriteRenderer.sharedMaterial.HasProperty("_FlashAmount")) return false;
+        return this is not SheepUnit || !TryGetComponent<SpriteHitFlash>(out var flash) || !flash.PlayedRecently;
+    }
     public virtual void TakeDamage(int dmg, Unit damager)
     {
         if (IsDotsControlled && !m_ApplyingDotsSnapshot)

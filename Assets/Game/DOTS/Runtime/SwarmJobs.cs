@@ -58,11 +58,12 @@ namespace RTS.DOTS
             bool gnollThrow = agent.VisualId == EnemyCombatVisuals.Gnoll && agent.Ranged != 0;
             if (lancerSweep) agent.AttackDelay = EnemyCombatVisuals.LancerContact;
             if (shamanCast) agent.AttackDelay = EnemyCombatVisuals.ShamanRelease;
+            if (agent.VisualId == EnemyCombatVisuals.Turtle) agent.AttackDelay = EnemyCombatVisuals.TurtleContact;
             if (gnollThrow) agent.AttackDelay = EnemyCombatVisuals.GnollRelease;
             bool minotaurSweep = agent.VisualId == EnemyCombatVisuals.Minotaur;
             if (minotaurSweep) agent.AttackDelay = EnemyCombatVisuals.MinotaurContact;
+
             bool rivalLeader = agent.VisualId is EnemyCombatVisuals.Bear or EnemyCombatVisuals.Troll or EnemyCombatVisuals.Turtle;
-            bool timedAttack = skullAttack || lancerSweep || shamanCast || gnollThrow || minotaurSweep || rivalLeader;
             body.PreviousPosition = body.Position;
             agent.WalkSpeed = 0;
             if (agent.FacingX == 0) agent.FacingX = agent.Velocity.x < 0 ? -1 : 1;
@@ -211,13 +212,13 @@ namespace RTS.DOTS
             if (agent.Windup >= 0)
             {
                 // Finish a committed thrust using its original clock, even if the target moves.
-                if (timedAttack && agent.State == SwarmState.Attacking && agent.StateTimer < agent.AttackDelay)
+                if (agent.State == SwarmState.Attacking && agent.StateTimer < agent.AttackDelay)
                 {
                     agent.Windup = agent.AttackDelay - agent.StateTimer;
                     return;
                 }
-                // Use the render clock for Skull contact, including after hit-reaction freezes or restore.
-                agent.Windup = timedAttack && agent.State == SwarmState.Attacking
+                // Every attack uses the render clock, including after hit-reaction freezes or restore.
+                agent.Windup = agent.State == SwarmState.Attacking
                     ? math.max(0, agent.AttackDelay - agent.StateTimer) : agent.Windup - DeltaTime;
                 if (agent.Windup <= 0)
                 {
@@ -252,7 +253,7 @@ namespace RTS.DOTS
                         });
                         else Damage.Enqueue(new DamageEvent { Target = agent.Target, Source = entity, Amount = agent.Damage });
                     }
-                    if (timedAttack && agent.State == SwarmState.Attacking) return;
+                    if (agent.State == SwarmState.Attacking) return;
                 }
             }
             float facing = hasTarget && math.abs(target.Body.Position.x - body.Position.x) > .001f
@@ -260,7 +261,7 @@ namespace RTS.DOTS
             if (hasTarget && distance <= agent.AttackRange &&
                 (!lancerSweep || SpearReachesBuilding(body.Position + new float2(.75f * facing, .20f), target.Body)))
             {
-                if (timedAttack && agent.State != SwarmState.Attacking && agent.Cooldown > 0)
+                if (agent.State != SwarmState.Attacking && agent.Cooldown > 0)
                 {
                     agent.State = SwarmState.Idle;
                     agent.Velocity = 0;

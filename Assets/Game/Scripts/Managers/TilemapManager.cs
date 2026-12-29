@@ -277,7 +277,8 @@ public class TilemapManager : MonoBehaviour
 
     public bool HasWaterTile(Vector3Int tilePosition)
     {
-        return m_WaterTilemap != null && m_WaterTilemap.HasTile(tilePosition);
+        return m_WaterTilemap != null && m_WaterTilemap.HasTile(tilePosition)
+            && (m_WalkableTilemap == null || !m_WalkableTilemap.HasTile(tilePosition));
     }
 
     public bool HasUnreachableTile(Vector3Int tilePosition)

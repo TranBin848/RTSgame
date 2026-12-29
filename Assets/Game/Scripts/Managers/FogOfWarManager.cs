@@ -154,6 +154,9 @@ public class FogOfWarManager : MonoBehaviour
         m_IsInitialized = true;
     }
 
+    internal Texture2D SoftCoverage => m_FogColors;
+    internal float ExploredOpacity => m_Definition.ExploredColor.a;
+
     void InitializeSoftFog()
     {
         var renderer = m_FogTilemap.GetComponent<TilemapRenderer>();
@@ -410,6 +413,8 @@ public class FogOfWarManager : MonoBehaviour
         // Scene cloning/domain reload can retain the ready flag before runtime arrays are rebuilt in Start.
         if (!m_IsInitialized || m_TilemapManager == null || m_TilemapManager.PathfindingTilemap == null
             || m_VisibilityCounts == null || m_Explored == null) return;
+
+        if (m_FogColors != null && affectable.TryUseWorldDepthFog()) return;
 
         Vector3Int cellPosition = m_TilemapManager.PathfindingTilemap.WorldToCell(affectable.transform.position);
         if (!TryGetFogIndices(cellPosition, out int fogX, out int fogY))

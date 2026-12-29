@@ -343,10 +343,13 @@ namespace RTS.DOTS
         }
         public void Shelter(Entity entity, Entity hall)
         { RequireSnapshotMutable();
-            if (CanRecallWorker(entity, hall) != GroupCommandResult.Accepted) return;
-            CancelWork(entity); var worker = EntityManager.GetComponentData<GameplayWorker>(entity); worker.Shelter = hall; worker.Phase = WorkPhase.ReturningToShelter;
+            if (RecallRoute(entity, hall, out var entrance) != GroupCommandResult.Accepted) return;
+            CancelWork(entity);
+            var worker = EntityManager.GetComponentData<GameplayWorker>(entity);
+            worker.Shelter = hall;
+            worker.Phase = WorkPhase.ReturningToShelter;
             EntityManager.SetComponentData(entity, worker);
-            if (EntityManager.Exists(hall)) SetDestination(entity, EntityManager.GetComponentData<CombatBody>(hall).Position);
+            SetDestination(entity, entrance);
         }
         public bool ShelterNewWorker(Entity entity, Entity hall)
         {

@@ -1,6 +1,10 @@
 Shader "RTS/DOTS/SwarmSprite"
 {
-    Properties { _MainTex("Sprite sheet", 2D) = "white" {} }
+    Properties
+    {
+        _MainTex("Sprite sheet", 2D) = "white" {}
+        [HideInInspector] _SwarmFog("Fog coverage", 2D) = "white" {}
+    }
     SubShader
     {
         Tags { "Queue"="Transparent+1" "RenderType"="TransparentCutout" "RenderPipeline"="UniversalPipeline" }
@@ -15,8 +19,9 @@ Shader "RTS/DOTS/SwarmSprite"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             TEXTURE2D(_SwarmFog); SAMPLER(sampler_SwarmFog);
-            float4 _SwarmFogBounds, _SwarmLight;
-            float _SwarmFogEnabled, _SwarmPointSampling;
+            #include "Assets/Game/Resources/FogCoverage.hlsl"
+            float4 _SwarmFogBounds, _SwarmLight, _SwarmFog_TexelSize;
+            float _SwarmFogEnabled, _SwarmPointSampling, _SwarmSoftFog;
             UNITY_INSTANCING_BUFFER_START(Props)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _UVRect)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _InstanceColor)
@@ -57,7 +62,9 @@ Shader "RTS/DOTS/SwarmSprite"
                 if (_SwarmFogEnabled > 0.5)
                 {
                     float2 uv = (input.world - _SwarmFogBounds.xy) / max(_SwarmFogBounds.zw, 0.001);
-                    float visible = SAMPLE_TEXTURE2D(_SwarmFog, sampler_SwarmFog, uv).r;
+                    float2 sampleUV = _SwarmSoftFog > .5 ? RtsFogCoverageUV(uv, _SwarmFog_TexelSize) : uv;
+                    float2 fog = SAMPLE_TEXTURE2D(_SwarmFog, sampler_SwarmFog, sampleUV).rg;
+                    float visible = _SwarmSoftFog > .5 ? min(RtsFogRegion(fog.r), smoothstep(.49, .65, fog.g)) : fog.r;
                     color.a *= visible * step(0, uv.x) * step(0, uv.y) * step(uv.x, 1) * step(uv.y, 1);
                 }
                 clip(color.a - 0.05);

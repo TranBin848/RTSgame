@@ -1,3 +1,5 @@
+[Tinh chỉnh từ playtest Editor](Modules/GameExperience/EditorPlaytestPolish.md) — Settings, bờ nước, fog, Town Hall, minimap và phản hồi chiến đấu.
+
 [Giãn cách quái và đồng bộ SFX](Modules/DOTS/SwarmCrowdAndAudio.md) — khoảng cách khi di chuyển, cue đánh/chạm và ba hiệu ứng ElevenLabs.
 
 [Sửa phản hồi từ playtest Web](Modules/GameExperience/PlaytestFixes.md) — HUD, dân rảnh, trú đêm, SFX và gốc cây.

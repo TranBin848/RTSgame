@@ -110,7 +110,7 @@ public sealed class SharedCommandButton : MonoBehaviour, IPointerEnterHandler, I
         m_Plate.GlowWidth = m_GlowPadding;
         m_Plate.GlowSprite = m_GlowPreset != null ? m_GlowPreset.GlowSprite : null;
         Color light = Color.Lerp(m_DarkGlowColor, m_AffordableColor, m_Blend);
-        light.a = intensity * m_Blend * (1 + pulse * .6f + (m_Hovered ? .2f : 0));
+        light.a = .48f * intensity * m_Blend * (1 + pulse * .6f + (m_Hovered ? .2f : 0));
         if (m_Plate.GlowColor != light)
         {
             m_Plate.GlowColor = light;

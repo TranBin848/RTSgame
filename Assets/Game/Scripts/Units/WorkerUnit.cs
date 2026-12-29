@@ -20,6 +20,9 @@ public class WorkerUnit : HumanoidUnit
     private TownHall m_ShelterTownHall;
     private bool m_IsReturningToShelter;
     private bool m_IsSheltered;
+    private bool m_WasDotsReturning, m_DotsEntering;
+    private Vector3 m_LastVisiblePosition, m_EntryPosition;
+    private float m_EntryElapsed;
 
     public bool IsHoldingResource => TryGetCurrentCarryType(out _);
     public bool IsIdleWorker => IsDotsControlled && m_Bridge.Gameplay.TryGetWorker(DotsEntity, out var dotsWorker)
@@ -48,7 +51,32 @@ public class WorkerUnit : HumanoidUnit
     {
         if (!m_Bridge.Gameplay.TryGetWorker(DotsEntity, out var worker)) return;
         bool hidden = worker.Phase == WorkPhase.Sheltered;
-        m_SpriteRenderer.enabled = !hidden; m_Collider.enabled = !hidden;
+        if (hidden && m_WasDotsReturning)
+        {
+            m_EntryPosition = m_LastVisiblePosition;
+            m_EntryElapsed = 0;
+            m_DotsEntering = true;
+        }
+        m_WasDotsReturning = worker.Phase == WorkPhase.ReturningToShelter;
+        if (!hidden)
+        {
+            m_LastVisiblePosition = transform.position;
+            m_DotsEntering = false;
+        }
+        if (m_DotsEntering)
+        {
+            m_EntryElapsed += Time.deltaTime;
+            float progress = Mathf.Clamp01(m_EntryElapsed / .20f);
+            if (progress < 1)
+                transform.position = Vector3.Lerp(m_EntryPosition, transform.position, .64f * progress);
+            else
+            {
+                m_DotsEntering = false;
+                m_ShelterTownHall?.PlayShelterEntry();
+            }
+        }
+        m_SpriteRenderer.enabled = !hidden || m_DotsEntering;
+        m_Collider.enabled = !hidden;
         m_Animator.SetBool("isBuilding", CurrentState == UnitState.Building);
         SetAttackAnimationActive(CurrentState == UnitState.Attacking);
         for (int type = 0; type < 3; type++)
@@ -80,6 +108,7 @@ public class WorkerUnit : HumanoidUnit
         m_CarriedResources.Clear(); m_AssignedResourceNode = null; m_AssignedDepot = null;
         m_ActiveProfile = default; m_HasActiveProfile = false;
         m_ShelterTownHall = null; m_IsReturningToShelter = false; m_IsSheltered = false;
+        m_WasDotsReturning = m_DotsEntering = false;
         m_ResumeResource = m_ResumeConstruction = Entity.Null;
         base.OnReturnedToPool();
     }
@@ -638,6 +667,7 @@ public class WorkerUnit : HumanoidUnit
         if (m_IsReturningToShelter)
         {
             EnterShelter();
+            m_ShelterTownHall?.PlayShelterEntry();
         }
     }
 

@@ -74,16 +74,45 @@ public sealed partial class GameFlowMenu
             Mark(m_GuideToggle, PlayerPrefs.GetInt(GuidePrompt) == 1);
         });
 #if UNITY_WEBGL && !UNITY_EDITOR
-        // The browser controls the display, viewport and fullscreen mode.
-        int videoPage = Array.FindIndex(m_Pages, pageObject => view.Apply.transform.IsChildOf(pageObject.transform));
-        if (videoPage >= 0) m_Tabs[videoPage].gameObject.SetActive(false);
+        BindWebVideo(view);
 #else
         BindVideo(view);
 #endif
+        SoftenSettingsButtons(view);
         BindVolume(view.Volumes[0], view.VolumeLabels[0], VolumeKey, SetVolume);
         BindVolume(view.Volumes[1], view.VolumeLabels[1], AlertKey, value => PlayerPrefs.SetFloat(AlertKey, value));
         view.Back.onClick.AddListener(Back);
         SelectTab(0);
+    }
+
+    void BindWebVideo(SettingsView view)
+    {
+        int index = Array.FindIndex(m_Pages, page => view.Apply.transform.IsChildOf(page.transform));
+        if (index < 0) return;
+        foreach (Transform child in m_Pages[index].transform)
+            child.gameObject.SetActive(child == view.Apply.transform || view.Apply.transform.IsChildOf(child) ||
+                child == view.VideoStatus.transform || view.VideoStatus.transform.IsChildOf(child));
+        var button = (RectTransform)view.Apply.transform;
+        button.anchoredPosition = new Vector2(button.anchoredPosition.x, 30);
+        view.Apply.GetComponentInChildren<Text>(true).text = "Toggle fullscreen";
+        view.VideoStatus.text = "The browser adjusts the game to the window.";
+        view.Apply.onClick.AddListener(() => Screen.fullScreen = !Screen.fullScreen);
+    }
+
+    static void SoftenSettingsButtons(SettingsView view)
+    {
+        foreach (var button in view.GetComponentsInChildren<Button>(true))
+        {
+            foreach (var graphic in button.GetComponentsInChildren<Image>(true))
+            {
+                if (graphic.name.IndexOf("glow", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    graphic.name.IndexOf("bloom", StringComparison.OrdinalIgnoreCase) >= 0)
+                    graphic.enabled = false;
+            }
+            var colors = button.colors;
+            colors.colorMultiplier = .82f;
+            button.colors = colors;
+        }
     }
 
     void ReadPreferences()

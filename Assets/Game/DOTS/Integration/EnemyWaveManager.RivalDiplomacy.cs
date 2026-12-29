@@ -61,6 +61,7 @@ public partial class EnemyWaveManager
     void SendOpeningRaid(Camp camp)
     {
         if (camp.Rival.OpeningRaid <= 0) return;
+        bool launched = false;
         camp.Troops.RemoveAll(IsLost);
         int remaining = Mathf.Min(camp.Rival.OpeningRaid, camp.Troops.Count - camp.GuardCount);
         foreach (var entity in camp.Troops)
@@ -72,8 +73,10 @@ public partial class EnemyWaveManager
                 continue;
             // The introduction pauses simulation. Path data may rebuild on the first tick back in play.
             SetExpeditionOrder(entity, RTS.DOTS.OutpostOrder.Raid);
+            launched = true;
             remaining--;
         }
+        if (launched) CrownAudio.Play("RaidHorn", .46f * GameFlowMenu.AlertVolume, .8f);
     }
 
     internal string NeutralRivalName(Unity.Entities.Entity target)

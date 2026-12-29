@@ -68,6 +68,20 @@ public class FogOfWarAffectable : MonoBehaviour
         }
     }
 
+    internal bool TryUseWorldDepthFog()
+    {
+        EnsureRenderers();
+        bool usesDepth = false;
+        foreach (var renderer in m_TargetRenderers)
+        {
+            if (renderer == null || renderer.sharedMaterial == null) continue;
+            if (!renderer.sharedMaterial.HasProperty("_DepthFogEnabled")) return false;
+            usesDepth = true;
+        }
+        if (usesDepth) ApplyVisibility(1);
+        return usesDepth;
+    }
+
     public void ApplyVisibility(float alphaMultiplier)
     {
         EnsureRenderers();

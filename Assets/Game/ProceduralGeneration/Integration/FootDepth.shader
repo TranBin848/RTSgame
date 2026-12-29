@@ -3,6 +3,8 @@ Shader "RTS/Presentation/FootDepth"
     Properties
     {
         [PerRendererData] _MainTex("Sprite", 2D) = "white" {}
+        [HideInInspector] _DepthFog("Fog coverage", 2D) = "white" {}
+        [HideInInspector] _DepthFogEnabled("Fog enabled", Float) = 0
         [PerRendererData] _HitShake("Hit Shake Angle (Radians)",Float)=0
         [PerRendererData] _ProductionScale("Production Punch Scale",Float)=1
         [PerRendererData] _ProductionTilt("Production Tilt (Radians)",Float)=0
@@ -37,7 +39,9 @@ Shader "RTS/Presentation/FootDepth"
             TEXTURE2D(_MainTex);
             float4 _MainTex_TexelSize;
             TEXTURE2D(_DepthFog); SAMPLER(sampler_DepthFog);
-            float4 _DepthFogBounds;
+            #include "Assets/Game/Resources/FogCoverage.hlsl"
+            float4 _DepthFogBounds, _DepthFog_TexelSize;
+            float _DepthSoftFog, _DepthExploredOpacity;
             float _DepthFogEnabled, _DepthFootY, _DepthFade, _DepthRoofY, _DepthMobile, _CinematicCampSprite;
             half4 _EmissionColor;
             float _EmissionEnabled,_EmissionIntensity,_EmissionThreshold,_EmissionUseSpriteColor;
@@ -112,12 +116,25 @@ Shader "RTS/Presentation/FootDepth"
                     color.a = max(color.a, edge);
                 }
                 float visibility = 1;
+                float exploredShade = 1;
                 if (_DepthFogEnabled > .5 && _CinematicCampSprite < .5)
                 {
                     float2 uv = (input.world - _DepthFogBounds.xy) / max(_DepthFogBounds.zw, .001);
-                    visibility = SAMPLE_TEXTURE2D(_DepthFog, sampler_DepthFog, uv).r
-                        * step(0, uv.x) * step(0, uv.y) * step(uv.x, 1) * step(uv.y, 1);
-                    if (_DepthMobile > .5) visibility = step(.9, visibility);
+                    if (_DepthSoftFog > .5)
+                    {
+                        float2 coverageUV = RtsFogCoverageUV(uv, _DepthFog_TexelSize);
+                        float2 mask = SAMPLE_TEXTURE2D(_DepthFog, sampler_DepthFog, coverageUV).rg;
+                        float visible = RtsFogRegion(mask.r);
+                        float known = RtsFogRegion(mask.g) * smoothstep(.49, .65, mask.g);
+                        visibility = _DepthMobile > .5 ? min(known, visible) : known;
+                        exploredShade = 1 - _DepthExploredOpacity * (1 - visible);
+                    }
+                    else
+                    {
+                        visibility = SAMPLE_TEXTURE2D(_DepthFog, sampler_DepthFog, uv).r;
+                        if (_DepthMobile > .5) visibility = step(.9, visibility);
+                    }
+                    visibility *= step(0, uv.x) * step(0, uv.y) * step(uv.x, 1) * step(uv.y, 1);
                 }
                 color.a = min(color.a, visibility);
                 clip(color.a - .05);
@@ -129,6 +146,7 @@ Shader "RTS/Presentation/FootDepth"
                 half mask=smoothstep(_EmissionThreshold,1,max(color.r,max(color.g,color.b)));
                 color.rgb+=lerp(_EmissionColor.rgb,color.rgb,_EmissionUseSpriteColor)*(_EmissionEnabled*_EmissionIntensity*mask);
                 color.rgb = lerp(color.rgb, _FlashColor.rgb, saturate(_FlashAmount));
+                color.rgb *= exploredShade;
                 return color;
             }
             ENDHLSL

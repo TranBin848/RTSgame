@@ -191,43 +191,54 @@ public class MinimapFogUI : MonoBehaviour, IPointerDownHandler, IDragHandler
         float cameraWorldHeight = m_MainCamera.orthographicSize * 2f;
         float cameraWorldWidth = cameraWorldHeight * m_MainCamera.aspect;
 
-        float normalizedWidth = Mathf.Clamp01((cameraWorldWidth / worldWidth) * GetViewportWidthScale());
-        float normalizedHeight = Mathf.Clamp01((cameraWorldHeight / worldHeight) * GetViewportHeightScale());
+        if (rect.width <= 0 || rect.height <= 0) return;
+        float padding = Mathf.Clamp(GetViewportPadding(), 1, Mathf.Min(rect.width, rect.height) * .25f);
+        float width = Mathf.Min(rect.width - 2 * padding, Mathf.Max(4, rect.width * cameraWorldWidth / worldWidth * GetViewportWidthScale()));
+        float height = Mathf.Min(rect.height - 2 * padding, Mathf.Max(4, rect.height * cameraWorldHeight / worldHeight * GetViewportHeightScale()));
+        EnsureViewportBorder();
 
         m_CameraViewportRect.anchorMin = new Vector2(0.5f, 0.5f);
         m_CameraViewportRect.anchorMax = new Vector2(0.5f, 0.5f);
         m_CameraViewportRect.pivot = new Vector2(0.5f, 0.5f);
-        m_CameraViewportRect.sizeDelta = new Vector2(rect.width * normalizedWidth, rect.height * normalizedHeight);
+        m_CameraViewportRect.sizeDelta = new Vector2(width, height);
 
-        Vector2 normalizedCameraPosition = GetNormalizedWorldPosition(m_MainCamera.transform.position, bounds, cameraWorldWidth, cameraWorldHeight);
+        Vector3 center = m_MainCamera.transform.position;
+        Vector2 normalizedCameraPosition = new((center.x - bounds.xMin) / worldWidth, (center.y - bounds.yMin) / worldHeight);
         float anchoredX = (normalizedCameraPosition.x - 0.5f) * rect.width;
         float anchoredY = (normalizedCameraPosition.y - 0.5f) * rect.height;
-        float halfViewportWidth = (m_CameraViewportRect.sizeDelta.x * 0.5f) + GetViewportPadding();
-        float halfViewportHeight = (m_CameraViewportRect.sizeDelta.y * 0.5f) + GetViewportPadding();
+        float halfViewportWidth = (m_CameraViewportRect.sizeDelta.x * 0.5f) + padding;
+        float halfViewportHeight = (m_CameraViewportRect.sizeDelta.y * 0.5f) + padding;
         anchoredX = Mathf.Clamp(anchoredX, (-rect.width * 0.5f) + halfViewportWidth, (rect.width * 0.5f) - halfViewportWidth);
         anchoredY = Mathf.Clamp(anchoredY, (-rect.height * 0.5f) + halfViewportHeight, (rect.height * 0.5f) - halfViewportHeight);
         m_CameraViewportRect.anchoredPosition = new Vector2(anchoredX, anchoredY);
     }
 
-    Vector2 GetNormalizedWorldPosition(Vector3 worldPosition, BoundsInt bounds, float cameraWorldWidth, float cameraWorldHeight)
+    bool m_ViewportBorderReady;
+
+    void EnsureViewportBorder()
     {
-        float mapMinX = bounds.xMin;
-        float mapMaxX = bounds.xMin + bounds.size.x;
-        float mapMinY = bounds.yMin;
-        float mapMaxY = bounds.yMin + bounds.size.y;
+        if (m_ViewportBorderReady) return;
+        m_ViewportBorderReady = true;
+        var old = m_CameraViewportRect.GetComponent<Image>();
+        var color = old != null ? old.color : Color.red;
+        if (old != null) old.enabled = false;
+        m_CameraViewportRect.SetAsLastSibling();
+        AddEdge("Top", new Vector2(0, 1), Vector2.one, new Vector2(0, 1), new Vector2(0, 1.6f));
+        AddEdge("Bottom", Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, 1.6f));
+        AddEdge("Left", Vector2.zero, new Vector2(0, 1), Vector2.zero, new Vector2(1.6f, 0));
+        AddEdge("Right", new Vector2(1, 0), Vector2.one, new Vector2(1, 0), new Vector2(1.6f, 0));
 
-        float minX = mapMinX + (cameraWorldWidth * 0.5f);
-        float maxX = mapMaxX - (cameraWorldWidth * 0.5f);
-        float minY = mapMinY + (cameraWorldHeight * 0.5f);
-        float maxY = mapMaxY - (cameraWorldHeight * 0.5f);
-
-        float normalizedX = Mathf.Approximately(minX, maxX)
-            ? 0.5f
-            : Mathf.InverseLerp(minX, maxX, Mathf.Clamp(worldPosition.x, minX, maxX));
-        float normalizedY = Mathf.Approximately(minY, maxY)
-            ? 0.5f
-            : Mathf.InverseLerp(minY, maxY, Mathf.Clamp(worldPosition.y, minY, maxY));
-        return new Vector2(normalizedX, normalizedY);
+        void AddEdge(string edge, Vector2 min, Vector2 max, Vector2 pivot, Vector2 size)
+        {
+            var go = new GameObject(edge, typeof(RectTransform), typeof(Image));
+            go.layer = m_CameraViewportRect.gameObject.layer;
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(m_CameraViewportRect, false);
+            rect.anchorMin = min; rect.anchorMax = max; rect.pivot = pivot;
+            rect.anchoredPosition = Vector2.zero; rect.sizeDelta = size;
+            var image = go.GetComponent<Image>();
+            image.color = color; image.raycastTarget = false;
+        }
     }
 
     public void OnPointerDown(PointerEventData eventData)

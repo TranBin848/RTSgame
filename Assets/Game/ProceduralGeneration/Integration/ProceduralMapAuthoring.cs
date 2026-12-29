@@ -246,7 +246,11 @@ public sealed partial class ProceduralMapAuthoring : MonoBehaviour
                 grassTiles[i] = m_GrassTile;
                 int x = i % map.Width;
                 int y = i / map.Width;
-                if (TouchesWater(map, x, y)) foamTiles[i] = m_FoamTile;
+                if (TouchesWater(map, x, y))
+                {
+                    waterTiles[i] = m_WaterTile;
+                    foamTiles[i] = m_FoamTile;
+                }
             }
             else waterTiles[i] = m_WaterTile;
         }

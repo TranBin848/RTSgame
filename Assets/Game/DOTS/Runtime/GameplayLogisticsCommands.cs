@@ -50,8 +50,11 @@ namespace RTS.DOTS
         }
 
         bool CommandsAvailable => IsConfigured && !IsMatchOver && World.GetExistingSystemManaged<SwarmSimulationSystem>() is { Paused: false };
-        public GroupCommandResult CanRecallWorker(Entity entity, Entity hall)
+        public GroupCommandResult CanRecallWorker(Entity entity, Entity hall) => RecallRoute(entity, hall, out _);
+
+        GroupCommandResult RecallRoute(Entity entity, Entity hall, out float2 entrance)
         {
+            entrance = default;
             if (!CommandsAvailable) return GroupCommandResult.Unavailable;
             if (!TryGetActor(entity, out var actor, out var body) || actor.Kind != GameplayKind.Worker || body.Faction != 0 || body.Health <= 0 || actor.Speed <= 0
                 || !TryGetWorker(entity, out var worker)) return GroupCommandResult.InvalidActor;
@@ -59,7 +62,18 @@ namespace RTS.DOTS
                 || EntityManager.GetComponentData<GameplayDepot>(hall).TownHall == 0 || !EntityManager.HasComponent<GameplayConstruction>(hall)
                 || EntityManager.GetComponentData<GameplayConstruction>(hall).Active != 0) return GroupCommandResult.InvalidTarget;
             if ((worker.Phase == WorkPhase.ReturningToShelter || worker.Phase == WorkPhase.Sheltered) && worker.Shelter == hall) return GroupCommandResult.AlreadyReturning;
-            return TryLogisticsRoute(body.Position, body.Radius, depot, .55f, out _, out _) ? GroupCommandResult.Accepted : GroupCommandResult.Unreachable;
+            if (!TryLogisticsRoute(body.Position, body.Radius, depot, .55f, out _, out entrance)) return GroupCommandResult.Unreachable;
+            // Refine the selected approach toward the actual footprint without crossing blocked navigation.
+            float2 start = entrance;
+            float2 toward = math.normalizesafe(depot.Position - start);
+            for (int i = 1; i <= 5; i++)
+            {
+                float2 candidate = start + toward * (.07f * i);
+                if (GameplayMath.DistanceToBody(candidate, depot) <= body.Radius ||
+                    !SwarmMath.Fits(candidate, body.Radius, m_Origin, m_CellSize, m_Size, m_Walkable)) break;
+                entrance = candidate;
+            }
+            return GroupCommandResult.Accepted;
         }
         public GroupCommandResult TryRallyActor(Entity entity, float2 destination)
         {
