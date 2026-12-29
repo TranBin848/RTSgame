@@ -98,6 +98,8 @@ UI, camera, chọn quân, fog, lịch ngày/đêm, lịch wave và thao tác pla
 
 ## 2. Môi trường và điểm chạy
 
+[Runbook phát hành Unity Web trên itch.io](Modules/GameExperience/ItchWeb.md#quy-trình-build-và-kiểm-thử-cho-mỗi-bản) hướng dẫn build Release, đóng ZIP, chạy HTTP local và kiểm thử HUD, checkpoint, FPS trước khi phát hành.
+
 | Mục | Vị trí/giá trị đang khai báo |
 |---|---|
 | Unity Editor | `6000.3.11f1`, xem `ProjectSettings/ProjectVersion.txt` |
