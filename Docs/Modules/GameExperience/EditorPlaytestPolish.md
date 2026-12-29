@@ -42,3 +42,13 @@ Kiểm thử trên ProceduralGame trong Editor:
 - RTS.DOTS.Tests đạt 241/241. Bài kiểm thử mới đối chiếu đích gần, ô bị chặn, đường vòng vượt ngân sách và dải cấm nằm giữa dân với tài nguyên.
 
 Mã liên quan ở GameplayGameBridge.cs, GameplayLogisticsCommands.cs và GameplaySimulationTests.cs trong module DOTS. Nguồn đối chiếu là [kiến trúc hậu cần ECS](../DOTSGameplay/Architecture.md) và [hướng dẫn DOTS](../DOTS/DevelopmentGuide.md).
+
+## Cây trong cụm dày có thể làm dân đứng yên
+
+Lượt bot seed 1 ghi nhận dân nhận lệnh chặt nhưng đứng Idle hơn 10 giây quanh các cây gần (-10,48, -12,35). Trước bản sửa, Economy chọn một phía dựa trên việc thân dân có lọt ở chính vị trí đó. Nếu ô đại diện ở lưới không nối tới điểm vung rìu, A* có thể trả về đường dở dang và dân lặp lại cùng đích.
+
+GameplayPathJob thử hai phía của thân cây từ các ô A* đã tới được và kiểm đoạn cuối trên lưới với bán kính worker. Điểm đứng dùng cùng độ cao thân cây với frame vung rìu. Khi lưới chưa cho đường tới, dân thử lại một lần sau 0,35 giây để chờ cập nhật collider. Nếu vẫn không có chỗ đứng, dân nộp hàng còn mang rồi nhả claim và tìm nguồn khác. Bridge dùng cùng các điểm vung rìu để sàng lọc cây thay thế. Khi hết lựa chọn hợp lệ, dân về gần Town Hall.
+
+Test WorkerWalksAroundBlockedGroveToAnAxeContact dựng vùng bị chặn phía gần, xác nhận dân vòng tới bên kia rồi nhận gỗ ở frame tiếp xúc. RTS.DOTS.Tests đạt 242/242. Kiểm tốc độ bằng RTS.DOTS.Tick khi nhiều dân cùng gặp cụm cây, giữ seed và số worker như nhau. Bản sửa không có phép đo A/B riêng cho marker này.
+
+Mã liên quan là GameplayActorJobs.cs, GameplayEconomyJob.cs, GameplaySimulationSystem.cs và GameplayGameBridge.cs trong DOTS. Đối chiếu [kiến trúc hậu cần ECS](../DOTSGameplay/Architecture.md).

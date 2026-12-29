@@ -926,6 +926,32 @@ namespace RTS.DOTS.Tests
             Assert.That(data.Phase, Is.EqualTo(WorkPhase.Depositing));
         }
 
+        [Test] public void WorkerWalksAroundBlockedGroveToAnAxeContact()
+        {
+            var map = new byte[32 * 32];
+            System.Array.Fill(map, (byte)1);
+            // Only a detour above the grove connects the start to the right-hand contact.
+            for (int y = 0; y < 13; y++) map[y * 32 + 10] = 0;
+            map[10 * 32 + 10] = 1;
+            map[10 * 32 + 9] = 0;
+            map[10 * 32 + 11] = 0;
+            Configure(map);
+            m_Gameplay.GatherOnImpact = true;
+            var worker = Actor(GameplayKind.Worker, new float2(8.5f, 10.5f));
+            var tree = m_Gameplay.CreateResource(new GameplayResource
+            {
+                Type = 0, Position = new float2(11.36f, 10.5f), Radius = .8f, Capacity = 1
+            });
+
+            Assert.That(m_Gameplay.AssignResource(worker, tree), Is.True);
+            Tick(450);
+            Assert.That(m_Gameplay.TryGetActor(worker, out var actor, out var body), Is.True);
+            Assert.That(body.Position.x, Is.GreaterThan(11));
+            Assert.That(actor.State, Is.EqualTo(GameplayState.Chopping));
+            Assert.That(m_Gameplay.TryGatherAtImpact(worker, 0, out var gather), Is.True);
+            Assert.That(gather.Amount, Is.GreaterThan(0));
+        }
+
         [Test] public void AxeRequiresSideContactBeforeCreditingWood()
         {
             m_Gameplay.GatherOnImpact = true;

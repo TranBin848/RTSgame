@@ -110,7 +110,7 @@ namespace RTS.DOTS
         }
     }
 
-    public enum GameplayEventKind : byte { Deposit, TrainComplete, ConstructionMiddle, ConstructionComplete, Gather, ResearchComplete, BeaconMark, MonkHeal, Treasure, ExtraTree, ResourceExhausted, ResourceLow, ResourceDepleted, AttackImpact }
+    public enum GameplayEventKind : byte { Deposit, TrainComplete, ConstructionMiddle, ConstructionComplete, Gather, ResearchComplete, BeaconMark, MonkHeal, Treasure, ExtraTree, ResourceExhausted, ResourceLow, ResourceDepleted, AttackImpact, ResourceUnreachable }
     public enum GameplayAttackCue : byte { Sword, SwordFollowup, Spear, Bow, Magic }
     public struct MonkHealRequest { public Entity Caster, Target; }
     public struct GameplayEvent

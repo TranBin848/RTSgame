@@ -128,7 +128,8 @@ public sealed partial class SwarmGameBridge
     void RedistributeWorker(WorkerUnit worker, GameplayEvent exhausted)
     {
         if (Gameplay.IsMatchOver || !m_Map.CanServePathfindingRequests() ||
-            !Gameplay.TryGetWorker(worker.DotsEntity, out var state) || state.Phase != WorkPhase.None) return;
+            !Gameplay.TryGetWorker(worker.DotsEntity, out var state) || state.Phase != WorkPhase.None ||
+            !Gameplay.TryGetActor(worker.DotsEntity, out _, out var body)) return;
         using var marker = ResourceReassignmentMarker.Auto();
         Vector3 previous = (Vector2)exhausted.Position;
         Vector3 start = worker.transform.position;
@@ -148,13 +149,16 @@ public sealed partial class SwarmGameBridge
             Vector3 point = node.DotsCenter;
             if ((point - previous).sqrMagnitude > 64 || !SafeReplacementPoint((float2)(Vector2)point) ||
                 Fog != null && !Fog.IsDisabled && !Fog.IsWorldPositionExplored(point)) continue;
-            for (int side = 0; side < 8; side++)
+            int first = m_ReplacementApproaches.Count;
+            if (resource.Type == (int)ResourceType.Wood)
+                Gameplay.AddChopApproaches(body, resource, m_ReplacementApproaches);
+            else for (int side = 0; side < 8; side++)
             {
                 float angle = side * Mathf.PI / 4;
-                m_ReplacementNodes.Add(node);
                 m_ReplacementApproaches.Add((float2)(Vector2)point +
                     new float2(Mathf.Cos(angle), Mathf.Sin(angle)) * (resource.Radius + .4f));
             }
+            for (int i = first; i < m_ReplacementApproaches.Count; i++) m_ReplacementNodes.Add(node);
         }
 
         Gameplay.MeasureWorkerRoutes(worker.DotsEntity, m_ReplacementApproaches, 32, SafeReplacementPoint, m_ReplacementDistances);
@@ -274,7 +278,8 @@ public sealed partial class SwarmGameBridge
                 CrownAudio.GatherImpact((ResourceType)evt.ResourceType, gatherer.transform.position);
             if (evt.Kind == GameplayEventKind.AttackImpact)
                 CrownAudio.AttackImpact(evt.AttackCue, new Vector3(evt.Position.x, evt.Position.y));
-            if (evt.Kind == GameplayEventKind.ResourceExhausted && ViewFor(evt.Entity) is WorkerUnit reassigned)
+            if (evt.Kind is GameplayEventKind.ResourceExhausted or GameplayEventKind.ResourceUnreachable &&
+                ViewFor(evt.Entity) is WorkerUnit reassigned)
                 RedistributeWorker(reassigned, evt);
             if (evt.Kind == GameplayEventKind.ExtraTree) FlashResource(evt.ResourceNode);
             if (evt.Kind == GameplayEventKind.Treasure && ViewFor(evt.Entity) is WorkerUnit finder)

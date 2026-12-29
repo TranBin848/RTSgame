@@ -99,6 +99,9 @@ namespace RTS.DOTS
         public ComponentLookup<GameplayActor> Actors;
         public BufferLookup<GameplayWaypoint> Paths;
         [ReadOnly] public NativeArray<byte> Walkable;
+        [ReadOnly] public ComponentLookup<GameplayWorker> Workers;
+        [ReadOnly] public ComponentLookup<GameplayResource> Resources;
+        public bool GatherOnImpact;
         public NativeArray<int> Costs, Parents, Heap, HeapPositions;
         public float2 Origin;
         public float CellSize;
@@ -120,7 +123,14 @@ namespace RTS.DOTS
                 var body = Bodies[entity];
                 int2 start = math.clamp((int2)math.floor((body.Position - Origin) / CellSize), 0, Size - 1);
                 int2 goal = math.clamp((int2)math.floor((actor.Destination - Origin) / CellSize), 0, Size - 1);
-                if (!FindGoal(ref goal, actor.Destination, body.Radius))
+                GameplayResource tree = default;
+                bool chopping = actor.Task == GameplayTask.Chop && Workers.HasComponent(entity) &&
+                    TryGetChopTree(Workers[entity], out tree);
+                float2 trunk = chopping && GatherOnImpact
+                    ? GameplaySimulationSystem.AxeContact(body, tree, tree.Position, Origin, CellSize, Size, Walkable)
+                    : tree.Position;
+                if (chopping) goal = math.clamp((int2)math.floor((trunk - Origin) / CellSize), 0, Size - 1);
+                if (!chopping && !FindGoal(ref goal, actor.Destination, body.Radius))
                 {
                     actor.PathDirty = 0; actor.Moving = 0; actor.SuppressAcquire = 0; actor.State = GameplayState.Idle;
                     Actors[entity] = actor; continue;
@@ -130,13 +140,26 @@ namespace RTS.DOTS
                 int first = SwarmMath.GridIndex(start, Size), last = SwarmMath.GridIndex(goal, Size);
                 Costs[first] = 0; Push(first);
                 int nearest = first, bestHeuristic = Heuristic(first);
+                bool foundContact = false;
+                bool retryingChop = actor.PathDirty == 2;
                 while (m_HeapCount > 0)
                 {
                     int index = Pop();
                     int h = Heuristic(index);
                     if (h < bestHeuristic) { nearest = index; bestHeuristic = h; }
-                    if (index == last) { nearest = index; break; }
                     int2 c = new int2(index % Size.x, index / Size.x);
+                    if (!chopping && index == last) { nearest = index; break; }
+                    if (chopping && h <= 3)
+                    {
+                        float2 from = index == first ? body.Position : Origin + (new float2(c) + .5f) * CellSize;
+                        if (TryChopContact(from, trunk, body.Radius, tree, out var contact))
+                        {
+                            nearest = index;
+                            actor.Destination = contact;
+                            foundContact = true;
+                            break;
+                        }
+                    }
                     for (int d = 0; d < 4; d++)
                     {
                         int2 next = c + (d == 0 ? new int2(1, 0) : d == 1 ? new int2(-1, 0) : d == 2 ? new int2(0, 1) : new int2(0, -1));
@@ -147,19 +170,43 @@ namespace RTS.DOTS
                         if (HeapPositions[n] < 0) Push(n); else Up(HeapPositions[n]);
                     }
                 }
+                if (chopping && !foundContact) nearest = first;
                 int current = nearest, length = 0;
                 while (current != first && current >= 0 && length < Costs.Length)
                 { Heap[length++] = current; current = Parents[current]; }
                 for (int i = length - 1; i >= 0; i--)
                 { int index = Heap[i]; path.Add(new GameplayWaypoint { Position = Origin + (new float2(index % Size.x, index / Size.x) + 0.5f) * CellSize }); }
                 float2 endpoint = path.Length == 0 ? body.Position : path[path.Length - 1].Position;
-                if (CanFinishDirectly(endpoint, actor.Destination, body.Radius))
+                if (foundContact || !chopping && CanFinishDirectly(endpoint, actor.Destination, body.Radius))
                     path.Add(new GameplayWaypoint { Position = actor.Destination });
-                actor.PathDirty = 0; actor.RepathTimer = 0;
+                actor.PathDirty = 0;
+                actor.RepathTimer = chopping && !foundContact ? (retryingChop ? -1f : -.35f) : 0;
                 if (path.Length == 0) { actor.Moving = 0; actor.SuppressAcquire = 0; actor.State = GameplayState.Idle; }
                 Actors[entity] = actor;
             }
         }
+        bool TryGetChopTree(GameplayWorker worker, out GameplayResource tree)
+        {
+            tree = default;
+            if (worker.Phase != WorkPhase.Gathering || !Resources.HasComponent(worker.Node)) return false;
+            tree = Resources[worker.Node];
+            return tree.Type == 0 && tree.RequiresKill == 0 && !tree.IsDepleted;
+        }
+
+        bool TryChopContact(float2 from, float2 trunk, float radius, GameplayResource tree, out float2 contact)
+        {
+            contact = default;
+            float side = from.x < trunk.x ? -1 : 1;
+            for (int i = 0; i < 6; i++)
+            {
+                float2 point = GameplaySimulationSystem.ChopStand(trunk, tree.Radius, radius, side, i);
+                if (!CanFinishDirectly(from, point, radius)) continue;
+                contact = point;
+                return true;
+            }
+            return false;
+        }
+
         bool CanFinishDirectly(float2 from, float2 destination, float radius)
         {
             // A precise work position can fit near a cell edge even when that cell's center is blocked.

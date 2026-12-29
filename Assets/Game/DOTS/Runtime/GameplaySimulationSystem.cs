@@ -202,6 +202,20 @@ namespace RTS.DOTS
         internal static float GatherContactRadius(CombatBody body, GameplayResource node)
             => node.Radius + body.Radius * (node.RequiresKill != 0 || node.Type > 1 ? 1f : .55f);
 
+        internal static float2 ChopStand(float2 trunk, float treeRadius, float workerRadius, float side, int index)
+        {
+            float reach = index < 2 ? treeRadius : index < 4 ? treeRadius + workerRadius * .55f - .025f : treeRadius * .83f;
+            return trunk + new float2(reach * (index % 2 == 0 ? side : -side), 0);
+        }
+
+        public void AddChopApproaches(CombatBody body, GameplayResource tree, System.Collections.Generic.List<float2> positions)
+        {
+            float2 trunk = GatherOnImpact
+                ? AxeContact(body, tree, tree.Position, m_Origin, m_CellSize, m_Size, m_Walkable)
+                : tree.Position;
+            for (int i = 0; i < 6; i++) positions.Add(ChopStand(trunk, tree.Radius, body.Radius, 1, i));
+        }
+
         internal static float2 AxeContact(CombatBody body, GameplayResource node, float2 point,
             float2 origin, float cellSize, int2 size, NativeArray<byte> walkable)
         {
@@ -531,7 +545,8 @@ namespace RTS.DOTS
             Dependency = new GameplayPathJob
             {
                 Entities = actors, Bodies = GetComponentLookup<CombatBody>(true), Actors = GetComponentLookup<GameplayActor>(), Paths = GetBufferLookup<GameplayWaypoint>(),
-                Walkable = m_Walkable, Costs = m_Costs, Parents = m_Parents, Heap = m_Heap, HeapPositions = m_Positions,
+                Workers = GetComponentLookup<GameplayWorker>(true), Resources = GetComponentLookup<GameplayResource>(true),
+                GatherOnImpact = GatherOnImpact, Walkable = m_Walkable, Costs = m_Costs, Parents = m_Parents, Heap = m_Heap, HeapPositions = m_Positions,
                 Origin = m_Origin, CellSize = m_CellSize, Size = m_Size, StartIndex = m_PathCursor, Budget = math.max(1, PathBudget)
             }.Schedule(Dependency);
             Dependency.Complete();
