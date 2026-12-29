@@ -52,7 +52,7 @@ MonoBehaviour:
     SupplyBuilding: {fileID: -79438062, guid: aeb299d4698abfd4fb58e300c957742b, type: 3}
     CoreHealth: 800
     Guards: 4
-    BaseRaid: 3
+    BaseRaid: 4
     RecruitmentSeconds: 6
     Leader: {fileID: 8366145201456716586, guid: d0172a453c114ce4da60faf4ebaaf6e0, type: 3}
     Roster:
@@ -85,7 +85,7 @@ MonoBehaviour:
     SupplyBuilding: {fileID: 420904569, guid: bd0c1a2405847b3498d62e42bd32085a, type: 3}
     CoreHealth: 1600
     Guards: 8
-    BaseRaid: 6
+    BaseRaid: 8
     RecruitmentSeconds: 6
     Leader: {fileID: 6763937805957382050, guid: ae8e75cf94b4a4547ac2a1801113bf9c, type: 3}
     Roster:
@@ -96,7 +96,7 @@ MonoBehaviour:
     OpportunityRaids: 1
     RaidThreshold: 0.6
     HomeReserve: 0.5
-    EntryDay: 4
+    EntryDay: 5
     TributeGold: 50
     Declaration: The mines belong to Ironmaw. Our soldiers will take what you owe.
     ArrivalGreeting: Your wagons rattle past our mines. Would you settle this at
@@ -118,7 +118,7 @@ MonoBehaviour:
     SupplyBuilding: {fileID: -1016671848, guid: f1c5e7502d7b04847b54c76fd845b3c0, type: 3}
     CoreHealth: 1600
     Guards: 8
-    BaseRaid: 6
+    BaseRaid: 8
     RecruitmentSeconds: 5
     Leader: {fileID: 7443485431315657878, guid: 259ca5897902a0e408365004a8095e36, type: 3}
     Roster:
@@ -129,7 +129,7 @@ MonoBehaviour:
     OpportunityRaids: 1
     RaidThreshold: 0.65
     HomeReserve: 0.55
-    EntryDay: 7
+    EntryDay: 10
     TributeGold: 0
     Declaration: Our reedlands will supply your armies no longer. Your roads are
       ours.
@@ -150,9 +150,9 @@ MonoBehaviour:
     LeftWing: {fileID: 1074709548, guid: 4463df9baa2c20e4dbb3e51be3eab4ce, type: 3}
     RightWing: {fileID: -1995528950, guid: 4463df9baa2c20e4dbb3e51be3eab4ce, type: 3}
     SupplyBuilding: {fileID: -1303933535, guid: 4463df9baa2c20e4dbb3e51be3eab4ce, type: 3}
-    CoreHealth: 3000
-    Guards: 15
-    BaseRaid: 10
+    CoreHealth: 5400
+    Guards: 20
+    BaseRaid: 12
     RecruitmentSeconds: 6
     Leader: {fileID: 6390653063655871277, guid: 6e39265353914527a19d86b30000001f, type: 3}
     Roster:
@@ -163,7 +163,8 @@ MonoBehaviour:
     OpportunityRaids: 1
     RaidThreshold: 0.6
     HomeReserve: 0.4
-    EntryDay: 10
+    EntryDay: 15
+    OpeningRaid: 8
     TributeGold: 0
     Declaration: Your crown belongs to me. Yield the capital or face my army.
     ArrivalGreeting: From these walls we can see your kingdom grow. Shall we name
@@ -172,7 +173,7 @@ MonoBehaviour:
     WarVoice: {fileID: 8300000, guid: 84cd9683e43f78d438f48594d0b38f6c, type: 3}
     ChatterPitch: 1.18
     RegionalSupply: Relic shrine
-    SupplyHealth: 550
+    SupplyHealth: 1200
     SupplyCapacity: 100
     InitialSupply: 30
     RegionalReserve: 360

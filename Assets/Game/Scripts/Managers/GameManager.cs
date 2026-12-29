@@ -580,10 +580,19 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
     bool TryOrderDotsAttack(Vector2 worldPoint)
     {
         if (m_Bridge == null || !m_Bridge.TryFindEnemy(worldPoint, 0.65f, out var enemy)) return false;
+        int entryDay = m_Bridge.Outposts?.NeutralRivalEntryDay(enemy) ?? 0;
+        if (entryDay > 0)
+        {
+            ShowTextPopup($"This rival enters the war on Day {entryDay}", Color.yellow, worldPoint);
+            return true;
+        }
         if (m_Bridge.Outposts?.IsProtectedStronghold(enemy) == true)
         {
-            string shield = m_Bridge.Gameplay.StrongholdSupplyProtected
+            var progress = m_Bridge.Gameplay.ConquestResearch;
+            string shield = progress.StrongholdSupplyProtected
                 ? "Destroy the Relic Shrine to lower the shield"
+                : progress.CampaignResearchRequired
+                ? $"Reach Siege II: {progress.Completed}/{RTS.DOTS.ConquestResearchProgress.CampaignStrongholdTechnologies} technologies"
                 : $"Stronghold shield: research {RTS.DOTS.ConquestResearchProgress.StrongholdTechnologies} technologies including 1 synergy";
             ShowTextPopup(shield, Color.cyan, worldPoint);
             return true;

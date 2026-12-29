@@ -256,11 +256,14 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
         RefreshTooltip();
         UpdateResources(m_Wallet, m_Game.Wood, m_Game.Gold, m_Game.Meat);
         var conquest = m_Research.ConquestProgress;
+        var shieldStatus = conquest.Campaign && conquest.StrongholdProtected
+            ? $"Siege II {Mathf.Min(count, ConquestResearchProgress.CampaignStrongholdTechnologies)}/{ConquestResearchProgress.CampaignStrongholdTechnologies}"
+                + (conquest.StrongholdSupplyProtected ? " + Relic Shrine" : "")
+            : conquest.StrongholdProtected
+                ? $"Shield: {ConquestResearchProgress.StrongholdTechnologies} incl. 1 synergy"
+                : "Stronghold exposed";
         m_Overview.text = conquest.Enabled
-            ? $"{count}/{m_Nodes.Count}  |  Siege +{conquest.Rank * ConquestResearchProgress.DamagePercentPerRank}%  |  " + (conquest.StrongholdProtected
-                ? conquest.StrongholdSupplyProtected ? "Shield: destroy the Relic Shrine"
-                    : $"Shield: {ConquestResearchProgress.StrongholdTechnologies} incl. 1 synergy"
-                : "Stronghold exposed")
+            ? $"{count}/{m_Nodes.Count}  |  Siege +{conquest.Rank * ConquestResearchProgress.DamagePercentPerRank}%  |  {shieldStatus}"
             : $"{count} / {m_Nodes.Count} technologies researched";
         bool selectedDone = m_Research.IsUnlocked(m_Selected.Id), path = Prerequisite(m_Selected), enough = Affordable(m_Research.GetDefinition(m_Selected.Id));
         bool selectedActive = active == m_Selected.Id;

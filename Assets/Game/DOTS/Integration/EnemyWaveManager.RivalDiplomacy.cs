@@ -54,7 +54,26 @@ public partial class EnemyWaveManager
             camp.Scouting.NextSampleAt = ScoutingTime + ParleyScoutDelay;
         }
         DeclareWar(camp, null);
+        SendOpeningRaid(camp);
         return true;
+    }
+
+    void SendOpeningRaid(Camp camp)
+    {
+        if (camp.Rival.OpeningRaid <= 0) return;
+        camp.Troops.RemoveAll(IsLost);
+        int remaining = Mathf.Min(camp.Rival.OpeningRaid, camp.Troops.Count - camp.GuardCount);
+        foreach (var entity in camp.Troops)
+        {
+            if (remaining <= 0) break;
+            var agent = Entities.GetComponentData<RTS.DOTS.SwarmAgent>(entity);
+            if (agent.Order != RTS.DOTS.OutpostOrder.Guard
+                || camp.Rival.Leader && agent.VisualId == camp.Rival.Leader.DotsVisualId
+                || !Swarm.TryGetBody(entity, out var body) || !Swarm.HasCurrentGoalRoute(body.Position))
+                continue;
+            SetExpeditionOrder(entity, RTS.DOTS.OutpostOrder.Raid);
+            remaining--;
+        }
     }
 
     internal string NeutralRivalName(Unity.Entities.Entity target)
@@ -62,6 +81,12 @@ public partial class EnemyWaveManager
         if (!Preview || m_Camps == null || !Entities.HasComponent<RTS.DOTS.SwarmAgent>(target)) return null;
         int id = Entities.GetComponentData<RTS.DOTS.SwarmAgent>(target).OutpostId;
         return id > 0 && id <= m_Camps.Length && !IsHostile(id) ? m_Camps[id - 1].Rival.Name : null;
+    }
+
+    internal int NeutralRivalEntryDay(Unity.Entities.Entity target)
+    {
+        if (!Campaign || NeutralRivalName(target) == null) return 0;
+        return m_Camps[Entities.GetComponentData<RTS.DOTS.SwarmAgent>(target).OutpostId - 1].Rival.EntryDay;
     }
 
     internal bool ResolveTribute(bool pay)

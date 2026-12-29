@@ -23,6 +23,7 @@ public sealed class FourRivalsPreview : MonoBehaviour
         [Range(0.1f, 1f)] public float RaidThreshold = .6f;
         [Range(0.4f, 0.95f)] public float HomeReserve = .4f;
         [Min(1)] public int EntryDay;
+        [Min(0)] public int OpeningRaid;
         [Min(0)] public int TributeGold;
         [TextArea] public string Declaration;
         [TextArea] public string ArrivalGreeting;

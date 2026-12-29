@@ -304,7 +304,7 @@ public sealed class TutorialDirector : MonoBehaviour
         if ((seen & 32) == 0 && waves.RemainingCamps < waves.CampCount)
             Tip(32, "Province captured", "Choose one permanent regional bonus when prompted. Destroy the remaining gates to win.");
         else if ((seen & 64) == 0 && waves.OutpostSpotted)
-            Tip(64, "Rival outpost", "Attack the supply point to cut off fresh supplies. At the Stronghold, destroy the Relic Shrine to drop the gate's shield.");
+            Tip(64, "Rival outpost", "Attack the supply point to cut off fresh supplies. At the Stronghold, destroy the Relic Shrine and reach Siege II to drop the gate's shield.");
         else if ((seen & 128) == 0 && waves.RichNodeSpotted)
             GuideTip(128, 1);
         else return false;

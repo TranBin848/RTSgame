@@ -199,6 +199,7 @@ public sealed class RivalDiplomacyView : MonoBehaviour
         string opening = offerPeace
             ? $"Their scouts wait {EnemyWaveManager.ParleyScoutDelay:0} seconds while your envoy returns."
             : "Their scouts can leave camp immediately.";
+        if (m_Rival.OpeningRaid > 0) opening = "Their vanguard marches on your Town Hall. " + opening;
         m_ArrivalPanel.Show(m_Rival.Name, $"{m_Rival.Declaration}\n{opening}", "AT WAR", true, null,
             Speak(m_Rival.WarVoice));
         m_ArrivalPanel.SetChoices(null, null);

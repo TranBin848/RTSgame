@@ -42,19 +42,28 @@ public static class FourRivalsCampaignProbe
             foreach (int visual in new[] { 11, 12, 18, 10 })
                 Check(Agents().Count(a => a.Order != OutpostOrder.Core && a.VisualId == visual) == 1, $"Missing leader {visual}.");
 
+            var neutralShrine = CampObject(swarm, 4, OutpostOrder.Supply);
+            swarm.Paused = false;
+            Time.timeScale = 1;
+            Check(swarm.TryGetBody(neutralShrine, out var shrineBefore), "Missing neutral Relic Shrine.");
+            long neutralTick = swarm.TickCount;
+            swarm.QueueDamage(neutralShrine, 100000);
+            await Until(() => swarm.TickCount > neutralTick + 1, "Neutral Shrine immunity");
+            Check(swarm.TryGetBody(neutralShrine, out var shrineAfter) && shrineAfter.Health == shrineBefore.Health,
+                "Ashen Crown allowed early damage before its arrival.");
+
             int[] order = strongholdFirst ? new[] { 4, 3, 1, 2 } : new[] { 1, 2, 3, 4 };
-            if (!strongholdFirst)
+            var advance = typeof(DayNightCycleManager).GetMethod("AdvanceToNextPhase", BindingFlags.Instance | BindingFlags.NonPublic);
+            foreach (var arrival in new[] { (Day: 5, Mask: 3), (Day: 10, Mask: 7), (Day: 15, Mask: 15) })
             {
-                var advance = typeof(DayNightCycleManager).GetMethod("AdvanceToNextPhase", BindingFlags.Instance | BindingFlags.NonPublic);
-                while (clock.CurrentDay < 7) advance.Invoke(clock, null);
+                while (clock.CurrentDay < arrival.Day) advance.Invoke(clock, null);
                 AnswerDueArrivals(waves);
-                Check(waves.CaptureSaveState().RivalHostileMask == 7, "Reedhaven did not declare on Day 7.");
-                CheckDayLabel(7);
-                while (clock.CurrentDay < 10) advance.Invoke(clock, null);
-                AnswerDueArrivals(waves);
-                Check(waves.CaptureSaveState().RivalHostileMask == 15, "Ashen Crown did not declare on Day 10.");
-                CheckDayLabel(10);
+                Check(waves.CaptureSaveState().RivalHostileMask == arrival.Mask, $"Wrong arrivals on Day {arrival.Day}.");
+                CheckDayLabel(arrival.Day);
             }
+            Check(Agents().Any(agent => agent.OutpostId == 4 && agent.Order == OutpostOrder.Raid),
+                "Ashen Crown did not send its opening raid.");
+            Check(swarm.TryGetBody(CampObject(swarm, 4, OutpostOrder.Core), out var initialKeep), "Missing Ashen Crown keep.");
             for (int i = 0; i < order.Length; i++)
             {
                 swarm = Find<SwarmGameBridge>().Simulation;
@@ -68,14 +77,30 @@ public static class FourRivalsCampaignProbe
                     long tick = swarm.TickCount;
                     swarm.QueueDamage(core, 100000);
                     await Until(() => swarm.TickCount > tick + 1, "Stronghold shield");
-                    Check(swarm.TryGetBody(core, out var shielded) && shielded.Health == 3000 && swarm.TotalHits >= hits,
+                    Check(swarm.TryGetBody(core, out var shielded) && shielded.Health == initialKeep.Health && swarm.TotalHits >= hits,
                         "Shield allowed damage before its shrine was destroyed.");
                 }
                 var point = CampObject(swarm, id, OutpostOrder.Supply);
                 swarm.QueueDamage(point, 100000);
                 await Until(() => !swarm.TryGetBody(point, out _), "Sabotage");
                 if (id == 4)
+                {
                     await Until(() => !Find<SwarmGameBridge>().Gameplay.StrongholdSupplyProtected, "Shrine shield exposed");
+                    var gameplay = Find<SwarmGameBridge>().Gameplay;
+                    var core = CampObject(swarm, id, OutpostOrder.Core);
+                    int required = ConquestResearchProgress.CampaignStrongholdTechnologies;
+                    var research = gameplay.Research;
+                    research.UnlockMask = (1UL << (required - 1)) - 1;
+                    gameplay.EntityManager.SetComponentData(gameplay.WalletEntity, research);
+                    long researchTick = swarm.TickCount;
+                    swarm.QueueDamage(core, 100000);
+                    await Until(() => swarm.TickCount > researchTick + 1, "Research shield");
+                    Check(swarm.TryGetBody(core, out var protectedCore) && protectedCore.Health == initialKeep.Health,
+                        "Destroying the Shrine allowed damage below Siege II.");
+                    research.UnlockMask = (1UL << required) - 1;
+                    gameplay.EntityManager.SetComponentData(gameplay.WalletEntity, research);
+                    Check(!gameplay.ConquestResearch.StrongholdProtected, "Siege II and a destroyed Shrine must expose the gate.");
+                }
                 float reserve = waves.CaptureSaveState().RivalSupplies.Single(rival => rival.RivalId == id).Reserve;
                 long sabotagedTick = swarm.TickCount;
                 await Until(() => swarm.TickCount >= sabotagedTick + 5, "Budget after sabotage");
@@ -112,7 +137,7 @@ public static class FourRivalsCampaignProbe
             var journal = waves.CaptureSaveState().RivalJournal;
             Check(journal.Where(entry => entry.Kind == 5).Select(entry => entry.RivalId).SequenceEqual(order)
                 && journal.Count(entry => entry.Kind == 6) == 1, "The conquest order or last stand event differs.");
-            return $"PASS seed {seed}: order {string.Join("-", order)}, sabotage stopped income, shrine shield worked, campaign checkpoint restored, Victory.";
+            return $"PASS seed {seed}: arrivals 1/5/10/15, opening raid, neutral immunity, Shrine and Siege II gates, order {string.Join("-", order)}, checkpoint restored, Victory.";
         }
         finally
         {

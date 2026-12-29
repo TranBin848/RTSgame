@@ -433,6 +433,9 @@ namespace RTS.DOTS
                 if (body.Faction == 1 && EntityManager.HasComponent<SwarmAgent>(hit.Target))
                 {
                     var enemy = EntityManager.GetComponentData<SwarmAgent>(hit.Target);
+                    if (research.Campaign && enemy.OutpostId is > 0 and <= 4
+                        && (PassiveOutpostMask & (1 << (enemy.OutpostId - 1))) != 0)
+                        continue;
                     if (enemy.OutpostId == ConquestResearchProgress.StrongholdId && enemy.Order == OutpostOrder.Core && research.StrongholdProtected)
                         continue;
                     if (enemy.OutpostId is > 0 and <= 4 && hit.Amount > 0 && body.Targetable != 0 && body.Health > 0)

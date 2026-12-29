@@ -1,6 +1,6 @@
 # Four Rivals — đo ngày thắng và tiến độ nghiên cứu
 
-Các lượt trong phần R7 gốc được đo trước [thay đổi màn ra mắt và chiến thuật của bốn phe](FourRivals-Arrivals.md). Lượt kiểm tra lại dưới đây chạy sau khi tích hợp kiến trúc riêng và giọng thủ lĩnh.
+Các lượt trong phần R7 gốc được đo trước [thay đổi màn ra mắt và chiến thuật của bốn phe](FourRivals-Arrivals.md). Lượt kiểm tra lại dưới đây chạy sau khi tích hợp kiến trúc riêng và giọng thủ lĩnh. Đọc [bản cân bằng ngày 15](FourRivals-Day15-Balance.md) để xem điều kiện thắng và kết quả mới.
 
 ## Kiểm tra lại sau khi thêm giọng thủ lĩnh
 

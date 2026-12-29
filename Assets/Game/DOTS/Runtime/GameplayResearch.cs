@@ -40,22 +40,27 @@ namespace RTS.DOTS
         public const int TechnologiesPerRank = 6;
         public const int RankCount = 3;
         public const int StrongholdTechnologies = 24;
+        public const int CampaignStrongholdTechnologies = 2 * TechnologiesPerRank;
         public const int DamagePercentPerRank = 25;
         public const int ProtectionPercentPerRank = 10;
 
         public readonly bool Enabled;
         public readonly int Completed;
         public readonly bool HasCombination;
+        public readonly bool Campaign;
         readonly bool m_StrongholdShield, m_SupplyShield;
         public int Rank => math.min(RankCount, Completed / TechnologiesPerRank);
-        public bool StrongholdProtected => Enabled && (m_SupplyShield || m_StrongholdShield && (Completed < StrongholdTechnologies || !HasCombination));
+        public bool CampaignResearchRequired => Campaign && Completed < CampaignStrongholdTechnologies;
+        public bool StrongholdProtected => Enabled && (m_SupplyShield || CampaignResearchRequired
+            || m_StrongholdShield && (Completed < StrongholdTechnologies || !HasCombination));
         public bool StrongholdSupplyProtected => Enabled && m_SupplyShield;
 
-        internal ConquestResearchProgress(ulong completed, ulong combinations, bool strongholdShield, bool supplyShield)
+        internal ConquestResearchProgress(ulong completed, ulong combinations, bool strongholdShield, bool supplyShield, bool campaign)
         {
             Enabled = true;
             Completed = math.countbits(completed);
             HasCombination = (completed & combinations) != 0;
+            Campaign = campaign;
             m_StrongholdShield = strongholdShield;
             m_SupplyShield = supplyShield;
         }
@@ -90,7 +95,8 @@ namespace RTS.DOTS
         public bool StrongholdSupplyProtected { get; set; }
         ulong m_CombinedResearchMask;
         public ConquestResearchProgress ConquestResearch => m_ResearchConfigured && m_ConquestResearch
-            ? new ConquestResearchProgress(Research.UnlockMask, m_CombinedResearchMask, m_StrongholdShield, StrongholdSupplyProtected) : default;
+            ? new ConquestResearchProgress(Research.UnlockMask, m_CombinedResearchMask, m_StrongholdShield,
+                StrongholdSupplyProtected, m_CampaignPricing) : default;
         public bool CanUseArchery => !m_ResearchConfigured || IsTechnologyUnlocked("military_archery");
         public bool CanUseTowers => !m_ResearchConfigured || IsTechnologyUnlocked("expansion_tower");
         public float ResearchSpeed => (m_ConquestResearch ? 1f + .25f * math.clamp(OutpostCount - RemainingOutposts, 0, 3) : 1f)

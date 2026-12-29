@@ -21,7 +21,7 @@ Trong `Assets/Game/DOTS/Integration`, `FourRivalsPreview.Load` kiểm tra tham c
 
 ## Đối chứng và giới hạn
 
-Mở ProceduralGame, bật Four Rivals và Shadows, xem các ngày 1, 4, 7, 10. So màu và vị trí với bảng trên. Quan sát bóng khi nhà mọc lên, sau khi trả lời và khi quân tới trại. Tắt Shadows để so sánh. Kiểm tra khi phá kho chỉ kho đổi màu trước khi thành thất thủ.
+Mở ProceduralGame, bật Four Rivals và Shadows, xem các ngày 1, 5, 10, 15. So màu và vị trí với bảng trên. Quan sát bóng khi nhà mọc lên, sau khi trả lời và khi quân tới trại. Tắt Shadows để so sánh. Kiểm tra khi phá kho chỉ kho đổi màu trước khi thành thất thủ.
 
 Đã kiểm tra bằng Unity MCP trong Play Mode ban ngày, đặt CurrentDay lên 10 sau cảnh đầu để gọi lần lượt các cảnh còn lại. Mỗi cảnh có 4 sprite được đánh dấu từ đúng atlas của phe và 4 bóng nắng. Sau cảnh cuối danh sách bóng không còn sprite được đánh dấu. Xem [Wildfang bản mới trong Game View 1920 × 1080](../../../Screenshots/FourRivals-WildfangMod.png). Ảnh [Ashen Crown bản cũ](../../../Screenshots/FourRivals-AshenCamp.png) ghi lại giai đoạn dùng bộ màu gốc.
 

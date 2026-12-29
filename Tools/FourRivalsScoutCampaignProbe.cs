@@ -48,7 +48,8 @@ public static class FourRivalsScoutCampaignProbe
             var reported = new HashSet<int>();
             var marched = new Dictionary<int, int>();
             var troopCounts = new Dictionary<int, int>();
-            while (clock.CurrentDay < 10) advance.Invoke(clock, null);
+            const int lastArrivalDay = 15;
+            while (clock.CurrentDay < lastArrivalDay) advance.Invoke(clock, null);
             const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
             var pending = typeof(EnemyWaveManager).GetProperty("PendingRivalArrival", instance);
             var answer = typeof(EnemyWaveManager).GetMethod("ResolveRivalArrival", instance);
@@ -64,7 +65,7 @@ public static class FourRivalsScoutCampaignProbe
             swarm.Paused = false;
             Time.timeScale = 5;
             deadline = Time.realtimeSinceStartup + 75;
-            while (clock.SavePhaseElapsed < 105 && clock.CurrentDay == 10)
+            while (clock.SavePhaseElapsed < 105 && clock.CurrentDay == lastArrivalDay)
             {
                 var save = waves.CaptureSaveState();
                 foreach (var intel in save.RivalScouting)

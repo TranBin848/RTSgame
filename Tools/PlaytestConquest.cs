@@ -542,7 +542,7 @@ public static class ConquestTrial
                         log.AppendLine($"core={agent.OutpostId} hp={core.Health} position={core.Position}");
                 }
             ScreenCapture.CaptureScreenshot($"Temp/qa-end-{seed}.png");
-            log.AppendLine($"end {Status()} shielded={gp.ConquestResearch.StrongholdProtected} towerOrdered={towerOrdered} towerCompleted={towerCompleted} towerShots={towerShots} towerWorkers={towerWorkers} stuckRetasks={stuckRetasks} immobile={immobile} elapsed={watch.Elapsed.TotalSeconds:F1}");
+            log.AppendLine($"end {Status()} hallMax={(hall ? hall.MaxHealth : 0)} hallDamage={gp.Statistics.TownHallDamage:F1} nights={clock.CurrentDay - 1} shielded={gp.ConquestResearch.StrongholdProtected} towerOrdered={towerOrdered} towerCompleted={towerCompleted} towerShots={towerShots} towerWorkers={towerWorkers} stuckRetasks={stuckRetasks} immobile={immobile} elapsed={watch.Elapsed.TotalSeconds:F1}");
             log.AppendLine("captureOrder=" + string.Join(",", waves.CaptureSaveState().RivalJournal
                 .Where(entry => entry.Kind == 5).Select(entry => $"{entry.RivalId}@day{entry.Day}")));
             log.AppendLine("unlocked=" + string.Join(",", all.Where(research.IsUnlocked)));

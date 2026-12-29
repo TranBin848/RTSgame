@@ -2,7 +2,7 @@
 
 ## Ngoại giao khi một phe xuất hiện
 
-Trước đây, các phe chuyển sang thù địch theo ngày và hiện thông báo ngắn. Ironmaw có lựa chọn trả 50 vàng để đình chiến tới bình minh. Trong chiến dịch Four Rivals mới, mỗi phe còn trung lập và còn cổng chờ màn ra mắt khi đến ngày 1, 4, 7 hoặc 10. Nếu người chơi đánh trước, phe phản ứng bằng cách tuyên chiến ngay theo luật khiêu chiến.
+Trước đây, các phe chuyển sang thù địch theo ngày và hiện thông báo ngắn. Ironmaw có lựa chọn trả 50 vàng để đình chiến tới bình minh. Màn ra mắt trong chiến dịch Four Rivals nay diễn ra vào ngày 1, 5, 10 và 15. Mỗi phe trung lập được bảo vệ đến khi người chơi trả lời trong màn ra mắt. Xem [lịch, điều kiện công thành và kết quả cân bằng](FourRivals-Day15-Balance.md).
 
 Camera lia tới đồn thật trong bản đồ sinh theo seed. Cổng, lều, sân tập và điểm tiếp tế hiện lần lượt trong lúc zoom. Thủ lĩnh hiện chân dung, chào theo lời thoại của phe rồi hỏi người chơi có muốn hòa hoãn. **Offer peace** và **Stand firm** đều chuyển sang chiến tranh. Offer peace giữ trinh sát trong đồn thêm 25 giây mô phỏng để sứ giả đi về. Stand firm cho phe bắt đầu trinh sát ngay theo nhịp AI. Sau lời đáp, camera trả về vị trí và zoom ban đầu rồi trận tiếp tục.
 
@@ -30,7 +30,7 @@ Trước đây cả bốn phe dùng ngưỡng 0,60 và giữ 40% quân. Sau thay
 ## Cách chạy và đo
 
 1. Bắt đầu trận Four Rivals mới. Với **Start tutorial**, kiểm tra đợi tới Finish rồi mới xem Wildfang. Với **Skip tutorial**, Wildfang ra mắt vào ngày 1. Kiểm tra việc lia camera, hiển thị lều và hai câu trả lời.
-2. Đi tới ngày 4, 7 và 10, đóng báo cáo bình minh trước khi xem từng phe. Thử lưu sau Offer peace và nạp lại, đối chiếu mốc trinh sát và xác nhận cảnh đã xem không phát lại. Thử đánh sớm một đồn để kiểm tra phe đó phản công theo luật khiêu chiến.
+2. Đi tới ngày 5, 10 và 15, đóng báo cáo bình minh trước khi xem từng phe. Thử lưu sau Offer peace và nạp lại, đối chiếu mốc trinh sát và xác nhận cảnh đã xem không phát lại. Thử đánh sớm một đồn để kiểm tra phe đó giữ trung lập và công trình vẫn nguyên máu.
 3. Chạy `FourRivalsCampaignProbe` và `FourRivalsScoutCampaignProbe` bằng Unity MCP. Khi đo nhịp thắng bằng `ConquestTrial`, script giải quyết màn ra mắt theo Stand firm. Giữ seed, lối đánh và lựa chọn ngoại giao như nhau khi so sánh các lượt.
 4. Khi đo hiệu năng, so sánh ngoài màn ra mắt trên cùng seed, độ phân giải và quân số bằng `RTS.RivalScouting`, `RTS.RivalAmbush` và thời gian khung hình. Ghi riêng cửa sổ lia camera. Chưa có số đo Player hoặc cân bằng nhiều seed sau thay đổi này.
 

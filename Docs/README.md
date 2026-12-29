@@ -8,6 +8,8 @@
 
 [Đo nhịp Four Rivals](Modules/Conquest/FourRivals-R7-Playtest.md) · [Tutorial bốn đối thủ](Modules/Tutorial/Architecture.md#tutorial-chiến-dịch-four-rivals)
 
+[Cân bằng Four Rivals đến ngày 15](Modules/Conquest/FourRivals-Day15-Balance.md) — lịch tuyên chiến, Công thành II, Shrine và báo cáo ba seed.
+
 [Màn ra mắt và chiến thuật của Four Rivals](Modules/Conquest/FourRivals-Arrivals.md) — lia camera tới đồn, đối thoại và cách các phe chia quân khi mất tiếp tế.
 
 [Công trình và bóng đổ của bốn phe](Modules/Conquest/FourRivals-CampArt.md) — cấu hình sprite, điểm neo và kiểm tra sương mù trong cảnh ra mắt.

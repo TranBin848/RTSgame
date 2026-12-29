@@ -52,12 +52,12 @@ public sealed class TutorialSequence : ScriptableObject
     {
         new(Lesson.Wildfang, "Wildfang • Forest • Day 1",
             "Intercept Spider scouts to protect your Town Hall. Spread your troops when Bear rears up to swipe. Destroy the Heartwood Cache to cut off fresh supplies, then break the gate.", 8),
-        new(Lesson.Ironmaw, "Ironmaw • Mine • Day 4",
+        new(Lesson.Ironmaw, "Ironmaw • Mine • Day 5",
             "Ironmaw declares war either way. Offer peace to delay its scouts, or stand firm. Intercept Thieves, step aside as Troll raises its club, and destroy the Ore Depot.", 8),
-        new(Lesson.Reedhaven, "Reedhaven • Garrison • Day 7",
+        new(Lesson.Reedhaven, "Reedhaven • Garrison • Day 10",
             "Intercept Paddle Fish scouts. Turtle takes less damage while tucked in its shell. Spread out before it sweeps, then strike as it opens up. Target the provisions to interrupt resupply.", 8),
-        new(Lesson.AshenCrown, "Ashen Crown • Stronghold • Day 10",
-            "Intercept Skull scouts and spread out before Minotaur swings its hammer. Destroy the Relic Shrine to drop the gate's shield, then attack the gate. This works before Day 10 too.", 8)
+        new(Lesson.AshenCrown, "Ashen Crown • Stronghold • Day 15",
+            "Intercept Skull scouts and spread out before Minotaur swings its hammer. Research 12 technologies to reach Siege II and destroy the Relic Shrine before attacking the gate.", 8)
     };
 
     public static readonly Step[] ConquestPages =
