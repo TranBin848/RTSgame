@@ -348,6 +348,25 @@ namespace RTS.DOTS
             EntityManager.SetComponentData(entity, worker);
             if (EntityManager.Exists(hall)) SetDestination(entity, EntityManager.GetComponentData<CombatBody>(hall).Position);
         }
+        public bool ShelterNewWorker(Entity entity, Entity hall)
+        {
+            RequireSnapshotMutable();
+            if (IsMatchOver || !TryGetWorker(entity, out _) ||
+                !TryGetActor(entity, out _, out var body) || body.Health <= 0 ||
+                !TryGetActor(hall, out var hallActor, out var hallBody) || hallBody.Health <= 0 ||
+                hallActor.Kind != GameplayKind.TownHall || hallBody.Faction != body.Faction) return false;
+
+            CancelWork(entity);
+            var worker = EntityManager.GetComponentData<GameplayWorker>(entity);
+            worker.Shelter = hall;
+            worker.Phase = WorkPhase.Sheltered;
+            body.Position = body.PreviousPosition = hallBody.Position;
+            body.Targetable = 0;
+            EntityManager.SetComponentData(entity, worker);
+            EntityManager.SetComponentData(entity, body);
+            return true;
+        }
+
         public void LeaveShelter(Entity entity, float2 origin, float2 exit)
         { RequireSnapshotMutable();
             if (IsMatchOver) return;

@@ -69,7 +69,9 @@ public abstract class ResourceNodeBase : MonoBehaviour, IResourceNode
     {
         if (claims == m_ClaimedCount && depleted == m_Depleted) return;
         m_ClaimedCount = claims;
-        if (m_Collider != null) m_Collider.enabled = !depleted && claims == 0;
+        bool blocksPath = depleted ? ResourceType == ResourceType.Wood : claims == 0;
+        bool blockerChanged = m_Collider != null && m_Collider.enabled != blocksPath;
+        if (blockerChanged) m_Collider.enabled = blocksPath;
         if (depleted && !m_Depleted)
         {
             if (m_ClickCollider != null) m_ClickCollider.enabled = false;
@@ -83,7 +85,7 @@ public abstract class ResourceNodeBase : MonoBehaviour, IResourceNode
             }
         }
         m_Depleted = depleted;
-        UpdatePathfindingNode();
+        if (blockerChanged) UpdatePathfindingNode();
     }
     
     public float InteractionRadius => m_InteractionRadius;

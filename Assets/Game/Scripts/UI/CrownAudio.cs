@@ -208,15 +208,24 @@ public sealed class CrownAudio : MonoBehaviour
         return point.z > 0 && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1;
     }
 
-    void Emit(string cue, float volume, float interval, float pitch, float pan, float delay = 0)
+    void Emit(string cue, float volume, float interval, float pitch, float pan, float delay = 0, bool actionImpact = false)
     {
         if (!clips.TryGetValue(cue, out var clip)) return;
         float now = Time.unscaledTime;
         if (next.TryGetValue(cue, out var until) && now < until) return;
         AudioSource source = null;
         if (cue is "Alarm" or "Victory" or "Defeat") source = alert;
-        else foreach (var candidate in effects)
-            if (!candidate.isPlaying) { source = candidate; break; }
+        else
+        {
+            const int reserved = 4;
+            int first = actionImpact ? effects.Length - reserved : 0;
+            int count = actionImpact ? effects.Length : effects.Length - reserved;
+            for (int slot = 0; slot < count; slot++)
+            {
+                var candidate = effects[(first + slot) % effects.Length];
+                if (!candidate.isPlaying) { source = candidate; break; }
+            }
+        }
         if (source == null) return;
         next[cue] = now + interval;
         if (alternate.TryGetValue(cue, out var other) && !secondTake.Add(cue))
@@ -233,7 +242,37 @@ public sealed class CrownAudio : MonoBehaviour
         if (cue == "Minotaur" && track == "Night" && !accent.isPlaying) StartTrack(accent, "Boss");
     }
 
-    public static void Actor(Unit unit, in GameplayActor actor, bool hit, bool dead, bool attack)
+    internal static void AttackImpact(GameplayAttackCue cue, Vector3 position)
+    {
+        string clip = cue switch
+        {
+            GameplayAttackCue.SwordFollowup => "SwordB",
+            GameplayAttackCue.Spear => "Spear",
+            GameplayAttackCue.Bow => "Bow",
+            GameplayAttackCue.Magic => "Magic",
+            _ => "Sword"
+        };
+        ActionImpact(clip, position, .25f);
+    }
+
+    internal static void GatherImpact(ResourceType type, Vector3 position)
+    {
+        string clip = type switch
+        {
+            ResourceType.Wood => "Chop",
+            ResourceType.Gold => "Mine",
+            _ => "Sack"
+        };
+        ActionImpact(clip, position, type == ResourceType.Meat ? .34f : .32f);
+    }
+
+    static void ActionImpact(string clip, Vector3 position, float volume)
+    {
+        if (current == null || current.treeRoot != null || !InView(position, out float pan)) return;
+        current.Emit(clip, volume, .08f, 1, pan, actionImpact: true);
+    }
+
+    public static void Actor(Unit unit, in GameplayActor actor, bool hit, bool dead, bool attackStarted)
     {
         if (current == null || current.treeRoot != null) return;
         bool structure = actor.Kind is GameplayKind.Building or GameplayKind.Tower or GameplayKind.TownHall;
@@ -245,17 +284,8 @@ public sealed class CrownAudio : MonoBehaviour
             if (structure && dead) World("Rubble", unit.transform.position);
         }
         if (dead) return;
-        if (attack && actor.IsFighter)
-        {
-            string cue = actor.Kind switch
-            {
-                GameplayKind.Archer or GameplayKind.Tower or GameplayKind.TownHall => "Bow",
-                GameplayKind.Monk => actor.MonkCast == MonkCastKind.Heal ? "Heal" : "Magic",
-                _ => actor.LancerThrust != 0 ? "Spear" : "Sword"
-            };
-            World(cue, unit.transform.position, .2f, .14f, structure ? .8f : 1);
-            if (actor.HasPhantoms || actor.Rushing || actor.Enraged != 0) World("Wind", unit.transform.position);
-        }
+        if (attackStarted && (actor.HasPhantoms || actor.Rushing || actor.Enraged != 0))
+            World("Wind", unit.transform.position);
         if (Time.time < current.nextStep || actor.State is not (GameplayState.Moving or GameplayState.Building)) return;
         if (actor.State == GameplayState.Moving && actor.WalkSpeed < .1f) return;
         World(actor.State == GameplayState.Building ? "Build" : "Step", unit.transform.position, .09f, .34f);

@@ -193,6 +193,19 @@ public class WorkerUnit : HumanoidUnit
         return GroupCommandResult.Accepted;
     }
 
+    internal bool TryShelterNewRecruit(TownHall hall)
+    {
+        m_ShelterTownHall = hall;
+        if (!IsDotsControlled)
+        {
+            EnterShelter();
+            return true;
+        }
+        if (!m_Bridge.Gameplay.ShelterNewWorker(DotsEntity, hall.DotsEntity)) return false;
+        ApplyDotsWorkerPresentation();
+        return true;
+    }
+
     public void ReturnToTownHall(TownHall townHall)
     {
         if (IsDotsControlled)
@@ -386,7 +399,6 @@ public class WorkerUnit : HumanoidUnit
             return;
         }
 
-        m_GameManager.ShowDepositPopup(carryType, amount, deliveryPoint, this, profile.DeliveryPopupColor, GetTopPosition());
         m_ResourceWallet?.AddResource(carryType, amount);
         SetCarriedAmount(carryType, 0);
 

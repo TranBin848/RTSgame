@@ -164,7 +164,6 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         switch (value.Kind)
         {
             case GameplayEventKind.Gather:
-                if (Visible(position)) CrownAudio.World(value.ResourceType == 0 ? "Chop" : value.ResourceType == 1 ? "Mine" : "Sack", position);
                 GatherCount++; break;
             case GameplayEventKind.Deposit:
                 CrownAudio.World(value.ResourceType == 1 ? "Coins" : value.ResourceType == 0 ? "Stake" : "Sack", position);

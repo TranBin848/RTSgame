@@ -8,7 +8,6 @@ using UnityEngine;
 public sealed partial class SwarmGameBridge
 {
     static readonly ProfilerMarker TrainingCompleteMarker = new("RTS.TrainingComplete");
-    static readonly ProfilerMarker DepositPopupMarker = new("RTS.DepositPopup");
     public GameplaySimulationSystem Gameplay { get; private set; }
     readonly Dictionary<Unit, Vector2> m_BodyOffsets = new();
     readonly Dictionary<MonoBehaviour, Entity> m_ResourceEntities = new();
@@ -266,6 +265,10 @@ public sealed partial class SwarmGameBridge
         while (Gameplay.TryTakeEvent(out var evt))
         {
             PresentationEvent?.Invoke(evt);
+            if (evt.Kind == GameplayEventKind.Gather && ViewFor(evt.Entity) is WorkerUnit gatherer)
+                CrownAudio.GatherImpact((ResourceType)evt.ResourceType, gatherer.transform.position);
+            if (evt.Kind == GameplayEventKind.AttackImpact)
+                CrownAudio.AttackImpact(evt.AttackCue, new Vector3(evt.Position.x, evt.Position.y));
             if (evt.Kind == GameplayEventKind.ResourceExhausted && ViewFor(evt.Entity) is WorkerUnit reassigned)
                 RedistributeWorker(reassigned, evt);
             if (evt.Kind == GameplayEventKind.ExtraTree) FlashResource(evt.ResourceNode);
@@ -288,14 +291,6 @@ public sealed partial class SwarmGameBridge
             {
                 process.ApplyDotsStage(evt.Kind == GameplayEventKind.ConstructionComplete);
                 if (evt.Kind == GameplayEventKind.ConstructionComplete) m_ConstructionViews.Remove(evt.RequestId);
-            }
-            else if (evt.Kind == GameplayEventKind.Deposit && Gameplay.TryGetActor(evt.Entity, out _, out var body))
-            {
-                using var sample = DepositPopupMarker.Auto();
-                m_UnitsById.TryGetValue(body.ExternalId, out var worker);
-                var position = new Vector3(body.Position.x, body.Position.y);
-                m_Game.ShowDepositPopup((ResourceType)evt.ResourceType, evt.Amount, new Vector3(evt.Position.x, evt.Position.y),
-                    worker, Color.yellow, position + Vector3.up * 0.5f);
             }
         }
         foreach (var pair in m_TrainingViews)

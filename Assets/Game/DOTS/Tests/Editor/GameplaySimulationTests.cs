@@ -272,11 +272,21 @@ namespace RTS.DOTS.Tests
             var sheep = Actor(GameplayKind.Sheep, origin + new float2(sign * .6f, -.3f), 0);
             m_Gameplay.Attack(warrior, primary);
             Tick(11);
+            Assert.That(m_Gameplay.TryTakeEvent(out _), Is.False);
             Assert.That(EM.GetComponentData<CombatBody>(primary).Health, Is.EqualTo(100));
             Tick(4);
+            Assert.That(m_Gameplay.TryTakeEvent(out var firstCue), Is.True);
+            Assert.That(firstCue.Kind, Is.EqualTo(GameplayEventKind.AttackImpact));
+            Assert.That(firstCue.Entity, Is.EqualTo(warrior));
+            Assert.That(firstCue.AttackCue, Is.EqualTo(GameplayAttackCue.Sword));
+            Assert.That(m_Gameplay.TryTakeEvent(out _), Is.False);
             Assert.That(EM.GetComponentData<CombatBody>(primary).Health, Is.EqualTo(90));
             Assert.That(EM.GetComponentData<CombatBody>(nearby).Health, Is.EqualTo(90));
             Tick(23);
+            Assert.That(m_Gameplay.TryTakeEvent(out var followupCue), Is.True);
+            Assert.That(followupCue.Kind, Is.EqualTo(GameplayEventKind.AttackImpact));
+            Assert.That(followupCue.AttackCue, Is.EqualTo(GameplayAttackCue.SwordFollowup));
+            Assert.That(m_Gameplay.TryTakeEvent(out _), Is.False);
             Assert.That(EM.GetComponentData<CombatBody>(primary).Health, Is.EqualTo(80));
             Assert.That(EM.GetComponentData<CombatBody>(nearby).Health, Is.EqualTo(80));
             Tick(25);
@@ -492,12 +502,15 @@ namespace RTS.DOTS.Tests
             Assert.That(EM.GetComponentData<CombatBody>(lower).Health, Is.EqualTo(healingEnabled ? 46 : 30));
             Assert.That(EM.GetComponentData<GameplayActor>(monk).MonkCast,
                 Is.EqualTo(healingEnabled ? MonkCastKind.Heal : MonkCastKind.Spell));
-            Assert.That(m_Gameplay.TryTakeEvent(out var heal), Is.EqualTo(healingEnabled));
-            if (healingEnabled)
-            {
-                Assert.That(heal.Kind, Is.EqualTo(GameplayEventKind.MonkHeal));
-                Assert.That(heal.Entity, Is.EqualTo(lower));
-            }
+            Assert.That(m_Gameplay.TryTakeEvent(out var spell), Is.True);
+            Assert.That(spell.Kind, Is.EqualTo(GameplayEventKind.AttackImpact));
+            Assert.That(spell.AttackCue, Is.EqualTo(GameplayAttackCue.Magic));
+            Assert.That(spell.Entity, Is.EqualTo(monk));
+            Assert.That(m_Gameplay.TryTakeEvent(out var followup), Is.True);
+            Assert.That(followup.Kind, Is.EqualTo(healingEnabled ? GameplayEventKind.MonkHeal : GameplayEventKind.AttackImpact));
+            if (healingEnabled) Assert.That(followup.Entity, Is.EqualTo(lower));
+            else Assert.That(followup.AttackCue, Is.EqualTo(GameplayAttackCue.Magic));
+            Assert.That(m_Gameplay.TryTakeEvent(out _), Is.False);
             Tick(40);
             Assert.That(EM.GetComponentData<GameplayActor>(monk).MonkCast, Is.EqualTo(MonkCastKind.Spell));
         }
@@ -517,6 +530,12 @@ namespace RTS.DOTS.Tests
             Tick(54);
             Assert.That(EM.GetComponentData<CombatBody>(enemy).Health, Is.EqualTo(80));
             Assert.That(EM.GetComponentData<CombatBody>(monk).Health, Is.EqualTo(50));
+            for (int cast = 0; cast < 2; cast++)
+            {
+                Assert.That(m_Gameplay.TryTakeEvent(out var spell), Is.True);
+                Assert.That(spell.Kind, Is.EqualTo(GameplayEventKind.AttackImpact));
+                Assert.That(spell.AttackCue, Is.EqualTo(GameplayAttackCue.Magic));
+            }
             Assert.That(m_Gameplay.TryTakeEvent(out _), Is.False);
         }
 
@@ -1694,6 +1713,23 @@ namespace RTS.DOTS.Tests
             Assert.That(EM.GetComponentData<CombatBody>(worker).Targetable, Is.EqualTo(1));
             Assert.That(EM.GetComponentData<CombatBody>(worker).Position.x, Is.GreaterThan(8));
         }
+        [Test] public void NightRecruitStartsShelteredAndCanExitAtDaybreak()
+        {
+            Entity hall = Actor(GameplayKind.TownHall, new float2(4), 0);
+            m_Gameplay.AttachBuilding(hall, 7, true, true);
+            Entity worker = Actor(GameplayKind.Worker, new float2(5));
+            Assert.That(m_Gameplay.ShelterNewWorker(worker, hall), Is.True);
+            Assert.That(EM.GetComponentData<GameplayWorker>(worker).Phase, Is.EqualTo(WorkPhase.Sheltered));
+            var body = EM.GetComponentData<CombatBody>(worker);
+            Assert.That(body.Targetable, Is.Zero);
+            Assert.That(body.Position, Is.EqualTo(EM.GetComponentData<CombatBody>(hall).Position));
+            Tick(5);
+            m_Gameplay.LeaveShelter(worker, new float2(6.5f, 4.5f), new float2(8.5f, 4.5f));
+            Tick(60);
+            Assert.That(EM.GetComponentData<CombatBody>(worker).Targetable, Is.EqualTo(1));
+            Assert.That(EM.GetComponentData<CombatBody>(worker).Position.x, Is.GreaterThan(8));
+        }
+
         [Test] public void RemovedResourceInvalidatesWorkerAssignmentWithoutStaleEntityAccess()
         {
             Entity node = Resource(new float2(4)); Entity worker = Actor(GameplayKind.Worker, new float2(4));

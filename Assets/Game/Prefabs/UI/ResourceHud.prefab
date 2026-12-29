@@ -1011,4 +1011,3 @@ MonoBehaviour:
   m_GoldText: {fileID: 8648493448606004697}
   m_WoodText: {fileID: 1037205592025130159}
   m_FoodText: {fileID: 2284040588336585654}
-  m_AnimateDeposits: 1

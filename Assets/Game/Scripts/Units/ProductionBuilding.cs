@@ -161,13 +161,20 @@ public abstract class ProductionBuilding : StructureUnit
         Vector3 spawnOrigin = GetSpawnOrigin();
         Vector3 spawnOffset = GetSpawnOffset();
         Vector3 spawnPos = spawnOrigin + spawnOffset;
-        if (UsesDoorExit)
-        {
+        bool shelterAtBirth = this is TownHall && IsPlayer && m_ProductionGame.IsNight
+            && unitPrefab.TryGetComponent<WorkerUnit>(out _);
+        if (shelterAtBirth) spawnPos = spawnOrigin;
+        else if (UsesDoorExit)
             m_ProductionGame.TryResolveProductionExit(GetSpawnExitDestination(), out spawnPos);
-        }
         var go = m_ProductionBridge != null ? m_ProductionBridge.SpawnGameplay(unitPrefab, spawnPos, Quaternion.identity)
             : Instantiate(unitPrefab, spawnPos, Quaternion.identity);
         if (go == null) return;
+        if (shelterAtBirth && go.TryGetComponent<WorkerUnit>(out var recruit)
+            && recruit.TryShelterNewRecruit((TownHall)this))
+        {
+            m_ProductionGame.PrepareSpawnPresentation(recruit);
+            return;
+        }
         Vector3 doorDestination = spawnPos;
         if (UsesDoorExit && go.TryGetComponent<Unit>(out var spawnedUnit))
             doorDestination = ChooseDoorDestination(spawnedUnit, spawnPos);

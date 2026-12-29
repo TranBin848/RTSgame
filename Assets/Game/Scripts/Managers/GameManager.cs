@@ -337,14 +337,9 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         return true;
     }
 
-    internal void PrepareSpawnPresentation(Unit unit) => m_Composition?.DepthPresentation?.RegisterSpawnedUnit(unit);
+    internal bool IsNight => m_DayNightCycleManager != null && m_DayNightCycleManager.CurrentPhase == DayNightPhase.Night;
 
-    public void ShowDepositPopup(ResourceType type, int amount, Vector3 storagePosition, Unit worker,
-        Color color, Vector3 fallbackPosition)
-    {
-        if (m_ResourcesDataUI != null && m_ResourcesDataUI.PlayDeposit(type, amount, storagePosition, ViewCamera)) return;
-        ShowAmountPopup(amount, color, fallbackPosition, worker != null ? worker.transform.position : storagePosition, worker);
-    }
+    internal void PrepareSpawnPresentation(Unit unit) => m_Composition?.DepthPresentation?.RegisterSpawnedUnit(unit);
 
     public void ShowAmountPopup(int amount, Color color, Vector3 position, Vector3 sourcePosition, Unit source,
         float sizeScale = 1f)
@@ -744,7 +739,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
             && clickedUnit is StructureUnit structure
             && structure.isUnderConstruction;
     }
-    void SelectNewUnit(Unit unit)
+    internal void SelectNewUnit(Unit unit)
     {
         if (!unit.IsSelectable)
         {

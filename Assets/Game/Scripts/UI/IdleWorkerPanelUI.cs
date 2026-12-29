@@ -167,6 +167,7 @@ public class IdleWorkerPanelUI : MonoBehaviour
             return;
         }
 
+        m_GameManager.SelectNewUnit(worker);
         m_CameraController?.FocusWorldPosition(worker.transform.position);
     }
 }

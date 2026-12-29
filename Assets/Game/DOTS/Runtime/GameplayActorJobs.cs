@@ -487,6 +487,7 @@ namespace RTS.DOTS
                     }
                     if (hits > 0)
                     {
+                        EmitAttackCue(entity, body.Position, GameplayAttackCue.Spear);
                         actor.Strikes++;
                         if (Effects.Has(Evolution.Shockwave))
                             SwarmProjectileJob.MonkBlast(Grid, tip + forward, 1.3f, entity, math.max(1, actor.Damage / 4), Damage, forward);
@@ -647,11 +648,16 @@ namespace RTS.DOTS
                                 shot.Position.y += 0.14f;
                                 shot.SupplyArrow = (byte)(actor.AmmoShots > 0 ? 1 : 0);
                                 Shots.Enqueue(shot);
+                                EmitAttackCue(entity, body.Position, GameplayAttackCue.Bow);
                                 if (actor.AmmoShots > 0) actor.AmmoShots--;
                             }
                             actor.QuietSeconds = 0;
                         }
-                        else Damage.Enqueue(new DamageEvent { Target = actor.Target, Source = entity, Amount = actor.Damage });
+                        else
+                        {
+                            EmitAttackCue(entity, body.Position, GameplayAttackCue.Sword);
+                            Damage.Enqueue(new DamageEvent { Target = actor.Target, Source = entity, Amount = actor.Damage });
+                        }
                     }
                 }
             }
@@ -671,15 +677,26 @@ namespace RTS.DOTS
             else { actor.Target = Entity.Null; actor.State = GameplayState.Idle; actor.Task = GameplayTask.None; }
         }
 
+        void EmitAttackCue(Entity entity, float2 position, GameplayAttackCue cue)
+        {
+            Events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.AttackImpact,
+                Entity = entity, Position = position, AttackCue = cue });
+        }
+
         void AdvanceWarriorCombo(Entity entity, ref GameplayActor actor, CombatBody body, DynamicBuffer<GameplayWaypoint> path)
         {
             float before = actor.Windup;
             float after = math.max(0, before - DeltaTime);
             actor.Moving = 0; path.Clear(); actor.State = GameplayState.Attacking; actor.Task = GameplayTask.Attack;
             // Keep the committed facing even if the primary target dies or runs behind the Warrior.
-            if (before > WarriorMelee.Duration - WarriorMelee.FirstHit && after <= WarriorMelee.Duration - WarriorMelee.FirstHit) Sweep(entity, actor, body);
+            if (before > WarriorMelee.Duration - WarriorMelee.FirstHit && after <= WarriorMelee.Duration - WarriorMelee.FirstHit)
+            {
+                EmitAttackCue(entity, body.Position, GameplayAttackCue.Sword);
+                Sweep(entity, actor, body);
+            }
             if (before > WarriorMelee.Duration - WarriorMelee.SecondHit && after <= WarriorMelee.Duration - WarriorMelee.SecondHit)
             {
+                EmitAttackCue(entity, body.Position, GameplayAttackCue.SwordFollowup);
                 Sweep(entity, actor, body);
                 if (Effects.Has(Evolution.BladeWave))
                     Shots.Enqueue(new ProjectileRequest { Owner = entity, Position = body.Position,
@@ -721,6 +738,7 @@ namespace RTS.DOTS
                         Arc = p.Arc, ArcHeight = p.ArcHeight, Spinning = p.Spinning,
                         VisualScale = p.VisualScale * MonkSpellVisuals.BoltScale, MinDuration = p.MinDuration,
                         MaxDuration = p.MaxDuration, DurationFactor = p.DurationFactor });
+                    EmitAttackCue(entity, body.Position, GameplayAttackCue.Magic);
                     actor.MonkHealNext = actor.MonkHealingEnabled;
                 }
                 return;

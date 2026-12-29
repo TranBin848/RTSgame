@@ -1,3 +1,5 @@
+[Sửa phản hồi từ playtest Web](Modules/GameExperience/PlaytestFixes.md) — HUD, dân rảnh, trú đêm, SFX và gốc cây.
+
 [Phát hành Unity Web trên itch.io](Modules/GameExperience/ItchWeb.md) — build HTML5, điều khiển cảm ứng, HUD, checkpoint và kiểm tra FPS.
 
 **22/12 — [Sổ tay quái và cân bằng năm đêm](Modules/Bestiary/Architecture.md)** gồm lịch 77 quái, thông báo lần đầu gặp và sổ tay trong menu tạm dừng.
