@@ -119,62 +119,67 @@ public sealed partial class SwarmGameBridge
             Radius = node.DotsRadius, Type = (int)node.ResourceType, Capacity = node.MaxWorkers, ExternalId = node.GetInstanceID() });
         m_ResourceEntities[node] = entity; return entity;
     }
+    readonly List<ResourceNodeBase> m_ReplacementNodes = new();
+    readonly List<float2> m_ReplacementApproaches = new();
+    readonly List<float> m_ReplacementDistances = new();
+    readonly List<float2> m_ReplacementCampCenters = new();
+    static readonly ProfilerMarker ResourceReassignmentMarker = new("RTS.Worker.ResourceReassignment");
+
     void RedistributeWorker(WorkerUnit worker, GameplayEvent exhausted)
     {
         if (Gameplay.IsMatchOver || !m_Map.CanServePathfindingRequests() ||
             !Gameplay.TryGetWorker(worker.DotsEntity, out var state) || state.Phase != WorkPhase.None) return;
+        using var marker = ResourceReassignmentMarker.Auto();
         Vector3 previous = (Vector2)exhausted.Position;
         Vector3 start = worker.transform.position;
-        ResourceNodeBase best = null;
-        float bestDistance = float.PositiveInfinity;
-        bool Safe(Vector3 point)
-        {
-            if (Outposts == null) return true;
-            for (int index = 0; index < Outposts.CampCount; index++)
-                if (Outposts.TryCamp(index, out var camp) && (point - camp).sqrMagnitude < 64) return false;
-            return true;
-        }
+
+        m_ReplacementNodes.Clear();
+        m_ReplacementApproaches.Clear();
+        m_ReplacementCampCenters.Clear();
+        if (Outposts != null)
+            for (int i = 0; i < Outposts.CampCount; i++)
+                if (Outposts.TryCamp(i, out var camp)) m_ReplacementCampCenters.Add((float2)(Vector2)camp);
 
         foreach (var pair in m_ResourceEntities)
         {
-            if (pair.Key is not ResourceNodeBase node || !node ||
+            if (pair.Key is not ResourceNodeBase node || !node || pair.Value == exhausted.ResourceNode ||
                 !Gameplay.TryGetResource(pair.Value, out var resource) || resource.Type != exhausted.ResourceType ||
                 resource.IsDepleted || resource.Claims >= resource.Capacity) continue;
             Vector3 point = node.DotsCenter;
-            if ((point - previous).sqrMagnitude > 64 || !Safe(point) ||
+            if ((point - previous).sqrMagnitude > 64 || !SafeReplacementPoint((float2)(Vector2)point) ||
                 Fog != null && !Fog.IsDisabled && !Fog.IsWorldPositionExplored(point)) continue;
             for (int side = 0; side < 8; side++)
             {
                 float angle = side * Mathf.PI / 4;
-                Vector3 approach = point + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle)) * (resource.Radius + .4f);
-                var path = m_Map.FindPath(start, approach);
-                if (path.Count == 0 || (path[path.Count - 1] - approach).sqrMagnitude > .8f) continue;
-                float length = 0;
-                bool safe = true;
-                Vector3 from = start;
-                foreach (var step in path)
-                {
-                    float segment = Vector3.Distance(from, step);
-                    length += segment;
-                    int samples = Mathf.Max(1, Mathf.CeilToInt(segment));
-                    for (int sample = 1; sample <= samples && safe; sample++)
-                        safe = Safe(Vector3.Lerp(from, step, (float)sample / samples));
-                    if (!safe || length >= bestDistance) break;
-                    from = step;
-                }
-                if (!safe || length >= bestDistance || length > 32) continue;
-                best = node;
-                bestDistance = length;
+                m_ReplacementNodes.Add(node);
+                m_ReplacementApproaches.Add((float2)(Vector2)point +
+                    new float2(Mathf.Cos(angle), Mathf.Sin(angle)) * (resource.Radius + .4f));
             }
         }
 
-        if (best != null) worker.TryAssignResourceNode(best);
-        else if (m_Game.TryFindClosestTownHall(start, out var townHall))
+        Gameplay.MeasureWorkerRoutes(worker.DotsEntity, m_ReplacementApproaches, 32, SafeReplacementPoint, m_ReplacementDistances);
+        ResourceNodeBase best = null;
+        float distance = float.PositiveInfinity;
+        for (int i = 0; i < m_ReplacementDistances.Count; i++)
+        {
+            if (m_ReplacementDistances[i] >= distance) continue;
+            distance = m_ReplacementDistances[i];
+            best = m_ReplacementNodes[i];
+        }
+        if (best != null && worker.TryAssignResourceNode(best)) return;
+        if (m_Game.TryFindClosestTownHall(start, out var townHall))
         {
             Vector3 entrance = townHall.transform.position +
                 (start - townHall.transform.position).normalized * 2.5f;
             Gameplay.SetDestination(worker.DotsEntity, (Vector2)entrance);
         }
+    }
+
+    bool SafeReplacementPoint(float2 point)
+    {
+        foreach (var camp in m_ReplacementCampCenters)
+            if (math.distancesq(point, camp) < 64) return false;
+        return true;
     }
 
     public Entity ResourceEntity(IResourceNode node)

@@ -67,6 +67,32 @@ namespace RTS.DOTS.Tests
             }
         }
 
+        [Test] public void ReplacementWorkRoutesRespectRangeAndSafeConnectedGround()
+        {
+            var map = new byte[32 * 32];
+            System.Array.Fill(map, (byte)1);
+            for (int y = 0; y < 14; y++) map[y * 32 + 8] = 0;
+            Configure(map);
+            var worker = Actor(GameplayKind.Worker, new float2(4.5f, 4.5f));
+            var positions = new System.Collections.Generic.List<float2>
+            {
+                new(4.65f, 4.5f), new(6.5f, 4.5f), new(11.5f, 4.5f), new(8.5f, 4.5f)
+            };
+            var distances = new System.Collections.Generic.List<float>();
+
+            m_Gameplay.MeasureWorkerRoutes(worker, positions, 12, _ => true, distances);
+            Assert.That(distances[0], Is.EqualTo(.15f).Within(.001f));
+            Assert.That(distances[1], Is.EqualTo(2f).Within(.001f));
+            Assert.That(distances[2], Is.EqualTo(float.PositiveInfinity));
+            Assert.That(distances[3], Is.EqualTo(float.PositiveInfinity));
+
+            m_Gameplay.MeasureWorkerRoutes(worker, positions, 32, _ => true, distances);
+            Assert.That(distances[2], Is.LessThan(32));
+            m_Gameplay.MeasureWorkerRoutes(worker, positions, 32, point => point.x < 5 || point.x > 6, distances);
+            Assert.That(distances[1], Is.EqualTo(float.PositiveInfinity));
+            Assert.That(distances[2], Is.EqualTo(float.PositiveInfinity));
+        }
+
         [Test] public void HighTechnologyBitsDoNotUnlockLowerNodes()
         {
             string[] ids = { "triple_shot",

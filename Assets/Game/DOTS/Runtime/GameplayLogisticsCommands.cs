@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -47,6 +48,83 @@ namespace RTS.DOTS
                 }
             }
             return false;
+        }
+
+        // Score all nearby work positions from one bounded search on the worker's navigation grid.
+        public void MeasureWorkerRoutes(Entity entity, List<float2> destinations, float limit,
+            System.Predicate<float2> allowed, List<float> scores)
+        {
+            scores.Clear();
+            if (destinations.Count == 0) return;
+            for (int i = 0; i < destinations.Count; i++) scores.Add(float.PositiveInfinity);
+            if (!IsConfigured || !TryGetActor(entity, out _, out var body)) return;
+
+            int2 Cell(float2 point) => (int2)math.floor((point - m_Origin) / m_CellSize);
+            float2 Center(int2 cell) => m_Origin + (new float2(cell) + .5f) * m_CellSize;
+            bool Fits(float2 point) => SwarmMath.Fits(point, body.Radius, m_Origin, m_CellSize, m_Size, m_Walkable);
+            bool Segment(float2 from, float2 to)
+            {
+                int steps = math.max(1, (int)math.ceil(math.distance(from, to) / (.1f * m_CellSize)));
+                for (int i = 1; i <= steps; i++)
+                {
+                    float2 point = math.lerp(from, to, (float)i / steps);
+                    if (!Fits(point) || !allowed(point)) return false;
+                }
+                return true;
+            }
+
+            int2 start = Cell(body.Position);
+            if (!SwarmMath.InBounds(start, m_Size)) return;
+            int count = m_Walkable.Length;
+            if (m_PreviewDistance == null || m_PreviewDistance.Length != count)
+            { m_PreviewDistance = new int[count]; m_PreviewQueue = new int[count]; }
+            System.Array.Fill(m_PreviewDistance, -1);
+            int first = SwarmMath.GridIndex(start, m_Size);
+            int head = 0, tail = 0;
+            m_PreviewDistance[first] = 0;
+            m_PreviewQueue[tail++] = first;
+            while (head < tail)
+            {
+                int index = m_PreviewQueue[head++];
+                int depth = m_PreviewDistance[index];
+                if ((depth + 1) * m_CellSize > limit) continue;
+                int2 cell = new(index % m_Size.x, index / m_Size.x);
+                float2 point = index == first ? body.Position : Center(cell);
+                for (int d = 0; d < 4; d++)
+                {
+                    int2 next = cell + (d == 0 ? new int2(1, 0) : d == 1 ? new int2(-1, 0) : d == 2 ? new int2(0, 1) : new int2(0, -1));
+                    if (!SwarmMath.InBounds(next, m_Size)) continue;
+                    int n = SwarmMath.GridIndex(next, m_Size);
+                    if (m_PreviewDistance[n] >= 0) continue;
+                    float2 center = Center(next);
+                    if (!Fits(center) || !allowed(center) || !allowed((point + center) * .5f)) continue;
+                    m_PreviewDistance[n] = depth + 1;
+                    m_PreviewQueue[tail++] = n;
+                }
+            }
+
+            for (int i = 0; i < destinations.Count; i++)
+            {
+                float2 goal = destinations[i];
+                if (!Fits(goal) || !allowed(goal)) continue;
+                int2 cell = Cell(goal);
+                float best = float.PositiveInfinity;
+                for (int y = -1; y <= 1; y++)
+                for (int x = -1; x <= 1; x++)
+                {
+                    int2 next = cell + new int2(x, y);
+                    if (!SwarmMath.InBounds(next, m_Size)) continue;
+                    int index = SwarmMath.GridIndex(next, m_Size);
+                    int depth = m_PreviewDistance[index];
+                    if (depth < 0) continue;
+                    float2 point = index == first ? body.Position : Center(next);
+                    float lastLeg = math.distance(point, goal);
+                    float distance = depth * m_CellSize + lastLeg;
+                    if (lastLeg <= m_CellSize * 1.5f && distance <= limit && distance < best && Segment(point, goal))
+                        best = distance;
+                }
+                scores[i] = best;
+            }
         }
 
         bool CommandsAvailable => IsConfigured && !IsMatchOver && World.GetExistingSystemManaged<SwarmSimulationSystem>() is { Paused: false };
