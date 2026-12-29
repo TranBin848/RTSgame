@@ -161,13 +161,14 @@ public sealed partial class GameFlowMenu
     IEnumerator ScanProfiles()
     {
         m_SaveOperation = true;
-        var scan = Task.Run(() =>
+        var scan = RunSaveOperation(() =>
         {
             for (int i = 0; i < m_Profiles.Length; i++)
             {
                 m_ProfilePaths[i] = CurrentPath(ProfilePath(i));
                 m_Profiles[i] = ReadSlots(new SaveSlotStorage(m_ProfilePaths[i], m_Codec));
             }
+            return true;
         });
         while (!scan.IsCompleted) yield return null;
         if (scan.IsFaulted)
@@ -208,11 +209,21 @@ public sealed partial class GameFlowMenu
         return slots;
     }
 
+    static Task<T> RunSaveOperation<T>(Func<T> operation)
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        try { return Task.FromResult(operation()); }
+        catch (Exception error) { return Task.FromException<T>(error); }
+#else
+        return Task.Run(operation);
+#endif
+    }
+
     IEnumerator RefreshSlots()
     {
         m_SaveOperation = true;
         var storage = m_Slots;
-        var read = Task.Run(() => ReadSlots(storage));
+        var read = RunSaveOperation(() => ReadSlots(storage));
         while (!read.IsCompleted) yield return null;
         if (read.IsFaulted) SetSaveStatus("Could not read saves.");
         else
@@ -259,7 +270,12 @@ public sealed partial class GameFlowMenu
         }
         if (dawn > 0) snapshot.Reports.LastAutosavedNight = dawn;
         var storage = m_Slots;
-        var write = Task.Run(() => storage.Write(slot, snapshot));
+        yield return null;
+        var write = RunSaveOperation(() =>
+        {
+            storage.Write(slot, snapshot);
+            return true;
+        });
         while (!write.IsCompleted) yield return null;
         if (write.IsFaulted)
         {
@@ -282,7 +298,7 @@ public sealed partial class GameFlowMenu
         if (m_Capture == null) KingdomLoading.Show();
         SetSaveStatus("Loading game...");
         var storage = m_Slots;
-        var read = Task.Run(() => ReadSlots(storage));
+        var read = RunSaveOperation(() => ReadSlots(storage));
         while (!read.IsCompleted) yield return null;
         try
         {

@@ -7,6 +7,7 @@ public class SelectedUnitsInfoPanelUI : MonoBehaviour
     [SerializeField] private SelectedUnitInfoItemUI m_ItemPrefab;
 
     private readonly List<SelectedUnitInfoItemUI> m_SpawnedItems = new();
+    private int m_VisibleItems;
     private GameManager m_GameManager;
 
     void Awake()
@@ -44,57 +45,31 @@ public class SelectedUnitsInfoPanelUI : MonoBehaviour
 
     void Update()
     {
-        if (m_GameManager == null || m_SpawnedItems.Count == 0)
-        {
-            return;
-        }
-
-        IReadOnlyList<Unit> selectedUnits = m_GameManager.SelectedUnits;
-        int itemCount = Mathf.Min(m_SpawnedItems.Count, selectedUnits.Count);
-        for (int i = 0; i < itemCount; i++)
-        {
-            m_SpawnedItems[i].Bind(selectedUnits[i]);
-        }
+        for (int i = 0; i < m_VisibleItems; i++) m_SpawnedItems[i].Refresh();
     }
 
     void HandleSelectionChanged(IReadOnlyList<Unit> selectedUnits)
     {
-        ClearItems();
-
-        if (selectedUnits == null || selectedUnits.Count == 0 || m_ItemPrefab == null || m_ContentRoot == null)
+        int count = 0;
+        if (selectedUnits != null && m_ItemPrefab != null && m_ContentRoot != null)
         {
-            SetVisible(false);
-            return;
-        }
-
-        SetVisible(true);
-
-        foreach (var unit in selectedUnits)
-        {
-            if (unit == null || unit.CurrentState == UnitState.Dead)
+            foreach (var unit in selectedUnits)
             {
-                continue;
-            }
-
-            var item = Instantiate(m_ItemPrefab, m_ContentRoot.transform);
-            item.Bind(unit);
-            m_SpawnedItems.Add(item);
-        }
-
-        SetVisible(m_SpawnedItems.Count > 0);
-    }
-
-    void ClearItems()
-    {
-        foreach (var item in m_SpawnedItems)
-        {
-            if (item != null)
-            {
-                Destroy(item.gameObject);
+                if (unit == null || unit.CurrentState == UnitState.Dead) continue;
+                if (count == m_SpawnedItems.Count)
+                    m_SpawnedItems.Add(Instantiate(m_ItemPrefab, m_ContentRoot.transform));
+                var item = m_SpawnedItems[count++];
+                item.gameObject.SetActive(true);
+                item.Bind(unit);
             }
         }
-
-        m_SpawnedItems.Clear();
+        for (int i = count; i < m_VisibleItems; i++)
+        {
+            m_SpawnedItems[i].Bind(null);
+            m_SpawnedItems[i].gameObject.SetActive(false);
+        }
+        m_VisibleItems = count;
+        SetVisible(count > 0);
     }
 
     void SetVisible(bool isVisible)

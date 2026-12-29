@@ -18,6 +18,7 @@ public class CameraController : MonoBehaviour
     private Vector3 m_DragOrigin;
     private bool m_IsDragging;
     private Vector3 m_CurrentVelocity;
+    private bool m_PanFromWorld;
 
     public bool LockCamera { get; set; }
     internal float ClampGuideZoom(float size) => Mathf.Clamp(size, m_MinZoom, m_MaxZoom);
@@ -55,7 +56,12 @@ public class CameraController : MonoBehaviour
 
     private void HandleTouchPanning()
     {
-        if (Input.touchCount == 1 && Input.GetTouch(0).phase == TouchPhase.Moved)
+        if (Input.touchCount == 1 && Input.GetTouch(0).phase == TouchPhase.Began)
+            m_PanFromWorld = !GameUtils.IsTouchOverUI(Input.GetTouch(0));
+        else if (Input.touchCount != 1)
+            m_PanFromWorld = false;
+
+        if (m_PanFromWorld && Input.touchCount == 1 && Input.GetTouch(0).phase == TouchPhase.Moved)
         {
             Vector2 touchDeltaPosition = Input.GetTouch(0).deltaPosition;
             Vector2 normalizedDelta = touchDeltaPosition / new Vector2(Screen.width, Screen.height);
@@ -126,7 +132,7 @@ public class CameraController : MonoBehaviour
             float currentMagnitude = (touchZero.position - touchOne.position).magnitude;
 
             float difference = currentMagnitude - prevMagnitude;
-            Zoom(-difference * 0.01f);
+            Zoom(difference * 0.01f);
         }
         else if (Input.touchCount == 0)
         {

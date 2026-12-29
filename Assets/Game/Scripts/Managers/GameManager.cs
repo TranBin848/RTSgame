@@ -56,6 +56,9 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
     public int Meat => m_Bridge?.Gameplay != null ? m_Bridge.Gameplay.Wallet.Meat : m_Meat;
     Camera ViewCamera => m_CameraController != null ? m_CameraController.ViewCamera : null;
     Vector2 m_PlacementTouchStart;
+#if UNITY_WEBGL && !UNITY_EDITOR
+    GameUtils.WorldTap m_WebSelectionTap, m_WebPlacementTap;
+#endif
     public bool IsPlacingStructure => m_PlacementProcess != null;
     public Unit ActiveUnit;
     public IReadOnlyList<Unit> SelectedUnits => m_SelectedUnits;
@@ -150,6 +153,9 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
     }
     public void ResetSelectionGesture()
     {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        m_WebSelectionTap = default;
+#endif
         m_IsSelectionPointerDown = false;
         m_IsSelectionDragging = false;
     }
@@ -189,6 +195,14 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         if (GameUtils.TryGetShortClickPosition(ref m_PlacementTouchStart, out Vector2 inputPosition))
             TryPlaceCurrentBuild(inputPosition);
     }
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if (Input.touchCount > 0)
+        {
+            if (m_WebPlacementTap.Read(out var tap)) TryPlaceCurrentBuild(tap);
+            return;
+        }
+        m_WebPlacementTap = default;
+#endif
 
     private void ToggleHUD()
     {
@@ -765,6 +779,15 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         if (GameUtils.isLeftClickOrTapDown)
         {
             m_IsSelectionPointerDown = !GameUtils.iSPointOverUIElelement();
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if (Input.touchCount > 0)
+        {
+            m_IsSelectionPointerDown = m_IsSelectionDragging = false;
+            if (m_WebSelectionTap.Read(out var tap)) DetectClick(tap);
+            return;
+        }
+        m_WebSelectionTap = default;
+#endif
             m_IsSelectionDragging = false;
             m_SelectionStartScreenPosition = GameUtils.InputPosition;
             m_SelectionCurrentScreenPosition = m_SelectionStartScreenPosition;

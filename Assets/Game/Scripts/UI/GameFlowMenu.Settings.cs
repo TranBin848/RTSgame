@@ -73,7 +73,13 @@ public sealed partial class GameFlowMenu
             PlayerPrefs.SetInt(GuidePrompt, PlayerPrefs.GetInt(GuidePrompt, 1) == 1 ? 0 : 1);
             Mark(m_GuideToggle, PlayerPrefs.GetInt(GuidePrompt) == 1);
         });
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // The browser controls the display, viewport and fullscreen mode.
+        int videoPage = Array.FindIndex(m_Pages, pageObject => view.Apply.transform.IsChildOf(pageObject.transform));
+        if (videoPage >= 0) m_Tabs[videoPage].gameObject.SetActive(false);
+#else
         BindVideo(view);
+#endif
         BindVolume(view.Volumes[0], view.VolumeLabels[0], VolumeKey, SetVolume);
         BindVolume(view.Volumes[1], view.VolumeLabels[1], AlertKey, value => PlayerPrefs.SetFloat(AlertKey, value));
         view.Back.onClick.AddListener(Back);
@@ -85,8 +91,9 @@ public sealed partial class GameFlowMenu
         DamageNumbers = PlayerPrefs.GetInt(DamageKey, 1) != 0;
         GatherNumbers = PlayerPrefs.GetInt(GatherKey, 1) != 0;
         HitEffects = PlayerPrefs.GetInt(ImpactKey, 1) != 0;
-        Shadows = PlayerPrefs.GetInt(ShadowKey, 1) != 0;
-        PostEffects = PlayerPrefs.GetInt(PostKey, 1) != 0;
+        int graphicsDefault = Application.platform == RuntimePlatform.WebGLPlayer && Application.isMobilePlatform ? 0 : 1;
+        Shadows = PlayerPrefs.GetInt(ShadowKey, graphicsDefault) != 0;
+        PostEffects = PlayerPrefs.GetInt(PostKey, graphicsDefault) != 0;
     }
 
     void StartGraphics()
@@ -131,7 +138,9 @@ public sealed partial class GameFlowMenu
         Mark(m_GuideToggle, PlayerPrefs.GetInt(GuidePrompt, 1) == 1);
         SelectTab(0);
         FitSettings();
+#if !UNITY_WEBGL || UNITY_EDITOR
         ReadVideo();
+#endif
     }
 
     static void Mark(Button button, bool value)

@@ -1,7 +1,55 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 public static class GameUtils
 {
+    static readonly List<RaycastResult> TouchHits = new();
+
+    public static bool IsTouchOverUI(Touch touch)
+    {
+        var events = EventSystem.current;
+        if (events == null) return false;
+        var pointer = new PointerEventData(events) { position = touch.position, pointerId = touch.fingerId };
+        events.RaycastAll(pointer, TouchHits);
+        bool overUI = TouchHits.Exists(hit => hit.module is UnityEngine.UI.GraphicRaycaster);
+        TouchHits.Clear();
+        return overUI;
+    }
+
+    public struct WorldTap
+    {
+        bool m_Tracking;
+        int m_FingerId;
+        Vector2 m_Start;
+
+        public bool Read(out Vector2 position)
+        {
+            position = default;
+            if (Input.touchCount != 1)
+            {
+                m_Tracking = false;
+                return false;
+            }
+
+            var touch = Input.GetTouch(0);
+            if (touch.phase == TouchPhase.Began)
+            {
+                m_Tracking = !IsTouchOverUI(touch) && IsScreenPositionInBounds(touch.position);
+                m_FingerId = touch.fingerId;
+                m_Start = touch.position;
+                return false;
+            }
+
+            float tolerance = Mathf.Max(8f, Screen.height * 0.015f);
+            if (touch.fingerId != m_FingerId || touch.phase == TouchPhase.Canceled
+                || (touch.position - m_Start).sqrMagnitude >= tolerance * tolerance)
+                m_Tracking = false;
+            if (!m_Tracking || touch.phase != TouchPhase.Ended) return false;
+            m_Tracking = false;
+            position = touch.position;
+            return IsScreenPositionInBounds(position) && !IsTouchOverUI(touch);
+        }
+    }
     public static Vector2 InputPosition => Input.touchCount > 0 ? Input.GetTouch(0).position : (Vector2)Input.mousePosition;
     public static bool isLeftClickOrTapDown => Input.GetMouseButtonDown(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began);
     public static bool isLeftClickOrTapUp => Input.GetMouseButtonUp(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Ended);

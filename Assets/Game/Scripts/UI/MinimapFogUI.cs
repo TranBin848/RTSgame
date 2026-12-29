@@ -101,13 +101,14 @@ public class MinimapFogUI : MonoBehaviour, IPointerDownHandler, IDragHandler
         }
 
         BoundsInt bounds = m_FogOfWarManager.Bounds;
-        for (int x = 0; x < bounds.size.x; x++)
+        var pixels = m_MinimapTexture.GetRawTextureData<Color32>();
+        int index = 0;
+        for (int y = 0; y < bounds.size.y; y++)
         {
-            for (int y = 0; y < bounds.size.y; y++)
+            for (int x = 0; x < bounds.size.x; x++)
             {
                 Vector3Int cellPosition = new Vector3Int(bounds.xMin + x, bounds.yMin + y, 0);
-                Color pixelColor = ResolveCellColor(cellPosition);
-                m_MinimapTexture.SetPixel(x, y, pixelColor);
+                pixels[index++] = ResolveCellColor(cellPosition);
             }
         }
 

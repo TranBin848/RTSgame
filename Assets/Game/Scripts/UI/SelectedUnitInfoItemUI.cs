@@ -9,6 +9,8 @@ public class SelectedUnitInfoItemUI : MonoBehaviour
     [SerializeField] private TextMeshProUGUI m_AttackText;
     private Vector3 m_HealthFillOriginalScale = Vector3.one;
     private bool m_HasCachedHealthFillScale;
+    private Unit m_Unit;
+    private int? m_LastAttack;
 
     void Awake()
     {
@@ -21,20 +23,23 @@ public class SelectedUnitInfoItemUI : MonoBehaviour
 
     public void Bind(Unit unit)
     {
-        if (unit == null)
-        {
-            return;
-        }
-
+        m_Unit = unit;
+        if (unit == null) return;
         if (m_IconImage != null)
         {
             m_IconImage.sprite = unit.UnitIcon;
             m_IconImage.enabled = m_IconImage.sprite != null;
         }
+        Refresh();
+    }
+
+    public void Refresh()
+    {
+        if (m_Unit == null) return;
 
         if (m_HealthFillImage != null)
         {
-            float normalizedHealth = unit.MaxHealth <= 0 ? 0f : Mathf.Clamp01((float)unit.CurrentHealth / unit.MaxHealth);
+            float normalizedHealth = m_Unit.MaxHealth <= 0 ? 0f : Mathf.Clamp01((float)m_Unit.CurrentHealth / m_Unit.MaxHealth);
             if (m_HealthFillImage.type == Image.Type.Filled)
             {
                 m_HealthFillImage.fillAmount = normalizedHealth;
@@ -43,13 +48,15 @@ public class SelectedUnitInfoItemUI : MonoBehaviour
             {
                 Vector3 scale = m_HealthFillOriginalScale;
                 scale.x *= normalizedHealth;
-                m_HealthFillImage.rectTransform.localScale = scale;
+                if (m_HealthFillImage.rectTransform.localScale != scale)
+                    m_HealthFillImage.rectTransform.localScale = scale;
             }
         }
 
-        if (m_AttackText != null)
+        if (m_AttackText != null && m_LastAttack != m_Unit.AttackDamage)
         {
-            m_AttackText.text = unit.AttackDamage.ToString();
+            m_LastAttack = m_Unit.AttackDamage;
+            m_AttackText.SetText("{0}", m_LastAttack.Value);
         }
     }
 }
