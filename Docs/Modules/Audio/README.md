@@ -1,5 +1,7 @@
 # Âm thanh Crown Wake
 
+**29/12/2026.** Cue quái, đạn nâng cấp và phép chạm đã chuyển sang sự kiện mô phỏng. Tiếng dao, xương vỡ và cầu tối dùng clip ElevenLabs riêng. [Đối chiếu và kết quả kiểm tra](../DOTS/SwarmCrowdAndAudio.md).
+
 [Danh sách yêu cầu](../AudioChecklist.md) · [Bản thu và prompt](ElevenLabs.csv) · [Flow ElevenLabs](https://elevenlabs.io/app/flows/TW2bb1kBn0F6vHv6mBTX)
 
 ## Tiếng thủ lĩnh trong cảnh ra mắt Four Rivals

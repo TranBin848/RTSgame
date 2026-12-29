@@ -132,6 +132,15 @@ namespace RTS.DOTS
         public byte Arc, Consumed, Spinning;
     }
 
+    public enum SwarmCueKind : byte { Attack, Death, Projectile, SpellImpact }
+    public struct SwarmCue
+    {
+        public SwarmCueKind Kind;
+        public float2 Position;
+        public int VisualId;
+        public ShotEffect Effects;
+    }
+
     public struct TargetSnapshot
     {
         public Entity Entity;

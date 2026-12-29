@@ -117,6 +117,8 @@ Lưới, bảng mục tiêu, hàng đợi sự kiện, flow field và render lis
 
 ## 5. Spatial hash và tránh chồng lấn
 
+**29/12/2026.** Nhánh di chuyển của SwarmAgentJob đã bổ sung bước chiếu khoảng trống và tách cụm đông. Phần mô tả bên dưới ghi nền tảng spatial hash và steering trước bước chiếu. [Thuật toán và kiểm chứng](SwarmCrowdAndAudio.md).
+
 Không gian XY được chia thành ô 1.5 world units. Khóa ô là `int2`, tránh nhầm các ô khác nhau do tự ghép khóa hash thiếu kiểm tra. Mỗi body được đưa vào các ô giao với vùng bao phủ vị trí cũ/mới và bán kính broadphase.
 
 AI đọc hàng xóm từ các ô gần vị trí. Lực separation đẩy quân ra khi khoảng cách nhỏ hơn tổng bán kính cộng khoảng đệm. Lực này kết hợp với hướng di chuyển và được làm mượt thành vận tốc. Vị trí hàng xóm lấy từ snapshot; job không đọc một body đang bị job khác sửa.

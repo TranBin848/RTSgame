@@ -208,7 +208,6 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         }
     }
 
-    float nextCombatSound;
     void ShowResourceNotice(string message)
     {
         m_Toast.text = message;
@@ -233,40 +232,35 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
     {
         if (IsInitialized) InspectResource();
         RefreshPresentation(Time.deltaTime);
-        if (!IsInitialized || !m_Bridge.IsSceneBound || Time.timeScale <= 0 || Time.time < nextCombatSound) return;
-        nextCombatSound = Time.time + .1f;
-        var data = m_Bridge.Simulation.RenderData;
-        for (int i = 0; i < data.Length; i++)
+    }
+
+    void PlaySwarmCue(SwarmCue cue)
+    {
+        var point = new Vector3(cue.Position.x, cue.Position.y);
+        if (!Visible(point)) return;
+        string clip = cue.Kind switch
         {
-            var item = data[i];
-            if (item.Age > .15f) continue;
-            var point = new Vector3(item.Position.x, item.Position.y);
-            if (item.Projectile != 0)
+            SwarmCueKind.Death => cue.VisualId == SkullAttackTiming.VisualId ? "BoneFall" : "Death",
+            SwarmCueKind.SpellImpact => cue.VisualId == EnemyCombatVisuals.ShamanImpact ? "DarkImpact" : "Burst",
+            SwarmCueKind.Projectile => cue.Effects switch
             {
-                string cue = item.Effects switch
-                {
-                    var flags when (flags & ShotEffect.Lightning) != 0 => "Zap",
-                    var flags when (flags & ShotEffect.Frost) != 0 => "Ice",
-                    var flags when (flags & ShotEffect.Blast) != 0 => "Fire",
-                    var flags when (flags & (ShotEffect.Gravity | ShotEffect.Collapse)) != 0 => "Burst",
-                    var flags when (flags & (ShotEffect.Wave | ShotEffect.Rain)) != 0 => "Wind",
-                    _ => item.VisualId == MonkSpellVisuals.Bolt ? "Burst" : null
-                };
-                if (cue != null && Visible(point)) CrownAudio.World(cue, point, .15f, .32f);
-            }
-            else if (item.Faction == 1 && item.State is SwarmState.Attacking or SwarmState.Dead && Visible(point))
+                var flags when (flags & ShotEffect.Lightning) != 0 => "Zap",
+                var flags when (flags & ShotEffect.Frost) != 0 => "Ice",
+                _ => "Wind"
+            },
+            _ => cue.VisualId switch
             {
-                string cue = item.VisualId switch
-                {
-                    EnemyCombatVisuals.Gnoll => "Gnoll",
-                    EnemyCombatVisuals.Lancer => "Sentinel",
-                    EnemyCombatVisuals.Shaman => "Shaman",
-                    EnemyCombatVisuals.Minotaur => "Minotaur",
-                    _ => "Skull"
-                };
-                CrownAudio.World(cue, point, .18f, cue == "Minotaur" ? 5 : .65f);
+                EnemyCombatVisuals.Gnoll => "Gnoll",
+                EnemyCombatVisuals.Lancer => "Sentinel",
+                EnemyCombatVisuals.Shaman => "Shaman",
+                EnemyCombatVisuals.Minotaur => "Minotaur",
+                EnemyCombatVisuals.Bear => "Gnoll",
+                EnemyCombatVisuals.Troll => "Rubble",
+                EnemyCombatVisuals.Turtle => "Sentinel",
+                _ => "Skull"
             }
-        }
+        };
+        CrownAudio.World(clip, point, .23f, .18f);
     }
 
     public void RefreshPresentation(float deltaTime)
@@ -275,6 +269,7 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         m_Material.SetTexture("_FeedbackFog", m_Native.FogTexture != null ? m_Native.FogTexture : Texture2D.whiteTexture);
         m_Material.SetVector("_FeedbackFogBounds", m_Native.FogBounds);
         m_Material.SetFloat("_FeedbackFogEnabled", m_Native.FogEnabled ? 1 : 0);
+        while (m_Bridge.Simulation.TryTakeCue(out var cue)) PlaySwarmCue(cue);
         while (m_Bridge.Simulation.TryTakePresentationImpact(out var impact))
         {
             ImpactCount++;

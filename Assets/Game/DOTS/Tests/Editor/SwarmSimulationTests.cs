@@ -29,6 +29,62 @@ namespace RTS.DOTS.Tests
         { var settings = EnemySpawnSettings.Default; settings.Speed = speed; return m_Simulation.SpawnEnemy(point, settings); }
 
         [Test]
+        public void CoincidentEnemiesWithSameSeedSeparateAndKeepMoving()
+        {
+            m_Simulation.SetGoal(new float2(20, .5f));
+            var start = new float2(.5f);
+            var first = Enemy(start, 2);
+            var second = Enemy(start, 2);
+            var em = m_World.EntityManager;
+            var agent = em.GetComponentData<SwarmAgent>(second);
+            agent.RandomSeed = em.GetComponentData<SwarmAgent>(first).RandomSeed;
+            em.SetComponentData(second, agent);
+            Tick(120);
+            Assert.That(m_Simulation.TryGetBody(first, out var a), Is.True);
+            Assert.That(m_Simulation.TryGetBody(second, out var b), Is.True);
+            Assert.That(math.distance(a.Position, b.Position), Is.GreaterThanOrEqualTo(.67f));
+            Assert.That(math.min(a.Position.x, b.Position.x), Is.GreaterThan(start.x + 2));
+        }
+
+        [Test]
+        public void PackedEnemiesMoveThroughACorridorWithoutStacking()
+        {
+            var map = new byte[64 * 64];
+            for (int x = 0; x < 64; x++) map[32 * 64 + x] = 1;
+            m_Simulation.ConfigureGrid(new float2(-32), new int2(64), 1, map);
+            m_Simulation.SetGoal(new float2(16, .5f));
+            var agents = new Entity[6];
+            for (int i = 0; i < agents.Length; i++) agents[i] = Enemy(new float2(-2 - i * .25f, .5f), 2);
+            Tick(180);
+            var positions = new float2[agents.Length];
+            for (int i = 0; i < agents.Length; i++)
+            {
+                Assert.That(m_Simulation.TryGetBody(agents[i], out var body), Is.True);
+                positions[i] = body.Position;
+                Assert.That(body.Position.x, Is.GreaterThan(-1));
+                Assert.That(body.Position.y, Is.InRange(.174f, .826f));
+                for (int j = 0; j < i; j++)
+                    Assert.That(math.distance(positions[i], positions[j]), Is.GreaterThanOrEqualTo(.65f));
+            }
+        }
+
+        [Test]
+        public void SkullDeathQueuesOneCueOnTheFirstDeathFrame()
+        {
+            m_Simulation.CapturePresentationImpacts = true;
+            var enemy = Enemy(0);
+            m_Simulation.QueueDamage(enemy, 200);
+            Tick();
+            Assert.That(m_Simulation.TryTakeCue(out _), Is.False);
+            Tick();
+            Assert.That(m_Simulation.TryTakeCue(out var cue), Is.True);
+            Assert.That(cue.Kind, Is.EqualTo(SwarmCueKind.Death));
+            Assert.That(cue.VisualId, Is.EqualTo(SkullAttackTiming.VisualId));
+            Tick(6);
+            Assert.That(m_Simulation.TryTakeCue(out _), Is.False);
+        }
+
+        [Test]
         public void GuardPatrolsReservedPostAndStopsBetweenTrips()
         {
             var home = new float2(.5f);
@@ -150,6 +206,7 @@ namespace RTS.DOTS.Tests
             var enemy = m_Simulation.SpawnEnemy(0, settings);
             var visual = UnityEngine.Resources.Load<SwarmVisualLibrary>("DOTS/SwarmVisualLibrary").Visuals[0];
             Assert.That(visual.FramesPerSecond, Is.EqualTo(SkullAttackTiming.FramesPerSecond));
+            m_Simulation.CapturePresentationImpacts = true;
             int contacts = 0; float previousHealth = 100;
             for (int i = 0; i < (int)(2.2f / dt); i++)
             {
@@ -158,8 +215,12 @@ namespace RTS.DOTS.Tests
                 var render = m_Simulation.RenderData[0];
                 m_Simulation.TryGetBody(target, out var body);
                 var sprite = visual.Frame(render.State, render.Age, 0);
+                Assert.That(m_Simulation.TryTakeCue(out var cue), Is.EqualTo(body.Health < previousHealth));
                 if (body.Health < previousHealth)
                 {
+                    Assert.That(cue.Kind, Is.EqualTo(SwarmCueKind.Attack));
+                    Assert.That(cue.VisualId, Is.EqualTo(SkullAttackTiming.VisualId));
+                    Assert.That(m_Simulation.TryTakeCue(out _), Is.False);
                     contacts++;
                     Assert.That(previousHealth - body.Health, Is.EqualTo(10));
                     Assert.That(sprite.name, Is.EqualTo("Skull_Attack_3"), "HP must change on the fourth rendered frame.");
@@ -541,6 +602,8 @@ namespace RTS.DOTS.Tests
         [Test]
         public void ShamanBoltExplodesOnceAgainstNearbyPlayerUnits()
         {
+            m_Simulation.CapturePresentationImpacts = true;
+            m_Simulation.EnemiesHoldPosition = true;
             var primary = m_Simulation.CreateActorBody(1, new float2(4, 0), .2f, 100, 0);
             var secondary = m_Simulation.CreateActorBody(2, new float2(4, 1.45f), .2f, 100, 0);
             var outside = m_Simulation.CreateActorBody(3, new float2(4, 2), .2f, 100, 0);
@@ -563,6 +626,12 @@ namespace RTS.DOTS.Tests
             foreach (var item in m_Simulation.RenderData)
                 if (item.VisualId == EnemyCombatVisuals.ShamanImpact) explosions++;
             Assert.That(explosions, Is.EqualTo(1));
+            Assert.That(m_Simulation.TryTakeCue(out var impact), Is.True);
+            Assert.That(impact.Kind, Is.EqualTo(SwarmCueKind.SpellImpact));
+            Assert.That(impact.VisualId, Is.EqualTo(EnemyCombatVisuals.ShamanImpact));
+            Assert.That(m_Simulation.TryTakeCue(out _), Is.False);
+            Tick(4);
+            Assert.That(m_Simulation.TryTakeCue(out _), Is.False);
         }
 
         [Test]

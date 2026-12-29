@@ -39,6 +39,8 @@ namespace RTS.DOTS
         [ReadOnly] public NativeArray<float2> Flow;
         public NativeQueue<DamageEvent>.ParallelWriter Damage;
         public NativeQueue<ProjectileRequest>.ParallelWriter Shots;
+        public NativeQueue<SwarmCue>.ParallelWriter Cues;
+        public bool CaptureCues;
         public Entity PrimaryTarget;
         public float DeltaTime, CellSize;
         public float2 Origin, Goal;
@@ -69,6 +71,7 @@ namespace RTS.DOTS
             agent.HitTimeRemaining = math.max(0, agent.HitTimeRemaining - DeltaTime);
             if (body.Health <= 0)
             {
+                if (agent.State != SwarmState.Dead) Cue(SwarmCueKind.Death, body.Position, agent.VisualId);
                 agent.StateTimer = agent.State == SwarmState.Dead ? agent.StateTimer + DeltaTime : 0;
                 agent.State = SwarmState.Dead;
                 body.Targetable = 0;
@@ -219,6 +222,8 @@ namespace RTS.DOTS
                 if (agent.Windup <= 0)
                 {
                     agent.Windup = -1;
+                    if (minotaurSweep || lancerSweep || rivalLeader || hasTarget && distance <= agent.AttackRange + .25f)
+                        Cue(SwarmCueKind.Attack, body.Position, agent.VisualId);
                     if (minotaurSweep)
                         SweepMelee(entity, body.Position + new float2(.8f * agent.FacingX, .15f),
                             new float2(1.5f, 1.2f), agent.Damage, EnemyCombatVisuals.MinotaurKnockbackDistance);
@@ -289,6 +294,11 @@ namespace RTS.DOTS
                 }
             }
             Move(entity, ref body, ref agent, destination, false);
+        }
+
+        void Cue(SwarmCueKind kind, float2 position, int visualId)
+        {
+            if (CaptureCues) Cues.Enqueue(new SwarmCue { Kind = kind, Position = position, VisualId = visualId });
         }
 
         // A building's broad-phase radius includes its corners. Test the actual box at windup and impact.
@@ -409,6 +419,7 @@ namespace RTS.DOTS
                 if (!direct) direction = SwarmMath.FlowDirection(body.Position, flow, Origin, CellSize);
             }
             float2 separation = 0;
+            var contacts = new FixedList512Bytes<float3>();
             int2 center = SwarmMath.SpatialCell(body.Position);
             int count = 0;
             for (int y = -1; y <= 1; y++)
@@ -422,22 +433,31 @@ namespace RTS.DOTS
                     if (n.Entity == entity || n.Body.Faction != body.Faction || !math.all(SwarmMath.SpatialCell(n.Body.Position) == c)) continue;
                     count++;
                     float2 delta = body.Position - n.Body.Position;
-                    float length = math.length(delta), preferred = body.Radius + n.Body.Radius + 0.12f;
-                    if (length < preferred)
+                    float length = math.length(delta);
+                    float clearance = math.max(.32f, body.Radius) + math.max(.32f, n.Body.Radius) + .04f;
+                    float gap = length - clearance;
+                    if (gap >= .28f + 2 * agent.Speed * DeltaTime) continue;
+
+                    // At a coincident spawn, use opposite normals for the two entities.
+                    uint pair = math.hash(new int2(math.min(entity.Index, n.Entity.Index), math.max(entity.Index, n.Entity.Index)));
+                    float angle = (pair & 255) * (2 * math.PI / 256);
+                    float2 away = length > .001f ? delta / length
+                        : new float2(math.cos(angle), math.sin(angle)) * (entity.Index < n.Entity.Index ? 1 : -1);
+                    if (contacts.Length < contacts.Capacity) contacts.Add(new float3(away, gap));
+                    if (gap >= .28f) continue;
+
+                    float weight = math.saturate((.28f - gap) / .28f);
+                    separation += away * weight;
+                    if (math.dot(direction, away) < -.7f)
                     {
-                        float2 away = length > 0.001f ? delta / length : math.normalizesafe(new float2((agent.RandomSeed % 11) - 5, (agent.RandomSeed % 7) - 3), new float2(1, 0));
-                        separation += away * (preferred - length) / math.max(preferred, 0.1f);
+                        float2 side = new float2(-direction.y, direction.x);
+                        separation += side * (math.dot(side, away) < -.08f ? -weight : weight);
                     }
                 } while (Grid.TryGetNextValue(out n, ref it));
             }
             float distance = math.distance(body.Position, destination);
-            if (distance <= .08f)
-            {
-                agent.Velocity = 0;
-                agent.TurnTime = 0;
-                return;
-            }
-            float2 desired = SwarmMath.CrowdSteering(direction, separation * 2.5f, distance) * agent.Speed;
+            float2 desired = distance <= .08f ? float2.zero :
+                SwarmMath.CrowdSteering(direction, separation, math.max(distance, .45f)) * agent.Speed;
             if (Campaign && RivalCombatBalance.IsOpeningRaid(agent))
                 desired *= agent.OutpostId switch
                 {
@@ -449,7 +469,8 @@ namespace RTS.DOTS
             if (agent.Chill > 0) desired *= agent.VisualId == EnemyCombatVisuals.Minotaur ? .9f : .75f;
             if (agent.PullTime > 0 && agent.VisualId != EnemyCombatVisuals.Minotaur) desired *= .2f;
             agent.Velocity = math.lerp(agent.Velocity, desired, math.saturate(DeltaTime * 12));
-            float2 next = SwarmMath.MoveOnGrid(body.Position, agent.Velocity * DeltaTime, body.Radius, Origin, CellSize, Size, Walkable);
+            float2 step = LimitCrowdStep(agent.Velocity * DeltaTime, ref contacts, math.min(agent.Speed, 1.8f) * DeltaTime);
+            float2 next = SwarmMath.MoveOnGrid(body.Position, step, body.Radius, Origin, CellSize, Size, Walkable);
             if (posted)
             {
                 float gap = math.min(0, CampLayout.Clearance(body.Position - agent.Home));
@@ -463,10 +484,79 @@ namespace RTS.DOTS
                     agent.CampRepath = math.min(.2f, agent.CampRepath);
                 }
             }
-            agent.WalkSpeed = math.distance(next, body.Position) / math.max(DeltaTime, .001f);
-            float horizontal = agent.WalkSpeed >= SwarmMath.WalkAnimationMinSpeed && distance > .18f ? direction.x : 0;
+            float2 traveled = next - body.Position;
+            // Sliding along a wall or the camp boundary can change the projected step.
+            if (math.distancesq(traveled, step) > 1e-8f)
+            {
+                for (int i = 0; i < contacts.Length; i++)
+                    if (math.dot(traveled, contacts[i].xy) < -.5f * math.max(0, contacts[i].z) - .001f)
+                    { traveled = 0; break; }
+            }
+            agent.WalkSpeed = math.length(traveled) / math.max(DeltaTime, .001f);
+            float horizontal = agent.WalkSpeed >= SwarmMath.WalkAnimationMinSpeed ? math.normalizesafe(traveled).x : 0;
             agent.FacingX = SwarmMath.MovementFacing(agent.FacingX, horizontal, DeltaTime, ref agent.TurnTime);
-            body.Position = next;
+            body.Position += traveled;
+        }
+
+        static float2 LimitCrowdStep(float2 step, ref FixedList512Bytes<float3> contacts, float recovery)
+        {
+            // Each agent may close half the free gap. Overlapping agents can step apart without teleporting.
+            float2 requested = step;
+            float budget = math.max(math.length(step), recovery);
+            for (int i = 0; i < contacts.Length; i++)
+            {
+                float3 contact = contacts[i];
+                float minimum = math.min(-.5f * contact.z, recovery);
+                float normalStep = math.dot(step, contact.xy);
+                if (normalStep < minimum) step += contact.xy * (minimum - normalStep);
+            }
+            step *= math.min(1, budget / math.max(.0001f, math.length(step)));
+            for (int i = 0; i < contacts.Length; i++)
+                if (math.dot(step, contacts[i].xy) < -.5f * math.max(0, contacts[i].z) - .001f)
+                    return UnpackCrowd(requested, step, budget, ref contacts);
+            return step;
+        }
+
+        static float2 UnpackCrowd(float2 requested, float2 projected, float budget, ref FixedList512Bytes<float3> contacts)
+        {
+            // In a dense pack the pairwise constraints can conflict. Permit a step only
+            // when it reduces total penetration and does not create contact with a new neighbor.
+            float2 outward = 0;
+            float bestCost = 0;
+            for (int i = 0; i < contacts.Length; i++)
+            {
+                float penetration = math.max(0, -contacts[i].z);
+                outward += contacts[i].xy * penetration;
+                bestCost += penetration * penetration;
+            }
+            float2 forward = math.normalizesafe(requested, new float2(1, 0));
+            float2 side = new float2(-forward.y, forward.x);
+            float2 best = 0;
+            for (int i = 0; i < 5; i++)
+            {
+                float2 candidate = i switch
+                {
+                    0 => requested,
+                    1 => projected,
+                    2 => math.normalizesafe(outward) * budget,
+                    3 => side * budget,
+                    _ => -side * budget
+                };
+                float cost = 0;
+                for (int j = 0; j < contacts.Length; j++)
+                {
+                    float3 contact = contacts[j];
+                    float normalStep = math.dot(candidate, contact.xy);
+                    if (contact.z >= 0 && normalStep < -.5f * contact.z - .001f)
+                    { cost = float.MaxValue; break; }
+                    float penetration = math.max(0, -contact.z - normalStep);
+                    cost += penetration * penetration;
+                }
+                if (cost >= bestCost - 1e-6f) continue;
+                best = candidate;
+                bestCost = cost;
+            }
+            return best;
         }
     }
 

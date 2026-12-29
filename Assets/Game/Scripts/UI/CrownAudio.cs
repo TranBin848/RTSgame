@@ -261,7 +261,7 @@ public sealed class CrownAudio : MonoBehaviour
         {
             ResourceType.Wood => "Chop",
             ResourceType.Gold => "Mine",
-            _ => "Sack"
+            _ => "Knife"
         };
         ActionImpact(clip, position, type == ResourceType.Meat ? .34f : .32f);
     }

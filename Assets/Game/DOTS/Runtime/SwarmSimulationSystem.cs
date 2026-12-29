@@ -85,7 +85,19 @@ namespace RTS.DOTS
         readonly Queue<PresentationImpact> m_PresentationImpacts = new(256);
         public bool CapturePresentationImpacts { get; set; }
         public bool TryTakePresentationImpact(out PresentationImpact impact) => m_PresentationImpacts.TryDequeue(out impact);
-        public void ClearPresentationImpacts() => m_PresentationImpacts.Clear();
+        NativeQueue<SwarmCue> m_JobCues;
+        readonly Queue<SwarmCue> m_PresentationCues = new(256);
+        public bool TryTakeCue(out SwarmCue cue) => m_PresentationCues.TryDequeue(out cue);
+        public void ClearPresentationImpacts()
+        {
+            m_PresentationImpacts.Clear();
+            m_PresentationCues.Clear();
+        }
+
+        void RecordCue(SwarmCue cue)
+        {
+            if (CapturePresentationImpacts && m_PresentationCues.Count < 256) m_PresentationCues.Enqueue(cue);
+        }
         bool MatchOver => World.GetExistingSystemManaged<GameplaySimulationSystem>()?.IsMatchOver == true;
         public double LastTickMilliseconds { get; private set; }
         public int AgentCount => m_Agents.CalculateEntityCount();
@@ -114,6 +126,7 @@ namespace RTS.DOTS
             m_DamageSources = new NativeParallelHashMap<Entity, Entity>(16384, Allocator.Persistent);
             m_HitDirections = new NativeParallelHashMap<Entity, float3>(16384, Allocator.Persistent);
             m_Damage = new NativeQueue<DamageEvent>(Allocator.Persistent);
+            m_JobCues = new NativeQueue<SwarmCue>(Allocator.Persistent);
             m_Shots = new NativeQueue<ProjectileRequest>(Allocator.Persistent);
             m_ExternalDamage = new NativeQueue<ExternalDamage>(Allocator.Persistent);
             m_MonkImpactPositions = new NativeQueue<float4>(Allocator.Persistent);
@@ -279,6 +292,10 @@ namespace RTS.DOTS
                 PreviousHit = request.PreviousHit, EarlierHit = request.EarlierHit, FirstHit = request.FirstHit,
                 MonkImpactRadius = request.MonkImpactRadius
             });
+            const ShotEffect audible = ShotEffect.Lightning | ShotEffect.Frost | ShotEffect.Gravity | ShotEffect.Wave | ShotEffect.Rain;
+            if ((request.Effects & audible) != 0)
+                RecordCue(new SwarmCue { Kind = SwarmCueKind.Projectile, Position = request.Position,
+                    VisualId = request.VisualId, Effects = request.Effects });
             return entity;
         }
 
@@ -315,7 +332,8 @@ namespace RTS.DOTS
             Dependency.Complete();
             EntityManager.DestroyEntity(m_Agents); EntityManager.DestroyEntity(m_Projectiles);
             m_RenderData.Clear(); m_Grid.Clear(); m_Targets.Clear(); m_Damage.Clear(); m_Shots.Clear(); m_ExternalDamage.Clear();
-            m_PresentationImpacts.Clear();
+            ClearPresentationImpacts();
+            m_JobCues.Clear();
             ClearMonkImpacts();
             TotalSpawned = 0; TotalHits = 0;
             TickCount = 0; Generation++;
@@ -359,6 +377,7 @@ namespace RTS.DOTS
                 Grid = m_Grid, Targets = m_Targets, Walkable = m_Walkable, Flow = m_Flow,
                 Workers = GetComponentLookup<GameplayWorker>(true),
                 Damage = m_Damage.AsParallelWriter(), Shots = m_Shots.AsParallelWriter(),
+                Cues = m_JobCues.AsParallelWriter(), CaptureCues = CapturePresentationImpacts,
                 Origin = m_Origin, Size = m_Size, CellSize = m_CellSize, Goal = m_Goal,
                 PrimaryTarget = m_PrimaryTarget, DeltaTime = math.min(SystemAPI.Time.DeltaTime, 0.05f),
                 EnemiesHoldPosition = EnemiesHoldPosition,
@@ -366,6 +385,7 @@ namespace RTS.DOTS
                 PassiveOutpostMask = PassiveOutpostMask
             }.ScheduleParallel(JobHandle.CombineDependencies(spatial, flowHandle));
             agents.Complete(); // Snapshot boundary: queries below must see this tick's agent motion.
+            while (m_JobCues.TryDequeue(out var cue)) RecordCue(cue);
             m_Grid.Clear(); m_Targets.Clear();
             spatial = spatialJob.ScheduleParallel(default(JobHandle));
             float deltaTime = math.min(SystemAPI.Time.DeltaTime, 0.05f);
@@ -412,6 +432,7 @@ namespace RTS.DOTS
             while (m_MonkImpactPositions.TryDequeue(out var impact))
             {
                 if (m_MonkImpacts.Count == MonkImpactLimit) continue;
+                RecordCue(new SwarmCue { Kind = SwarmCueKind.SpellImpact, Position = impact.xy, VisualId = (int)impact.w });
                 m_MonkImpacts.Add(new SwarmRenderData
                 {
                     Position = impact.xy, VisualId = (int)impact.w, VisualScale = impact.z * 2,
@@ -603,7 +624,7 @@ namespace RTS.DOTS
         protected override void OnDestroy()
         {
             Dependency.Complete(); DisposeGrid();
-            m_Grid.Dispose(); m_Targets.Dispose(); m_Damage.Dispose(); m_Shots.Dispose();
+            m_Grid.Dispose(); m_Targets.Dispose(); m_Damage.Dispose(); m_Shots.Dispose(); m_JobCues.Dispose();
             m_ExternalDamage.Dispose(); m_MonkImpactPositions.Dispose(); m_DamageTotals.Dispose(); m_RenderData.Dispose();
             m_DamageSources.Dispose();
             m_HitDirections.Dispose();

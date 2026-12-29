@@ -1,3 +1,5 @@
+[Giãn cách quái và đồng bộ SFX](Modules/DOTS/SwarmCrowdAndAudio.md) — khoảng cách khi di chuyển, cue đánh/chạm và ba hiệu ứng ElevenLabs.
+
 [Sửa phản hồi từ playtest Web](Modules/GameExperience/PlaytestFixes.md) — HUD, dân rảnh, trú đêm, SFX và gốc cây.
 
 [Phát hành Unity Web trên itch.io](Modules/GameExperience/ItchWeb.md) — build HTML5, điều khiển cảm ứng, HUD, checkpoint và kiểm tra FPS.
