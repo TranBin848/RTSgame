@@ -43,6 +43,7 @@ namespace RTS.DOTS
         public float2 Origin, Goal;
         public int2 Size;
         public bool EnemiesHoldPosition;
+        public bool Campaign;
         public int PassiveOutpostMask;
 
         void Execute(Entity entity, ref CombatBody body, ref SwarmAgent agent)
@@ -146,7 +147,17 @@ namespace RTS.DOTS
             bool hasTarget = Targets.TryGetValue(agent.Target, out var target) && target.Body.Faction != body.Faction && !passive;
             if (local && hasTarget && math.distancesq(target.Body.Position, agent.Home) > 64)
             { hasTarget = false; agent.Target = Entity.Null; agent.Windup = -1; }
-            if (agent.ThinkTimer <= 0 && !passive)
+            // The Ashen vanguard is on a siege mission. Nearby troops can intercept it without luring it off course.
+            if (Campaign && !passive && agent.Order == OutpostOrder.Raid
+                && agent.OutpostId == ConquestResearchProgress.StrongholdId
+                && Targets.TryGetValue(PrimaryTarget, out var hall))
+            {
+                if (agent.Target != PrimaryTarget) agent.Windup = -1;
+                agent.Target = PrimaryTarget;
+                target = hall;
+                hasTarget = true;
+            }
+            else if (agent.ThinkTimer <= 0 && !passive)
             {
                 agent.ThinkTimer = 0.25f + (agent.RandomSeed % 7) * 0.013f;
                 float best = agent.DetectionRange * agent.DetectionRange;

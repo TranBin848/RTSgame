@@ -361,6 +361,7 @@ namespace RTS.DOTS
                 Origin = m_Origin, Size = m_Size, CellSize = m_CellSize, Goal = m_Goal,
                 PrimaryTarget = m_PrimaryTarget, DeltaTime = math.min(SystemAPI.Time.DeltaTime, 0.05f),
                 EnemiesHoldPosition = EnemiesHoldPosition,
+                Campaign = World.GetExistingSystemManaged<GameplaySimulationSystem>()?.UsesCampaignPricing == true,
                 PassiveOutpostMask = PassiveOutpostMask
             }.ScheduleParallel(JobHandle.CombineDependencies(spatial, flowHandle));
             agents.Complete(); // Snapshot boundary: queries below must see this tick's agent motion.
