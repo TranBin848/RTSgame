@@ -425,6 +425,7 @@ namespace RTS.DOTS
             var gameplay = World.GetExistingSystemManaged<GameplaySimulationSystem>();
             var research = gameplay?.ConquestResearch ?? default;
             int rank = research.Rank;
+            int militaryProtection = research.ProtectionPercent;
             m_DamageTotals.Clear();
             m_DamageSources.Clear();
             m_HitDirections.Clear();
@@ -442,7 +443,12 @@ namespace RTS.DOTS
                     if (enemy.OutpostId is > 0 and <= 4 && hit.Amount > 0 && body.Targetable != 0 && body.Health > 0)
                         ProvokedOutpostMask |= PassiveOutpostMask & (1 << (enemy.OutpostId - 1));
                     if (enemy.OutpostId > 0 && hit.Amount > 0 && rank > 0)
-                        hit.Amount = (int)math.round(hit.Amount * (1 + rank * ConquestResearchProgress.DamagePercentPerRank * .01f));
+                    {
+                        int perRank = research.Campaign && RivalCombatBalance.HasGarrisonCombatBonus(enemy)
+                            ? RivalCombatBalance.GarrisonSiegeDamagePercentPerRank
+                            : ConquestResearchProgress.DamagePercentPerRank;
+                        hit.Amount = RivalCombatBalance.AdjustDamage(hit.Amount, rank * perRank);
+                    }
                     if (research.Campaign && enemy.OutpostId is > 0 and <= 4 && hit.Amount > 0)
                     {
                         if (enemy.Order is not (OutpostOrder.Core or OutpostOrder.Supply)
@@ -468,13 +474,17 @@ namespace RTS.DOTS
                 if (body.Faction == 0 && enemySource && hit.Amount > 0 && EntityManager.HasComponent<GameplayActor>(hit.Target))
                 {
                     var kind = EntityManager.GetComponentData<GameplayActor>(hit.Target).Kind;
-                    if (rank > 0 && kind is GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Monk)
-                        hit.Amount = math.max(1, (int)math.round(hit.Amount * (1 - rank * ConquestResearchProgress.ProtectionPercentPerRank * .01f)));
-                    if (research.Campaign && kind == GameplayKind.TownHall && EntityManager.HasComponent<SwarmAgent>(hit.Source))
+                    bool military = kind is GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Monk;
+                    if (research.Campaign && (military || kind == GameplayKind.TownHall)
+                        && EntityManager.HasComponent<SwarmAgent>(hit.Source))
                     {
-                        int siegeBonus = RivalCombatBalance.TownHallBonusPercent(EntityManager.GetComponentData<SwarmAgent>(hit.Source));
-                        if (siegeBonus > 0) hit.Amount = RivalCombatBalance.AdjustDamage(hit.Amount, siegeBonus);
+                        var attacker = EntityManager.GetComponentData<SwarmAgent>(hit.Source);
+                        int bonus = military ? RivalCombatBalance.GarrisonCombatBonusPercent(attacker)
+                            : RivalCombatBalance.TownHallBonusPercent(attacker);
+                        if (bonus > 0) hit.Amount = RivalCombatBalance.AdjustDamage(hit.Amount, bonus);
                     }
+                    if (military && militaryProtection > 0)
+                        hit.Amount = RivalCombatBalance.AdjustDamage(hit.Amount, -militaryProtection);
                 }
                 if (CapturePresentationImpacts && hit.Amount > 0 && body.Health > 0 && body.Targetable != 0 && m_PresentationImpacts.Count < 256)
                     m_PresentationImpacts.Enqueue(new PresentationImpact { Target = hit.Target, Position = body.Position, Faction = body.Faction, Amount = hit.Amount, ExternalId = body.ExternalId });

@@ -7,14 +7,25 @@ namespace RTS.DOTS.Tests
 {
     public class RivalCombatBalanceTests
     {
-        [TestCase(2, OutpostOrder.Raid, GameplayKind.TownHall, true, 32)]
-        [TestCase(3, OutpostOrder.Ambush, GameplayKind.TownHall, true, 56)]
-        [TestCase(4, OutpostOrder.Raid, GameplayKind.TownHall, true, 60)]
-        [TestCase(4, OutpostOrder.Guard, GameplayKind.TownHall, true, 20)]
-        [TestCase(4, OutpostOrder.Raid, GameplayKind.Building, true, 20)]
-        [TestCase(4, OutpostOrder.Raid, GameplayKind.TownHall, false, 20)]
-        public void OnlyActiveCampaignSiegesIncreaseTownHallDamage(
-            int outpost, OutpostOrder order, GameplayKind targetKind, bool campaign, int expected)
+        [TestCase(2, OutpostOrder.Raid, GameplayKind.TownHall, true, false, 32)]
+        [TestCase(3, OutpostOrder.Ambush, GameplayKind.TownHall, true, false, 56)]
+        [TestCase(4, OutpostOrder.Raid, GameplayKind.TownHall, true, false, 60)]
+        [TestCase(4, OutpostOrder.Guard, GameplayKind.TownHall, true, false, 20)]
+        [TestCase(4, OutpostOrder.Raid, GameplayKind.Building, true, false, 20)]
+        [TestCase(4, OutpostOrder.Raid, GameplayKind.TownHall, false, false, 20)]
+        [TestCase(1, OutpostOrder.Guard, GameplayKind.Soldier, true, true, 19)]
+        [TestCase(2, OutpostOrder.Guard, GameplayKind.Soldier, true, false, 25)]
+        [TestCase(3, OutpostOrder.Guard, GameplayKind.Archer, true, false, 28)]
+        [TestCase(4, OutpostOrder.Guard, GameplayKind.Monk, true, false, 30)]
+        [TestCase(4, OutpostOrder.Raid, GameplayKind.Soldier, true, true, 19)]
+        [TestCase(4, OutpostOrder.Guard, GameplayKind.Soldier, true, true, 28)]
+        [TestCase(4, OutpostOrder.Guard, GameplayKind.Archer, true, true, 28)]
+        [TestCase(4, OutpostOrder.Guard, GameplayKind.Monk, true, true, 28)]
+        [TestCase(4, OutpostOrder.Guard, GameplayKind.Worker, true, true, 20)]
+        [TestCase(4, OutpostOrder.Guard, GameplayKind.Soldier, false, true, 18)]
+        [TestCase(4, OutpostOrder.Raid, GameplayKind.TownHall, true, true, 60)]
+        public void ResolvesCampaignSiegePressureAndMilitaryProtection(
+            int outpost, OutpostOrder order, GameplayKind targetKind, bool campaign, bool siegeRank, int expected)
         {
             using var world = new World("Four Rivals siege pressure");
             var swarm = world.GetOrCreateSystemManaged<SwarmSimulationSystem>();
@@ -23,10 +34,7 @@ namespace RTS.DOTS.Tests
             System.Array.Fill(grid, (byte)1);
             swarm.ConfigureGrid(new float2(-32), new int2(64), 1, grid);
             swarm.ConfigureOutpostRoutes(new[] { new float2(16), new float2(16), new float2(16), new float2(16) });
-            gameplay.ConfigureResearchCatalog(new[] { new ResearchDefinition
-            {
-                Id = GameplaySimulationSystem.EconomyToolsId, Duration = 1, WoodMultiplier = 1
-            } }, conquest: true, campaignPricing: campaign);
+            ConfigureResearch(gameplay, campaign, siegeRank);
             var target = swarm.CreateProxy(0, new float2(-16), float2.zero, 100);
             world.EntityManager.AddComponentData(target, new GameplayActor { Kind = targetKind });
             var settings = EnemySpawnSettings.Default;
@@ -35,6 +43,7 @@ namespace RTS.DOTS.Tests
             var agent = world.EntityManager.GetComponentData<SwarmAgent>(source);
             agent.OutpostId = outpost;
             agent.Order = order;
+            agent.Home = new float2(16);
             world.EntityManager.SetComponentData(source, agent);
             swarm.QueueDamage(target, 20, source);
             world.SetTime(new TimeData(1.0 / 60, 1f / 60));
@@ -43,17 +52,21 @@ namespace RTS.DOTS.Tests
             Assert.That(100 - damaged.Health, Is.EqualTo(expected));
         }
 
-        [TestCase(GameplayKind.Soldier, true, EnemyCombatVisuals.Troll, 1, OutpostOrder.Guard, true, 26)]
-        [TestCase(GameplayKind.Soldier, false, EnemyCombatVisuals.Troll, 1, OutpostOrder.Guard, true, 20)]
-        [TestCase(GameplayKind.Soldier, false, EnemyCombatVisuals.Gnoll, 2, OutpostOrder.Guard, true, 26)]
-        [TestCase(GameplayKind.Archer, false, 14, 1, OutpostOrder.Guard, true, 26)]
-        [TestCase(GameplayKind.Monk, false, EnemyCombatVisuals.Turtle, 3, OutpostOrder.Guard, true, 26)]
-        [TestCase(GameplayKind.Tower, false, 14, 1, OutpostOrder.Guard, true, 20)]
-        [TestCase(GameplayKind.Monk, false, EnemyCombatVisuals.Shaman, 4, OutpostOrder.Supply, true, 20)]
-        [TestCase(GameplayKind.Archer, false, 14, 1, OutpostOrder.Guard, false, 20)]
-        [TestCase(GameplayKind.Monk, false, EnemyCombatVisuals.Shaman, 4, OutpostOrder.Raid, true, 12)]
+        [TestCase(GameplayKind.Soldier, true, EnemyCombatVisuals.Troll, 1, OutpostOrder.Guard, true, false, 26)]
+        [TestCase(GameplayKind.Soldier, false, EnemyCombatVisuals.Troll, 1, OutpostOrder.Guard, true, false, 20)]
+        [TestCase(GameplayKind.Soldier, false, EnemyCombatVisuals.Gnoll, 2, OutpostOrder.Guard, true, false, 26)]
+        [TestCase(GameplayKind.Archer, false, 14, 1, OutpostOrder.Guard, true, false, 26)]
+        [TestCase(GameplayKind.Monk, false, EnemyCombatVisuals.Turtle, 3, OutpostOrder.Guard, true, false, 26)]
+        [TestCase(GameplayKind.Tower, false, 14, 1, OutpostOrder.Guard, true, false, 20)]
+        [TestCase(GameplayKind.Monk, false, EnemyCombatVisuals.Shaman, 4, OutpostOrder.Supply, true, false, 20)]
+        [TestCase(GameplayKind.Archer, false, 14, 1, OutpostOrder.Guard, false, false, 20)]
+        [TestCase(GameplayKind.Monk, false, EnemyCombatVisuals.Shaman, 4, OutpostOrder.Raid, true, false, 12)]
+        [TestCase(GameplayKind.Soldier, false, 14, 2, OutpostOrder.Guard, true, true, 22)]
+        [TestCase(GameplayKind.Soldier, false, 14, 2, OutpostOrder.Guard, false, true, 25)]
+        [TestCase(GameplayKind.Soldier, false, 14, 1, OutpostOrder.Guard, true, true, 25)]
+        [TestCase(GameplayKind.Soldier, false, 14, 2, OutpostOrder.Supply, true, true, 25)]
         public void ResolvesCampaignUnitCountersAndVanguardArmor(GameplayKind kind, bool lancer, int visual,
-            int outpost, OutpostOrder order, bool campaign, int expected)
+            int outpost, OutpostOrder order, bool campaign, bool siegeRank, int expected)
         {
             using var world = new World("Four Rivals damage");
             var swarm = world.GetOrCreateSystemManaged<SwarmSimulationSystem>();
@@ -62,10 +75,7 @@ namespace RTS.DOTS.Tests
             System.Array.Fill(grid, (byte)1);
             swarm.ConfigureGrid(new float2(-32), new int2(64), 1, grid);
             swarm.ConfigureOutpostRoutes(new[] { new float2(16), new float2(16), new float2(16), new float2(16) });
-            gameplay.ConfigureResearchCatalog(new[] { new ResearchDefinition
-            {
-                Id = GameplaySimulationSystem.EconomyToolsId, Duration = 1, WoodMultiplier = 1
-            } }, conquest: true, campaignPricing: campaign);
+            ConfigureResearch(gameplay, campaign, siegeRank);
             var source = swarm.CreateProxy(0, new float2(-16), float2.zero, 100);
             world.EntityManager.AddComponentData(source, new GameplayActor { Kind = kind, LancerThrust = (byte)(lancer ? 1 : 0) });
             var settings = EnemySpawnSettings.Default;
@@ -75,6 +85,7 @@ namespace RTS.DOTS.Tests
             var agent = world.EntityManager.GetComponentData<SwarmAgent>(target);
             agent.OutpostId = outpost;
             agent.Order = order;
+            agent.Home = new float2(16);
             world.EntityManager.SetComponentData(target, agent);
             Assert.That(swarm.TryGetBody(target, out var initial), Is.True);
             swarm.QueueDamage(target, 20, source);
@@ -82,6 +93,21 @@ namespace RTS.DOTS.Tests
             swarm.Update();
             Assert.That(swarm.TryGetBody(target, out var damaged), Is.True);
             Assert.That(initial.Health - damaged.Health, Is.EqualTo(expected));
+        }
+
+        static void ConfigureResearch(GameplaySimulationSystem gameplay, bool campaign, bool siegeRank)
+        {
+            string[] technologies = { "economy_tools", "economy_cargo", "economy_road",
+                "military_archery", "military_training", "expansion_tower" };
+            gameplay.ConfigureResearchCatalog(System.Array.ConvertAll(technologies,
+                id => new ResearchDefinition { Id = id, Duration = 1, WoodMultiplier = 1 }),
+                conquest: true, campaignPricing: campaign);
+            if (siegeRank)
+            {
+                var research = gameplay.Research;
+                research.UnlockMask = (1UL << technologies.Length) - 1;
+                gameplay.EntityManager.SetComponentData(gameplay.WalletEntity, research);
+            }
         }
     }
 }

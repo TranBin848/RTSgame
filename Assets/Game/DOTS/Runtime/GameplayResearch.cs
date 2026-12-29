@@ -43,6 +43,7 @@ namespace RTS.DOTS
         public const int CampaignStrongholdTechnologies = 2 * TechnologiesPerRank;
         public const int DamagePercentPerRank = 25;
         public const int ProtectionPercentPerRank = 10;
+        public const int CampaignProtectionPercentPerRank = 5;
 
         public readonly bool Enabled;
         public readonly int Completed;
@@ -50,6 +51,7 @@ namespace RTS.DOTS
         public readonly bool Campaign;
         readonly bool m_StrongholdShield, m_SupplyShield;
         public int Rank => math.min(RankCount, Completed / TechnologiesPerRank);
+        public int ProtectionPercent => Rank * (Campaign ? CampaignProtectionPercentPerRank : ProtectionPercentPerRank);
         public bool CampaignResearchRequired => Campaign && Completed < CampaignStrongholdTechnologies;
         public bool StrongholdProtected => Enabled && (m_SupplyShield || CampaignResearchRequired
             || m_StrongholdShield && (Completed < StrongholdTechnologies || !HasCombination));
