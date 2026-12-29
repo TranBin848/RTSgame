@@ -14,6 +14,8 @@ public sealed class FourRivalsPreview : MonoBehaviour
         [Min(1)] public int CoreHealth;
         [Min(0)] public int Guards;
         [Min(1)] public int BaseRaid;
+        [Min(0)] public int TroopHealthBonusPercent;
+        [Min(0)] public int TroopDamageBonusPercent;
         [Range(.1f, 12f)] public float RecruitmentSeconds;
         public EnemyUnit Leader;
         public EnemyUnit[] Roster;
@@ -67,7 +69,8 @@ public sealed class FourRivalsPreview : MonoBehaviour
             if (campaign && rival != null && (!rival.Keep || !rival.LeftWing || !rival.RightWing || !rival.SupplyBuilding))
                 throw new InvalidOperationException($"Missing camp building sprites for {rival.Name}.");
             if (rival == null || string.IsNullOrWhiteSpace(rival.Name) || rival.CoreHealth < 1
-                || rival.Guards < 0 || rival.BaseRaid < 1
+                || rival.Guards < 0 || rival.BaseRaid < 1 || rival.OpeningRaid < 0
+                || rival.TroopHealthBonusPercent < 0 || rival.TroopDamageBonusPercent < 0
                 || rival.EntryDay < 1 || rival.TributeGold < 0 || string.IsNullOrWhiteSpace(rival.Declaration)
                 || !(rival.RecruitmentSeconds >= .1f && rival.RecruitmentSeconds <= 12f)
                 || rival.Roster == null || rival.Roster.Length == 0)

@@ -266,6 +266,11 @@ public partial class EnemyWaveManager
         var settings = unit.GetDotsSettings();
         settings.VisualId = unit.DotsVisualId;
         settings.ProjectileVisualId = unit.DotsProjectileVisualId;
+        if (Campaign)
+        {
+            settings.Health *= 1 + camp.Rival.TroopHealthBonusPercent * .01f;
+            settings.Damage = Mathf.RoundToInt(settings.Damage * (1 + camp.Rival.TroopDamageBonusPercent * .01f));
+        }
         float angle = n * 2.4f;
         var preferred = new float2(math.cos(angle), math.sin(angle)) * (3f + n % 4 * 1.15f);
         float2 post = FindPost(camp, settings.Radius, preferred);
