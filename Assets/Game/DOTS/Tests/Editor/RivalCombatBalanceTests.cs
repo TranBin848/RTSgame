@@ -14,16 +14,21 @@ namespace RTS.DOTS.Tests
         [TestCase(4, OutpostOrder.Raid, GameplayKind.Building, true, false, 20)]
         [TestCase(4, OutpostOrder.Raid, GameplayKind.TownHall, false, false, 20)]
         [TestCase(1, OutpostOrder.Guard, GameplayKind.Soldier, true, true, 19)]
-        [TestCase(2, OutpostOrder.Guard, GameplayKind.Soldier, true, false, 25)]
-        [TestCase(3, OutpostOrder.Guard, GameplayKind.Archer, true, false, 28)]
-        [TestCase(4, OutpostOrder.Guard, GameplayKind.Monk, true, false, 30)]
-        [TestCase(4, OutpostOrder.Raid, GameplayKind.Soldier, true, true, 19)]
-        [TestCase(4, OutpostOrder.Guard, GameplayKind.Soldier, true, true, 28)]
-        [TestCase(4, OutpostOrder.Guard, GameplayKind.Archer, true, true, 28)]
-        [TestCase(4, OutpostOrder.Guard, GameplayKind.Monk, true, true, 28)]
+        [TestCase(2, OutpostOrder.Guard, GameplayKind.Soldier, true, false, 27)]
+        [TestCase(3, OutpostOrder.Guard, GameplayKind.Archer, true, false, 31)]
+        [TestCase(4, OutpostOrder.Guard, GameplayKind.Monk, true, false, 35)]
+        [TestCase(4, OutpostOrder.Raid, GameplayKind.Soldier, true, true, 23)]
+        [TestCase(4, OutpostOrder.Guard, GameplayKind.Soldier, true, true, 33)]
+        [TestCase(4, OutpostOrder.Guard, GameplayKind.Archer, true, true, 33)]
+        [TestCase(4, OutpostOrder.Guard, GameplayKind.Monk, true, true, 33)]
         [TestCase(4, OutpostOrder.Guard, GameplayKind.Worker, true, true, 20)]
         [TestCase(4, OutpostOrder.Guard, GameplayKind.Soldier, false, true, 18)]
         [TestCase(4, OutpostOrder.Raid, GameplayKind.TownHall, true, true, 60)]
+        [TestCase(2, OutpostOrder.Raid, GameplayKind.Worker, true, false, 26)]
+        [TestCase(3, OutpostOrder.Ambush, GameplayKind.Worker, true, true, 26)]
+        [TestCase(3, OutpostOrder.Raid, GameplayKind.Worker, false, false, 20)]
+        [TestCase(3, OutpostOrder.Ambush, GameplayKind.Archer, true, false, 24)]
+        [TestCase(3, OutpostOrder.Raid, GameplayKind.Soldier, false, false, 20)]
         public void ResolvesCampaignSiegePressureAndMilitaryProtection(
             int outpost, OutpostOrder order, GameplayKind targetKind, bool campaign, bool siegeRank, int expected)
         {
@@ -93,6 +98,44 @@ namespace RTS.DOTS.Tests
             swarm.Update();
             Assert.That(swarm.TryGetBody(target, out var damaged), Is.True);
             Assert.That(initial.Health - damaged.Health, Is.EqualTo(expected));
+        }
+
+        [TestCase(2, true, 1f, true, true)]
+        [TestCase(3, true, 1f, false, false)]
+        [TestCase(3, true, 5f, true, false)]
+        [TestCase(4, true, 1f, true, false)]
+        public void LaterRaidsOnlyDivertToNearbyExposedWorkers(
+            int outpost, bool campaign, float workerDistance, bool targetable, bool divert)
+        {
+            using var world = new World("Raid targets");
+            var swarm = world.GetOrCreateSystemManaged<SwarmSimulationSystem>();
+            var gameplay = world.GetOrCreateSystemManaged<GameplaySimulationSystem>();
+            var grid = new byte[64 * 64];
+            System.Array.Fill(grid, (byte)1);
+            swarm.ConfigureGrid(new float2(-32), new int2(64), 1, grid);
+            ConfigureResearch(gameplay, campaign, false);
+            var hallPosition = new float2(-12, 0);
+            var hall = swarm.CreateProxy(0, hallPosition, float2.zero, 100);
+            var worker = swarm.CreateProxy(0, new float2(workerDistance, 0), float2.zero, 100);
+            world.EntityManager.AddComponentData(worker, new GameplayWorker());
+            var workerBody = world.EntityManager.GetComponentData<CombatBody>(worker);
+            workerBody.Targetable = targetable ? (byte)1 : (byte)0;
+            world.EntityManager.SetComponentData(worker, workerBody);
+            swarm.SetGoal(hallPosition, hall);
+
+            var settings = EnemySpawnSettings.Default;
+            settings.DetectionRange = 10;
+            var enemy = swarm.SpawnEnemy(float2.zero, settings);
+            var agent = world.EntityManager.GetComponentData<SwarmAgent>(enemy);
+            agent.OutpostId = outpost;
+            agent.Order = OutpostOrder.Raid;
+            agent.ThinkTimer = 0;
+            world.EntityManager.SetComponentData(enemy, agent);
+            world.SetTime(new TimeData(1.0 / 60, 1f / 60));
+            swarm.Update();
+
+            Assert.That(world.EntityManager.GetComponentData<SwarmAgent>(enemy).Target,
+                Is.EqualTo(divert ? worker : hall));
         }
 
         static void ConfigureResearch(GameplaySimulationSystem gameplay, bool campaign, bool siegeRank)

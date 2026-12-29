@@ -35,6 +35,7 @@ namespace RTS.DOTS
         [ReadOnly] public NativeParallelMultiHashMap<int2, TargetSnapshot> Grid;
         [ReadOnly] public NativeParallelHashMap<Entity, TargetSnapshot> Targets;
         [ReadOnly] public NativeArray<byte> Walkable;
+        [ReadOnly] public ComponentLookup<GameplayWorker> Workers;
         [ReadOnly] public NativeArray<float2> Flow;
         public NativeQueue<DamageEvent>.ParallelWriter Damage;
         public NativeQueue<ProjectileRequest>.ParallelWriter Shots;
@@ -147,9 +148,15 @@ namespace RTS.DOTS
             bool hasTarget = Targets.TryGetValue(agent.Target, out var target) && target.Body.Faction != body.Faction && !passive;
             if (local && hasTarget && math.distancesq(target.Body.Position, agent.Home) > 64)
             { hasTarget = false; agent.Target = Entity.Null; agent.Windup = -1; }
-            // Opening raiders keep their siege target even when defenders approach.
-            if (Campaign && !passive && RivalCombatBalance.IsOpeningRaid(agent)
-                && Targets.TryGetValue(PrimaryTarget, out var hall))
+            bool raidHall = Campaign && !passive && RivalCombatBalance.IsOpeningRaid(agent);
+            bool huntsWorkers = raidHall && !RivalCombatBalance.IsVanguard(agent);
+            float workerRange = math.min(agent.DetectionRange, RivalCombatBalance.RaidWorkerRange);
+            if (huntsWorkers && hasTarget && (!Workers.HasComponent(agent.Target)
+                || math.distancesq(body.Position, target.Body.Position) > workerRange * workerRange))
+                hasTarget = false;
+
+            // Ashen Crown's vanguard remains committed to the Town Hall.
+            if (raidHall && !huntsWorkers && Targets.TryGetValue(PrimaryTarget, out var hall))
             {
                 if (agent.Target != PrimaryTarget) agent.Windup = -1;
                 agent.Target = PrimaryTarget;
@@ -159,9 +166,11 @@ namespace RTS.DOTS
             else if (agent.ThinkTimer <= 0 && !passive)
             {
                 agent.ThinkTimer = 0.25f + (agent.RandomSeed % 7) * 0.013f;
-                float best = agent.DetectionRange * agent.DetectionRange;
-                int2 min = SwarmMath.SpatialCell(body.Position - agent.DetectionRange);
-                int2 max = SwarmMath.SpatialCell(body.Position + agent.DetectionRange);
+                Entity previousTarget = agent.Target;
+                float searchRange = huntsWorkers ? workerRange : agent.DetectionRange;
+                float best = searchRange * searchRange;
+                int2 min = SwarmMath.SpatialCell(body.Position - searchRange);
+                int2 max = SwarmMath.SpatialCell(body.Position + searchRange);
                 int examined = 0;
                 for (int y = min.y; y <= max.y; y++)
                 for (int x = min.x; x <= max.x; x++)
@@ -170,14 +179,22 @@ namespace RTS.DOTS
                     do
                     {
                         if (++examined > 128) break;
-                        if (candidate.Body.Faction != 0) continue;
+                        if (candidate.Body.Faction != 0 || (huntsWorkers && !Workers.HasComponent(candidate.Entity))) continue;
                         if (local && math.distancesq(candidate.Body.Position, agent.Home) > 64) continue;
                         float d = math.lengthsq(candidate.Body.Position - body.Position);
                         if (d < best) { best = d; target = candidate; agent.Target = candidate.Entity; hasTarget = true; }
                     } while (Grid.TryGetNextValue(out candidate, ref iterator));
                 }
-                if (!local && !hasTarget && Targets.TryGetValue(PrimaryTarget, out target))
+                if (huntsWorkers && agent.Target != previousTarget) agent.Windup = -1;
+                if (!huntsWorkers && !local && !hasTarget && Targets.TryGetValue(PrimaryTarget, out target))
                 { agent.Target = PrimaryTarget; hasTarget = true; }
+            }
+            if (huntsWorkers && !hasTarget
+                && Targets.TryGetValue(PrimaryTarget, out target))
+            {
+                if (agent.Target != PrimaryTarget) agent.Windup = -1;
+                agent.Target = PrimaryTarget;
+                hasTarget = true;
             }
 
             agent.Cooldown = math.max(0, agent.Cooldown - DeltaTime);

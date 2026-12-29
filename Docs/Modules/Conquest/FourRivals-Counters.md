@@ -71,3 +71,29 @@ Phần bổ sung tra cứu nguồn địch cho đòn đánh trúng lính và xé
 Cấu hình cuối thắng sau 14 đêm và 50 phút 46 giây mô phỏng. Hạ bốn đồn ngày 4, 6, 10 và 15. Cuối trận còn 19 lính và 11 dân. Town Hall nhận tổng 681 sát thương. Unity EditMode đạt 227/227 ca, gồm các trường hợp giảm giáp, Guard, đột kích nhà chính và hệ số công thành khi đánh kho tiếp tế.
 
 Đây là bốn lượt bot tăng tốc cùng seed, mỗi cấu hình một lượt. Nhịp thao tác và kết quả từng lượt có thể khác nhau. Cần thêm seed và lượt chơi tay ở 1× để đánh giá độ khó chung. Gói Web đã xuất trước đó chưa chứa thay đổi này.
+
+## Áp lực lên dân trong đợt xuất kích
+
+Mục tiêu là tăng chi phí để dân làm việc sát đường địch khi đang công đồn. Áp dụng trong chiến dịch Four Rivals. Trước đây các toán Ironmaw và Reedhaven dùng lệnh Raid ưu tiên Town Hall ngay cả khi đi sát dân. Nay mỗi nhịp chọn mục tiêu, toán đang Raid của hai phe này dò Worker có thể bị tấn công trong bán kính tối đa 3,5 đơn vị, đồng thời giới hạn theo tầm phát hiện của từng lính. Chúng đánh Worker gần nhất và quay về mục tiêu Town Hall khi dân đi khỏi tầm hoặc vào trú. Đội tiên phong Ashen Crown tiếp tục ưu tiên nhà chính.
+
+| Tham số | Trước | Sau |
+|---|---:|---:|
+| Guard Ironmaw đánh quân chiến đấu | +25% | +35% |
+| Guard Reedhaven đánh quân chiến đấu | +40% | +55% |
+| Guard Ashen Crown đánh quân chiến đấu | +50% | +75% |
+| Đòn Raid hoặc Ambush của phe địch trúng Worker còn targetable | +0% | +30% |
+| Đòn Raid hoặc Ambush của Ironmaw, Reedhaven hoặc Ashen Crown trúng quân chiến đấu | +0% | +20% |
+
+`SwarmJobs.cs` dùng lại spatial hash và chu kỳ quét mục tiêu. Job đọc `GameplayWorker` qua `ComponentLookup` chỉ đọc. Dân đã vào trú có `CombatBody.Targetable = 0` nên bị loại khỏi spatial hash. Khi đổi mục tiêu, nhịp chuẩn bị đòn được đặt lại. `RivalCombatBalance.cs` và `SwarmSimulationSystem.ApplyDamage` áp hệ số theo lệnh và loại mục tiêu. Hệ số trực tiếp lên Town Hall và điều kiện thắng giữ theo cấu hình cũ. Bản lưu tiếp tục dùng lệnh, thực thể mục tiêu và trạng thái hiện có.
+
+Tái hiện bằng bộ EditMode `RTS.DOTS.Tests`, rồi chạy probe seed 1 với tham số ở phần trước. So riêng `WorkersLost` và `UnitsLost - WorkersLost`, cùng HP nhà chính và ngày kết thúc. Để đo chi phí, đối chiếu `RTS.DOTS.Tick` ở cùng seed và quân số. Lượt quét dùng cùng giới hạn số ứng viên hiện có. Chưa đo FPS Player.
+
+### Đối chứng mức áp lực mới
+
+| Four Rivals Standard, seed 1 | Lính mất | Dân mất | Town Hall cuối | Node | Kết quả |
+|---|---:|---:|---:|---:|---|
+| Bản cân bằng trước | 6 | 0 | 519/1.200 | 28 | Thắng ban ngày ngày 15 |
+| Thử toán săn dân và Guard +30% / +45% / +60% | 2 | 4 | 908/1.200 | 27 | Thắng ban ngày ngày 15 |
+| Cấu hình trên bảng, tăng thêm áp lực lên quân chiến đấu | 5 | 5 | 668/1.200 | 27 | Thắng lúc chạng vạng ngày 15 |
+
+Cấu hình cuối hạ 83 mục tiêu địch, trải qua 14 đêm và 51 phút 3 giây mô phỏng. Tổng thương vong tăng từ 6 lên 10 nhờ dân gặp rủi ro cao hơn. Lượt này mất ít lính hơn bản cân bằng trước một đơn vị và giữ được nhiều máu Town Hall hơn. Chưa đủ căn cứ để kết luận mức mới sẽ làm tăng riêng thương vong lính trên mọi seed. EditMode đạt 236/236 ca, gồm quy tắc ưu tiên dân đang lộ diện, dân ngoài tầm hoặc đã trú, hành vi Ashen Crown và bonus sát thương theo loại mục tiêu. Các lượt trên chạy bằng bot 21×, chưa đo trận chơi tay 1× hay build lại Web.

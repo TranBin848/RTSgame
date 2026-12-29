@@ -5,6 +5,11 @@ namespace RTS.DOTS
     public static class RivalCombatBalance
     {
         public const int CounterBonusPercent = 30;
+        public const float RaidWorkerRange = 3.5f;
+
+        internal static int WorkerRaidBonusPercent(in SwarmAgent agent) =>
+            agent.OutpostId is > 0 and <= ConquestResearchProgress.StrongholdId &&
+            agent.Order is OutpostOrder.Raid or OutpostOrder.Ambush ? 30 : 0;
         public const int GarrisonSiegeDamagePercentPerRank = 10;
         public const int VanguardProtectionPercent = 55;
         public const float VanguardMoveFactor = 1.35f;
@@ -48,14 +53,17 @@ namespace RTS.DOTS
         internal static bool HasGarrisonCombatBonus(in SwarmAgent agent) =>
             agent.Order == OutpostOrder.Guard && agent.OutpostId is >= 2 and <= ConquestResearchProgress.StrongholdId;
 
-        internal static int GarrisonCombatBonusPercent(in SwarmAgent agent)
+        internal static int MilitaryDamageBonusPercent(in SwarmAgent agent)
         {
+            if (agent.OutpostId is >= 2 and <= ConquestResearchProgress.StrongholdId &&
+                agent.Order is OutpostOrder.Raid or OutpostOrder.Ambush)
+                return 20;
             if (!HasGarrisonCombatBonus(agent)) return 0;
             return agent.OutpostId switch
             {
-                2 => 25,
-                3 => 40,
-                ConquestResearchProgress.StrongholdId => 50,
+                2 => 35,
+                3 => 55,
+                ConquestResearchProgress.StrongholdId => 75,
                 _ => 0
             };
         }

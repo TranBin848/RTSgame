@@ -357,6 +357,7 @@ namespace RTS.DOTS
             var agents = new SwarmAgentJob
             {
                 Grid = m_Grid, Targets = m_Targets, Walkable = m_Walkable, Flow = m_Flow,
+                Workers = GetComponentLookup<GameplayWorker>(true),
                 Damage = m_Damage.AsParallelWriter(), Shots = m_Shots.AsParallelWriter(),
                 Origin = m_Origin, Size = m_Size, CellSize = m_CellSize, Goal = m_Goal,
                 PrimaryTarget = m_PrimaryTarget, DeltaTime = math.min(SystemAPI.Time.DeltaTime, 0.05f),
@@ -475,12 +476,17 @@ namespace RTS.DOTS
                 {
                     var kind = EntityManager.GetComponentData<GameplayActor>(hit.Target).Kind;
                     bool military = kind is GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Monk;
-                    if (research.Campaign && (military || kind == GameplayKind.TownHall)
+                    bool exposedWorker = kind == GameplayKind.Worker && body.Targetable != 0;
+                    if (research.Campaign && (military || exposedWorker || kind == GameplayKind.TownHall)
                         && EntityManager.HasComponent<SwarmAgent>(hit.Source))
                     {
                         var attacker = EntityManager.GetComponentData<SwarmAgent>(hit.Source);
-                        int bonus = military ? RivalCombatBalance.GarrisonCombatBonusPercent(attacker)
-                            : RivalCombatBalance.TownHallBonusPercent(attacker);
+                        int bonus = kind switch
+                        {
+                            GameplayKind.TownHall => RivalCombatBalance.TownHallBonusPercent(attacker),
+                            GameplayKind.Worker => RivalCombatBalance.WorkerRaidBonusPercent(attacker),
+                            _ => RivalCombatBalance.MilitaryDamageBonusPercent(attacker)
+                        };
                         if (bonus > 0) hit.Amount = RivalCombatBalance.AdjustDamage(hit.Amount, bonus);
                     }
                     if (military && militaryProtection > 0)
