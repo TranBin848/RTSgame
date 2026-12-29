@@ -61,13 +61,15 @@ public sealed class WorldDepthPresentation : MonoBehaviour
     public bool SpriteGlowEnabled { get; set; } = true;
     readonly Dictionary<Sprite, RTS.DOTS.SpriteShadowFrame> m_ShadowFrames = new();
     MaterialPropertyBlock m_ShadowProperties;
+    static bool CanCastShadow(Unit unit) => unit == null || unit is SheepUnit || unit.CurrentState != UnitState.Dead;
+
     public void CollectShadowSprites(List<RTS.DOTS.SpriteShadowFrame> output)
     {
         foreach (var body in m_Bodies)
         {
             var r = body.Renderer;
             if (r == null || !r.enabled || r.forceRenderingOff || !r.gameObject.activeInHierarchy || r.sprite == null || r.color.a <= .01f
-                || body.Unit != null && body.Unit.CurrentState == UnitState.Dead) continue;
+                || !CanCastShadow(body.Unit)) continue;
             var sprite = r.sprite;
             if (sprite.packed && (sprite.packingMode != SpritePackingMode.Rectangle || sprite.packingRotation != SpritePackingRotation.None)) continue;
             if (!m_ShadowFrames.TryGetValue(sprite, out var frame))
@@ -310,7 +312,7 @@ public sealed class WorldDepthPresentation : MonoBehaviour
             b.Properties.SetFloat(NightSpriteBrightnessBoostId, boost);
             b.Properties.SetFloat("_DepthMobile", b.Unit != null && !b.Unit.IsBuilding ? 1 : 0); r.SetPropertyBlock(b.Properties);
             if (!ContactShadowsEnabled) continue;
-            if (!r.enabled || r.color.a < .9f || !Visible(foot) || b.Unit != null && b.Unit.CurrentState == UnitState.Dead) continue;
+            if (!r.enabled || r.color.a < .9f || !Visible(foot) || !CanCastShadow(b.Unit)) continue;
             float vertical = m_Camera.orthographicSize + 4, horizontal = vertical * m_Camera.aspect;
             if (Mathf.Abs(foot.x - m_Camera.transform.position.x) > horizontal || Mathf.Abs(foot.y - m_Camera.transform.position.y) > vertical) continue;
             if (ContactCount >= 512) continue;

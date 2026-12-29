@@ -20,7 +20,9 @@ public sealed class SpriteHitFlash : MonoBehaviour
 
     void Awake() { m_Renderer = GetComponent<SpriteRenderer>(); }
 
-    public void Play()
+    public void Play() => Play(1f, m_ShakeAmplitude, m_ShakeDuration);
+
+    internal void Play(float strength, float shakeAmplitude, float shakeDuration)
     {
         if (m_Routine != null) { StopCoroutine(m_Routine); Restore(); }
         SetShakeOffset(0);
@@ -30,9 +32,9 @@ public sealed class SpriteHitFlash : MonoBehaviour
         if (m_PropertyFlash)
         {
             m_Flashing = true;
-            SetFlashAmount(1f);
+            SetFlashAmount(strength);
             m_LastPlayedTime = Time.time;
-            m_Routine = StartCoroutine(Fade());
+            m_Routine = StartCoroutine(Fade(strength, shakeAmplitude, shakeDuration));
             return;
         }
         if (m_FlashMaterial == null)
@@ -45,22 +47,22 @@ public sealed class SpriteHitFlash : MonoBehaviour
         m_NormalMaterial = m_Renderer.sharedMaterial;
         m_Flashing = true;
         m_Renderer.sharedMaterial = m_FlashMaterial;
-        m_FlashMaterial.SetFloat("_FlashAmount", 1f);
+        m_FlashMaterial.SetFloat("_FlashAmount", strength);
         m_LastPlayedTime = Time.time;
-        m_Routine = StartCoroutine(Fade());
+        m_Routine = StartCoroutine(Fade(strength, shakeAmplitude, shakeDuration));
     }
 
-    IEnumerator Fade()
+    IEnumerator Fade(float strength, float shakeAmplitude, float shakeDuration)
     {
         float elapsed = 0f;
-        float duration = Mathf.Max(Duration, m_ShakeAmplitude > 0 ? m_ShakeDuration : 0);
+        float duration = Mathf.Max(Duration, shakeAmplitude > 0 ? shakeDuration : 0);
         while (elapsed < duration)
         {
             yield return null;
             elapsed += Time.deltaTime;
-            SetFlashAmount(Mathf.Clamp01(1f - elapsed / Duration));
-            float phase = Mathf.Clamp01(elapsed / Mathf.Max(.01f, m_ShakeDuration));
-            SetShakeOffset(m_ShakeAmplitude * Mathf.Deg2Rad * Mathf.Sin(phase * Mathf.PI * 2) * (1 - phase));
+            SetFlashAmount(strength * Mathf.Clamp01(1f - elapsed / Duration));
+            float phase = Mathf.Clamp01(elapsed / Mathf.Max(.01f, shakeDuration));
+            SetShakeOffset(shakeAmplitude * Mathf.Deg2Rad * Mathf.Sin(phase * Mathf.PI * 2) * (1 - phase));
         }
         Restore();
     }

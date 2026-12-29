@@ -65,9 +65,13 @@ public class SheepUnit : HumanoidUnit, IResourceNode
 
     public void Hit()
     {
+        bool harvesting = CurrentState == UnitState.Dead;
+        if (harvesting && !GameFlowMenu.HitEffects) return;
+
         var flash = GetComponent<SpriteHitFlash>();
         if (flash == null) flash = gameObject.AddComponent<SpriteHitFlash>();
-        flash.Play();
+        if (harvesting) flash.Play(.42f, 12f, .20f);
+        else flash.Play();
     }
 
     public Vector3 GetInteractionPoint(Vector3 requesterPosition)

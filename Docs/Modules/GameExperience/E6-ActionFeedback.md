@@ -1,5 +1,13 @@
 # E6 — phản hồi hành động và nghiên cứu
 
+## Phản hồi khi lấy thịt cừu
+
+Khi cừu chết, SheepDead giữ sprite miếng thịt ở frame cuối. Bộ lọc bóng trước đây loại sprite ngay khi Unit chuyển sang Dead. WorldDepthPresentation giờ giữ SheepUnit trong nguồn silhouette và bóng tiếp xúc của các scene dùng fallback, lấy hình trực tiếp từ sprite hiện hành. Bóng dùng cùng vị trí chân, nguồn sáng, mask và giới hạn camera như lúc cừu còn sống.
+
+Frame tiếp xúc của PawnInteractKnife gọi WorkerUnit.TriggerGatherImpact. Sau khi GameplaySimulationSystem.TryGatherAtImpact xác nhận worker lấy được thịt, bridge gọi SheepUnit.Hit thông qua sự kiện phản hồi tài nguyên sẵn có. SpriteHitFlash dùng cường độ chớp 0,42 trong tối đa 0,15 giây và hệ số góc 12° giảm dần trong 0,20 giây, áp dụng qua property block. Bóng silhouette đọc cùng giá trị góc nên nghiêng theo sprite. Tùy chọn Hit Effects điều khiển chớp và rung khi lấy thịt. Vị trí và collider giữ nguyên trong suốt hiệu ứng, kể cả khi nhát tiếp theo tới. Custom/SpriteFlash áp dụng cùng phép xoay cho scene dùng material cũ.
+
+Kiểm tra trong ProceduralGame qua Play Mode bằng cách hạ cừu gần Town Hall rồi cho worker lấy thịt. Fixture xác nhận sprite Meat Resource_0 có quad trong batch bóng nắng, nhát lấy thịt hợp lệ tạo một Gather và cả sprite lẫn bóng đều nghiêng, collider đứng yên và hai giá trị hiệu ứng trở về 0 sau nhát. Gọi contact khi worker chưa có lệnh khai thác không tạo hiệu ứng. RTS.DOTS.Tests đạt 241/241. Bóng dùng lại batch hiện có, mỗi miếng thịt thêm một nguồn chiếu khi nằm trong giới hạn. Chưa đo chi phí trong bản Player.
+
 ## Vụ nổ nhỏ trên công trình
 
 Trước đây mọi va chạm dùng cùng dấu chéo ở tâm CombatBody. Khi `SwarmSimulationSystem.ApplyDamage` nhận hit hợp lệ, `PresentationImpact.Target` giữ Entity của mục tiêu đến lúc `ActionFeedbackPresentation.RefreshPresentation` đọc sự kiện. Với nhà của người chơi, `SwarmGameBridge.ViewFor` trả về StructureUnit. Với lõi địch, `EnemyWaveManager.CoreSprite` đối chiếu Entity với danh sách đồn. Khiên thành trì lọc sát thương trước bước phát sự kiện. Không ghi Entity này vào checkpoint.

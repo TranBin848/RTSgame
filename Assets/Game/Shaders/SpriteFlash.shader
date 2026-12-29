@@ -5,6 +5,7 @@ Shader "Custom/SpriteFlash"
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         _FlashColor ("Flash Color", Color) = (1,1,1,1)
         _FlashAmount ("Flash Amount", Range(0,1)) = 0
+        [PerRendererData] _HitShake ("Hit Shake Angle (Radians)", Float) = 0
     }
 
     SubShader
@@ -46,11 +47,14 @@ Shader "Custom/SpriteFlash"
 
             sampler2D _MainTex;
             fixed4 _FlashColor;
-            float _FlashAmount;
+            float _FlashAmount, _HitShake;
 
             v2f vert(appdata_t IN)
             {
                 v2f OUT;
+                float sn, cs;
+                sincos(_HitShake, sn, cs);
+                IN.vertex.xy = float2(cs * IN.vertex.x - sn * IN.vertex.y, sn * IN.vertex.x + cs * IN.vertex.y);
                 OUT.vertex = UnityObjectToClipPos(IN.vertex);
                 OUT.texcoord = IN.texcoord;
                 OUT.color = IN.color;
