@@ -69,6 +69,8 @@ public static class ConquestTrial
             int lastRemaining = gp.RemainingOutposts;
             bool shrineWasProtected = gp.StrongholdSupplyProtected;
             int phase = -1, targetId = 0; float next = 0, attackTime = 0; var research = root.Research;
+            var startConstruction = typeof(GameManager).GetMethod("TryStartConstruction", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new MissingMethodException(nameof(GameManager), "TryStartConstruction");
             var rally = new HashSet<Entity>();
             var last = new Dictionary<Entity, (Entity node, float start)>();
             var failed = new Dictionary<Entity, float>();
@@ -117,8 +119,7 @@ public static class ConquestTrial
                             for (int b = -2; b <= 2; b++)
                                 if (!map.CanPlaceTiles(center + new Vector3Int(a, b, 0))) return false;
                     }
-                    game.AddResources(-quote.Gold, -quote.Wood, 0);
-                    new BuildingProcess(act, pos, w, game, bridge);
+                    if (!(bool)startConstruction.Invoke(game, new object[] { act, pos, w })) return false;
                     log.AppendLine($"day={clock.CurrentDay} build {act.name} {pos}");
                     return true;
                 }
@@ -546,6 +547,12 @@ public static class ConquestTrial
             log.AppendLine("captureOrder=" + string.Join(",", waves.CaptureSaveState().RivalJournal
                 .Where(entry => entry.Kind == 5).Select(entry => $"{entry.RivalId}@day{entry.Day}")));
             log.AppendLine("unlocked=" + string.Join(",", all.Where(research.IsUnlocked)));
+            if (gp.Outcome == MatchOutcome.Victory)
+            {
+                await Task.Delay(150);
+                var session = Find<MatchSession>();
+                if (session != null) log.AppendLine("result=" + session.ResultStatisticsText);
+            }
             return log.ToString();
         }
         finally

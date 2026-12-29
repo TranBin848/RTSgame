@@ -93,7 +93,42 @@ Giữ ảnh, log, SHA-256 và ghi chú số đo trong thư mục bản build n�
 
 Chọn **HTML** khi tạo project itch.io. Upload đúng ZIP đã kiểm và đánh dấu **This file will be played in the browser**. Mở trang thử nghiệm, chạy lại bước 4 trong iframe và chế độ toàn màn hình. Chỉ bật **Mobile Friendly** sau khi Android và iPhone thật vượt bài thử điều khiển và hiệu năng. Ghi rõ tình trạng lưu trận trên từng trình duyệt, vì hỗ trợ IndexedDB trong iframe phụ thuộc trình duyệt.
 
-### Kết quả local ngày 29/12/2026
+## Tối ưu độ phân giải theo FPS
+
+Trước đây, trang dùng kích thước framebuffer theo viewport, DPR và giới hạn thiết bị. Nay `Tools/ItchWeb.html` giữ bố cục CSS 16:9 và đổi kích thước vùng render theo các mức 100%, 87,5%, 75% và 62,5%. Desktop bắt đầu ở 87,5%, thiết bị cảm ứng ở 100%. Nếu chiều rộng gốc đủ lớn, framebuffer giữ tối thiểu 640 px. Trên viewport hẹp hơn, gói dùng chiều rộng sẵn có. Mỗi mức vẫn theo tỷ lệ 16:9.
+
+Trang đếm callback `requestAnimationFrame` theo thời gian thực và xét cửa sổ khoảng 3 giây. Hai cửa sổ dưới 55 FPS giảm một mức. Năm cửa sổ từ 59 FPS phục hồi một mức. Nếu cửa sổ sau khi giảm vẫn dưới 55 FPS và tăng dưới 3 FPS, trang quay về mức trước rồi chờ 15 giây. Quy tắc hạn chế việc làm mờ HUD khi giảm độ phân giải không giải quyết được điểm nghẽn. Trang ngưng lấy mẫu khi tab ẩn, mất focus hoặc có con trỏ đang nhấn trong canvas.
+
+`getGameMetrics()` bổ sung `renderScale`, `renderWidth`, `renderHeight` và `browserFrameFps` để đối chiếu với FPS Unity. FPS browser là tốc độ callback trong cửa sổ ngắn, còn `movingAverageFps` là số làm mượt do Unity cung cấp. Bản cập nhật được đóng lại từ cùng Unity Player, với checksum từng tệp loader, framework, data và WASM khớp bản trước. Thiết bị nghẽn ở CPU hoặc đợt địch đông vẫn có thể dưới 55 FPS.
+
+### Đối chứng FPS của gói tối ưu
+
+Chrome headless, Windows, Intel Iris Xe, HTTP loopback. Hai ZIP lần lượt khôi phục cùng checkpoint seed 1379161423 rồi bấm Resume ở 1×. Mỗi 5 giây đọc FPS rAF của cửa sổ trước đó khoảng 3 giây và số Unity làm mượt. Bảng ghi trung vị các mẫu trong mỗi khoảng thời gian tính từ Resume. Ảnh cuối lượt 1080p xác nhận địch đã tới Town Hall ở đêm đầu.
+
+| Viewport và khoảng đo | ZIP cũ, trung vị rAF | ZIP tối ưu, trung vị rAF | Khoảng rAF ZIP tối ưu |
+|---|---:|---:|---:|
+| 1080p, 10–55 giây | 55,3 | 62,7 | 54,9–66,5 |
+| 1080p, 60–95 giây | 59,0 | 57,8 | 51,8–60,1 |
+| 720p, 10–55 giây | 73,2 | 73,3 | 62,9–77,8 |
+| 720p, 60–90 giây | 73,0 | 69,5 | 48,9–72,5 |
+
+Ở 1080p, ZIP tối ưu hạ framebuffer xuống 1680 × 945 trong các mẫu 10–20 giây rồi trở lại 1920 × 1080. Trung vị FPS Unity ở 60–95 giây là 58,9, so với 57,4 của ZIP cũ. Một lượt mỗi cấu hình chưa đủ kết luận mức tăng ổn định, và số rAF ở cửa sổ muộn vẫn có lúc dưới 55. Kiểm thử JavaScript xác nhận hạ mức, phục hồi, trả lại mức trước khi hạ không hiệu quả, dừng lấy mẫu khi mất focus hoặc đang chạm, và sàn framebuffer 640 px. Chưa đo FPS trên thiết bị thật, iframe itch.io hoặc trận cuối chiến dịch.
+
+Gói `RTSgame2026-itch-fps.zip` có 39.893.744 byte, SHA-256 `3C815DA42DC2A39A2BA675A881FFE93870ECDBDC83643406D7B84B56010920D6`.
+
+### Kiểm tra điều kiện thắng Four Rivals
+
+Trong Unity MCP, vào Play Mode ở ProceduralGame, chạy `Tools/PlaytestConquest.cs` bằng `csharp-exec` full class với `className: ConquestTrial`, `methodName: Run`, `timeout: 290` và tham số sau.
+
+```text
+{ seed: 1, limit: 22, seconds: 270, siegeTower: false, requireRivalCampaign: true, skipTowerResearch: true }
+```
+
+Probe dùng các lệnh gameplay, chọn Stand firm cho bốn phe, chạy ở 21× và tạm tắt autosave trong phiên Editor thử nghiệm. Thu các dòng `end`, `captureOrder`, `result` và ảnh màn kết quả ở `Temp/qa-end-1.png`. Thoát Play Mode sau khi thu kết quả. Dùng trình duyệt ở 1× để đo FPS.
+
+Lượt seed 1 thắng ban ngày ngày 15, sau 14 đêm và 50 phút 37 giây mô phỏng. Hạ lần lượt các phe vào ngày 4, 6, 10 và 15. Hoàn tất 29/50 kỹ năng, diệt 75 địch, mất 2 đơn vị, khám phá 5.857 ô và Town Hall còn 710/1.200 HP. Thu 3.042 gỗ, 1.170 vàng, 787 thịt. Tiêu 2.217 gỗ, 748 vàng, 684 thịt. Ví cuối trận là 925 gỗ, 522 vàng, 203 thịt.
+
+### Kết quả local bản Web đầu ngày 29/12/2026
 
 - Unity tạo bản Release Brotli. ZIP cuối có 6 tệp, 39.893.064 byte. Loader, framework, data và WebAssembly sau giải nén trùng byte với gói dùng để kiểm tra desktop. Bản giả lập cảm ứng dùng trực tiếp ZIP cuối.
 - Chrome headless trên Windows, GPU Intel Iris Xe, HTTP loopback. Desktop render 1280 × 720. Seed 1379161423 vào được trận, hiển thị HUD và minimap, chọn dân, đặt công trình, lưu rồi tải lại trang và dùng Continue để khôi phục trận. Trung bình 10 giây khoảng 57 FPS ban ngày sau khi lưu và 32–44 FPS ở hai mốc đêm đầu khi cửa sổ giả lập chạy cùng máy. Có khung hình chậm trong các lần đo.

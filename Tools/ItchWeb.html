@@ -33,13 +33,86 @@
     const maxWidth = touchScreen ? 1280 : 1920;
     const maxDensity = touchScreen ? 1.25 : 1.5;
 
+    const renderScales = [1, 0.875, 0.75, 0.625];
+    const activePointers = new Set();
+    let scaleIndex = touchScreen ? 0 : 1;
+
     function resizeCanvas() {
-      const width = Math.max(16, Math.floor(Math.min(maxWidth,
-        canvas.clientWidth * Math.min(devicePixelRatio || 1, maxDensity)) / 16) * 16);
+      const nativeWidth = Math.min(maxWidth, canvas.clientWidth * Math.min(devicePixelRatio || 1, maxDensity));
+      const scaledWidth = Math.max(Math.min(nativeWidth, 640), nativeWidth * renderScales[scaleIndex]);
+      const width = Math.max(16, Math.floor(scaledWidth / 16) * 16);
       const height = width * 9 / 16;
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
     }
+
+    function observePerformance(instance) {
+      let start = performance.now();
+      let frames = 0;
+      let slow = 0;
+      let fast = 0;
+      let previousDownshift = null;
+      let retryAfter = 0;
+      let lastSampleFps = null;
+
+      if (new URLSearchParams(location.search).has("metrics")) {
+        window.getGameMetrics = () => ({
+          ...instance.GetMetricsInfo(),
+          renderScale: renderScales[scaleIndex],
+          renderWidth: canvas.width,
+          renderHeight: canvas.height,
+          browserFrameFps: lastSampleFps
+        });
+      }
+
+      function sample(now) {
+        requestAnimationFrame(sample);
+        if (document.hidden || !document.hasFocus() || activePointers.size) {
+          start = now;
+          frames = slow = fast = 0;
+          previousDownshift = null;
+          return;
+        }
+        frames++;
+        const elapsed = now - start;
+        if (elapsed < 3000) return;
+        const fps = frames * 1000 / elapsed;
+        start = now;
+        frames = 0;
+        lastSampleFps = fps;
+        if (now < retryAfter) return;
+
+        if (previousDownshift !== null && fps < 55 && fps < previousDownshift + 3) {
+          // Recover image detail if the lower resolution did not help.
+          scaleIndex--;
+          resizeCanvas();
+          retryAfter = now + 15000;
+          slow = fast = 0;
+          previousDownshift = null;
+          return;
+        }
+        previousDownshift = null;
+        slow = fps < 55 ? slow + 1 : 0;
+        fast = fps >= 59 ? fast + 1 : 0;
+        if (slow >= 2 && scaleIndex < renderScales.length - 1 && canvas.width > 640) {
+          previousDownshift = fps;
+          scaleIndex++;
+        } else if (fast >= 5 && scaleIndex > 0) {
+          scaleIndex--;
+        } else {
+          return;
+        }
+        resizeCanvas();
+        slow = fast = 0;
+      }
+      requestAnimationFrame(sample);
+    }
+
+    canvas.addEventListener("pointerdown", event => activePointers.add(event.pointerId));
+    for (const eventName of ["pointerup", "pointercancel"]) {
+      window.addEventListener(eventName, event => activePointers.delete(event.pointerId));
+    }
+    window.addEventListener("blur", () => activePointers.clear());
 
     new ResizeObserver(resizeCanvas).observe(canvas);
     window.addEventListener("resize", resizeCanvas);
@@ -68,8 +141,7 @@
       loadingStatus.textContent = "Loading game… " + Math.floor(progress * 100) + "%";
     }).then(instance => {
       loadingStatus.hidden = true;
-      if (new URLSearchParams(location.search).has("metrics"))
-        window.getGameMetrics = () => instance.GetMetricsInfo();
+      observePerformance(instance);
     }).catch(fail);
     document.head.appendChild(loader);
   </script>
