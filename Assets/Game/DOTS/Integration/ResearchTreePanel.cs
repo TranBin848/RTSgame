@@ -37,6 +37,40 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
     [SerializeField] Button m_ResearchButton, m_Launcher;
     Sprite m_ProgressSprite, m_SlicedButtonGlow;
     Node m_Selected, m_Hovered;
+    float m_EffectUntil;
+    Node m_Burst;
+    static void MarkPath(Node n)
+    {
+        if (n == null || n.OnPath) return;
+        n.OnPath = true;
+        MarkPath(n.Parent);
+        MarkPath(n.Other);
+    }
+
+    public Sprite ResearchIcon(string id) => m_Nodes.Find(n => n.Id == id)?.Icon.sprite;
+
+    public void Celebrate(string id)
+    {
+        var n = m_Nodes.Find(item => item.Id == id);
+        if (!IsOpen || n == null) return;
+        m_Feedback = null;
+        Refresh();
+        n.Link.enabled = true;
+        n.Link.Sweep(0,n.Tint);
+        if (n.SecondLink)
+        {
+            n.SecondLink.enabled = true;
+            n.SecondLink.Sweep(0,n.Tint);
+        }
+        m_Burst = n;
+        n.PopAt = n.Marks.BurstAt = Time.unscaledTime + .23f;
+        n.Marks.SetVerticesDirty();
+        int order = 0;
+        foreach (var child in m_Nodes)
+            if ((child.Parent == n || child.Other == n) && !child.Done && Prerequisite(child))
+                child.PopAt = n.PopAt + .13f + .055f * order++;
+        m_EffectUntil = n.PopAt + .6f + .055f * order;
+    }
     string m_Feedback;
     float m_NextRefresh;
     int m_ClosedFrame = -1;
@@ -57,7 +91,10 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
         public Button Button;
         public float Scale, Delay;
         public Text Caption;
-        public bool Done;
+        public bool Done, OnPath;
+        public Node Parent, Other;
+        public ResearchTreeMarks Marks;
+        public float PopAt = float.NegativeInfinity;
     }
 
     public void Initialize(IResearchService research, GameManager game, CameraController camera, bool showLauncher = true)
@@ -105,6 +142,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
         if (!IsOpen) return;
         if (isActiveAndEnabled && !m_Game.IsMatchOver) CrownAudio.TreeButton("Cancel", .16f);
         CrownAudio.CloseTree(m_Overlay.transform);
+        m_Burst = null;
         m_Hovered = null;
         m_Tooltip.gameObject.SetActive(false);
         m_Overlay.SetActive(false);
@@ -180,8 +218,10 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
     }
     void Select(Node node, bool pulse = true)
     {
-        CrownAudio.TreeButton("Splash", .13f);
+        if (IsOpen) m_Viewport.Reveal(((RectTransform)node.Button.transform).anchoredPosition);
+        if (pulse) CrownAudio.TreeButton("Splash", .13f);
         if (pulse && IsOpen) Pulse(node);
+        if (IsOpen) { node.PopAt = Time.unscaledTime; m_EffectUntil = Mathf.Max(m_EffectUntil,node.PopAt+.32f); }
         m_Selected = node; m_Feedback = null;
         Refresh();
     }
@@ -211,7 +251,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
     {
         if (!IsOpen || m_Selected == null) return ResearchResult.Unavailable;
         var result = m_Research.Start(m_Selected.Id, ResearchHall());
-        CrownAudio.TreeButton(result == ResearchResult.Started ? "Quill" : "Deny");
+        CrownAudio.TreeButton(result == ResearchResult.Started ? "ResearchCharge" : "Deny");
         m_Feedback = result switch
         {
             ResearchResult.Started => "Research started.",
@@ -233,6 +273,10 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
         bool busy = state.Active != 0;
         string active = busy ? m_Research.ActiveTechnology : null;
         int count = 0;
+        var focus = m_Hovered ?? m_Selected;
+        bool highlight = m_Hovered != null || focus.Definition.Combined;
+        foreach (var entry in m_Nodes) entry.OnPath = false;
+        MarkPath(focus);
         m_ChosenSynergy = false;
         foreach (var entry in m_Nodes)
             if (entry.Definition.Combined && m_Research.IsUnlocked(entry.Id)) m_ChosenSynergy = true;
@@ -264,9 +308,16 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
                 node.SecondLink?.Sweep(0, node.Tint);
             }
             node.Done = done;
-            var focus = m_Hovered ?? m_Selected;
-            bool related = focus == node || focus.Definition.Prerequisite == node.Id || focus.Definition.SecondPrerequisite == node.Id;
-            if (focus.Definition.Combined && !related)
+            bool related = node.OnPath;
+            node.Marks.State(!revealed,done,node == m_Selected,researching,
+                researching ? Mathf.Clamp01(state.Elapsed / m_Research.Duration) : 0);
+            if (highlight && related)
+            {
+                node.Link.color = node.Tint;
+                if (node != focus && !done)
+                    node.Frame.color = Color.Lerp(node.Tint,White,.27f+.24f*Mathf.Sin(Time.unscaledTime*4));
+            }
+            if (highlight && !related)
             {
                 node.Frame.color = Color.Lerp(node.Frame.color, Color.black, .45f);
                 node.Link.color *= .5f;
@@ -274,17 +325,17 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
             if (focus.Definition.Combined && related)
             {
                 if (node == focus) node.Link.color = node.SecondLink.color = new Color(.82f,.59f,1);
-                else node.Frame.color = Gold;
+                else if (done) node.Frame.color = Gold;
             }
             node.BaseFrame = node.Frame.color;
-            if (node.Caption) node.Caption.color = related ? Gold : revealed ? White : new Color(.62f, .70f, .78f);
+            if (node.Caption) node.Caption.color = related ? Gold : highlight ? Muted : revealed ? White : new Color(.62f, .70f, .78f);
             node.Link.Flowing = researching;
             if (node.SecondLink != null) node.SecondLink.Flowing = researching;
             if (researching) node.Link.color = Color.Lerp(node.Tint, Gold, .5f + .5f * Mathf.Sin(Time.unscaledTime * 5));
             node.Icon.color = revealed ? Color.white : new Color(.67f, .73f, .81f, .65f);
-            if (focus.Definition.Combined && !related) node.Icon.color *= .6f;
+            if (highlight && !related) node.Icon.color *= .6f;
         }
-        UpdateLiquidProgress(count);
+        UpdateLiquidProgress();
         RefreshTooltip();
         UpdateResources(m_Wallet, m_Game.Wood, m_Game.Gold, m_Game.Meat);
         var conquest = m_Research.ConquestProgress;
@@ -385,6 +436,11 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
             if (definition.Combined) view.SecondaryConnection.Source = nodes[definition.SecondPrerequisite];
             BindNode(view, definition);
         }
+        foreach (var node in m_Nodes)
+        {
+            node.Parent = m_Nodes.Find(n => n.Id == node.Definition.Prerequisite);
+            node.Other = m_Nodes.Find(n => n.Id == node.Definition.SecondPrerequisite);
+        }
         LayoutBranches();
         BindControl(m_CloseButton);
         m_CloseButton.onClick.AddListener(Close);
@@ -444,6 +500,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
                 if (node.Glow.enabled) node.Glow.OnPointerEnter(null);
                 m_NodeBloom.SetHover(node.Frame, true);
                 m_Hovered = node;
+                m_NextRefresh = 0;
                 m_TooltipOpened = Time.unscaledTime;
                 RefreshTooltip();
             }
@@ -453,6 +510,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
                 if (m_Hovered == node)
                 {
                     m_Hovered = null;
+                    m_NextRefresh = 0;
                     m_NodeBloom.SetHover(node.Frame, false);
                 }
             }
@@ -460,7 +518,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
         node.Glow.Configure(m_ButtonGlow, m_ButtonFocus, followImageColor: true,
             paddingMultiplier: .48f, useSourceShape: true);
         m_NodeBloom.AddFrame(node.Frame, node.Icon);
-        button.Pressed = () => Pulse(node);
+        button.Pressed = () => { Pulse(node); CrownAudio.TreeButton("Splash", .14f); };
         node.Button.onClick.AddListener(() => Select(node, false));
         m_Nodes.Add(node);
     }

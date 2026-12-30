@@ -122,7 +122,8 @@ public sealed class CrownAudio : MonoBehaviour
         current.accent.Stop();
         if (current.phaseSignal != null) current.phaseSignal.Stop();
         current.music.volume = current.ambience.volume = 0;
-        TreeButton("Scroll");
+        TreeButton("Scroll", .14f);
+        TreeButton("Magic", .12f);
     }
 
     public static void CloseTree(Transform overlay)
@@ -157,6 +158,13 @@ public sealed class CrownAudio : MonoBehaviour
         var item = hits.Count == 0 ? null : hits[0].gameObject.GetComponentInParent<Selectable>();
         hits.Clear();
         if (treeRoot != null && item != null && !item.transform.IsChildOf(treeRoot)) item = null;
+        if (treeRoot != null && item is ResearchTreeNodeButton)
+        {
+            if (Input.GetMouseButtonDown(0) && !item.IsInteractable()) Emit("Deny", .18f, .12f, 1, 0);
+            else if (item != hover && item.IsInteractable()) Emit("Click", .055f, .10f, 1.18f, 0);
+            hover = item;
+            return;
+        }
         if (item != null && Input.GetMouseButtonDown(0))
         {
             string id = item.name.ToLowerInvariant();

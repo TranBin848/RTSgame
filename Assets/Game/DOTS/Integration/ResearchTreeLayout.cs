@@ -8,35 +8,55 @@ public sealed partial class ResearchTreePanel
     bool m_Revealing;
     float m_EntranceStart;
 
+    RectTransform m_Hall;
+    readonly System.Collections.Generic.List<RectTransform> m_Ribbons = new();
+
+    void Ribbon(string title, float x, float y, float width, int size, Color tint)
+    {
+        var art = new GameObject(title + " banner", typeof(ResearchTreeMarks)).GetComponent<ResearchTreeMarks>();
+        art.Ribbon = true;
+        art.color = tint;
+        art.raycastTarget = false;
+        var rect = art.rectTransform;
+        rect.SetParent(m_NodeContainer, false);
+        rect.sizeDelta = new Vector2(width, size + 24);
+        rect.anchoredPosition = new Vector2(x,y);
+        var label = Label(title,0,0,width-54,size,tint);
+        label.rectTransform.SetParent(rect,false);
+        m_Ribbons.Add(rect);
+    }
+
     void LayoutBranches()
     {
         m_Opening = m_Overlay.GetComponent<CanvasGroup>();
         if (!m_Opening) m_Opening = m_Overlay.AddComponent<CanvasGroup>();
         var hall = (RectTransform)m_RootFallbackGlow.transform.parent;
-        hall.anchoredPosition = new Vector2(0, 890);
+        m_Hall = hall;
+        hall.anchoredPosition = new Vector2(0, 925);
+        Label("Town Hall",0,843,320,34,new Color(1,.92f,.78f));
         m_Viewport.Content.sizeDelta = new Vector2(3760, 2000);
         Row(-1250, 640, 0, Green, 1.28f, 0, "economy_tools");
         Row(0, 640, 0, Gold, 1.28f, 0, "military_archery");
         Row(1250, 640, 0, Blue, 1.28f, 0, "expansion_tower");
-        Row(-1250, 320, 362, Green, 1, .36f, "economy_cargo economy_road economy_dusk");
-        Row(0, 320, 526, Gold, 1, .36f, "military_volley military_hold military_training");
-        Row(1250, 320, 362, Blue, 1, .36f, "expansion_beacon expansion_supply expansion_fortify");
-        Row(-1250, 10, 190, Green, 1, .72f, "giant_axe golden_fever adrenaline_rush treasure_hunter battle_workers");
-        Row(1250, 10, 190, Blue, 1, .72f, "frost_tower overdrive giant_ballista thunder_tower twin_turret");
-        Row(-1350, -417, 164, Gold, .94f, .72f, "triple_shot piercing_arrow ricochet explosive_arrow arrow_rain");
-        Row(-450, -417, 164, Gold, .94f, .72f, "titan_blood wide_slash blade_wave earth_splitter berserker");
-        Row(450, -417, 164, Gold, .94f, .72f, "giant_spear skewer phantom_spear impaling_charge shockwave");
-        Row(1350, -417, 164, Gold, .94f, .72f, "arcane_split chain_magic arcane_giant gravity_orb magic_nova");
-        Row(0, -818, 399, Purple, 1, 1.08f,
+        Row(-1250, 320, 362, Green, 1, .23f, "economy_cargo economy_road economy_dusk");
+        Row(0, 320, 526, Gold, 1, .23f, "military_volley military_hold military_training");
+        Row(1250, 320, 362, Blue, 1, .23f, "expansion_beacon expansion_supply expansion_fortify");
+        Row(-1250, 10, 190, Green, 1, .46f, "giant_axe golden_fever adrenaline_rush treasure_hunter battle_workers");
+        Row(1250, 10, 190, Blue, 1, .46f, "frost_tower overdrive giant_ballista thunder_tower twin_turret");
+        Row(-1350, -417, 164, Gold, .94f, .46f, "triple_shot piercing_arrow ricochet explosive_arrow arrow_rain");
+        Row(-450, -417, 164, Gold, .94f, .46f, "titan_blood wide_slash blade_wave earth_splitter berserker");
+        Row(450, -417, 164, Gold, .94f, .46f, "giant_spear skewer phantom_spear impaling_charge shockwave");
+        Row(1350, -417, 164, Gold, .94f, .46f, "arcane_split chain_magic arcane_giant gravity_orb magic_nova");
+        Row(0, -818, 399, Purple, 1, .69f,
             "combo_ammo combo_focus combo_rations endless_barrage army_of_giants crimson_legion arcane_cataclysm natures_wrath");
 
-        Label("ECONOMY", -1250, 780, 460, 43, Green);
-        Label("MILITARY", 0, 780, 390, 43, Gold);
-        Label("EXPANSION", 1250, 780, 460, 43, Blue);
-        Label("ARCHERS", -1350, -218, 310, 36, Gold);
-        Label("WARRIORS", -450, -218, 310, 36, Gold);
-        Label("LANCERS", 450, -218, 310, 36, Gold);
-        Label("MONKS", 1350, -218, 310, 36, Gold);
+        Ribbon("ECONOMY", -1250, 757, 358, 43, Green);
+        Ribbon("MILITARY", 0, 757, 358, 43, Gold);
+        Ribbon("EXPANSION", 1250, 757, 358, 43, Blue);
+        Ribbon("ARCHERS", -1350, -222, 262, 35, Gold);
+        Ribbon("WARRIORS", -450, -222, 262, 35, Gold);
+        Ribbon("LANCERS", 450, -222, 262, 35, Gold);
+        Ribbon("MONKS", 1350, -222, 262, 35, Gold);
         Label("SYNERGIES   /   CHOOSE ONE PER MATCH", 0, -641, 1160, 36, Purple);
     }
 
@@ -77,6 +97,13 @@ public sealed partial class ResearchTreePanel
             node.Scale = scale;
             rect.localScale = Vector3.one * scale;
             bool combo = node.Definition.Combined;
+            node.Marks = new GameObject("Status",typeof(ResearchTreeMarks)).GetComponent<ResearchTreeMarks>();
+            node.Marks.raycastTarget = false;
+            node.Marks.rectTransform.SetParent(rect,false);
+            // The square frame sprite contains transparent padding around its pixel border.
+            node.Marks.rectTransform.sizeDelta = node.Frame.rectTransform.rect.size * (combo ? 1f : .78f);
+            node.Marks.color = tint;
+            node.Marks.Diamond = combo;
             if (combo) node.Frame.rectTransform.localRotation = Quaternion.Euler(0,0,45);
             bool compact = spacing > 0 && spacing <= 190;
             node.Caption = Label(compact ? node.Title.Replace(" ", "\n") : node.Title,
@@ -96,7 +123,7 @@ public sealed partial class ResearchTreePanel
                 float trunk = Mathf.Abs(x) > 500 ? Mathf.Sign(x) * 732 : x;
                 link.RouteGroup(trunk, x);
             }
-            else link.Route(y == 640 ? 890 : y == 320 ? 442 : 137);
+            else link.Route(y == 640 ? 807 : y == 320 ? 442 : 137);
         }
     }
 
@@ -106,14 +133,17 @@ public sealed partial class ResearchTreePanel
         m_EntranceStart = Time.unscaledTime;
         foreach (var n in m_Nodes)
         {
+            n.PopAt = n.Done ? m_EntranceStart + n.Delay + .33f : float.NegativeInfinity;
+            n.Marks.BurstAt = float.NegativeInfinity;
+            n.Marks.SetVerticesDirty();
             bool trace = n.Done || guided && !n.Definition.Combined;
             if (!trace) continue;
             n.Link.enabled = true;
-            n.Link.Sweep(n.Delay + .08f, n.Tint);
+            n.Link.Sweep(n.Delay + .10f, n.Tint);
             if (n.SecondLink)
             {
                 n.SecondLink.enabled = true;
-                n.SecondLink.Sweep(n.Delay + .08f, n.Tint);
+                n.SecondLink.Sweep(n.Delay + .10f, n.Tint);
             }
         }
         AnimateOpening();
@@ -121,17 +151,33 @@ public sealed partial class ResearchTreePanel
 
     void AnimateOpening()
     {
-        if (!m_Revealing) return;
+        if (!m_Revealing && Time.unscaledTime > m_EffectUntil) return;
+        if (m_Burst != null && Time.unscaledTime >= m_Burst.Marks.BurstAt)
+        {
+            Pulse(m_Burst);
+            CrownAudio.TreeButton(m_Burst.Definition.Combined ? "Unlock" : "Research",.26f);
+            if (m_Burst.Definition.Combined) CrownAudio.TreeButton("Burst",.16f);
+            m_Burst = null;
+        }
         float age = Time.unscaledTime - m_EntranceStart;
         m_Opening.alpha = Mathf.SmoothStep(0, 1, age / .24f);
+        if (m_Revealing)
+        {
+            m_Hall.localScale = Vector3.one * (.82f * Mathf.SmoothStep(.45f,1,age/.19f) + .12f*Mathf.Sin(Mathf.Clamp01(age/.32f)*Mathf.PI));
+            for (int i=0;i<m_Ribbons.Count;i++)
+            {
+                float delay = i<3 ? .09f+Mathf.Abs(i-1)*.055f : .35f+Mathf.Abs(i-4.5f)*.04f;
+                m_Ribbons[i].localScale = new Vector3(Mathf.SmoothStep(.01f,1,(age-delay)/.21f),1,1);
+            }
+        }
         foreach (var n in m_Nodes)
         {
-            float t = Mathf.Clamp01((age - n.Delay * .28f) / .34f);
-            float pop = Mathf.Clamp01((age - n.Delay - .36f) / .32f);
-            float pulse = n.Done ? Mathf.Sin(pop * Mathf.PI) * .14f : 0;
-            if (n.Done) n.Frame.color = Color.Lerp(n.BaseFrame, Color.white, pulse * 4);
+            float t = Mathf.Clamp01((age - .12f - n.Delay * .7f) / .25f);
+            float pop = Mathf.Clamp01((Time.unscaledTime - n.PopAt) / .26f);
+            float pulse = pop < 1 ? Mathf.Sin(pop * Mathf.PI) * (n.Done ? .20f : .12f) : 0;
+            n.Frame.color = Color.Lerp(n.BaseFrame, Color.white, pulse * 4);
             n.Button.transform.localScale = Vector3.one * n.Scale * (Mathf.SmoothStep(.55f, 1, t) + pulse);
         }
-        if (age >= 1.85f) m_Revealing = false;
+        if (age >= 1.30f) m_Revealing = false;
     }
 }

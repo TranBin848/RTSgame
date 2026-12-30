@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 
 public sealed class ResearchTreeViewport : MonoBehaviour, IBeginDragHandler, IDragHandler,
-    IEndDragHandler, IScrollHandler, IInitializePotentialDragHandler
+    IPointerClickHandler, IEndDragHandler, IScrollHandler, IInitializePotentialDragHandler
 {
     public RectTransform Content;
     public RectTransform NavigationArea;
@@ -15,8 +15,26 @@ public sealed class ResearchTreeViewport : MonoBehaviour, IBeginDragHandler, IDr
     Vector2 m_Position, m_LastPointer, m_LastSize;
     RectTransform View => (RectTransform)transform;
 
+    Vector2 m_Velocity;
+    float m_LastDrag;
+    public void OnPointerClick(PointerEventData e)
+    {
+        if (e.button == PointerEventData.InputButton.Left && e.clickCount == 2 && !e.dragging)
+            ResetView();
+    }
+
+    public void Reveal(Vector2 point)
+    {
+        m_Velocity = Vector2.zero;
+        Vector2 safe = Vector2.Max(Vector2.zero, View.rect.size*.5f - new Vector2(130,185));
+        Vector2 at = m_Position + point*m_Zoom;
+        m_Position += Vector2.Max(-safe,Vector2.Min(safe,at))-at;
+        ClampPosition();
+    }
+
     public void ResetView()
     {
+        m_Velocity = Vector2.zero;
         Canvas.ForceUpdateCanvases();
         Vector2 size = Content.rect.size;
         m_LastSize = View.rect.size;
@@ -32,6 +50,7 @@ public sealed class ResearchTreeViewport : MonoBehaviour, IBeginDragHandler, IDr
     {
         float next = Mathf.Clamp(value, MinZoom, MaxZoom);
         if (!float.IsFinite(next) || !float.IsFinite(pivot.x) || !float.IsFinite(pivot.y)) return;
+        m_Velocity = Vector2.zero;
         m_Position = pivot - (pivot - m_Position) * (next / m_Zoom);
         m_Zoom = next;
         ClampPosition();
@@ -48,6 +67,7 @@ public sealed class ResearchTreeViewport : MonoBehaviour, IBeginDragHandler, IDr
         if (e.button != PointerEventData.InputButton.Left && e.button != PointerEventData.InputButton.Middle) return;
         if (!RectTransformUtility.RectangleContainsScreenPoint(NavigationArea, e.pressPosition, e.pressEventCamera)) return;
         IsDragging = true;
+        m_Velocity = Vector2.zero;
         // The first drag event can already be far from the press (fast mouse motion).
         RectTransformUtility.ScreenPointToLocalPointInRectangle(View, e.pressPosition, e.pressEventCamera, out m_LastPointer);
         e.eligibleForClick = false;
@@ -56,18 +76,31 @@ public sealed class ResearchTreeViewport : MonoBehaviour, IBeginDragHandler, IDr
     {
         if (!IsDragging) return;
         RectTransformUtility.ScreenPointToLocalPointInRectangle(View, e.position, e.pressEventCamera, out var point);
+        m_LastDrag = Time.unscaledTime;
+        m_Velocity = Vector2.ClampMagnitude((point-m_LastPointer)/Mathf.Max(.01f,Time.unscaledDeltaTime),1200);
         m_Position += point - m_LastPointer;
         m_LastPointer = point;
         ClampPosition();
         Content.anchoredPosition = m_Position;
         e.eligibleForClick = false;
     }
-    public void OnEndDrag(PointerEventData e) => IsDragging = false;
+    public void OnEndDrag(PointerEventData e)
+    {
+        IsDragging = false;
+        if (Time.unscaledTime-m_LastDrag > .08f) m_Velocity = Vector2.zero;
+    }
     void OnDisable() => IsDragging = false;
     void Update()
     {
         if (Content == null) return;
         if (View.rect.size != m_LastSize) ResetView();
+        if (!IsDragging && m_Velocity.sqrMagnitude > 1)
+        {
+            float decay = Mathf.Exp(-10*Time.unscaledDeltaTime);
+            m_Position += m_Velocity*((1-decay)*.1f);
+            m_Velocity *= decay;
+            ClampPosition();
+        }
         float blend = 1 - Mathf.Exp(-16 * Time.unscaledDeltaTime);
         Content.localScale = Vector3.Lerp(Content.localScale, Vector3.one * m_Zoom, blend);
         Content.anchoredPosition = Vector2.Lerp(Content.anchoredPosition, m_Position, blend);

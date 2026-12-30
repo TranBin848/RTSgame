@@ -6,7 +6,7 @@ Trước đây vị trí trong prefab quyết định bố cục. Nay ResearchTr
 
 - Trên vùng 3760 × 2000, Economy và Expansion mỗi bên 9 nút cách trục Military 1250 đơn vị. Military có 4 nút chung và 4 hàng con đặt cạnh nhau, mỗi nhóm 5 nút. Tám Synergy ở hàng cuối. Các nhãn dùng tiếng Anh.
 - [ResearchTreeGraphic.cs](../../../Assets/Game/DOTS/Integration/ResearchTreeGraphic.cs) lưu các điểm gấp khúc và độ dài. CaptionBands chừa khoảng cho chữ. Khi thay hàng cần kiểm tra cả khoảng trống và các lối đi giữa nhóm. Chọn hoặc trỏ vào Synergy để thấy hai điều kiện. Mỗi trận vẫn chỉ chọn được một Synergy.
-- RevealTree dùng thời gian thực. Panel hiện trong 0,24 giây, từng nút phóng lên trong 0,34 giây. Vệt sáng mất 0,4 giây mỗi đường, trễ giữa tầng 0,36 giây. Lần hướng dẫn quét 42 đường thường, giữ khóa phần chưa học. Khi mở lại chỉ quét các đường dẫn đến công nghệ đã học, gồm cả hai đường nếu đã có Synergy. Đóng sớm hủy vệt cũ.
+- RevealTree dùng thời gian thực. Panel hiện trong 0,24 giây, từng nút phóng lên trong 0,25 giây. Vệt sáng mất 0,23 giây mỗi đường, trễ giữa tầng 0,23 giây. Lần hướng dẫn quét 42 đường thường, giữ khóa phần chưa học. Khi mở lại chỉ quét các đường dẫn đến công nghệ đã học, gồm cả hai đường nếu đã có Synergy. Đóng sớm hủy vệt cũ.
 - Đối chiếu [hướng dẫn](../Tutorial/Architecture.md). Kiểm tra T, Esc, mở lại, kéo và zoom, chọn Nature’s Wrath và xem cả hai nút yêu cầu. Kiểm tra lưu cũ bằng SaveCodec với dấu nhận dạng nội dung v13 trước thay đổi. Không thay định dạng lưu cho cây.
 - Khi đo, dùng Unity Profiler so sánh CPU, GC Alloc và Canvas.BuildBatch trong hai giây đầu và sau khi ổn định ở cùng độ phân giải. Chưa đo hiệu năng. Bố cục cố định theo 50 ID hiện có, khi thêm công nghệ phải thêm vị trí và kiểm tra đường nối.
 
@@ -16,6 +16,19 @@ Trước đây vị trí trong prefab quyết định bố cục. Nay ResearchTr
 - Town Hall dùng đỏ san hô. ResearchTreeBloom giữ camera HDR riêng, Bloom intensity 1,35 và scatter 0,36. Viền node phát sáng ở mức 1,95 và 2,65 khi trỏ vào. Không bật ảnh quầng thay thế khi thiếu HDR. Menu chính giữ thông số cũ.
 - ResearchTreeNodeButton.OnPointerDown phát xung khi nhấn chuột trái. ResearchTreeEvolutions dùng bán kính 0,54 lần chiều rộng khung sau zoom, chuẩn hóa theo chiều cao overlay. Resources/ResearchLiquid.shader cho sóng đi 0,52 chiều cao mỗi giây, tắt sau 0,42 giây thay vì 0,8. Nhả chuột mới xác nhận chọn. Kéo từ node vẫn thấy xung nhấn.
 - Chạy Skip tutorial, đợi hết phần vào trận rồi mở cây, thu hết mức, phóng lớn và kéo, đóng mở lại. Unity MCP Play Mode 1920 × 1080 với GuideRequested bằng false xác nhận cây đóng, không bắt buộc mở và tiến độ 0/50. Zoom 1,3 lệch tâm trở về 0,427 tại (0,0). Bloom hoạt động. Gọi OnPointerDown trên Archery cho tuổi xung bằng 0 cùng khung hình. Tools/ValidateResearchTree.cs có kiểm tra căn lại. Chưa đo độ trễ thiết bị hoặc hiệu năng GPU trên Web.
+
+### Phản hồi trong cây và trên HUD
+
+Trước đây tên Military nằm sát gốc, trạng thái dựa nhiều vào màu viền, Synergy chỉ nhấn mạnh điều kiện trực tiếp và thông báo nghiên cứu chỉ có chữ. Phiên bản mới giữ nguyên catalog, chi phí, thời gian nghiên cứu và logic DOTS. Các đường dẫn bên dưới tính từ Assets/Game.
+
+- DOTS/Integration/ResearchTreeLayout.cs đặt tên Town Hall trên điểm chia nhánh. Bảy ribbon bung ngang từ tâm. ResearchTreeMarks.cs vẽ ribbon và ký hiệu bằng mesh UI, không nhận raycast. Góc trắng chỉ lựa chọn, ổ khóa chỉ điều kiện chưa đạt, dấu tick chỉ đã học. Khi đang học, vệt sáng chạy quanh viền và thanh nhỏ dùng Elapsed / Duration. Khung kim cương có hạt sáng khi đủ điều kiện.
+- ResearchTreePanel.cs nối Parent và Other theo ID khi bind. MarkPath lần theo cả hai nhánh và dừng tại nút đã đánh dấu. Refresh cập nhật khoảng 10 lần mỗi giây và khi tương tác. Độ phức tạp duyệt đường dẫn O(V + E). ResearchTreeEvolutions.cs và Resources/ResearchLiquid.shader kết hợp màu trỏ chuột với tiến độ nhánh và dịch nền theo thao tác kéo.
+- ResearchTreeViewport.cs giảm vận tốc kéo theo exp(-10 × deltaTime), giới hạn 1200 đơn vị mỗi giây. Cuộn, chọn node hoặc reset dừng quán tính. Nhấn đúp nền trống để căn lại. Kiểm tra kéo thả nhanh, kéo dừng rồi thả, cuộn quanh con trỏ, chọn sát biên và đóng mở lại.
+- ProceduralGeneration/Integration/ActionFeedbackPresentation.cs dùng sự kiện ResearchComplete sẵn có. Khi mở cây, Celebrate chạy sáng đường tới node, sau 0,23 giây phát xung, âm thanh, dấu tick và hạt pixel. Node con vừa đủ điều kiện nảy lần lượt cách nhau 0,055 giây. Khi đóng cây, thông báo Research Complete kèm icon dùng lại HUD trong 4 giây. Thử cả hai tình huống với Gathering Tools và Archery. Hover Nature's Wrath để kiểm tra đường qua hai nhánh.
+- Scripts/UI/CrownAudio.cs dùng Magic, Scroll, Click, Splash, Deny, Research, Unlock và Burst có sẵn. ResearchCharge.mp3 được tạo bằng [ElevenLabs Sound Effects v3](https://elevenlabs.io/app/flows/zVQPcMqUphPmTJrQMAzR) và nạp trước. Đối chiếu mã bản thu trong [danh mục âm thanh](../Audio/ElevenLabs.csv).
+- Hiệu ứng chạy theo thời gian thực của UI. Dùng Profiler so sánh chi phí dựng mesh và GC khi mở, rê liên tục và khi có nâng cấp hoàn tất. Chưa đo GPU hoặc tốc độ bản Web. Cần đối chiếu độ rõ ký hiệu ở các tỉ lệ màn hình khác.
+
+Kiểm thử Editor bằng Unity MCP ở 1920 × 1080, gọi handler và tăng tiến độ bằng TickResearch trong trận thử. Bỏ qua tutorial có 47 khóa, 1 nút đang học sau khi chọn Gathering Tools và 1 dấu hoàn thành sau sự kiện. Đóng cây và hoàn thành Archery nhận đúng icon Archer_Icon_0 cùng dòng Research Complete — Archery. Nhấn đúp qua PointerEventData trả zoom từ 1,4 về 0,427. Qua bài hướng dẫn có 3 nút đã học, 42 đường quét và 57 CanvasRenderer cho 50 nút cùng 7 ribbon. Không đo độ trễ âm thanh hoặc kiểm thử trình duyệt.
 
 ## Chỉnh giao diện bằng prefab
 

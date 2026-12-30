@@ -11,7 +11,7 @@ Shader "RTS/ResearchLiquid"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
-            float4 _Flow, _Focus, _Ripple, _Branches;
+            float4 _Flow, _Focus, _Ripple, _Branches, _Tint;
             struct Varyings { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
             Varyings vert(appdata_base v)
             {
@@ -59,6 +59,7 @@ Shader "RTS/ResearchLiquid"
                 float wave = abs(length((i.uv-_Ripple.xy)*aspect)-_Ripple.z-_Focus.z*.52);
                 float ring = (1-smoothstep(0,.014,wave))*saturate(1-_Focus.z/.42);
                 float3 col = float3(.022,.032,.058) + pigment*(.08+.34*n+.115*veins+.075*silk)*mask*vignette*(1-.55*hover);
+                col += _Tint.rgb * (.018 + .095*hover);
                 col += float3(.18,.125,.055)*ring;
                 #ifndef UNITY_COLORSPACE_GAMMA
                     col = GammaToLinearSpace(col);

@@ -4,9 +4,9 @@ public sealed partial class ResearchTreePanel
 {
     Material m_Liquid;
     float m_OpenedAt, m_PulseTime = -10;
-    int m_PreviousResearch = -1;
+    Color m_HoverTint;
     Vector4 m_Ripple;
-    Node m_InProgress;
+
 
     void CreateLiquid()
     {
@@ -36,15 +36,12 @@ public sealed partial class ResearchTreePanel
         m_PulseTime = Time.unscaledTime;
     }
 
-    void UpdateLiquidProgress(int count)
+    void UpdateLiquidProgress()
     {
         if (!m_Liquid) return;
-        if (m_PreviousResearch >= 0 && count > m_PreviousResearch) Pulse(m_InProgress);
-        m_PreviousResearch = count;
         Vector4 weight = Vector4.zero;
         foreach (var n in m_Nodes)
         {
-            if (n.Id == m_Research.ActiveTechnology) m_InProgress = n;
             if (!m_Research.IsUnlocked(n.Id)) continue;
             weight[n.Tint == Green ? 0 : n.Tint == Blue ? 1 : n.Tint == Purple ? 2 : 3] += .06f;
         }
@@ -60,6 +57,8 @@ public sealed partial class ResearchTreePanel
         float now = Time.unscaledTime;
         m_Liquid.SetVector("_Flow", new Vector4(now, now - m_OpenedAt, shift.x, shift.y));
         m_Liquid.SetVector("_Focus", new Vector4(hover.x, hover.y, now - m_PulseTime, size.x / size.y));
+        m_HoverTint = Color.Lerp(m_HoverTint,m_Hovered?.Tint ?? Color.clear,1-Mathf.Exp(-10*Time.unscaledDeltaTime));
+        m_Liquid.SetVector("_Tint",m_HoverTint);
         m_Liquid.SetVector("_Ripple", m_Ripple);
     }
 

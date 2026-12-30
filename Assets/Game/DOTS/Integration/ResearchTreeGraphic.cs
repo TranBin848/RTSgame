@@ -28,7 +28,7 @@ public sealed class ResearchTreeGraphic : MaskableGraphic
     readonly Vector2[] m_Path = new Vector2[8];
     int m_Count;
     float m_Length, m_SweepStart = float.NegativeInfinity;
-    const float SweepTime = .4f;
+    const float SweepTime = .23f;
     Color m_Flash;
     bool m_Animating;
     public bool Sweeping => m_Animating && Time.unscaledTime < m_SweepStart + SweepTime;
@@ -91,7 +91,7 @@ public sealed class ResearchTreeGraphic : MaskableGraphic
     // Each band stores top, bottom and the range of absolute X coordinates with text.
     static readonly Vector4[] CaptionBands =
     {
-        new(810,750,0,1450), new(536,482,0,1450), new(243,193,0,1770),
+        new(866,820,0,160), new(792,722,0,1450), new(536,482,0,1450), new(243,193,0,1770),
         new(-59,-138,790,1730), new(-192,-244,300,600), new(-192,-244,1200,1500),
         new(-487,-568,40,860), new(-487,-568,940,1760), new(-613,-669,0,320)
     };
@@ -238,10 +238,10 @@ public sealed class ResearchTreeGraphic : MaskableGraphic
     {
         Color orange = new(1, .30f, .06f);
         Color gold = new(1, .78f, .23f);
-        for (int i = 0; i < 23; i++)
+        for (int i = 0; i < 32; i++)
         {
             float variation = EmberSeed(i, 0);
-            float life = Mathf.Repeat(EmberSeed(i, 1) + time * Mathf.Lerp(34, 86, variation) / (rect.height + 30), 1);
+            float life = Mathf.Repeat(EmberSeed(i, 1) + time * Mathf.Lerp(14, 42, variation) / (rect.height + 30), 1);
             float fade = Mathf.SmoothStep(0, 1, Mathf.Min(life, 1 - life) * 9);
             float sway = Mathf.Sin(time * (.55f + variation) + i * 2.4f);
             float x = Mathf.Repeat(EmberSeed(i, 2) + life * (.025f + .05f * variation), 1);

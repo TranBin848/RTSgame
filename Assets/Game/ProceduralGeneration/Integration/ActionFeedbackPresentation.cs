@@ -31,6 +31,7 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
     Texture2D m_Texture;
     Material m_Material;
     TextMeshProUGUI m_Toast;
+    UnityEngine.UI.Image m_ToastIcon;
     float m_ToastRemaining;
     SharedActionBar m_Bar;
     PhaseWarningTextMotion m_ToastMotion;
@@ -73,6 +74,12 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         rect.SetParent(m_Bar != null ? m_Bar.transform : canvas.transform, false);
         rect.sizeDelta = new Vector2(670, 48);
         m_Toast = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        m_ToastIcon = new GameObject("Technology icon", typeof(UnityEngine.UI.Image)).GetComponent<UnityEngine.UI.Image>();
+        m_ToastIcon.rectTransform.SetParent(rect,false);
+        m_ToastIcon.rectTransform.sizeDelta = new Vector2(44,44);
+        m_ToastIcon.preserveAspect = true;
+        m_ToastIcon.raycastTarget = false;
+        m_ToastIcon.enabled = false;
         m_Toast.font = m_Bar != null ? m_Bar.LabelFont : TMP_Settings.defaultFontAsset;
         m_Toast.fontSize = 26;
         m_Toast.enableAutoSizing = true;
@@ -198,9 +205,16 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
             case GameplayEventKind.ResearchComplete:
                 ResearchCount++;
                 var id = m_Bridge.Gameplay.GetTechnologyId(value.RequestId);
+                var tree = m_Game.ResearchTree;
+                if (tree && tree.IsOpen) { tree.Celebrate(id); break; }
+                bool synergy = m_Research.GetDefinition(id).Combined;
+                if (synergy) CrownAudio.Play("Burst", .16f);
                 if (id == "natures_wrath") CrownAudio.Play("Root");
-                CrownAudio.Play(id.StartsWith("combo_") ? "Unlock" : "Research");
-                m_Toast.text = "RESEARCHED  /  " + ResearchTreePanel.Title(id);
+                CrownAudio.Play(synergy ? "Unlock" : "Research");
+                m_Toast.text = "Research Complete — " + ResearchTreePanel.Title(id);
+                m_ToastIcon.sprite = tree ? tree.ResearchIcon(id) : null;
+                m_ToastIcon.enabled = m_ToastIcon.sprite;
+                m_ToastIcon.rectTransform.anchoredPosition = new Vector2(-Mathf.Min(335,m_Toast.preferredWidth*.5f)-30,0);
                 m_ToastRemaining = 4;
                 m_Toast.gameObject.SetActive(true);
                 m_ToastMotion.Play();
@@ -210,6 +224,7 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
 
     void ShowResourceNotice(string message)
     {
+        m_ToastIcon.enabled = false;
         m_Toast.text = message;
         m_ToastRemaining = 3;
         m_Toast.gameObject.SetActive(true);
