@@ -157,8 +157,8 @@ public partial class EnemyWaveManager
                 : m_CampArt);
             depth.RegisterOutpost(camp.Tower);
             foreach (var station in camp.Stations) depth.RegisterOutpost(station);
-            Enrich(camp, camp.Id == 1 || camp.Id == 3 ? 0 : 1);
-            if (camp.Id == 4) Enrich(camp, 0);
+            Enrich(camp, camp.Id == 1 || camp.Id == 3 ? 0 : 1, restoring);
+            if (camp.Id == 4) Enrich(camp, 0, restoring);
         }
         if (!restoring && m_Generator.SaveSettings.FrontierEconomy) InitializeResourceStock();
         if (restoring)
@@ -541,14 +541,14 @@ public partial class EnemyWaveManager
             resource.InitialStock = (resource.Type, resource.Richness) switch
             {
                 (0, 1) => 200, (0, 2) => 350, (0, _) => 80,
-                (1, 1) => 700, (1, 2) => 1200, _ => 300
+                _ => SwarmGameBridge.DefaultStock(resource.Type, resource.Richness)
             };
             resource.RemainingStock = resource.InitialStock;
             Entities.SetComponentData(entity, resource);
         }
     }
 
-    void Enrich(Camp camp, int type)
+    void Enrich(Camp camp, int type, bool restoring)
     {
         var map = m_Generator.GeneratedMap;
         var nodes = new List<ResourceNodeBase>();
@@ -568,8 +568,10 @@ public partial class EnemyWaveManager
             m_RichNodes.Add(node);
             var entity = m_Bridge.RegisterResource(node);
             var resource = Entities.GetComponentData<GameplayResource>(entity);
-            if (resource.InitialStock == 0)
+            if (!restoring || resource.InitialStock == 0)
                 resource.Richness = (byte)(camp.Id == 4 && (type == 1 || m_Generator.SaveSettings.FrontierEconomy) ? 2 : 1);
+            if (!restoring && type == 1)
+                resource.InitialStock = resource.RemainingStock = SwarmGameBridge.DefaultStock(type, resource.Richness);
             Entities.SetComponentData(entity, resource);
             node.name = type == 0 ? "Ancient Tree" : "Rich Gold";
             Color tint = type == 0 ? new Color(.45f, 1, .82f) : new Color(1, .83f, .35f);

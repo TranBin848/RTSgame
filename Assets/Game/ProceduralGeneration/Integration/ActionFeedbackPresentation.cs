@@ -167,14 +167,14 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
                 GatherCount++; break;
             case GameplayEventKind.Deposit:
                 CrownAudio.World(value.ResourceType == 1 ? "Coins" : value.ResourceType == 0 ? "Stake" : "Sack", position);
-                DepositCount++; Emit(position, m_Ring, new Color(1, .85f, .2f), .7f, .6f); break;
+                DepositCount++; break;
             case GameplayEventKind.ResourceLow:
             case GameplayEventKind.ResourceDepleted:
                 if (!Visible(position) || !m_Camera.pixelRect.Contains(m_Camera.WorldToScreenPoint(position))) break;
                 bool depleted = value.Kind == GameplayEventKind.ResourceDepleted;
-                string material = value.ResourceType == 0 ? "WOOD" : "GOLD";
+                string material = value.ResourceType == 0 ? "WOOD" : value.ResourceType == 1 ? "GOLD" : "MEAT";
                 ShowResourceNotice(material + (depleted ? " DEPLETED" : " RUNNING LOW"));
-                if (depleted)
+                if (depleted && value.ResourceType != 2)
                 {
                     CrownAudio.World(value.ResourceType == 0 ? "Fall" : "Rubble", position, .16f, 1f);
                     Emit(position, m_Ring, new Color(.63f, .53f, .36f), .7f, .55f);
@@ -221,6 +221,12 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
         if (!m_Game.CanUseSharedBar || m_Game.WorldInputBlocked || !Input.GetMouseButtonDown(0) ||
             (UnityEngine.EventSystems.EventSystem.current?.IsPointerOverGameObject() ?? false)) return;
         var hit = Physics2D.Raycast(m_Camera.ScreenToWorldPoint(Input.mousePosition), Vector2.zero);
+        if (hit.collider && hit.collider.GetComponentInParent<SheepUnit>() is { CurrentState: UnitState.Dead } sheep &&
+            Visible(sheep.transform.position) && m_Bridge.TryResourceClaimState(sheep, out var meat))
+        {
+            ShowResourceNotice($"MEAT  {meat.RemainingStock}/{meat.InitialStock}");
+            return;
+        }
         var node = hit.collider != null ? hit.collider.GetComponentInParent<ResourceNodeBase>() : null;
         if (node == null || !Visible(node.DotsCenter) || !m_Bridge.TryResourceClaimState(node, out var stock)
             || stock.InitialStock <= 0) return;

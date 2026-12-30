@@ -223,3 +223,25 @@ Unity cuối được trả về ProceduralGame seed 1, scene sạch ngoài Play
 - [DOTS gameplay](../DOTSGameplay/Architecture.md), [DevelopmentGuide](../DOTS/DevelopmentGuide.md), [Research tree UI](../Progression/ResearchTreeUI.md).
 - Code dự án: `GameplayEconomyJob`, `GameplayResearch.TickResearch`, `SwarmSimulationSystem.ApplyDamage`, `SwarmGameBridge.SynchronizeGameplay`, `GameSceneCompositionRoot`, `ActionFeedbackPresentation`, `E6Feedback.shader`.
 - Source URP đang cài: `Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl`, đặc biệt `SetUpSpriteInstanceProperties` và `unity_SpriteColor`. Kiểm GPU thực tránh trường hợp SpriteRenderer có color/alpha nhưng shader bỏ qua chúng.
+
+## Trữ lượng, lệnh khai thác và phản hồi nộp hàng (30/12/2026)
+
+### Mục tiêu và phạm vi
+
+Trong gameplay DOTS, trước đây cừu có thể cho thịt vô hạn và mỏ ngoài Frontier Economy không có giới hạn. HUD đổi số ngay, nơi nhận hàng phát vòng tròn. Thay đổi này giới hạn nguồn cung và giúp người chơi đối chiếu việc phân công và khoản vừa nhận. Không thay đổi sức mang, giá hoặc trữ lượng cây.
+
+### Dữ liệu và thuật toán
+
+- Trong Assets/Game/DOTS/Integration/GameplayGameBridge.cs, DefaultStock cấp 100 thịt hoặc 300 vàng. EnemyWaveManager.Outposts.cs cấp 700/1200 cho mỏ giàu cấp 1/2 khi tạo bản đồ mới. GameplaySimulationSystem.CollectResource giới hạn lần lấy cuối bằng RemainingStock và cho phép về kho khi chưa đầy. Mỏ cạn dùng ExhaustedGold, thịt cạn tắt GameObject để bỏ hình, bóng và collider, giữ Entity cho tham chiếu và bản lưu. SheepUnit.IsClaimed loại nguồn đã cạn. Không tự săn cừu khác khi hết thịt.
+- SaveLoad/Core/SaveValidator.cs cho phép thịt hữu hạn với Richness bằng 0. SaveLoad/Integration/BridgeSaveRestore.cs giữ số dư kể cả 0 nếu InitialStock dương. Với bản lưu cũ có InitialStock bằng 0, cấp trữ lượng mặc định cho thịt và vàng vì không biết lượng đã lấy trước đó.
+- DOTS/Runtime/GameplayEconomyJob.cs ghi Source là kho trước khi xóa Depot. Bridge đọc đúng công trình và cộng số dân người chơi còn sống theo ResourceType cho hai pha Gathering và Depositing trong vòng đồng bộ có sẵn. Scripts/UI/ResourcesDataUI.cs hiển thị tối đa bốn chân dung mỗi hàng và phần dư dạng +N. Số tăng chạy 0,32 giây từ giá trị đang thấy, chi tiêu và reset cập nhật ngay. Ví ECS có hiệu lực tức thì.
+- Scripts/Managers/GameManager.cs dùng Scripts/Utils/TextPopupController.cs và TextPopup.cs để hiện số kèm icon trong tầm nhìn khi bật Gathering numbers. Cùng vị trí và icon trong 65% đầu vòng đời được gộp. Scripts/Units/TownHall.cs dùng nhịp nảy 0,34 giây, không nhuộm đỏ hay lắc như khi trúng đòn. ActionFeedbackPresentation.cs giữ âm thanh và bỏ vòng tròn nhận hàng.
+- Scripts/UI/PointToClick.cs tái sử dụng một dấu lệnh pixel trong 0,5 giây. Cây, vàng và thịt dùng SpriteHitFlash với _SelectionPunch ở shader FootDepth, SpriteEmission và SpriteFlash trong 0,28 giây, không co giãn collider. MenuPlate và GameFlowMenu.Settings giữ viền, ResearchTreeBloom giảm cường độ menu khi focus từ 3,2 còn 1,95, mức nghỉ 1,45. SharedCommandButton giảm phần sáng cộng thêm khi hover.
+
+### Chạy và đối chứng
+
+Mở ProceduralGame trong Unity, phân công 3 rồi 5 dân vào vàng, kiểm tra mặt dân và +1, đổi lệnh và trú đêm. Nhấn mặt đất rồi từng loại tài nguyên. So sánh viền và nền nút trước và trong hover. Cho hai dân về cùng kho, kiểm tra chữ nổi, icon, số ví cuối và so với hiệu ứng trúng đòn. Lưu và tải trước và sau khi nguồn cạn. Dùng EditMode LastPartialLoadCreditsReceivingDepotOnce và FiniteResourceStockRoundTrips để đối chiếu số dư và khoản nộp. Đo CPU và GC.Alloc trong Unity Profiler khi nhiều dân nộp cùng lúc, tách khung đầu tạo icon khỏi các khung dùng lại. Chưa có số đo hiệu năng hay kiểm chứng Web cho thay đổi này.
+
+### Kết quả Editor ngày 30/12
+
+Unity TestResults.xml ghi 321/321 EditMode DOTS và SaveLoad đạt trong workspace, gồm chuyến cuối của vàng/thịt và round-trip số dư. Lượt này chạy trước tinh chỉnh giao diện cuối. Trong Play Mode, đặt một mỏ và một cừu còn 3, ra lệnh cho dân rồi quan sát hai nguồn còn 0, Claims bằng 0, GameObject cừu tắt, ví và HUD vàng/thịt cùng từ 100 lên 103. Dùng MCP gọi riêng hiệu ứng nộp để chụp chữ +10 kèm gỗ và ba mặt dân trên hàng vàng ở 1920×1080. Đặt điểm xuất phát cao hơn đỉnh sprite 0,82 đơn vị để tránh thanh máu. Reload script giữa trận gây lỗi tham chiếu trong các hệ thống đang chạy, không tái hiện khi vào lại Play Mode từ đầu.

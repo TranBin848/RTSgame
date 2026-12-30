@@ -160,7 +160,7 @@ namespace RTS.DOTS
                                     worker.Carried = GameplaySimulationSystem.EffectiveGatherAmount(delivered, 1.25f);
                                 }
                                 var wallet = Wallets[Wallet]; wallet.Add(worker.ResourceType, worker.Carried); Wallets[Wallet] = wallet;
-                                Events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.Deposit, Entity = entity, Amount = worker.Carried, ResourceType = worker.ResourceType, Position = depotBody.Position });
+                                Events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.Deposit, Entity = entity, Source = worker.Depot, Amount = worker.Carried, ResourceType = worker.ResourceType, Position = depotBody.Position });
                                 worker.Carried = 0; worker.Timer = 0; worker.Depot = Entity.Null;
                                 worker.Phase = Resources.HasComponent(worker.Node) ? WorkPhase.Gathering : WorkPhase.None;
                                 if (worker.Phase == WorkPhase.Gathering) worker.ResourceType = Resources[worker.Node].Type;

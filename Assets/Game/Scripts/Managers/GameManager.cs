@@ -348,6 +348,21 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
             source != null && source.isTargeted, ViewCamera, m_FogOfWarManager, sizeScale: sizeScale);
     }
 
+    internal void UpdateGatherers(Sprite portrait, int gold, int wood, int meat) =>
+        m_ResourcesDataUI?.UpdateGatherers(portrait, gold, wood, meat);
+
+    internal void ShowDeposit(StructureUnit depot, int amount, ResourceType resource)
+    {
+        if (depot is TownHall hall) hall.PlayDeposit();
+        if (!GameFlowMenu.GatherNumbers || !m_TextPopupController) return;
+        var point = depot.transform.position;
+        point.y = (depot.SpriteRenderer ? depot.SpriteRenderer.bounds.max.y : depot.GetTopPosition().y) + .82f;
+        point.x += resource == ResourceType.Gold ? -1.75f : resource == ResourceType.Meat ? 1.75f : 0;
+        m_TextPopupController.ShowAmount(amount, new Color32(255, 235, 155, 255), point,
+            depot.transform.position, true, ViewCamera, m_FogOfWarManager, showPlus: true,
+            sizeScale: .86f, icon: m_ResourcesDataUI?.Icon(resource));
+    }
+
     public void ShowGatherPopup(int amount, ResourceType resource, Vector3 position, Unit worker)
     {
         if (!GameFlowMenu.GatherNumbers || amount <= 0) return;
@@ -538,6 +553,16 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
 
         if (isExploredPoint && TryGetClickedResourceNode(hit, out var resourceNode))
         {
+            if (resourceNode is Component target && (resourceNode is ResourceNodeBase ||
+                resourceNode is SheepUnit { CurrentState: UnitState.Dead }))
+            {
+                var art = target.GetComponentInChildren<SpriteRenderer>();
+                if (art != null)
+                {
+                    if (!art.TryGetComponent<SpriteHitFlash>(out var flash)) flash = art.gameObject.AddComponent<SpriteHitFlash>();
+                    flash.PlaySelection();
+                }
+            }
             bool hasWorker = false;
             foreach (var selectedUnit in m_SelectedUnits)
             {
@@ -548,14 +573,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
                 }
             }
 
-            if (hasWorker)
-            {
-                if (resourceNode is Component comp)
-                {
-                    DisplayClickEffect(resourceNode is ResourceNodeBase source ? source.ClickCenter : comp.transform.position);
-                }
-                return;
-            }
+            if (hasWorker || resourceNode is ResourceNodeBase || resourceNode is SheepUnit { CurrentState: UnitState.Dead }) return;
         }
 
         if (isExploredPoint && (!HasClickedOnUnit(hit, out var legacyClicked) || !legacyClicked.IsPlayer)
@@ -759,9 +777,11 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
     {
         DeselectAllUnits();
     }
+    PointToClick m_ClickMarker;
     void DisplayClickEffect(Vector2 worldPoint)
     {
-        Instantiate(m_PointToClickPrefab, worldPoint, Quaternion.identity);
+        if (!m_ClickMarker) m_ClickMarker = Instantiate(m_PointToClickPrefab);
+        m_ClickMarker.Play(worldPoint);
     }
 
     void UpdateSelectionInput()

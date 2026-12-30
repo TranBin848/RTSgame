@@ -39,7 +39,7 @@ public class TextPopupController : MonoBehaviour
     }
 
     public void ShowAmount(int amount, Color color, Vector3 position, Vector3 sourcePosition,
-        bool selected, Camera camera, FogOfWarManager fog, bool showPlus = false, float sizeScale = 1f)
+        bool selected, Camera camera, FogOfWarManager fog, bool showPlus = false, float sizeScale = 1f, Sprite icon = null)
     {
         if (camera == null) return;
         var point = camera.WorldToViewportPoint(position);
@@ -48,9 +48,12 @@ public class TextPopupController : MonoBehaviour
 
         if (fog != null && !fog.IsWorldPositionVisible(sourcePosition)) return;
 
+        if (icon)
+            foreach (var active in m_Active)
+                if (active.TryCombine(position, icon, amount)) return;
         var priority = selected ? Priority.Selected : Priority.Normal;
         var popup = Acquire(priority);
-        if (popup != null) popup.Show(this, priority, showPlus ? "+" + amount : amount.ToString(), color, position, sizeScale);
+        if (popup != null) popup.Show(this, priority, showPlus ? "+" + amount : amount.ToString(), color, position, sizeScale, icon, amount);
     }
 
     private TextPopup Acquire(Priority priority)

@@ -67,8 +67,40 @@ public sealed class SpriteHitFlash : MonoBehaviour
         Restore();
     }
 
+    Coroutine m_Selection;
+    internal void PlaySelection()
+    {
+        Play(.62f, 0, 0);
+        if (m_Selection != null) StopCoroutine(m_Selection);
+        m_Selection = StartCoroutine(Punch());
+    }
+
+    IEnumerator Punch()
+    {
+        for (float t = 0; t < 1; t += Time.unscaledDeltaTime / .28f)
+        {
+            SetPunch(.14f * Mathf.Sin(t * Mathf.PI * 2) * (1 - t));
+            yield return null;
+        }
+        SetPunch(0);
+        m_Selection = null;
+    }
+
+    void SetPunch(float value)
+    {
+        m_Renderer.GetPropertyBlock(m_Properties);
+        m_Properties.SetFloat("_SelectionPunch", value);
+        m_Renderer.SetPropertyBlock(m_Properties);
+    }
+
     void OnDisable()
     {
+        if (m_Selection != null)
+        {
+            StopCoroutine(m_Selection);
+            m_Selection = null;
+            if (m_Renderer) SetPunch(0);
+        }
         if (m_Routine != null) StopCoroutine(m_Routine);
         Restore();
     }

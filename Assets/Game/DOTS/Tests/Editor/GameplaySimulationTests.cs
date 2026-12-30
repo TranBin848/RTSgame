@@ -875,6 +875,33 @@ namespace RTS.DOTS.Tests
                 + EM.GetComponentData<GameplayWorker>(second).Carried, Is.EqualTo(3));
         }
 
+        [TestCase(1)]
+        [TestCase(2)]
+        public void LastPartialLoadCreditsReceivingDepotOnce(int type)
+        {
+            var worker = Actor(GameplayKind.Worker, new float2(10));
+            var depot = Building(new float2(10, 10.6f));
+            var node = Resource(new float2(10.4f, 10), type);
+            var stock = EM.GetComponentData<GameplayResource>(node);
+            stock.InitialStock = stock.RemainingStock = 3;
+            EM.SetComponentData(node, stock);
+            Assert.That(m_Gameplay.AssignResource(worker, node), Is.True);
+            Tick(90);
+            int receipts = 0;
+            while (m_Gameplay.TryTakeEvent(out var e))
+            {
+                if (e.Kind != GameplayEventKind.Deposit) continue;
+                Assert.That(e.Source, Is.EqualTo(depot));
+                Assert.That(e.Amount, Is.EqualTo(3));
+                Assert.That(e.ResourceType, Is.EqualTo(type));
+                receipts++;
+            }
+            Assert.That(receipts, Is.EqualTo(1));
+            Assert.That(type == 1 ? m_Gameplay.Wallet.Gold : m_Gameplay.Wallet.Meat, Is.EqualTo(3));
+            Assert.That(m_Gameplay.TryClaim(node), Is.False);
+            Assert.That(EM.GetComponentData<GameplayResource>(node).Claims, Is.Zero);
+        }
+
         [Test] public void FeedbackResearchCompletionOnceAndHallDeathDoesNotComplete()
         {
             ConfigureResearch(); var hall = Building(new float2(15)); m_Gameplay.AddResources(100, 100, 0);

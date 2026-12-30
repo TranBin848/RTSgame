@@ -21,7 +21,7 @@ public class SheepUnit : HumanoidUnit, IResourceNode
 
     public override bool IsPlayer => false;
     public ResourceType ResourceType => m_ResourceType;
-    public bool IsClaimed => IsDotsControlled && m_Bridge.TryResourceClaimState(this, out var resource) ? resource.Claims >= resource.Capacity : m_IsClaimed;
+    public bool IsClaimed => IsDotsControlled && m_Bridge.TryResourceClaimState(this, out var resource) ? resource.IsDepleted || resource.Claims >= resource.Capacity : m_IsClaimed;
     public float InteractionRadius => m_InteractionRadius;
     public void ConfigureDotsActor(ref GameplayActor actor)
     {

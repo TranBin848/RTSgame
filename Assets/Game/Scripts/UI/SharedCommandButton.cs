@@ -105,12 +105,12 @@ public sealed class SharedCommandButton : MonoBehaviour, IPointerEnterHandler, I
         float pulse = Mathf.Sin(m_StatePulse * Mathf.PI);
         Color tint = Color.Lerp(m_DarkColor, m_AffordableColor, m_Blend);
         tint = Color.Lerp(tint, m_Rejected ? new Color(1, .3f, .25f) : Color.white, click * .45f);
-        m_Plate.color = Color.Lerp(tint, Color.white, (pulse * .18f) + (m_Hovered ? .08f : 0));
+        m_Plate.color = Color.Lerp(tint, Color.white, (pulse * .18f) + (m_Hovered ? .045f : 0));
         float intensity = (m_GlowPreset != null ? m_GlowPreset.CurrentIntensity : .53f) * m_GlowIntensity;
         m_Plate.GlowWidth = m_GlowPadding;
         m_Plate.GlowSprite = m_GlowPreset != null ? m_GlowPreset.GlowSprite : null;
         Color light = Color.Lerp(m_DarkGlowColor, m_AffordableColor, m_Blend);
-        light.a = .48f * intensity * m_Blend * (1 + pulse * .6f + (m_Hovered ? .2f : 0));
+        light.a = .48f * intensity * m_Blend * (1 + pulse * .6f + (m_Hovered ? .11f : 0));
         if (m_Plate.GlowColor != light)
         {
             m_Plate.GlowColor = light;

@@ -18,6 +18,9 @@ public class TownHall : ProductionBuilding
     Sprite m_BarSprite;
     int m_ShownHealth = -1;
 
+    float m_DepositTime = 1;
+    internal void PlayDeposit() => m_DepositTime = 0;
+
     internal void PlayShelterEntry() => m_EntryTime = 0;
 
     protected override void OnUnitSpawned() => m_SpawnPunchTime = 0;
@@ -33,7 +36,9 @@ public class TownHall : ProductionBuilding
     {
         UpdateHealthBar();
         const float entryDuration = .24f;
-        if (m_SpawnPunchTime >= m_SpawnPunchDuration && m_HitTime >= HitDuration && m_EntryTime >= entryDuration) return;
+        if (m_SpawnPunchTime >= m_SpawnPunchDuration && m_HitTime >= HitDuration && m_EntryTime >= entryDuration && m_DepositTime >= 1) return;
+        m_DepositTime = Mathf.Min(1, m_DepositTime + Time.deltaTime / .34f);
+        float bounce = .065f * Mathf.Sin(m_DepositTime * Mathf.PI * 2) * (1 - m_DepositTime);
         m_EntryTime = Mathf.Min(entryDuration, m_EntryTime + Time.deltaTime);
         float entryScale = Mathf.Sin(m_EntryTime / entryDuration * Mathf.PI) * .025f;
         m_HitTime = CurrentState == UnitState.Dead ? HitDuration : Mathf.Min(HitDuration, m_HitTime + Time.deltaTime);
@@ -42,7 +47,7 @@ public class TownHall : ProductionBuilding
         m_SpawnPunchTime = CurrentState == UnitState.Dead ? m_SpawnPunchDuration
             : Mathf.Min(m_SpawnPunchDuration, m_SpawnPunchTime + Mathf.Min(Time.deltaTime, .05f));
         float t = m_SpawnPunchTime / m_SpawnPunchDuration;
-        SetSpawnPunch(1 + entryScale + Mathf.Sin(t * Mathf.PI) * (1 - t) * m_SpawnPunchScale,
+        SetSpawnPunch(1 + bounce + entryScale + Mathf.Sin(t * Mathf.PI) * (1 - t) * m_SpawnPunchScale,
             (Mathf.Sin(t * Mathf.PI * 2) * (1 - t) * m_SpawnTiltDegrees + recoil) * Mathf.Deg2Rad);
     }
 
@@ -64,6 +69,7 @@ public class TownHall : ProductionBuilding
         m_SpawnPunchTime = float.PositiveInfinity;
         m_HitTime = HitDuration;
         m_EntryTime = float.PositiveInfinity;
+        m_DepositTime = 1;
         SetSpawnPunch(1, 0);
     }
 

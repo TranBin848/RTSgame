@@ -256,8 +256,8 @@ public sealed class ResearchTreeBloom : MonoBehaviour
     void SetIntensity(Emitter emitter)
     {
         emitter.Renderer.GetPropertyBlock(m_Emission);
-        float intensity = emitter.Control != null ? (emitter.Focused ? .65f : .2f) : (emitter.Focused ? 4.65f : 3.1f);
-        if (m_Menu) intensity = emitter.Focused ? 3.2f : 1.45f;
+        float intensity = emitter.Control != null ? (emitter.Focused ? .48f : .2f) : (emitter.Focused ? 3.9f : 3.1f);
+        if (m_Menu) intensity = emitter.Focused ? 1.95f : 1.45f;
         m_Emission.SetFloat(EmissionIntensity, intensity);
         emitter.Renderer.SetPropertyBlock(m_Emission);
     }

@@ -152,7 +152,7 @@ namespace RTS.SaveLoad
                 if (obj.Resource is { } r)
                 {
                     Require(r.InitialStock >= 0 && r.RemainingStock >= 0 && r.RemainingStock <= r.InitialStock
-                        && r.Richness >= 0 && r.Richness <= 2 && (r.Type < 2 || r.InitialStock == 0 && r.Richness == 0), "Invalid resource stock.");
+                        && r.Richness >= 0 && r.Richness <= 2 && (r.Type < 2 || r.Richness == 0), "Invalid resource stock.");
                     Require(r.Harvests >= 0 && r.GuardianDay >= 0 && r.GuardianCooldown >= 0 && r.Type >= 0 && r.Type <= 2 && r.Radius >= 0 && r.Capacity > 0 && r.Claims >= 0 && r.Claims <= r.Capacity, "Invalid resource/claims.");
                 }
                 if (obj.Depot is { } depot) Require(depot.ResourceMask >= 0 && depot.ResourceMask <= 7

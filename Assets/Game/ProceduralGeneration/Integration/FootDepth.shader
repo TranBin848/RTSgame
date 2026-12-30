@@ -5,6 +5,7 @@ Shader "RTS/Presentation/FootDepth"
         [PerRendererData] _MainTex("Sprite", 2D) = "white" {}
         [HideInInspector] _DepthFog("Fog coverage", 2D) = "white" {}
         [HideInInspector] _DepthFogEnabled("Fog enabled", Float) = 0
+        [PerRendererData] _SelectionPunch("Selection Punch",Float)=0
         [PerRendererData] _HitShake("Hit Shake Angle (Radians)",Float)=0
         [PerRendererData] _ProductionScale("Production Punch Scale",Float)=1
         [PerRendererData] _ProductionTilt("Production Tilt (Radians)",Float)=0
@@ -46,7 +47,7 @@ Shader "RTS/Presentation/FootDepth"
             half4 _EmissionColor;
             float _EmissionEnabled,_EmissionIntensity,_EmissionThreshold,_EmissionUseSpriteColor;
             half4 _FlashColor;
-            float _FlashAmount, _HitShake;
+            float _FlashAmount, _HitShake, _SelectionPunch;
             float _ProductionScale, _ProductionTilt, _ProductionPivotY;
             float4 _SpawnExitOffset;
             float _SelectionOutline;
@@ -64,7 +65,7 @@ Shader "RTS/Presentation/FootDepth"
                 float ps, pc; sincos(_ProductionTilt, ps, pc);
                 input.positionOS.xy = float2(pc * production.x - ps * production.y,
                     ps * production.x + pc * production.y) + float2(0, _ProductionPivotY);
-                float sn, cs; sincos(_HitShake, sn, cs);
+                input.positionOS.xy *= 1 + _SelectionPunch; float sn, cs; sincos(_HitShake, sn, cs);
                 input.positionOS.xy = float2(cs * input.positionOS.x - sn * input.positionOS.y,
                     sn * input.positionOS.x + cs * input.positionOS.y);
                 float3 world = TransformObjectToWorld(input.positionOS);

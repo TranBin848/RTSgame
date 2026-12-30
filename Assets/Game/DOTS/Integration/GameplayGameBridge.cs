@@ -103,12 +103,20 @@ public sealed partial class SwarmGameBridge
         if (unit is SheepUnit node)
         {
             Simulation.EntityManager.AddComponentData(entity, new GameplayResource { Position = center, Radius = node.InteractionRadius,
-                Type = (int)node.ResourceType, Capacity = 1, ExternalId = node.GetInstanceID(), RequiresKill = 1 });
+                Type = (int)node.ResourceType, Capacity = 1, ExternalId = node.GetInstanceID(), RequiresKill = 1,
+                InitialStock = DefaultStock((int)node.ResourceType), RemainingStock = DefaultStock((int)node.ResourceType) });
             m_ResourceEntities[node] = entity;
         }
         unit.BindDots(entity);
         if (unit is ProductionBuilding production) production.InitializeProduction(m_Game, this);
     }
+
+    internal static int DefaultStock(int type, int richness = 0) => (type, richness) switch
+    {
+        (1, 2) => 1200, (1, 1) => 700, (1, _) => 300,
+        (2, _) => 100,
+        _ => 0
+    };
 
     public Entity RegisterResource(ResourceNodeBase node)
     {
@@ -116,6 +124,7 @@ public sealed partial class SwarmGameBridge
         node.Initialize(this, m_Map);
         if (m_ResourceEntities.TryGetValue(node, out var known) && Gameplay.EntityManager.Exists(known)) return known;
         Entity entity = Gameplay.CreateResource(new GameplayResource { Position = (Vector2)node.DotsCenter,
+            InitialStock = DefaultStock((int)node.ResourceType), RemainingStock = DefaultStock((int)node.ResourceType),
             Radius = node.DotsRadius, Type = (int)node.ResourceType, Capacity = node.MaxWorkers, ExternalId = node.GetInstanceID() });
         m_ResourceEntities[node] = entity; return entity;
     }
@@ -241,6 +250,10 @@ public sealed partial class SwarmGameBridge
         foreach (var pair in m_ResourceEntities)
         {
             if (pair.Key == null) { m_DeletedResources.Add(pair.Key); continue; }
+            // Keep the entity and save ID for workers delivering the last load.
+            if (pair.Key is SheepUnit sheep && sheep.gameObject.activeSelf &&
+                Gameplay.TryGetResource(pair.Value, out var meat) && meat.IsDepleted)
+                sheep.gameObject.SetActive(false);
             if (pair.Key is ResourceNodeBase resource && Gameplay.TryGetResource(pair.Value, out var data))
             {
                 resource.ApplyDotsClaims(data.Claims, data.IsDepleted);
@@ -261,6 +274,8 @@ public sealed partial class SwarmGameBridge
         SynchronizeResourceClaims();
         m_ViewSnapshot.Clear();
         foreach (var pair in m_Proxies) m_ViewSnapshot.Add(pair);
+        int gold = 0, wood = 0, meat = 0;
+        Sprite portrait = null;
         foreach (var pair in m_ViewSnapshot)
         {
             if (pair.Key == null)
@@ -269,11 +284,26 @@ public sealed partial class SwarmGameBridge
                 continue;
             }
             if (Gameplay.TryGetActor(pair.Value, out var actor, out var body))
+            {
                 pair.Key.ApplyDotsSnapshot(actor, body, m_BodyOffsets[pair.Key]);
+                if (body.Health <= 0 || pair.Key is not WorkerUnit worker || !worker.IsPlayer ||
+                    !Gameplay.TryGetWorker(pair.Value, out var task) ||
+                    task.Phase is not (WorkPhase.Gathering or WorkPhase.Depositing)) continue;
+                portrait ??= worker.UnitIcon;
+                switch ((ResourceType)task.ResourceType)
+                {
+                    case ResourceType.Gold: gold++; break;
+                    case ResourceType.Wood: wood++; break;
+                    case ResourceType.Meat: meat++; break;
+                }
+            }
         }
+        m_Game?.UpdateGatherers(portrait, gold, wood, meat);
         while (Gameplay.TryTakeEvent(out var evt))
         {
             PresentationEvent?.Invoke(evt);
+            if (evt.Kind == GameplayEventKind.Deposit && evt.Amount > 0 && ViewFor(evt.Source) is StructureUnit depot)
+                m_Game?.ShowDeposit(depot, evt.Amount, (ResourceType)evt.ResourceType);
             if (evt.Kind == GameplayEventKind.Gather && ViewFor(evt.Entity) is WorkerUnit gatherer)
                 CrownAudio.GatherImpact((ResourceType)evt.ResourceType, gatherer.transform.position);
             if (evt.Kind == GameplayEventKind.AttackImpact)

@@ -103,14 +103,8 @@ public sealed partial class GameFlowMenu
     {
         foreach (var button in view.GetComponentsInChildren<Button>(true))
         {
-            foreach (var graphic in button.GetComponentsInChildren<Image>(true))
-            {
-                if (graphic.name.IndexOf("glow", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    graphic.name.IndexOf("bloom", StringComparison.OrdinalIgnoreCase) >= 0)
-                    graphic.enabled = false;
-            }
             var colors = button.colors;
-            colors.colorMultiplier = .82f;
+            colors.highlightedColor = Color.Lerp(colors.normalColor, colors.highlightedColor, .55f);
             button.colors = colors;
         }
     }
@@ -149,7 +143,7 @@ public sealed partial class GameFlowMenu
             m_Pages[i].SetActive(active);
             var colors = m_Tabs[i].colors;
             colors.normalColor = colors.selectedColor = active ? Gold : MenuPlate.Slate;
-            colors.highlightedColor = active ? Ivory : new Color32(69, 108, 126, 255);
+            colors.highlightedColor = active ? Color.Lerp(Gold, Ivory, .4f) : new Color32(59, 92, 108, 255);
             m_Tabs[i].colors = colors;
             m_Tabs[i].GetComponentInChildren<Text>().color = active ? Ink : Ivory;
         }

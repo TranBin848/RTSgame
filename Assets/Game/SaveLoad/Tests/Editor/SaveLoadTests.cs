@@ -219,19 +219,24 @@ namespace RTS.SaveLoad.Tests
             Assert.That(saved.Player.Statistics.WorkersLost, Is.Zero);
         }
 
-        [TestCase(0)]
-        [TestCase(17)]
-        public void FiniteResourceStockRoundTrips(int remaining)
+        [TestCase(0, 0)]
+        [TestCase(0, 17)]
+        [TestCase(1, 0)]
+        [TestCase(1, 17)]
+        [TestCase(2, 0)]
+        [TestCase(2, 17)]
+        public void FiniteResourceStockRoundTrips(int type, int remaining)
         {
             var match = Fixture();
             var tree = match.Objects.Single(item => item.Id == 3).Resource;
-            tree.Richness = 1;
+            tree.Type = type;
+            tree.Richness = type == 2 ? 0 : 1;
             tree.InitialStock = 200;
             tree.RemainingStock = remaining;
             var restored = m_Codec.Decode(m_Codec.Encode(match)).Objects.Single(item => item.Id == 3).Resource;
             Assert.That(restored.RemainingStock, Is.EqualTo(remaining));
             Assert.That(restored.InitialStock, Is.EqualTo(200));
-            Assert.That(restored.Richness, Is.EqualTo(1));
+            Assert.That(restored.Richness, Is.EqualTo(tree.Richness));
             tree.RemainingStock = 201;
             Assert.Throws<SaveValidationException>(() => m_Codec.Encode(match));
         }

@@ -19,6 +19,7 @@ public class TextPopup : MonoBehaviour
     private float m_Travel;
     private float m_Tilt;
     private Color m_Color;
+    UnityEngine.UI.Image m_Icon;
     internal TextPopupController.Priority DisplayPriority { get; private set; }
 
     void Awake()
@@ -32,8 +33,26 @@ public class TextPopup : MonoBehaviour
         m_InitialTextRotation = m_Text.rectTransform.localRotation;
     }
 
+    int m_Deposited;
+    internal bool TryCombine(Vector3 position, Sprite icon, int amount)
+    {
+        if (!m_Icon || !m_Icon.enabled || m_Icon.sprite != icon || m_Origin != position ||
+            m_ElapsedTime >= m_Duration * .65f) return false;
+        m_ElapsedTime = 0;
+        SetReceipt(m_Deposited + amount);
+        Animate(0);
+        return true;
+    }
+
+    void SetReceipt(int amount)
+    {
+        m_Deposited = amount;
+        m_Text.SetText("+{0}", amount);
+        m_Icon.rectTransform.anchoredPosition = Vector2.right * (.5f * m_Text.preferredWidth + .56f * m_Text.fontSize);
+    }
+
     internal void Show(TextPopupController owner, TextPopupController.Priority priority,
-        string text, Color color, Vector3 position, float sizeScale = 1f)
+        string text, Color color, Vector3 position, float sizeScale = 1f, Sprite icon = null, int deposited = 0)
     {
         m_Owner = owner;
         DisplayPriority = priority;
@@ -52,6 +71,22 @@ public class TextPopup : MonoBehaviour
         m_Travel = (PopupRandom.Next(2) == 0 ? -1f : 1f)
             * (0.44f + 0.27f * (float)PopupRandom.NextDouble());
         m_Tilt = Mathf.Sign(m_Travel) * (12f + 9f * (float)PopupRandom.NextDouble());
+        if (icon)
+        {
+            if (!m_Icon)
+            {
+                m_Icon = new GameObject("Deposit icon", typeof(UnityEngine.UI.Image)).GetComponent<UnityEngine.UI.Image>();
+                m_Icon.rectTransform.SetParent(m_Text.rectTransform, false);
+                m_Icon.rectTransform.sizeDelta = Vector2.one * m_Text.fontSize;
+                m_Icon.preserveAspect = true;
+                m_Icon.raycastTarget = false;
+            }
+            m_Icon.sprite = icon;
+            SetReceipt(deposited);
+            m_Travel = m_Tilt = 0;
+            m_Size = sizeScale;
+        }
+        if (m_Icon) m_Icon.enabled = icon != null;
         Animate(0f);
         gameObject.SetActive(true);
     }
@@ -83,5 +118,6 @@ public class TextPopup : MonoBehaviour
         var color = m_Color;
         color.a *= Mathf.Clamp01(remaining / 0.40f);
         m_Text.color = color;
+        if (m_Icon && m_Icon.enabled) m_Icon.color = new Color(1, 1, 1, color.a);
     }
 }
