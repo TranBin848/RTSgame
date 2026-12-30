@@ -32,9 +32,25 @@ public class StructureUnit : Unit, IResourceDepot
     public bool isUnderConstruction => m_BuildingProcess != null;
     public BuildActionSo ConstructionAction => m_BuildingProcess?.SaveAction;
 
+    StructureHealthBar m_Vitality;
+
+    void RefreshVitality()
+    {
+        bool visible = IsPlayer && !isUnderConstruction && CurrentState != UnitState.Dead
+            && CurrentHealth > 0 && SpriteRenderer && SpriteRenderer.enabled
+            && (this is TownHall || CurrentHealth < MaxHealth || m_GameManager.ActiveUnit == this);
+        if (visible && !m_Vitality)
+        {
+            m_Vitality = StructureHealthBar.Create(SpriteRenderer, 40, this);
+            if (this is not TownHall) m_Vitality.transform.localScale = Vector3.one * .82f;
+        }
+        if (m_Vitality && m_Vitality.gameObject.activeSelf != visible) m_Vitality.gameObject.SetActive(visible);
+    }
+
     void Update()
     {
         if (!IsSceneInitialized || ProceduralMapRuntime.IsCompositionBlocked) return;
+        RefreshVitality();
         if (IsDotsControlled)
         {
             m_BuildingProcess?.UpdateDotsPresentation();

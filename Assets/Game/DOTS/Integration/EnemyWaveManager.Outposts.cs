@@ -22,7 +22,7 @@ public partial class EnemyWaveManager
         public readonly List<Entity> Troops = new();
         public SpriteRenderer Tower;
         public readonly SpriteRenderer[] Stations = new SpriteRenderer[3];
-        public SpriteRenderer HealthFill;
+        public StructureHealthBar HealthBar;
         public int Quota(int day) => Mathf.RoundToInt(BaseRaid * Mathf.Min(2.5f, 1 + .15f * (day - 1)));
     }
 
@@ -426,8 +426,8 @@ public partial class EnemyWaveManager
             if (camp.Tower.gameObject.activeSelf != visible) camp.Tower.gameObject.SetActive(visible);
             if (visible)
             {
-                camp.HealthFill.transform.localScale = new Vector3(1.5f * body.Health / camp.MaxHealth, .09f, 1);
-                camp.HealthFill.color = shielded && camp.Id == ConquestResearchProgress.StrongholdId ? StrongholdShieldColor : CampHealthColor;
+                camp.HealthBar.SetHealth((float)body.Health / camp.MaxHealth,
+                    shielded && camp.Id == ConquestResearchProgress.StrongholdId ? StrongholdShieldColor : CampHealthColor);
             }
         }
         m_Bridge.Gameplay.SetOutpostProgress(m_Camps.Length, alive);
@@ -471,11 +471,9 @@ public partial class EnemyWaveManager
     static readonly Color CampHealthColor = new(1, .22f, .12f);
     static readonly Color StrongholdShieldColor = new(.34f, .78f, 1);
     Sprite[] m_CampArt;
-    Sprite m_Bar;
     void CreateCampView(Camp camp, Sprite[] art)
     {
         var sprite = art[0];
-        if (m_Bar == null) m_Bar = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), new Vector2(0, .5f), 1);
         var tower = camp.Tower = new GameObject(camp.Rival?.Name ?? $"Ruined Keep {camp.Id}").AddComponent<SpriteRenderer>();
         tower.transform.SetParent(transform, false);
         tower.transform.position = (Vector2)camp.Home;
@@ -504,29 +502,19 @@ public partial class EnemyWaveManager
             if (Swarm.TryGetBody(camp.Supply, out var supply))
                 camp.Stations[2].transform.position = (Vector2)supply.Position;
         }
-        camp.HealthFill = Bar("Health", 301, CampHealthColor);
-        Bar("Track", 300, Color.black);
+        camp.HealthBar = StructureHealthBar.Create(tower, 300);
+        camp.HealthBar.transform.localScale = Vector3.one * .8f;
+        camp.HealthBar.transform.localPosition = new Vector3(0, sprite.bounds.max.y + .09f);
         if (Campaign && camp.Rival.Leader && camp.Rival.Leader.UnitIcon)
         {
             var portrait = new GameObject("Leader emblem").AddComponent<SpriteRenderer>();
             portrait.transform.SetParent(tower.transform, false);
             portrait.sprite = camp.Rival.Leader.UnitIcon;
-            portrait.transform.localPosition = new Vector3(0, sprite.bounds.max.y + .35f);
+            portrait.transform.localPosition = new Vector3(0, sprite.bounds.max.y + .58f);
             portrait.transform.localScale = Vector3.one * (.65f / portrait.sprite.bounds.size.x);
             portrait.sortingOrder = 302;
         }
 
-        SpriteRenderer Bar(string label, int order, Color color)
-        {
-            var bar = new GameObject(label).AddComponent<SpriteRenderer>();
-            bar.transform.SetParent(tower.transform, false);
-            bar.transform.localPosition = new Vector3(-.75f, sprite.bounds.max.y + (Campaign ? .05f : -.12f));
-            bar.transform.localScale = new Vector3(1.5f, .09f, 1);
-            bar.sprite = m_Bar;
-            bar.sortingOrder = order;
-            bar.color = color;
-            return bar;
-        }
     }
 
     void InitializeResourceStock()

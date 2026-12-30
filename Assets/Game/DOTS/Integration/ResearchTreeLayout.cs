@@ -133,17 +133,18 @@ public sealed partial class ResearchTreePanel
         m_EntranceStart = Time.unscaledTime;
         foreach (var n in m_Nodes)
         {
-            n.PopAt = n.Done ? m_EntranceStart + n.Delay + .33f : float.NegativeInfinity;
+            float start = .18f + n.Delay * 2.45f;
+            n.PopAt = n.Done ? m_EntranceStart + start + ResearchTreeGraphic.SweepTime : float.NegativeInfinity;
             n.Marks.BurstAt = float.NegativeInfinity;
             n.Marks.SetVerticesDirty();
             bool trace = n.Done || guided && !n.Definition.Combined;
             if (!trace) continue;
             n.Link.enabled = true;
-            n.Link.Sweep(n.Delay + .10f, n.Tint);
+            n.Link.Sweep(start, n.Tint);
             if (n.SecondLink)
             {
                 n.SecondLink.enabled = true;
-                n.SecondLink.Sweep(n.Delay + .10f, n.Tint);
+                n.SecondLink.Sweep(start, n.Tint);
             }
         }
         AnimateOpening();
@@ -160,24 +161,24 @@ public sealed partial class ResearchTreePanel
             m_Burst = null;
         }
         float age = Time.unscaledTime - m_EntranceStart;
-        m_Opening.alpha = Mathf.SmoothStep(0, 1, age / .24f);
+        m_Opening.alpha = Mathf.SmoothStep(0, 1, age / .42f);
         if (m_Revealing)
         {
-            m_Hall.localScale = Vector3.one * (.82f * Mathf.SmoothStep(.45f,1,age/.19f) + .12f*Mathf.Sin(Mathf.Clamp01(age/.32f)*Mathf.PI));
+            m_Hall.localScale = Vector3.one * (.82f * Mathf.SmoothStep(.45f,1,age/.48f) + .055f*Mathf.Sin(Mathf.Clamp01(age/.66f)*Mathf.PI));
             for (int i=0;i<m_Ribbons.Count;i++)
             {
                 float delay = i<3 ? .09f+Mathf.Abs(i-1)*.055f : .35f+Mathf.Abs(i-4.5f)*.04f;
-                m_Ribbons[i].localScale = new Vector3(Mathf.SmoothStep(.01f,1,(age-delay)/.21f),1,1);
+                m_Ribbons[i].localScale = new Vector3(Mathf.SmoothStep(.01f,1,(age-delay)/.48f),1,1);
             }
         }
         foreach (var n in m_Nodes)
         {
-            float t = Mathf.Clamp01((age - .12f - n.Delay * .7f) / .25f);
-            float pop = Mathf.Clamp01((Time.unscaledTime - n.PopAt) / .26f);
-            float pulse = pop < 1 ? Mathf.Sin(pop * Mathf.PI) * (n.Done ? .20f : .12f) : 0;
+            float t = Mathf.Clamp01((age - .12f - n.Delay * 1.45f) / .52f);
+            float pop = Mathf.Clamp01((Time.unscaledTime - n.PopAt) / .46f);
+            float pulse = pop < 1 ? Mathf.Sin(pop * Mathf.PI) * (n.Done ? .09f : .06f) : 0;
             n.Frame.color = Color.Lerp(n.BaseFrame, Color.white, pulse * 4);
             n.Button.transform.localScale = Vector3.one * n.Scale * (Mathf.SmoothStep(.55f, 1, t) + pulse);
         }
-        if (age >= 1.30f) m_Revealing = false;
+        if (age >= 3.20f) m_Revealing = false;
     }
 }

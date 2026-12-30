@@ -63,7 +63,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
             n.SecondLink.Sweep(0,n.Tint);
         }
         m_Burst = n;
-        n.PopAt = n.Marks.BurstAt = Time.unscaledTime + .23f;
+        n.PopAt = n.Marks.BurstAt = Time.unscaledTime + ResearchTreeGraphic.SweepTime;
         n.Marks.SetVerticesDirty();
         int order = 0;
         foreach (var child in m_Nodes)

@@ -478,6 +478,24 @@ public class WorkerUnit : HumanoidUnit
         }
     }
 
+    // PawnInteractBuild calls this once when the hammer reaches the timber.
+    public void TriggerHammerImpact()
+    {
+        if (Time.timeScale <= 0 || !IsSceneInitialized || CurrentState != UnitState.Building
+            || ProceduralMapRuntime.IsCompositionBlocked) return;
+        StructureUnit site = Target as StructureUnit;
+        if (IsDotsControlled)
+        {
+            if (!m_Bridge.Gameplay.TryGetWorker(DotsEntity, out var worker)
+                || worker.Phase != WorkPhase.Constructing) return;
+            site = m_Bridge.ViewFor(worker.Structure) as StructureUnit;
+        }
+        if (site == null || !site.isUnderConstruction || !site.SpriteRenderer.enabled) return;
+        var feedback = site.GetComponent<ConstructionFeedback>();
+        if (!feedback) feedback = site.gameObject.AddComponent<ConstructionFeedback>();
+        feedback.Strike(site, transform.position);
+    }
+
     // Called on the contact frame of the chop, mine and knife clips.
     public void TriggerGatherImpact(int resourceType)
     {

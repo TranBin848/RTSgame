@@ -31,6 +31,51 @@ public sealed class RivalDiplomacyView : MonoBehaviour
     internal bool ArrivalActive => m_Arriving != 0;
     Text m_RefuseLabel;
     int m_Reward;
+    CanvasGroup m_Fade;
+    float m_Appear;
+    string m_LastMessage;
+
+    void StyleCard()
+    {
+        var root = (RectTransform)transform;
+        root.anchorMin = root.anchorMax = root.pivot = new Vector2(0, 1);
+        root.anchoredPosition = new Vector2(24, -304);
+        var panel = m_Card.GetComponent<Image>();
+        panel.color = new Color32(29, 24, 34, 244);
+        panel.raycastTarget = false;
+        var shadow = panel.gameObject.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0, 0, 0, .48f);
+        shadow.effectDistance = new Vector2(3, -5);
+        m_Fade = m_Card.AddComponent<CanvasGroup>();
+        m_Portrait.preserveAspect = true;
+        m_Portrait.raycastTarget = m_Notice.raycastTarget = false;
+        m_Notice.supportRichText = true;
+        m_Notice.color = new Color32(247, 234, 205, 255);
+        m_Notice.resizeTextForBestFit = true;
+        m_Notice.resizeTextMinSize = 14;
+        m_Notice.resizeTextMaxSize = 21;
+        m_Notice.alignment = TextAnchor.MiddleLeft;
+    }
+
+    void Present(string message, bool choices)
+    {
+        if (message != m_LastMessage)
+        {
+            m_LastMessage = message;
+            int split = message.IndexOf('\n');
+            m_Notice.text = split < 0 ? message :
+                "<color=#F4C571><b>" + message.Substring(0, split) + "</b></color>" + message.Substring(split);
+            m_Appear = Time.unscaledTime;
+        }
+        float t = Mathf.SmoothStep(0, 1, (Time.unscaledTime - m_Appear) / .34f);
+        m_Fade.alpha = t;
+        m_Fade.blocksRaycasts = choices && t > .75f;
+        var card = (RectTransform)m_Card.transform;
+        card.anchoredPosition = new Vector2(-20 * (1 - t), 0);
+        card.sizeDelta = new Vector2(436, choices ? 142 : 96);
+        float height = ((RectTransform)transform.parent).rect.height;
+        transform.localScale = Vector3.one * Mathf.Clamp(height / 880, .68f, 1);
+    }
     static readonly string[,] RegionalLabels =
     {
         { "Wood +15%", "Building cost −10%" },
@@ -42,6 +87,8 @@ public sealed class RivalDiplomacyView : MonoBehaviour
     internal void Bind(EnemyWaveManager waves, GameManager game, GameFlowMenu menu, MatchCaptureService capture,
         CameraController camera, FogOfWarManager fog, SwarmGameBridge bridge, TutorialSequence guide)
     {
+        if (guide && guide.Font) m_Notice.font = guide.Font;
+        StyleCard();
         m_Waves = waves;
         m_Game = game;
         m_Menu = menu;
@@ -81,15 +128,17 @@ public sealed class RivalDiplomacyView : MonoBehaviour
         m_Reward = pending || m_Waves.HasRivalNotice ? 0 : m_Waves.PendingRegionalReward;
         bool show = m_Waves.RivalMatchActive && (pending || m_Waves.HasRivalNotice || m_Reward > 0);
         m_Card.SetActive(show);
-        if (!show) return;
+        if (!show) { m_LastMessage = null; return; }
         m_Choices.SetActive(pending || m_Reward > 0);
         m_Pay.interactable = !pending || m_Game.Gold >= m_Waves.TributeGold;
         m_PayLabel.text = m_Reward > 0 ? RegionalLabels[m_Reward - 1, 0] : $"Pay {m_Waves.TributeGold} gold";
         m_RefuseLabel.text = m_Reward > 0 ? RegionalLabels[m_Reward - 1, 1] : "Refuse";
-        m_Notice.text = m_Reward > 0 ? "Region conquered\nChoose a permanent regional technology."
-            : pending ? m_Waves.TributeNotice : m_Waves.RivalNotice;
+        Present(m_Reward > 0 ? "Region conquered\nChoose a permanent regional technology."
+            : pending ? m_Waves.TributeNotice : m_Waves.RivalNotice, pending || m_Reward > 0);
         m_Portrait.sprite = m_Reward > 0 ? m_Waves.RegionalPortrait(m_Reward) : pending ? m_Waves.TributePortrait : m_Waves.RivalPortrait;
         m_Portrait.enabled = m_Portrait.sprite != null;
+        m_Notice.rectTransform.anchoredPosition = new Vector2(m_Portrait.enabled ? 96 : 18, -12);
+        m_Notice.rectTransform.sizeDelta = new Vector2(m_Portrait.enabled ? 322 : 400, 72);
     }
 
     void BeginArrival(int id)

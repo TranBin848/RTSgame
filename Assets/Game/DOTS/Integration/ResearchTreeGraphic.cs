@@ -28,7 +28,7 @@ public sealed class ResearchTreeGraphic : MaskableGraphic
     readonly Vector2[] m_Path = new Vector2[8];
     int m_Count;
     float m_Length, m_SweepStart = float.NegativeInfinity;
-    const float SweepTime = .23f;
+    internal const float SweepTime = .78f;
     Color m_Flash;
     bool m_Animating;
     public bool Sweeping => m_Animating && Time.unscaledTime < m_SweepStart + SweepTime;
@@ -116,7 +116,7 @@ public sealed class ResearchTreeGraphic : MaskableGraphic
     {
         float elapsed = Time.unscaledTime - m_SweepStart;
         bool flash = elapsed >= 0 && elapsed < SweepTime;
-        float progress = flash ? elapsed / SweepTime : m_Flowing ? Mathf.Repeat(Time.unscaledTime * .8f, 1) : -1;
+        float progress = flash ? Mathf.SmoothStep(0, 1, elapsed / SweepTime) : m_Flowing ? Mathf.Repeat(Time.unscaledTime * .28f, 1) : -1;
         float head = progress * m_Length;
         float start = 0;
         for (int i = 1; i < m_Count; i++)
@@ -130,10 +130,11 @@ public sealed class ResearchTreeGraphic : MaskableGraphic
             {
                 Vector2 high = Vector2.Lerp(a,b,(head-start)/len);
                 Vector2 low = Vector2.Lerp(a,b,(head-start-105)/len);
-                var light = flash ? m_Flash : color;
-                Stroke(mesh, low, high, 16, Alpha(light, .48f));
-                Stroke(mesh, low, high, 7, Color.Lerp(light, Color.white, .68f));
-                if (head < end) Halo(mesh, high, 36, light, 16);
+                float glow = Mathf.SmoothStep(0, 1, Mathf.Min(progress, 1 - progress) * 7);
+                var light = Color.Lerp(flash ? m_Flash : color, new Color(1, .78f, .42f), .32f);
+                Stroke(mesh, low, high, 20, Alpha(light, .29f * glow));
+                Stroke(mesh, low, high, 6, Alpha(Color.Lerp(light, new Color(1, .93f, .73f), .62f), glow));
+                if (head < end) Halo(mesh, high, 32, Alpha(light, .72f * glow), 16);
             }
             start = end;
         }

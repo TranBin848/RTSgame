@@ -269,6 +269,48 @@ public sealed partial class ProceduralMapAuthoring : MonoBehaviour
         foam.CompressBounds();
     }
 
+    internal void DecorateCoast(CameraController cameraControl)
+    {
+        // Keep the ocean outside the tilemaps used for pathfinding, saves and fog.
+        var water = m_TilemapManager.WaterTilemap;
+        var layer = water.GetComponent<TilemapRenderer>();
+        var map = GeneratedMap;
+        Vector3 min = water.CellToWorld(m_Origin);
+        Vector3 max = water.CellToWorld(m_Origin + new Vector3Int(map.Width, map.Height, 0));
+        var ocean = new GameObject("Open sea").AddComponent<SpriteRenderer>();
+        ocean.transform.SetParent(transform, false);
+        ocean.transform.position = (min + max) * .5f;
+        ocean.sprite = water.GetSprite(m_Origin) ?? (m_WaterTile as Tile)?.sprite;
+        ocean.sortingLayerID = layer.sortingLayerID;
+        ocean.sortingOrder = layer.sortingOrder - 1;
+        if (ocean.sprite) cameraControl.SetCoast(new Bounds(ocean.transform.position, max - min), ocean);
+
+        var rocks = Resources.LoadAll<SceneryFlipbook>("WorldEffects");
+        Array.Sort(rocks, (a,b) => string.CompareOrdinal(a.name, b.name));
+        var random = new System.Random(map.Seed ^ 17389);
+        var root = new GameObject("Tidal rocks").transform;
+        root.SetParent(transform, false);
+        var variants = Array.FindAll(rocks, rock => rock.Loop);
+        if (variants.Length == 0) return;
+        for (int y = -10; y < map.Height + 10; y += 5)
+        for (int x = -10; x < map.Width + 10; x += 5)
+        {
+            int px = x + random.Next(4), py = y + random.Next(4);
+            if (random.Next(100) >= 45) continue;
+            bool clear = true;
+            for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+                if (map.InBounds(px + dx, py + dy) && map.IsGrass(px + dx, py + dy)) clear = false;
+            if (!clear) continue;
+            Vector3 point = water.GetCellCenterWorld(m_Origin + new Vector3Int(px, py, 0));
+            var rock = Instantiate(variants[random.Next(variants.Length)], point, Quaternion.identity, root);
+            rock.transform.localScale = Vector3.one * (.85f + (float)random.NextDouble() * .55f);
+            var view = rock.GetComponent<SpriteRenderer>();
+            view.sortingLayerID = layer.sortingLayerID;
+            view.sortingOrder = layer.sortingOrder + 1;
+        }
+    }
+
     static bool TouchesWater(MapData map, int x, int y)
     {
         for (int offsetY = -1; offsetY <= 1; offsetY++)

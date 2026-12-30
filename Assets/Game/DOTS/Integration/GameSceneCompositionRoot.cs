@@ -200,6 +200,7 @@ public sealed class GameSceneCompositionRoot : MonoBehaviour
         m_Match.InitializeBestiary(m_Waves);
         m_MapPresentation.InitializeDaytimeClock(m_DayNight);
         m_MapPresentation.Initialize(m_Generator.GeneratedMap,m_Map,m_Generator.OriginCell,m_Fog);
+        m_Generator.DecorateCoast(m_Camera);
         m_Minimap.InitializeLandmarks(m_MapPresentation);
         ComposePresentation(m_Game, m_Map, m_Fog, m_DayNight, m_Waves, m_Camera, m_Bridge, m_Generator);
         Reports = new MatchReportService(m_Bridge.Gameplay, m_DayNight, m_Fog);

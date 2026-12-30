@@ -50,6 +50,7 @@ public class WaveProgressUI : MonoBehaviour
         SetRevealAmount(0f);
     }
 
+    Vector2 m_TimerWithIcon;
     bool m_IsInitialized;
     public void Initialize(EnemyWaveManager waves) => Initialize(waves, m_Clock);
 
@@ -72,6 +73,7 @@ public class WaveProgressUI : MonoBehaviour
                 RefreshCampaignDay(clock.CurrentDay);
             }
         }
+        if (CompactStyle) m_TimerWithIcon = m_CountdownLabel.rectTransform.anchoredPosition;
         ConfigurePhaseTrack();
         m_WaveManager.OnWaveScheduleChanged += RebuildWaveIcons;
         m_WaveManager.OnWaveStarted += HandleWaveStarted;
@@ -121,6 +123,8 @@ public class WaveProgressUI : MonoBehaviour
             else if (!hasUpcomingWave && m_Clock != null && m_Clock.Definition != null && m_Clock.CurrentPhase == DayNightPhase.Night)
                 seconds = m_Clock.Definition.NightDuration - m_Clock.SavePhaseElapsed;
             m_ThreatIcon.enabled = hasUpcomingWave;
+            m_CountdownLabel.rectTransform.anchoredPosition = hasUpcomingWave ? m_TimerWithIcon
+                : new Vector2(-71f, m_TimerWithIcon.y);
             if (showsClock)
             {
                 m_PhaseMaterial.SetFloat(ProgressProperty, m_Clock.CycleNormalizedProgress);

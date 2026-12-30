@@ -42,6 +42,30 @@ public class CameraController : MonoBehaviour
         if (m_MainCamera == null) m_MainCamera = GetComponent<Camera>();
     }
 
+    SpriteRenderer m_Ocean;
+    Bounds m_Coast;
+
+    internal void SetCoast(Bounds coast, SpriteRenderer ocean)
+    {
+        m_Coast = coast;
+        m_Ocean = ocean;
+        FitOcean();
+    }
+
+    void FitOcean()
+    {
+        if (!m_Ocean || !m_MainCamera) return;
+        var cameraTransform = m_MainCamera.transform;
+        var position = cameraTransform.position;
+        position.x = Mathf.Clamp(position.x, m_Coast.min.x, m_Coast.max.x);
+        position.y = Mathf.Clamp(position.y, m_Coast.min.y, m_Coast.max.y);
+        cameraTransform.position = position;
+        float height = 2 * m_MainCamera.orthographicSize;
+        Vector2 size = m_Ocean.sprite.bounds.size;
+        m_Ocean.transform.localScale = new Vector3((m_Coast.size.x + height * m_MainCamera.aspect + 4) / size.x,
+            (m_Coast.size.y + height + 4) / size.y, 1);
+    }
+
     private void LateUpdate()
     {
         if (KingdomLoading.Active || LockCamera || m_MainCamera == null)
@@ -52,6 +76,7 @@ public class CameraController : MonoBehaviour
         HandleTouchPanning();
         HandleMouseAndKeyboardPanning();
         HandleZoom();
+        FitOcean();
     }
 
     private void HandleTouchPanning()
