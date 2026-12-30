@@ -28,7 +28,7 @@ Giúp người chơi mới thực hành ngay trên bản đồ của trận th�
 | Supplies | Giới thiệu gỗ, vàng, thịt. Dùng nhà chính nếu chưa thấy mỏ vàng. |
 | Build | Chọn một dân, bấm Barrack, đặt vào ô trống. Chuyển khi bắt đầu xây hoặc đã có Barrack. |
 | Train | Chờ xây xong, bấm Warrior. Chuyển khi Barrack nhận lệnh huấn luyện. |
-| Research | Mở bằng T, đóng bằng T hoặc Esc. |
+| Research | Bắt buộc nhấn T để nhận ba công nghệ gốc, đóng bằng T hoặc Esc. |
 | Night | Nhắc gọi dân về và bảo vệ căn cứ. Finish khôi phục camera và thời gian. |
 
 TutorialHold độc lập với SnapshotFenced, chặn Tick của chu kỳ và đợt quái. Các thẻ đọc giữ Simulation.Paused, chặn input thế giới và phím tắt chính. Bước thực hành cho phép ECS chạy. Camera dùng SmoothStep với thời gian thực, clamp zoom theo CameraController. TutorialPanel chiếu điểm thế giới ra màn hình hoặc lấy tâm nút HUD rồi ghép bốn vùng tối quanh khung sáng. Khi mở cây công nghệ hoặc pause, thẻ chính được ẩn.
@@ -37,7 +37,7 @@ TutorialHold độc lập với SnapshotFenced, chặn Tick của chu kỳ và �
 
 - Unity MCP EditMode, RTS.SaveLoad.Tests đạt 62/62, gồm round trip Gather, thiếu TutorialStep và sai kiểu số. Kiểm thử này dùng catalog fixture.
 - Play Mode, seed 1543, thư mục save tạm, hai lượt. Kiểm tra popup sau chọn slot, ảnh Game View 1920×1080 ở Town, chọn dân, di chuyển trong sương mù, khai thác thật, mở Field guide, mở và đóng Research, Finish. Khi hoàn thành, zoom về 10 và đồng hồ tiếp tục chạy.
-- Lượt kiểm tra sau khi bổ sung thăm dò xác nhận scouting đổi từ true sang false, Gather chuyển Supplies. Manual save và load ở Supplies khôi phục zoom gốc 10 khi pause, zoom 6 khi tiếp tục. Xây Barrack còn 15 gỗ và 65 vàng, huấn luyện Warrior còn 45 vàng. Sang Research, Skip tutorial trả zoom 10 và đồng hồ chạy lại. Các phép thử gọi nút, API và handler qua MCP, chưa kiểm toàn bộ bằng chuột hoặc cảm ứng.
+- Lượt kiểm tra sau khi bổ sung thăm dò xác nhận scouting đổi từ true sang false, Gather chuyển Supplies. Manual save và load ở Supplies khôi phục zoom gốc 10 khi pause, zoom 6 khi tiếp tục. Xây Barrack còn 15 gỗ và 65 vàng, huấn luyện Warrior còn 45 vàng. Ở bản cũ, sang Research, Skip tutorial trả zoom 10 và đồng hồ chạy lại. Các phép thử gọi nút, API và handler qua MCP, chưa kiểm toàn bộ bằng chuột hoặc cảm ứng.
 - Cần kiểm tra thêm nhiều seed, thay thế slot, lưu ở từng bước, tải từ MainMenu, tất cả gợi ý, tỷ lệ màn hình khác và Player build. Kiểm tra riêng các trường hợp thiếu tài nguyên, mất mục tiêu và hủy thao tác.
 
 ## Hiệu năng và giới hạn
@@ -102,3 +102,11 @@ EnemyWaveManager kiểm tra khám phá mỗi 0,2 giây, yêu cầu mục tiêu �
 ### Kiểm thử
 
 Unity MCP EditMode đạt 5/5 gồm tiến độ hướng dẫn, chuyển checkpoint, kết quả trận. Trong Play Mode seed 1543, chọn hướng dẫn, gọi Next để đi qua 8 bước, đưa camera tới đồn rừng rồi bật hiển thị qua chức năng debug của FogOfWarManager. Không có âm khám phá khi còn sương. Sau khi mở sương, kiểm tra đồn rừng và thành trì, dùng QueueDamage phá tháp, AdvanceToNextPhase chuyển pha. Ghi nhận đủ 9 tên clip trong bộ đếm thời gian phát của CrownAudio, Done227 và Victory. Unity đọc được PCM khác 0 của từng clip. Chưa nghe kiểm âm trên loa, chưa chạy Player hoặc đo chi phí CPU. Khi đo, so sánh Audio Profiler và GC Alloc ở cùng seed trước và sau khi mở sương.
+
+## Bài Research bắt buộc dùng T
+
+Trước đây chỉ cần mở cây hoặc bỏ qua bước. Nay TutorialDirector.BeginStep ẩn hai nút bỏ qua, chặn Next và Skip, gắn TutorialUnlock cho riêng bài này. ResearchTreePanel.Update nhận KeyCode.T và gọi OpenTree(true). Sau khi kiểm tra trạng thái, panel gọi thưởng một lần, ẩn hướng dẫn khi xem cây và tiếp tục sang Night khi đóng. Mở bằng chuột ngoài bài vẫn hoạt động. GameFlowMenu.Guide dùng lời riêng khi đọc lại. FirstDay.asset và TutorialSequence dùng cùng câu hướng dẫn tiếng Anh.
+
+GameplayResearch.cs trong Assets/Game/DOTS/Runtime cấp Gathering Tools, Archery và Outposts qua GrantTutorialRoots. Chỉ bật bit còn thiếu trong UnlockMask và tăng ResearchCompleted tương ứng. Đây là tiến độ thật, có tính vào mốc công thành. Nếu đang học một nút gốc thì hoàn tất luôn, không hoàn lại chi phí đã trả. Không can thiệp nghiên cứu khác. Bỏ qua hướng dẫn trước bài này không nhận thưởng.
+
+Kiểm thử bằng Unity MCP và Edit Mode với GameplaySimulationTests.TutorialRootsAreFreeAndIdempotent. Trong Play Mode vào bài Research, kiểm tra Next và Open() không chuyển bước. Gọi nhánh xử lý T cho kết quả UnlockMask 21, 3/50, 42 đường sáng, mở lại 3 đường và không cộng thêm. Kiểm tra thủ công thêm bằng bàn phím thật, lưu rồi tải lại và so sánh trận bỏ qua hướng dẫn. Chưa đo riêng chi phí cấp thưởng. Xem [bố cục và phép đo UI](../Progression/ResearchTreeUI.md).

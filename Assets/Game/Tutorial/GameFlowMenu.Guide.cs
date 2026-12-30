@@ -36,7 +36,10 @@ public sealed partial class GameFlowMenu
             if (++m_ReviewPage >= total) { CloseReview(); return; }
             m_Review ??= new TutorialPanel(transform, data, NextPage, CloseReview, true);
             var page = data.Page(m_ReviewPage, camps, campaign);
-            m_Review.Show(page.Title, page.Instructions, $"{m_ReviewPage + 1} / {total}", true,
+            string instructions = page.Id == Lesson.Research
+                ? "Press T during play to open the Tech Tree. Follow the lines to see which technologies you need. Press T or Esc to return."
+                : page.Instructions;
+            m_Review.Show(page.Title, instructions, $"{m_ReviewPage + 1} / {total}", true,
                 m_ReviewPage == total - 1 ? "Finish" : "Next");
             m_Review.Draw(null, 0);
         }

@@ -250,6 +250,33 @@ namespace RTS.DOTS
         }
         public int TechnologyCount => m_ResearchCatalog?.Length ?? 0;
         public string GetTechnologyId(int index) => index >= 0 && index < TechnologyCount ? m_ResearchCatalog[index].Id : null;
+        // A guided match can reach the lesson with a root already researched or in progress.
+        public void GrantTutorialRoots()
+        {
+            RequireSnapshotMutable();
+            Dependency.Complete();
+            if (!m_ResearchConfigured || IsMatchOver) return;
+            var state = Research;
+            var stats = Statistics;
+            for (int i = 0; i < m_ResearchCatalog.Length; i++)
+            {
+                var d = m_ResearchCatalog[i];
+                if (d.Id is not (EconomyToolsId or "military_archery" or "expansion_tower")
+                    || !string.IsNullOrEmpty(d.Prerequisite) || d.Combined || (state.UnlockMask & (1UL << i)) != 0) continue;
+                if (state.Active != 0 && state.Technology == i)
+                {
+                    state.Active = 0;
+                    state.Elapsed = 0;
+                    state.TownHall = Entity.Null;
+                }
+                state.UnlockMask |= 1UL << i;
+                if (d.Id == EconomyToolsId) state.Unlocked = 1;
+                stats.ResearchCompleted++;
+            }
+            EntityManager.SetComponentData(WalletEntity, state);
+            EntityManager.SetComponentData(WalletEntity, stats);
+        }
+
         public ResearchResult StartResearch(string id, Entity townHall)
         { RequireSnapshotMutable();
             Dependency.Complete();

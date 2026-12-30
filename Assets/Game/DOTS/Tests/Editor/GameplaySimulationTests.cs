@@ -1125,6 +1125,22 @@ namespace RTS.DOTS.Tests
         void ConfigureResearch(float duration = 0.05f)
             => m_Gameplay.ConfigureResearch(new ResearchDefinition { Wood = 40, Gold = 15, Duration = duration, WoodMultiplier = 1.25f });
 
+        [Test]
+        public void TutorialRootsAreFreeAndIdempotent()
+        {
+            m_Gameplay.ConfigureResearchCatalog(System.Array.ConvertAll(new[] { "military_archery", "economy_tools", "expansion_tower", "economy_cargo" },
+                id => new ResearchDefinition { Id = id, Wood = 10, Duration = 1, WoodMultiplier = 1,
+                    Prerequisite = id == "economy_cargo" ? "economy_tools" : null }));
+            Assert.That(m_Gameplay.CanUseArchery, Is.False);
+            m_Gameplay.GrantTutorialRoots();
+            m_Gameplay.GrantTutorialRoots();
+            Assert.That(m_Gameplay.Research.UnlockMask, Is.EqualTo(7UL));
+            Assert.That(m_Gameplay.Research.Unlocked, Is.EqualTo(1));
+            Assert.That(m_Gameplay.Statistics.ResearchCompleted, Is.EqualTo(3));
+            Assert.That(m_Gameplay.Wallet.Wood, Is.Zero);
+            Assert.That(m_Gameplay.CanUseArchery && m_Gameplay.CanUseTowers, Is.True);
+        }
+
         ResearchDefinition[] ResearchCatalog() => new[] {
             new ResearchDefinition { Id="economy_cargo",Prerequisite="economy_tools",Wood=80,Gold=30,Duration=0.05f,WoodMultiplier=1 },
             new ResearchDefinition { Id="economy_tools",Wood=40,Gold=15,Duration=0.05f,WoodMultiplier=1.25f }

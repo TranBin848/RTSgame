@@ -48,13 +48,16 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
     sealed class Node
     {
         public string Id, Title, Effect;
-        public Color Tint;
+        public Color Tint, BaseFrame;
         public ResearchDefinition Definition;
         public ResearchTreeGraphic Link, SecondLink;
         public Image Frame;
         public UIGlowImage Glow;
         public Image Icon;
         public Button Button;
+        public float Scale, Delay;
+        public Text Caption;
+        public bool Done;
     }
 
     public void Initialize(IResearchService research, GameManager game, CameraController camera, bool showLauncher = true)
@@ -73,9 +76,17 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
     }
 
     public void Toggle() { if (IsOpen) Close(); else Open(); }
-    public void Open()
+    internal Action TutorialUnlock { get; set; }
+
+    public void Open() => OpenTree(false);
+
+    void OpenTree(bool keyboard)
     {
+        if (TutorialUnlock != null && !keyboard) return;
+        if (m_Game != null && (m_Game.TutorialReading || m_Game.SnapshotFenced || KingdomLoading.Active)) return;
         if (m_Research == null || IsOpen || m_Game.IsMatchOver || ProceduralMapRuntime.IsCompositionBlocked || Time.timeScale <= 0) return;
+        bool guided = TutorialUnlock != null;
+        TutorialUnlock?.Invoke();
         m_Game.CancelBuildProcess();
         m_Game.ResetSelectionGesture();
         m_PreviousCameraLock = m_Camera.LockCamera;
@@ -84,9 +95,9 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
         CrownAudio.OpenTree(m_Overlay.transform);
         m_OpenedAt = Time.unscaledTime;
         m_Feedback = null;
+        if (guided || m_Viewport.Content.localScale == Vector3.zero) m_Viewport.ResetView();
         Refresh();
-        // The first open fits the tree after CanvasScaler has resolved the viewport.
-        if (m_Viewport.Content.localScale == Vector3.zero) m_Viewport.ResetView();
+        RevealTree(guided);
     }
     public void Close()
     {
@@ -105,7 +116,11 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
     {
         if (m_Research == null) return;
         if (m_Game.IsMatchOver) { Close(); m_Launcher.interactable = false; return; }
-        if (!m_Game.TutorialReading && Input.GetKeyDown(KeyCode.T)) Toggle();
+        if (!m_Game.TutorialReading && Input.GetKeyDown(KeyCode.T))
+        {
+            if (IsOpen) Close();
+            else OpenTree(true);
+        }
         if (!IsOpen) return;
         if (Input.GetKeyDown(KeyCode.Escape)) { Close(); return; }
         if (Time.unscaledTime < m_NextRefresh) return;
@@ -115,7 +130,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
 
     void LateUpdate()
     {
-        if (IsOpen) AnimateLiquid();
+        if (IsOpen) { AnimateLiquid(); AnimateOpening(); }
         if (!IsOpen || m_Hovered == null || m_Viewport.IsDragging)
         {
             if (m_Tooltip != null) m_Tooltip.gameObject.SetActive(false);
@@ -238,19 +253,35 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
             {
                 node.Link.color = m_Research.IsUnlocked(node.Definition.Prerequisite) ? node.Tint : lockedTint * .65f;
                 node.SecondLink.color = m_Research.IsUnlocked(node.Definition.SecondPrerequisite) ? node.Tint : lockedTint * .65f;
+                bool show = node == (m_Hovered ?? m_Selected) || researching || node.Link.Sweeping;
+                node.Link.enabled = node.SecondLink.enabled = show;
+                if (!revealed) node.Frame.color = new Color(.52f, .42f, .64f);
             }
-            bool evolution = EvolutionTree.Find(node.Id) != 0;
-            if (evolution && node.SecondLink != null)
+            if (done && !node.Done && IsOpen)
             {
-                bool show = node == m_Selected || node == m_Hovered || researching;
-                if (!show && !done)
-                    node.Link.color = node.SecondLink.color = new Color(.77f, .62f, .37f, .17f);
-                if (!revealed) node.Frame.color = new Color(.59f, .47f, .28f);
+                node.Link.Sweep(0, node.Tint);
+                node.SecondLink?.Sweep(0, node.Tint);
             }
+            node.Done = done;
+            var focus = m_Hovered ?? m_Selected;
+            bool related = focus == node || focus.Definition.Prerequisite == node.Id || focus.Definition.SecondPrerequisite == node.Id;
+            if (focus.Definition.Combined && !related)
+            {
+                node.Frame.color = Color.Lerp(node.Frame.color, Color.black, .45f);
+                node.Link.color *= .5f;
+            }
+            if (focus.Definition.Combined && related)
+            {
+                if (node == focus) node.Link.color = node.SecondLink.color = new Color(.82f,.59f,1);
+                else node.Frame.color = Gold;
+            }
+            node.BaseFrame = node.Frame.color;
+            if (node.Caption) node.Caption.color = related ? Gold : revealed ? White : new Color(.62f, .70f, .78f);
             node.Link.Flowing = researching;
             if (node.SecondLink != null) node.SecondLink.Flowing = researching;
             if (researching) node.Link.color = Color.Lerp(node.Tint, Gold, .5f + .5f * Mathf.Sin(Time.unscaledTime * 5));
             node.Icon.color = revealed ? Color.white : new Color(.67f, .73f, .81f, .65f);
+            if (focus.Definition.Combined && !related) node.Icon.color *= .6f;
         }
         UpdateLiquidProgress(count);
         RefreshTooltip();
@@ -276,7 +307,9 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
             ? $"{state.Elapsed / m_Research.Speed:0.0} / {m_Research.Duration / m_Research.Speed:0.#} sec"
             : selectedDone ? "Research complete" : "";
         if (m_ProgressLabel.text != progressText) m_ProgressLabel.text = progressText;
-        string required = CombinedLocked(m_Selected) ? "You already chose a different synergy." : "Complete the prerequisites first.";
+        string required = CombinedLocked(m_Selected) ? "You already chose a different synergy." : m_Selected.Definition.Combined
+            ? $"Requires {Title(m_Selected.Definition.Prerequisite)} + {Title(m_Selected.Definition.SecondPrerequisite)}."
+            : "Complete the prerequisites first.";
         string statusText = m_Feedback ?? (selectedDone ? "This upgrade is active." : selectedActive ? "The Town Hall is researching this upgrade."
             : !path ? required : (busy ? $"Researching {Title(active)}." : !enough ? "Not enough resources." : ""));
         bool supply = selectedDone && (m_Selected.Id == "combo_ammo" || m_Selected.Id == "expansion_supply");
@@ -349,6 +382,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
             if (definition.Combined) view.SecondaryConnection.Source = nodes[definition.SecondPrerequisite];
             BindNode(view, definition);
         }
+        LayoutBranches();
         BindControl(m_CloseButton);
         m_CloseButton.onClick.AddListener(Close);
         BindControl((ResearchTreeNodeButton)m_ResearchButton);

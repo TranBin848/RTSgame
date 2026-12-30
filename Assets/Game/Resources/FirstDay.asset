@@ -48,8 +48,7 @@ MonoBehaviour:
     Zoom: 7
   - Id: 6
     Title: Explore technologies
-    Instructions: Press T to open the technology tree. Inspect a branch, then close
-      it with Esc or T to return.
+    Instructions: Press T to open the Tech Tree and unlock three starting technologies for free. Press T or Esc to return.
     Zoom: 8
   - Id: 7
     Title: Before sunset

@@ -138,6 +138,8 @@ public sealed class TutorialDirector : MonoBehaviour
     {
         if (index >= LessonCount) { Finish(true); return; }
         success = false;
+        if (game.ResearchTree)
+            game.ResearchTree.TutorialUnlock = Current == Lesson.Research ? UnlockBranches : null;
         elapsed = 0;
         from = View.transform.position;
         fromZoom = View.orthographicSize;
@@ -156,11 +158,22 @@ public sealed class TutorialDirector : MonoBehaviour
         var step = sequence.Page(index, waves.Conquest ? waves.CampCount : 0, waves.Campaign);
         string action = reading ? (index == LessonCount - 1 ? "Finish" : "Next") : "Skip step";
         string message = scouting ? "Select a villager and click the marked ground to explore the fog. Once a tree is revealed, click it to gather wood." : step.Instructions;
-        panel.Show(step.Title, message, $"{index + 1} / {LessonCount}", reading, action);
+        bool requireKey = Current == Lesson.Research && game.ResearchTree;
+        panel.Show(step.Title, message, $"{index + 1} / {LessonCount}", reading, requireKey ? null : action);
+        if (requireKey) panel.SetChoices(null, null);
+        else panel.SetChoices(action, "Skip tutorial");
+    }
+
+    void UnlockBranches()
+    {
+        bridge.Gameplay.GrantTutorialRoots();
+        success = true;
+        game.ResearchTree.TutorialUnlock = null;
     }
 
     void Next()
     {
+        if (index >= 0 && Current == Lesson.Research && game.ResearchTree && !success) return;
         if (index < 0) { tipUntil = 0; panel.Visible(false); return; }
         if (game.IsPlacingStructure) game.CancelBuildProcess();
         bool completed = reading || success || Current == Lesson.Select && game.ActiveUnit is WorkerUnit && game.SelectedUnits.Count == 1
@@ -170,7 +183,11 @@ public sealed class TutorialDirector : MonoBehaviour
         BeginStep();
     }
 
-    void Skip() => Finish(false);
+    void Skip()
+    {
+        if (index >= 0 && Current == Lesson.Research && game.ResearchTree && !success) return;
+        Finish(false);
+    }
 
     void Finish(bool completed)
     {
@@ -196,7 +213,6 @@ public sealed class TutorialDirector : MonoBehaviour
         { panel.Visible(false); return; }
         if (game.ResearchTree && game.ResearchTree.IsOpen)
         {
-            if (index >= 0 && Current == Lesson.Research) success = true;
             if (hints) researchSeen = true;
             panel.Visible(false);
             return;
@@ -333,6 +349,7 @@ public sealed class TutorialDirector : MonoBehaviour
             bridge.ConstructionStarted -= OnBuild;
             bridge.TrainingStarted -= OnTrain;
         }
+        if (game && game.ResearchTree) game.ResearchTree.TutorialUnlock = null;
         panel?.Visible(false);
     }
 }

@@ -25,6 +25,120 @@ public sealed class ResearchTreeGraphic : MaskableGraphic
         base.OnEnable();
         RefreshEndpoints();
     }
+    readonly Vector2[] m_Path = new Vector2[8];
+    int m_Count;
+    float m_Length, m_SweepStart = float.NegativeInfinity;
+    const float SweepTime = .4f;
+    Color m_Flash;
+    bool m_Animating;
+    public bool Sweeping => m_Animating && Time.unscaledTime < m_SweepStart + SweepTime;
+
+    public void Sweep(float delay, Color tint)
+    {
+        m_SweepStart = Time.unscaledTime + delay;
+        m_Flash = tint;
+        m_Animating = true;
+        SetVerticesDirty();
+    }
+
+    protected override void OnDisable()
+    {
+        m_Animating = false;
+        m_SweepStart = float.NegativeInfinity;
+        base.OnDisable();
+    }
+
+    public void RouteSynergy()
+    {
+        if (From.y < 0) { Route(-594); return; }
+        float lane = Mathf.Round(From.x / 900) * 900;
+        float bend = From.y > 200 ? 112 : -165;
+        SetPath(From, new Vector2(From.x, bend), new Vector2(lane, bend),
+            new Vector2(lane, -594), new Vector2(To.x, -594), To);
+    }
+
+    public void Route(float y) => SetPath(From, new Vector2(From.x, y), new Vector2(To.x, y), To);
+
+    public void RouteOutside(float x, float y, float bend) =>
+        SetPath(From, new Vector2(x, y), new Vector2(x, bend), new Vector2(To.x, bend), To);
+
+    public void RouteGroup(float trunk, float group)
+    {
+        float turn = Mathf.Abs(group) > 500 ? 156 : 50;
+        SetPath(From, new Vector2(From.x, turn), new Vector2(trunk, turn),
+            new Vector2(trunk, -146), new Vector2(group, -146),
+            new Vector2(group, -301), new Vector2(To.x, -301), To);
+    }
+
+    void SetPath(params Vector2[] points)
+    {
+        m_Length = 0;
+        m_Count = 0;
+        foreach (var point in points)
+        {
+            if (m_Count > 0)
+            {
+                float distance = Vector2.Distance(m_Path[m_Count - 1], point);
+                if (distance < .01f) continue;
+                m_Length += distance;
+            }
+            m_Path[m_Count++] = point;
+        }
+        SetVerticesDirty();
+    }
+
+    // Reserve the label rows in the panel's design space. Horizontal runs use the gutters.
+    // Each band stores top, bottom and the range of absolute X coordinates with text.
+    static readonly Vector4[] CaptionBands =
+    {
+        new(810,750,0,1450), new(536,482,0,1450), new(243,193,0,1770),
+        new(-59,-138,790,1730), new(-192,-244,300,600), new(-192,-244,1200,1500),
+        new(-487,-568,40,860), new(-487,-568,940,1760), new(-613,-669,0,320)
+    };
+
+    static void Track(VertexHelper mesh, Vector2 a, Vector2 b, float width, Color tint)
+    {
+        if (a.y > b.y)
+        {
+            float x = Mathf.Abs(a.x);
+            foreach (var band in CaptionBands)
+            {
+                if (x < band.z || x > band.w || a.y <= band.y || b.y >= band.x) continue;
+                if (a.y > band.x) Stroke(mesh, a, new Vector2(a.x, band.x), width, tint);
+                a.y = band.y;
+                if (a.y <= b.y) return;
+            }
+        }
+        Stroke(mesh, a, b, width, tint);
+    }
+
+    void DrawPath(VertexHelper mesh)
+    {
+        float elapsed = Time.unscaledTime - m_SweepStart;
+        bool flash = elapsed >= 0 && elapsed < SweepTime;
+        float progress = flash ? elapsed / SweepTime : m_Flowing ? Mathf.Repeat(Time.unscaledTime * .8f, 1) : -1;
+        float head = progress * m_Length;
+        float start = 0;
+        for (int i = 1; i < m_Count; i++)
+        {
+            Vector2 a = m_Path[i-1], b = m_Path[i];
+            float len = Vector2.Distance(a,b);
+            float end = start + len;
+            Track(mesh, a, b, 14, Alpha(color, .13f));
+            Track(mesh, a, b, 5, color);
+            if (head >= start && head - 105 < end)
+            {
+                Vector2 high = Vector2.Lerp(a,b,(head-start)/len);
+                Vector2 low = Vector2.Lerp(a,b,(head-start-105)/len);
+                var light = flash ? m_Flash : color;
+                Stroke(mesh, low, high, 16, Alpha(light, .48f));
+                Stroke(mesh, low, high, 7, Color.Lerp(light, Color.white, .68f));
+                if (head < end) Halo(mesh, high, 36, light, 16);
+            }
+            start = end;
+        }
+    }
+
     bool m_Flowing;
     public bool Flowing
     {
@@ -58,7 +172,8 @@ public sealed class ResearchTreeGraphic : MaskableGraphic
     void LateUpdate()
     {
         if (Form == Shape.Link) RefreshEndpoints();
-        if (Form == Shape.Backdrop || m_Flowing) SetVerticesDirty();
+        if (Form == Shape.Backdrop || m_Flowing || m_Animating) SetVerticesDirty();
+        if (m_Animating && !Sweeping) m_Animating = false;
     }
 
     protected override void OnPopulateMesh(VertexHelper mesh)
@@ -67,17 +182,8 @@ public sealed class ResearchTreeGraphic : MaskableGraphic
         var rect = rectTransform.rect;
         if (Form == Shape.Link)
         {
-            Stroke(mesh, From, To, 23, Alpha(color, .05f));
-            Stroke(mesh, From, To, 15, Alpha(color, .14f));
-            Stroke(mesh, From, To, 10, Alpha(color, .34f));
-            Stroke(mesh, From, To, 5.8f, color);
-            if (m_Flowing)
-            {
-                float t = Mathf.Repeat(Time.unscaledTime * .8f, 1);
-                Vector2 point = Vector2.Lerp(From, To, t);
-                Halo(mesh, point, 28, new Color(1, .78f, .28f, .7f));
-                Stroke(mesh, Vector2.Lerp(From, To, t - .09f), point, 8, Color.white);
-            }
+            if (m_Count < 2) Stroke(mesh, From, To, 5, color);
+            else DrawPath(mesh);
             return;
         }
         if (Form == Shape.Backdrop)

@@ -76,7 +76,7 @@ public sealed class TutorialSequence : ScriptableObject
         new(Lesson.Supplies, "Stock the village", "Trees give wood, mines give gold and sheep provide meat. Workers bring supplies back to storage. Watch the totals on your HUD.", 6),
         new(Lesson.Build, "Build a barracks", "Select one villager. Choose Build Barrack on the action bar and click clear ground near town. Gather more wood or gold if needed.", 8),
         new(Lesson.Train, "Train a defender", "Let your builder finish the barracks. Then choose a warrior on the action bar. Training starts when you can pay the cost.", 7),
-        new(Lesson.Research, "Explore technologies", "Press T to open the technology tree. Inspect a branch, then close it with Esc or T to return.", 8),
+        new(Lesson.Research, "Explore technologies", "Press T to open the Tech Tree and unlock three starting technologies for free. Press T or Esc to return.", 8),
         new(Lesson.Night, "Before sunset", "Watch the day clock. Recall villagers before night and position defenders near the Town Hall. Your first day begins when you finish.", 9)
     };
 }

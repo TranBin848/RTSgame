@@ -1,5 +1,15 @@
 # Giao diện cây công nghệ toàn màn hình
 
+## Cây đối xứng khi chơi
+
+Trước đây vị trí trong prefab quyết định bố cục. Nay ResearchTreePanel.BindView gọi [ResearchTreeLayout.cs](../../../Assets/Game/DOTS/Integration/ResearchTreeLayout.cs) một lần. Kiểm tra bằng Play Mode vì Prefab Mode chỉ hiện bố cục gốc. Không đổi ID, giá hay điều kiện nghiên cứu.
+
+- Trên vùng 3760 × 2000, Economy và Expansion mỗi bên 9 nút cách trục Military 1250 đơn vị. Military có 4 nút chung và 4 hàng con đặt cạnh nhau, mỗi nhóm 5 nút. Tám Synergy ở hàng cuối. Các nhãn dùng tiếng Anh.
+- [ResearchTreeGraphic.cs](../../../Assets/Game/DOTS/Integration/ResearchTreeGraphic.cs) lưu các điểm gấp khúc và độ dài. CaptionBands chừa khoảng cho chữ. Khi thay hàng cần kiểm tra cả khoảng trống và các lối đi giữa nhóm. Chọn hoặc trỏ vào Synergy để thấy hai điều kiện. Mỗi trận vẫn chỉ chọn được một Synergy.
+- RevealTree dùng thời gian thực. Panel hiện trong 0,24 giây, từng nút phóng lên trong 0,34 giây. Vệt sáng mất 0,4 giây mỗi đường, trễ giữa tầng 0,36 giây. Lần hướng dẫn quét 42 đường thường, giữ khóa phần chưa học. Khi mở lại chỉ quét các đường dẫn đến công nghệ đã học, gồm cả hai đường nếu đã có Synergy. Đóng sớm hủy vệt cũ.
+- Đối chiếu [hướng dẫn](../Tutorial/Architecture.md). Kiểm tra T, Esc, mở lại, kéo và zoom, chọn Nature’s Wrath và xem cả hai nút yêu cầu. Kiểm tra lưu cũ bằng SaveCodec với dấu nhận dạng nội dung v13 trước thay đổi. Không thay định dạng lưu cho cây.
+- Khi đo, dùng Unity Profiler so sánh CPU, GC Alloc và Canvas.BuildBatch trong hai giây đầu và sau khi ổn định ở cùng độ phân giải. Chưa đo hiệu năng. Bố cục cố định theo 50 ID hiện có, khi thêm công nghệ phải thêm vị trí và kiểm tra đường nối.
+
 ## Chỉnh giao diện bằng prefab
 
 Trong `ProceduralGame`, tìm `ResearchTree` dưới HUD. Object này là instance của [ResearchTree.prefab](../../../Assets/Game/Prefabs/UI/ResearchTree.prefab). Mở prefab trong Prefab Mode và bật `SkillTreeOverlay` để xem trước. Bật thêm `Tooltip` nếu cần căn chỉnh bảng mô tả. Tắt lại hai object khi xong để giữ trạng thái ban đầu trong Editor. Khi chạy, panel tự đóng trước khi nhận input.
@@ -26,7 +36,7 @@ ResearchTree
 ```
 
 - Chỉnh khung, vùng click và bố cục chung trong [SkillNode.prefab](../../../Assets/Game/Prefabs/UI/SkillNode.prefab). Có 50 instance và một Town Hall riêng trong Nodes. Các thuộc tính đã override trên instance được ưu tiên.
-- Kéo RectTransform gốc từng instance để dời node. Giữ hai nhóm Nodes và Connections cùng hệ tọa độ, điểm neo giữa. ResearchTreeGraphic cập nhật hai đầu từ anchoredPosition. Các nút kết hợp có thêm SecondaryConnection. Pan và zoom tác động lên Tree content.
+- Khi chạy, LayoutBranches ghi đè tọa độ prefab. Chỉnh Row trong ResearchTreeLayout.cs để dời node và cập nhật đường nối tương ứng. Giữ hai nhóm Nodes và Connections cùng hệ tọa độ, điểm neo giữa. ResearchTreeGraphic cập nhật hai đầu từ anchoredPosition. Các nút kết hợp có thêm SecondaryConnection. Pan và zoom tác động lên Tree content.
 - Trên SkillNodeView, sửa Description và BranchColor. Đổi ảnh riêng tại Visual/Icon. TechnologyId phải duy nhất và trùng khóa của catalog. Thay đổi ID hoặc thêm công nghệ cần cập nhật dữ liệu, điều kiện, đường nối và hành vi tương ứng. Dữ liệu nâng cấp và bản lưu vẫn thuộc các module cũ.
 - Sửa font, màu và cỡ chữ trên Text. Với Best Fit, kiểm tra cả Max Size. Các số lượng, trạng thái, màu khóa, tiêu đề và chi phí do code cập nhật. Nền Liquid và Bloom chạy khi chơi. `SkillIcons.asset` chứa các sprite pixel vẽ sẵn cho 35 nâng cấp mới.
 
