@@ -356,8 +356,13 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         if (depot is TownHall hall) hall.PlayDeposit();
         if (!GameFlowMenu.GatherNumbers || !m_TextPopupController) return;
         var point = depot.transform.position;
-        point.y = (depot.SpriteRenderer ? depot.SpriteRenderer.bounds.max.y : depot.GetTopPosition().y) + .82f;
-        point.x += resource == ResourceType.Gold ? -1.75f : resource == ResourceType.Meat ? 1.75f : 0;
+        if (depot.SpriteRenderer && depot.SpriteRenderer.sprite)
+        {
+            var bounds = depot.SpriteRenderer.bounds;
+            float lane = resource == ResourceType.Gold ? -.38f : resource == ResourceType.Meat ? .38f : 0;
+            point = bounds.center + Vector3.right * (lane * bounds.size.x);
+            point.y = Mathf.Lerp(bounds.min.y, bounds.max.y, .56f);
+        }
         m_TextPopupController.ShowAmount(amount, new Color32(255, 235, 155, 255), point,
             depot.transform.position, true, ViewCamera, m_FogOfWarManager, showPlus: true,
             sizeScale: .86f, icon: m_ResourcesDataUI?.Icon(resource));

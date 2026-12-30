@@ -266,6 +266,28 @@ namespace RTS.SaveLoad.Tests
                 codec.Decode(Repack(x => x["ContentFingerprint"] = Catalog("unpublished conquest").Fingerprint)));
         }
 
+        [TestCase(11, "76ed70900f5439394eaf6c7d935c8c31c7e1a1366e499bdfbc05ebde8882ab5c")]
+        [TestCase(12, "28601d7c62e47b2c703cef31b3dd0d8dbc78bc168833d836a5034a3ff2097ba9")]
+        public void HistoricRivalsSlotsRequireMatchingSchema(int version, string fingerprint)
+        {
+            byte[] Save(int schema)
+            {
+                var bytes = Repack(x =>
+                {
+                    x["SchemaVersion"] = schema;
+                    x["ContentFingerprint"] = fingerprint;
+                    if (schema == 11) ((JObject)x["Wave"]).Remove("RivalRewardChoices");
+                });
+                var envelope = JObject.Parse(Encoding.UTF8.GetString(bytes));
+                envelope["schemaVersion"] = schema;
+                return Encoding.UTF8.GetBytes(envelope.ToString(Formatting.None));
+            }
+            var saved = m_Codec.Decode(Save(version));
+            Assert.That(saved.Player.Wallet.Wood, Is.EqualTo(73));
+            Assert.That(saved.ContentFingerprint, Is.EqualTo(m_Catalog.Fingerprint));
+            Assert.Throws<SaveValidationException>(() => m_Codec.Decode(Save(version == 11 ? 12 : 11)));
+        }
+
         [TestCase(2)]
         [TestCase(3)]
         public void HistoricalSurvivalSavesUpgradeWithoutLosingProgress(int version)

@@ -15,6 +15,11 @@ namespace RTS.SaveLoad
         // These are complete content fingerprints, scoped to their original schema.
         const string SurvivalV2 = "bcc1c3d5908c2424a2965e71dcfefb366ae5744b9ac73ac5e1712c94fac15f0d";
         const string SurvivalV3 = "3f9dd4ebd6e1b0ed5fe7e34f4520be90077cb3bd252e8791295b4006087467d8";
+        // Full fingerprints from the two Four Rivals releases before construction costs.
+        const string RivalsV11 = "76ed70900f5439394eaf6c7d935c8c31c7e1a1366e499bdfbc05ebde8882ab5c";
+        const string RivalsV12 = "28601d7c62e47b2c703cef31b3dd0d8dbc78bc168833d836a5034a3ff2097ba9";
+        // The first construction-cost build preceded the movement and receipt animation changes.
+        const string RivalsV13 = "e77cf65497b547728dcf64f3638ff40480137505113c8a7a82001476e9ae6c88";
         readonly SaveCatalog m_Catalog;
         static readonly UTF8Encoding Utf8 = new(false, true);
         sealed class RequiredFields : DefaultContractResolver
@@ -137,7 +142,10 @@ namespace RTS.SaveLoad
                 var snapshot = token.ToObject<MatchSaveData>(Serializer());
                 // Tutorial, SFX and camp presentation changed the baked catalog without changing v4 simulation data.
                 if (version >= 4 && snapshot.ContentFingerprint != null
-                    && m_Catalog.AcceptsPreviousV4(snapshot.ContentFingerprint))
+                    && (m_Catalog.AcceptsPreviousV4(snapshot.ContentFingerprint)
+                        || version == 11 && snapshot.ContentFingerprint == RivalsV11
+                        || version == 12 && snapshot.ContentFingerprint == RivalsV12
+                        || version == 13 && snapshot.ContentFingerprint == RivalsV13))
                     snapshot.ContentFingerprint = m_Catalog.Fingerprint;
                 SaveValidator.Validate(snapshot, m_Catalog);
                 return snapshot;

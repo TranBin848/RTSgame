@@ -83,8 +83,6 @@ public class TextPopup : MonoBehaviour
             }
             m_Icon.sprite = icon;
             SetReceipt(deposited);
-            m_Travel = m_Tilt = 0;
-            m_Size = sizeScale;
         }
         if (m_Icon) m_Icon.enabled = icon != null;
         Animate(0f);

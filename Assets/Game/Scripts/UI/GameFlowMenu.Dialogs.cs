@@ -37,7 +37,11 @@ public sealed partial class GameFlowMenu
         var view = m_Dialog.GetComponent<MatchDialogView>();
         if (view == m_SlotPicker || view == m_ReplaceSlot)
         {
-            foreach (var row in view.Choices) row.onClick.RemoveAllListeners();
+            foreach (var row in view.Choices)
+            {
+                row.onClick.RemoveAllListeners();
+                row.gameObject.SetActive(true);
+            }
             view.Footer.onClick.RemoveAllListeners();
         }
         else Destroy(m_Dialog);
@@ -67,15 +71,46 @@ public sealed partial class GameFlowMenu
     void SelectProfile(int index, bool newGame)
     {
         if (SaveOperationBlocksNavigation) return;
-        if (newGame && (m_Profiles[index].Latest != null || m_Profiles[index].Error != null))
+        var profile = m_Profiles[index];
+        var latest = profile.Latest;
+        if (!newGame)
         {
-            var panel = Dialog(m_ReplaceSlot, $"Replace slot {index + 1}?", "The first save will replace this kingdom in the slot.");
-            panel.Choices[0].onClick.AddListener(() => AskTutorial(index));
-            panel.Footer.onClick.AddListener(() => { DismissDialog(); PickSlot(true); });
+            if (latest != null) EnterSlot(index, false);
             return;
         }
-        if (newGame) AskTutorial(index);
-        else EnterSlot(index, false);
+        if (latest == null)
+        {
+            if (profile.Error != null) ConfirmReplacement(index, false);
+            else AskTutorial(index);
+            return;
+        }
+
+        var save = latest.Snapshot;
+        var panel = Dialog(m_SlotPicker, $"Slot {index + 1}",
+            $"Day {save.Clock.Day}    Seed {save.Map.Seed}    {(latest == profile.Manual ? "Manual" : "Autosave")}");
+        var resume = panel.Choices[0];
+        var replace = panel.Choices[1];
+        resume.interactable = replace.interactable = true;
+        resume.GetComponentInChildren<Text>().text = "Continue this kingdom";
+        replace.GetComponentInChildren<Text>().text = "Start a new kingdom";
+        panel.Choices[2].gameObject.SetActive(false);
+        resume.onClick.AddListener(() => EnterSlot(index, false));
+        replace.onClick.AddListener(() => ConfirmReplacement(index, true));
+        panel.Footer.onClick.AddListener(() => { DismissDialog(); PickSlot(true); });
+    }
+
+    void ConfirmReplacement(int index, bool readable)
+    {
+        var panel = Dialog(m_ReplaceSlot, $"Replace slot {index + 1}?", readable
+            ? "The first save will replace this kingdom in the slot."
+            : "Cannot read this save. Go back to keep your kingdom.");
+        panel.Choices[0].onClick.AddListener(() => AskTutorial(index));
+        panel.Footer.onClick.AddListener(() =>
+        {
+            DismissDialog();
+            if (readable) SelectProfile(index, true);
+            else PickSlot(true);
+        });
     }
 
     const string GuidePrompt = "Game.AskTutorial";

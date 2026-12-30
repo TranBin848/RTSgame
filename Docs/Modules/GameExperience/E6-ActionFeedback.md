@@ -245,3 +245,11 @@ Mở ProceduralGame trong Unity, phân công 3 rồi 5 dân vào vàng, kiểm t
 ### Kết quả Editor ngày 30/12
 
 Unity TestResults.xml ghi 321/321 EditMode DOTS và SaveLoad đạt trong workspace, gồm chuyến cuối của vàng/thịt và round-trip số dư. Lượt này chạy trước tinh chỉnh giao diện cuối. Trong Play Mode, đặt một mỏ và một cừu còn 3, ra lệnh cho dân rồi quan sát hai nguồn còn 0, Claims bằng 0, GameObject cừu tắt, ví và HUD vàng/thịt cùng từ 100 lên 103. Dùng MCP gọi riêng hiệu ứng nộp để chụp chữ +10 kèm gỗ và ba mặt dân trên hàng vàng ở 1920×1080. Đặt điểm xuất phát cao hơn đỉnh sprite 0,82 đơn vị để tránh thanh máu. Reload script giữa trận gây lỗi tham chiếu trong các hệ thống đang chạy, không tái hiện khi vào lại Play Mode từ đầu.
+
+### Dấu di chuyển và điểm bật số nộp hàng (30/12/2026)
+
+Thay việc thu nhỏ toàn bộ hình bằng bốn mũi tên dùng chung sprite trong Scripts/UI/PointToClick.cs. Tâm vàng đứng yên. Trong 40% đầu của 0,5 giây, khoảng cách từ mỗi mũi tên đến tâm giảm từ 0,74 còn 0,21 đơn vị theo bình phương thời gian. Sau đó mũi tên nảy nhẹ rồi mờ trước tâm. Các renderer và atlas tạo một lần, lệnh kế tiếp đặt lại thời gian và vị trí.
+
+Trong GameManager.ShowDeposit điểm bật số đổi từ phía trên thanh máu sang 56% chiều cao bounds của SpriteRenderer. Vàng và thịt lệch trái/phải 38% bề rộng, gỗ ở giữa. TextPopup.Show không đặt lại độ nghiêng, hướng hoặc kích thước nữa nên dùng đúng chuyển động ngẫu nhiên của số sát thương và khai thác. Vẫn gộp hai lần nộp cùng loại gần nhau ở cùng kho. Thử trong ProceduralGame, nhấn liên tiếp và quan sát điểm ghim, so sánh các lần nộp ở nhiều hướng và mức zoom. Có thể dùng Profiler kiểm GC.Alloc sau lần đầu tạo marker. Chưa đo hiệu năng.
+
+Trong trận Slot 1 đã tải, kiểm tra tại các mốc 0%, 20%, 40%, 53% vòng đời cho khoảng cách 0,74 / 0,6075 / 0,21 / 0,285. Lần gọi thử ShowDeposit với 10 gỗ cho điểm gốc nằm trong bounds, độ lệch ngang 0,642 và góc ban đầu 19,6 độ. Đây là một mẫu ngẫu nhiên. Ảnh Game View MCP cho thấy chữ và icon ở thân tháp, mũi tên hướng vào tâm vàng.
