@@ -95,7 +95,8 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
         CrownAudio.OpenTree(m_Overlay.transform);
         m_OpenedAt = Time.unscaledTime;
         m_Feedback = null;
-        if (guided || m_Viewport.Content.localScale == Vector3.zero) m_Viewport.ResetView();
+        m_Viewport.ResetView();
+        m_PulseTime = -10;
         Refresh();
         RevealTree(guided);
     }
@@ -177,10 +178,10 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
         if (node == null) throw new ArgumentException("Unknown research node.", nameof(id));
         Select(node);
     }
-    void Select(Node node)
+    void Select(Node node, bool pulse = true)
     {
         CrownAudio.TreeButton("Splash", .13f);
-        Pulse(node);
+        if (pulse && IsOpen) Pulse(node);
         m_Selected = node; m_Feedback = null;
         Refresh();
     }
@@ -228,7 +229,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
     {
         if (m_Selected == null) return;
         var state = m_Research.State;
-        m_RootFallbackGlow.enabled = !m_NodeBloom.IsAvailable;
+        m_RootFallbackGlow.enabled = false;
         bool busy = state.Active != 0;
         string active = busy ? m_Research.ActiveTechnology : null;
         int count = 0;
@@ -247,7 +248,7 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
             if (node == m_Selected) tint = Color.Lerp(tint, Color.white, .3f);
             bool revealed = done || unlockedPath;
             node.Frame.color = tint;
-            node.Glow.enabled = !m_NodeBloom.IsAvailable && revealed;
+            node.Glow.enabled = false;
             node.Link.color = done ? node.Tint : unlockedPath ? new Color(node.Tint.r, node.Tint.g, node.Tint.b, .45f) : new Color(.22f, .27f, .34f, .65f);
             if (node.SecondLink != null)
             {
@@ -362,7 +363,9 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
         m_NodeBloom.Initialize(m_NodeBloom.GetComponent<RawImage>(), (RectTransform)m_Overlay.transform);
         m_RootFallbackGlow.Configure(m_ButtonGlow, null, followImageColor: true,
             paddingMultiplier: .48f, useSourceShape: true);
-        m_NodeBloom.AddFrame(m_RootFallbackGlow.GetComponent<Image>());
+        var hallFrame = m_RootFallbackGlow.GetComponent<Image>();
+        hallFrame.color = new Color(1f, .46f, .53f);
+        m_NodeBloom.AddFrame(hallFrame);
         var views = m_NodeContainer.GetComponentsInChildren<SkillNodeView>(true);
         var nodes = new Dictionary<string, RectTransform>();
         foreach (var view in views)
@@ -457,7 +460,8 @@ public sealed partial class ResearchTreePanel : MonoBehaviour
         node.Glow.Configure(m_ButtonGlow, m_ButtonFocus, followImageColor: true,
             paddingMultiplier: .48f, useSourceShape: true);
         m_NodeBloom.AddFrame(node.Frame, node.Icon);
-        node.Button.onClick.AddListener(() => Select(node));
+        button.Pressed = () => Pulse(node);
+        node.Button.onClick.AddListener(() => Select(node, false));
         m_Nodes.Add(node);
     }
 

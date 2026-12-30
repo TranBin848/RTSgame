@@ -35,7 +35,7 @@ public static class ResearchTreeValidation
             Check(Time.timeScale == timeScale, "overlay changed simulation speed.");
             Check(tree.GetComponents<Canvas>().Length == 1, "repeat initialization duplicated the canvas.");
             var ids = new[] { "economy_tools", "economy_cargo", "military_archery", "military_training", "expansion_tower", "expansion_fortify" };
-            Check(view.Content.GetComponentsInChildren<Button>().Length == 6, "expected exactly six research nodes.");
+            Check(view.Content.GetComponentsInChildren<Button>().Length == 50, "expected exactly 50 research nodes.");
             foreach (var id in ids) Check(view.Content.Find(id) != null, "missing node " + id);
             int wood = game.Wood, gold = game.Gold, meat = game.Meat;
             tree.SelectTechnology("economy_cargo");
@@ -51,9 +51,13 @@ public static class ResearchTreeValidation
             var after = (Vector2)panField.GetValue(view);
             Check(Vector2.Distance((pivot - after) / view.Zoom, contentPoint) < .001f, "zoom lost its cursor anchor.");
             view.SetZoom(999, Vector2.zero); Check(view.Zoom == ResearchTreeViewport.MaxZoom, "maximum zoom not clamped.");
-            view.SetZoom(0, Vector2.zero); Check(view.Zoom == ResearchTreeViewport.MinZoom, "minimum zoom not clamped.");
+            view.SetZoom(0, Vector2.zero); Check(view.Zoom == view.MinZoom, "minimum zoom not clamped.");
             view.SetZoom(float.NaN, Vector2.zero); Check(!float.IsNaN(view.Zoom), "NaN zoom accepted.");
-            view.ResetView();
+            view.SetZoom(1.1f, pivot);
+            tree.Close();
+            tree.Open();
+            Check(view.Zoom == view.MinZoom && view.Content.anchoredPosition == Vector2.zero, "reopen did not fit and center.");
+            view.SetZoom(1.1f, Vector2.zero);
             Canvas.ForceUpdateCanvases();
             var center = RectTransformUtility.WorldToScreenPoint(null, view.transform.position);
             var pointer = new PointerEventData(events) { button = PointerEventData.InputButton.Left,
@@ -77,6 +81,6 @@ public static class ResearchTreeValidation
         Check(!tree.IsOpen && camera.LockCamera == previousLock && Time.timeScale == timeScale, "close did not restore camera/time.");
         Check(tree.BlocksGameplayInput, "closing frame could leak Escape/click into gameplay.");
         for (int i = 0; i < 3; i++) { tree.Open(); tree.Close(); }
-        return "PASS: six nodes, legacy hidden, repeat Init/Open, modal input, camera/time, prerequisite/no debit, cursor zoom/clamps/NaN, drag/no click, automatic Hall, one debit/busy, repeated close/reopen. Exit Play Mode after this fixture.";
+        return "PASS: 50 nodes, legacy hidden, repeat Init/Open, modal input, camera/time, prerequisite/no debit, cursor zoom/clamps/NaN, drag/no click, automatic Hall, one debit/busy, repeated close/reopen. Exit Play Mode after this fixture.";
     }
 }

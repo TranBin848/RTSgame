@@ -5,6 +5,13 @@ using UnityEngine.UI;
 
 public sealed class ResearchTreeNodeButton : Button
 {
+    public Action Pressed { private get; set; }
+    public override void OnPointerDown(PointerEventData eventData)
+    {
+        base.OnPointerDown(eventData);
+        if (eventData.button == PointerEventData.InputButton.Left && IsInteractable()) Pressed?.Invoke();
+    }
+
     public Action<bool> HoverChanged { get; set; }
     public RectTransform Visual { private get; set; }
     bool m_Hovered;

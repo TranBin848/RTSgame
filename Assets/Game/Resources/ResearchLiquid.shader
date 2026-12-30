@@ -56,8 +56,8 @@ Shader "RTS/ResearchLiquid"
                                + weights.z*float3(.27,.075,.4) + _Branches.w*float3(.45,.23,.03);
                 float mask = lerp(.32,1,smoothstep(.04,.46,length(uv*aspect)));
                 float vignette = 1-.56*smoothstep(.48,.72,length(i.uv-.5));
-                float wave = abs(length((i.uv-_Ripple.xy)*aspect)-_Focus.z*.34);
-                float ring = (1-smoothstep(0,.024,wave))*saturate(1-_Focus.z/.8);
+                float wave = abs(length((i.uv-_Ripple.xy)*aspect)-_Ripple.z-_Focus.z*.52);
+                float ring = (1-smoothstep(0,.014,wave))*saturate(1-_Focus.z/.42);
                 float3 col = float3(.022,.032,.058) + pigment*(.08+.34*n+.115*veins+.075*silk)*mask*vignette*(1-.55*hover);
                 col += float3(.18,.125,.055)*ring;
                 #ifndef UNITY_COLORSPACE_GAMMA

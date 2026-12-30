@@ -9,17 +9,20 @@ public sealed class ResearchTreeViewport : MonoBehaviour, IBeginDragHandler, IDr
     public Vector2 FitPadding;
     public float Zoom => m_Zoom;
     public bool IsDragging { get; private set; }
-    public const float MinZoom = .16f, MaxZoom = 1.6f;
+    public const float MaxZoom = 1.6f;
+    public float MinZoom { get; private set; } = 1;
     float m_Zoom = 1;
-    Vector2 m_Position, m_LastPointer;
+    Vector2 m_Position, m_LastPointer, m_LastSize;
     RectTransform View => (RectTransform)transform;
 
     public void ResetView()
     {
         Canvas.ForceUpdateCanvases();
         Vector2 size = Content.rect.size;
-        Vector2 available = View.rect.size - FitPadding;
-        m_Zoom = Mathf.Clamp(Mathf.Min(available.x / size.x, available.y / size.y), MinZoom, 1);
+        m_LastSize = View.rect.size;
+        Vector2 available = m_LastSize - FitPadding;
+        MinZoom = Mathf.Clamp(Mathf.Min(available.x / size.x, available.y / size.y), .01f, 1);
+        m_Zoom = MinZoom;
         m_Position = Vector2.zero;
         Content.anchoredPosition = m_Position;
         Content.localScale = Vector3.one * m_Zoom;
@@ -64,12 +67,14 @@ public sealed class ResearchTreeViewport : MonoBehaviour, IBeginDragHandler, IDr
     void Update()
     {
         if (Content == null) return;
+        if (View.rect.size != m_LastSize) ResetView();
         float blend = 1 - Mathf.Exp(-16 * Time.unscaledDeltaTime);
         Content.localScale = Vector3.Lerp(Content.localScale, Vector3.one * m_Zoom, blend);
         Content.anchoredPosition = Vector2.Lerp(Content.anchoredPosition, m_Position, blend);
     }
     void ClampPosition()
     {
+        if (m_Zoom <= MinZoom) { m_Position = Vector2.zero; return; }
         var extraContent = (Content.rect.size * m_Zoom - NavigationArea.rect.size) * .5f;
         var limit = Vector2.Max(new Vector2(168, 108), extraContent);
         m_Position = Vector2.Max(-limit, Vector2.Min(limit, m_Position));

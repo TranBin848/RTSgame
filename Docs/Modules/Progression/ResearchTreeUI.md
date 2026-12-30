@@ -10,6 +10,13 @@ Trước đây vị trí trong prefab quyết định bố cục. Nay ResearchTr
 - Đối chiếu [hướng dẫn](../Tutorial/Architecture.md). Kiểm tra T, Esc, mở lại, kéo và zoom, chọn Nature’s Wrath và xem cả hai nút yêu cầu. Kiểm tra lưu cũ bằng SaveCodec với dấu nhận dạng nội dung v13 trước thay đổi. Không thay định dạng lưu cho cây.
 - Khi đo, dùng Unity Profiler so sánh CPU, GC Alloc và Canvas.BuildBatch trong hai giây đầu và sau khi ổn định ở cùng độ phân giải. Chưa đo hiệu năng. Bố cục cố định theo 50 ID hiện có, khi thêm công nghệ phải thêm vị trí và kiểm tra đường nối.
 
+### Căn cây và phản hồi khi nhấn
+
+- Trước đây có thể thu tới 0,16 và cửa sổ giữ zoom cũ. Nay ResearchTreePanel.OpenTree gọi ResearchTreeViewport.ResetView mỗi lần mở. Khi vùng hiển thị đổi kích thước cũng tính lại. MinZoom lấy tỷ lệ nhỏ hơn giữa chiều rộng và chiều cao sau khi trừ FitPadding so với kích thước cây, giới hạn 0,01 đến 1. Ở mức này luôn căn giữa. Phóng to tối đa 1,6 và kéo để xem chi tiết.
+- Town Hall dùng đỏ san hô. ResearchTreeBloom giữ camera HDR riêng, Bloom intensity 1,35 và scatter 0,36. Viền node phát sáng ở mức 1,95 và 2,65 khi trỏ vào. Không bật ảnh quầng thay thế khi thiếu HDR. Menu chính giữ thông số cũ.
+- ResearchTreeNodeButton.OnPointerDown phát xung khi nhấn chuột trái. ResearchTreeEvolutions dùng bán kính 0,54 lần chiều rộng khung sau zoom, chuẩn hóa theo chiều cao overlay. Resources/ResearchLiquid.shader cho sóng đi 0,52 chiều cao mỗi giây, tắt sau 0,42 giây thay vì 0,8. Nhả chuột mới xác nhận chọn. Kéo từ node vẫn thấy xung nhấn.
+- Chạy Skip tutorial, đợi hết phần vào trận rồi mở cây, thu hết mức, phóng lớn và kéo, đóng mở lại. Unity MCP Play Mode 1920 × 1080 với GuideRequested bằng false xác nhận cây đóng, không bắt buộc mở và tiến độ 0/50. Zoom 1,3 lệch tâm trở về 0,427 tại (0,0). Bloom hoạt động. Gọi OnPointerDown trên Archery cho tuổi xung bằng 0 cùng khung hình. Tools/ValidateResearchTree.cs có kiểm tra căn lại. Chưa đo độ trễ thiết bị hoặc hiệu năng GPU trên Web.
+
 ## Chỉnh giao diện bằng prefab
 
 Trong `ProceduralGame`, tìm `ResearchTree` dưới HUD. Object này là instance của [ResearchTree.prefab](../../../Assets/Game/Prefabs/UI/ResearchTree.prefab). Mở prefab trong Prefab Mode và bật `SkillTreeOverlay` để xem trước. Bật thêm `Tooltip` nếu cần căn chỉnh bảng mô tả. Tắt lại hai object khi xong để giữ trạng thái ban đầu trong Editor. Khi chạy, panel tự đóng trước khi nhận input.
@@ -74,7 +81,7 @@ Kiểm tra bố cục chi phí ở 1920 × 1080 cho Gathering Tools xác nhận 
 
 `ResearchTreeBloom` đồng bộ vị trí, tỷ lệ và góc xoay của các viền đã lộ và các nút đang tương tác được sang một camera trực giao. Bản sao sprite dùng `SpriteEmission` để tạo vùng sáng HDR. Hai nút **Close** và **Research** dùng nền tối và viền cam như bảng **Controls**. Khi hover, phần hình của nút nảy nhẹ, mặt chuyển trắng và trở thành nguồn Bloom. Ô nhận chuột giữ nguyên vị trí. Camera dùng một Volume cục bộ có Bloom của URP 17.3 và render ra RenderTexture ARGBHalf. Shader `ResearchTreeBloomComposite` cộng ảnh này vào nền chung. Chữ, icon và tooltip vẫn do Canvas overlay vẽ ở độ phân giải gốc.
 
-Bloom dùng cường độ 3,15. Mức phát sáng của viền tăng từ 3,1 lên 4,65 khi hover.
+Ở bản cũ Bloom dùng cường độ 3,15. Mức phát sáng của viền tăng từ 3,1 lên 4,65 khi hover.
 
 Ảnh cập nhật ở 1920 × 1080 cho thấy viền dày hơn và tàn lửa phân bố trên cả bốn vùng của nền. So sánh mesh qua hai thời điểm kiểm được 58 hạt, với 57 hạt đi xuống và một hạt quay lại đầu chu kỳ. Đóng cây tắt lớp nền và camera Bloom. [Ảnh Game View](../../../Screenshots/ResearchTreePreview/embers-and-stronger-bloom.png).
 

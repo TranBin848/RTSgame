@@ -5,7 +5,7 @@ public sealed partial class ResearchTreePanel
     Material m_Liquid;
     float m_OpenedAt, m_PulseTime = -10;
     int m_PreviousResearch = -1;
-    Vector2 m_Ripple;
+    Vector4 m_Ripple;
     Node m_InProgress;
 
     void CreateLiquid()
@@ -26,8 +26,13 @@ public sealed partial class ResearchTreePanel
 
     void Pulse(Node node)
     {
-        if (!m_Liquid || node == null) return;
-        m_Ripple = LiquidPoint(node);
+        if (!m_Liquid || node == null || !IsOpen) return;
+        var overlay = (RectTransform)m_Overlay.transform;
+        var frame = node.Frame.rectTransform;
+        float radius = overlay.InverseTransformVector(frame.TransformVector(Vector3.right * frame.rect.width)).magnitude
+            * .54f / overlay.rect.height;
+        var point = LiquidPoint(node);
+        m_Ripple = new Vector4(point.x, point.y, radius, 0);
         m_PulseTime = Time.unscaledTime;
     }
 

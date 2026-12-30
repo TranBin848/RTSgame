@@ -73,8 +73,8 @@ public sealed class ResearchTreeBloom : MonoBehaviour
         m_Profile = ScriptableObject.CreateInstance<VolumeProfile>();
         m_Bloom = m_Profile.Add<Bloom>(true);
         m_Bloom.threshold.value = .9f;
-        m_Bloom.intensity.value = 3.15f;
-        m_Bloom.scatter.value = .58f;
+        m_Bloom.intensity.value = menu ? 3.15f : 1.35f;
+        m_Bloom.scatter.value = menu ? .58f : .36f;
         m_Bloom.maxIterations.value = 5;
         volume.sharedProfile = m_Profile;
 
@@ -256,7 +256,7 @@ public sealed class ResearchTreeBloom : MonoBehaviour
     void SetIntensity(Emitter emitter)
     {
         emitter.Renderer.GetPropertyBlock(m_Emission);
-        float intensity = emitter.Control != null ? (emitter.Focused ? .48f : .2f) : (emitter.Focused ? 3.9f : 3.1f);
+        float intensity = emitter.Control != null ? (emitter.Focused ? .48f : .2f) : (emitter.Focused ? 2.65f : 1.95f);
         if (m_Menu) intensity = emitter.Focused ? 1.65f : 1.45f;
         m_Emission.SetFloat(EmissionIntensity, intensity);
         emitter.Renderer.SetPropertyBlock(m_Emission);

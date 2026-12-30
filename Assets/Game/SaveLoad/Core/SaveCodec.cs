@@ -23,6 +23,7 @@ namespace RTS.SaveLoad
         // Menu hover adjustment only. Keep saves from the previous UI revision readable.
         const string BeforeMenuHoverV13 = "6aaa40557c9302ac4ebd9ee5757a27aa6f06a1720720d11db759239a22ef2248";
         const string BeforeTreeLayoutV13 = "3d2e2e0924dd3775168de57441f2e65be0705c079976db1e1b821c4f9c25eab1";
+        const string BeforeTreeEffectsV13 = "df556770808e5e2bf8305b2a5ea7968fe0cd2c599b3cbe53caff35d5ffeb2baf";
         readonly SaveCatalog m_Catalog;
         static readonly UTF8Encoding Utf8 = new(false, true);
         sealed class RequiredFields : DefaultContractResolver
@@ -149,7 +150,7 @@ namespace RTS.SaveLoad
                         || version == 11 && snapshot.ContentFingerprint == RivalsV11
                         || version == 12 && snapshot.ContentFingerprint == RivalsV12
                         || version == 13 && (snapshot.ContentFingerprint == RivalsV13 || snapshot.ContentFingerprint == BeforeMenuHoverV13
-                            || snapshot.ContentFingerprint == BeforeTreeLayoutV13)))
+                            || snapshot.ContentFingerprint == BeforeTreeLayoutV13 || snapshot.ContentFingerprint == BeforeTreeEffectsV13)))
                     snapshot.ContentFingerprint = m_Catalog.Fingerprint;
                 SaveValidator.Validate(snapshot, m_Catalog);
                 return snapshot;
