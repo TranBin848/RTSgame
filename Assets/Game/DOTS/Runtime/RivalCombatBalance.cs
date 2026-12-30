@@ -4,6 +4,12 @@ namespace RTS.DOTS
 {
     public static class RivalCombatBalance
     {
+        public static int ArrivalDay(int rival, int scheduled, int previousConquest)
+        {
+            if (rival < 2 || previousConquest <= 0) return scheduled;
+            return math.min(scheduled, math.max(4 * (rival - 1), previousConquest + 2));
+        }
+
         // Only Wildfang has a scheduled patrol before Ironmaw enters the campaign.
         public static int NightRaidSize(int rival, int day) =>
             rival == 1 && day is >= 1 and <= 4 ? math.min(5, day + 2) : 0;

@@ -23,6 +23,16 @@ public partial class EnemyWaveManager
 
     internal bool IsHostile(int rivalId) => !Preview || (m_RivalHostileMask & (1 << (rivalId - 1))) != 0;
 
+    internal int RivalArrivalDay(int id)
+    {
+        int scheduled = m_Camps[id - 1].Rival.EntryDay;
+        if (Campaign && id > 1)
+            foreach (var entry in m_CampaignJournal)
+                if (entry.RivalId == id - 1 && entry.Kind == (int)CampaignEvent.Conquered)
+                    return RTS.DOTS.RivalCombatBalance.ArrivalDay(id, scheduled, entry.Day);
+        return scheduled;
+    }
+
     internal int PendingRivalArrival
     {
         get
@@ -30,7 +40,7 @@ public partial class EnemyWaveManager
             if (!Campaign || m_Camps == null) return 0;
             int day = GetCurrentDay();
             foreach (var camp in m_Camps)
-                if (day >= camp.Rival.EntryDay && !IsHostile(camp.Id) && !IsLost(camp.Core)
+                if (day >= RivalArrivalDay(camp.Id) && !IsHostile(camp.Id) && !IsLost(camp.Core)
                     && (camp.Id != TributeRivalId || day >= m_TruceUntilDay))
                     return camp.Id;
             return 0;
@@ -89,7 +99,7 @@ public partial class EnemyWaveManager
     internal int NeutralRivalEntryDay(Unity.Entities.Entity target)
     {
         if (!Campaign || NeutralRivalName(target) == null) return 0;
-        return m_Camps[Entities.GetComponentData<RTS.DOTS.SwarmAgent>(target).OutpostId - 1].Rival.EntryDay;
+        return RivalArrivalDay(Entities.GetComponentData<RTS.DOTS.SwarmAgent>(target).OutpostId);
     }
 
     internal bool ResolveTribute(bool pay)

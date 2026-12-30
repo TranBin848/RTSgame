@@ -172,7 +172,7 @@ public sealed class RivalDiplomacyView : MonoBehaviour
             SetCinematicSprite(part, true);
         }
         m_ArrivalPanel.SetPortrait(rival.Leader ? rival.Leader.UnitIcon : null);
-        m_ArrivalPanel.Show(rival.Name, rival.ArrivalGreeting, $"DAY {rival.EntryDay}", true, null,
+        m_ArrivalPanel.Show(rival.Name, rival.ArrivalGreeting, $"DAY {m_Waves.RivalArrivalDay(id)}", true, null,
             Speak(rival.GreetingVoice));
         m_ArrivalPanel.SetChoices(null, null);
         CrownAudio.Play("Paper");

@@ -22,6 +22,8 @@ namespace RTS.DOTS
         public int Day, Phase;
         public bool LateShift, Supplies, Meals;
         public ComponentLookup<GameplayDepot> DepotData;
+        public double Now;
+        public float RouteRetryDelta;
         [ReadOnly] public BufferLookup<GatheringProfileData> Profiles;
         public BufferLookup<TrainingRequest> Requests;
         public NativeQueue<GameplayEvent> Events;
@@ -240,6 +242,7 @@ namespace RTS.DOTS
                                     }
                                     else
                                     {
+                                        worker.RememberFailure(worker.Node, Now);
                                         Events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.ResourceUnreachable, Entity = entity,
                                             ResourceNode = worker.Node, ResourceType = node.Type, Position = node.Position });
                                         Release(ref worker, entity);
@@ -250,8 +253,10 @@ namespace RTS.DOTS
                                 }
                                 else if (actor.Moving == 0 && actor.Task == profile.Task && actor.RepathTimer < 0)
                                 {
-                                    actor.RepathTimer += DeltaTime;
-                                    if (actor.RepathTimer >= 0)
+                                    // A claim can unblock the trunk before the bridge refreshes its grid.
+                                    // Never spend the second search against a known stale snapshot.
+                                    actor.RepathTimer += RouteRetryDelta;
+                                    if (RouteRetryDelta > 0 && actor.RepathTimer >= -.00001f)
                                     {
                                         Approach(ref actor, contact);
                                         actor.PathDirty = 2; // Retry once after any pending collider/grid refresh.

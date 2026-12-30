@@ -7,6 +7,14 @@ namespace RTS.DOTS.Tests
 {
     public class RivalCombatBalanceTests
     {
+        [TestCase(2, 5, 0, 5)]
+        [TestCase(2, 5, 1, 4)]
+        [TestCase(3, 10, 5, 8)]
+        [TestCase(4, 15, 8, 12)]
+        [TestCase(4, 15, 14, 15)]
+        public void ConquestCanAdvanceButNeverDelayArrival(int rival, int scheduled, int capture, int expected)
+            => Assert.That(RivalCombatBalance.ArrivalDay(rival, scheduled, capture), Is.EqualTo(expected));
+
         [TestCase(2, OutpostOrder.Raid, GameplayKind.TownHall, true, false, 32)]
         [TestCase(3, OutpostOrder.Ambush, GameplayKind.TownHall, true, false, 56)]
         [TestCase(4, OutpostOrder.Raid, GameplayKind.TownHall, true, false, 60)]

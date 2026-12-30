@@ -38,3 +38,34 @@ Trong Play Mode, sau khi khởi tạo camp, tạo bản sao từng Camp.Rival b�
 Để đo tải, từ trận mới chuyển pha bằng AdvanceToNextPhase và gọi ResolveRivalArrival khi tới ngày 1, 5, 10, 15, giữ cả bốn đồn, đưa camera về zoom 15 rồi cho mô phỏng chạy. Đây là tình huống dựng riêng, khác hai trận đo độ khó. Cả hai khoảng ngày 15 đều có 13 lính mang lệnh Raid ở đầu và cuối khoảng đo. Trong 16 giây đầu có 9/1.448 frame vượt 16,67 ms, p99 là 16,21 ms. Khi có giao tranh thì 46/1.634 frame vượt 16,67 ms (2,8%), p99 là 18,59 ms. Agent là số thực thể Swarm, không phải số lính cùng hiển thị. Chưa đo GPU riêng, đám đông lớn hơn hoặc bản WebGL. Không dùng số đo ở tốc độ 21× để suy ra FPS.
 
 Nguồn đối chiếu gồm [thử cân bằng trước](FourRivals-Counters.md), [lịch ngày 15](FourRivals-Day15-Balance.md) và các probe trong Tools. Edit Mode qua Unity MCP đạt 115/115 ca lọc theo SwarmSimulationTests, Research và RivalCombatBalance.
+
+## Đối chứng seed 7 và 13 sau chỉnh hành vi dân và quân
+
+### Thay đổi và phạm vi
+
+- Trước đây dân có thể nhận lại ngay cây vừa tìm đường thất bại. Trong `Assets/Game/DOTS/Runtime/GameplayEconomyJob.cs` và `GameplaySimulationSystem.cs`, thời gian chờ giữa hai lần tìm đường giảm từ 0,35 xuống 0,20 giây mô phỏng để vẫn đợi lưới cập nhật. Ngay lúc nhận cây chưa có người chặt, `AssignResource` đánh dấu chờ trong game có collider. `Integration/SwarmGameBridge.cs` báo NavigationPending nếu phiên bản lưới mô phỏng cũ hơn bản đồ. Không trừ thời gian chờ khi lưới còn cũ. Sau hai lần không tìm được điểm chặt, dân không mang gỗ trả chỗ và ghi tối đa 31 cây vừa thất bại trong 20 giây theo đồng hồ World. Vẫn cho phép nhận cây lần đầu vì chính thao tác nhận việc có thể mở collider của cây. Giữ luồng giao hàng nếu đang mang gỗ. Trong `Integration/GameplayGameBridge.cs`, tìm gỗ thay thế trong bán kính 16 thay cho 8, vẫn kiểm tra vùng đã khám phá, vùng an toàn và đường đi tối đa 32. Nếu không tìm được, dân đã gần thành không nhận thêm lệnh đi tới cửa. Dân ở xa về các vị trí lệch ngang theo chỉ số Entity.
+- `Runtime/GameplayActorJobs.cs` trước đây bỏ qua hai dân trùng tâm khi tính hướng tránh. Nay chọn hai hướng ngược nhau theo thứ tự Entity. Khi đang chặt hay đào, thử dịch theo tiếp tuyến trong cùng ô không gian nếu còn đủ tầm đánh và đứng được. Đây là cách giảm chồng hình, chưa đảm bảo mỗi dân có riêng một vị trí ở chỗ hẹp.
+- Lính tự phát hiện địch ghi lại điểm bắt đầu đuổi. Khi mất mục tiêu, đi quá 8 đơn vị hoặc địch vượt tầm theo dõi tính từ điểm này (lấy giá trị lớn hơn giữa 8 và Detection), lính kết thúc đòn đang thực hiện và trở về, tạm ngừng tự chọn mục tiêu trên đường về. Lệnh Attack trực tiếp bỏ giới hạn này. Điểm truy đuổi và cây vừa thất bại trong `GameplayComponents.cs` là dữ liệu tạm, không lưu qua checkpoint.
+- `Runtime/RivalCombatBalance.ArrivalDay` và `Integration/EnemyWaveManager.RivalDiplomacy.cs` đọc ngày hạ đồn liền trước từ nhật ký chiến dịch. Chọn ngày sớm hơn giữa lịch cũ và ngày hạ cộng hai, với ngày sớm nhất cho phe 2/3/4 lần lượt là 4/8/12. Không có sự kiện thì giữ lịch 5/10/15. Cùng cách tính cho thông tin đồn trung lập và bảng giới thiệu trong `RivalDiplomacyView.cs`. Trong `Assets/Game/Resources/FourRivalsCampaign.prefab`, Reedhaven tăng 12 lên 16 quân giữ đồn và 2350 lên 3200 HP. Ashen Crown tăng 25 lên 28 quân và 6700 lên 7700 HP. Giữ nguyên số quân cơ bản đi tập kích.
+
+### Kiểm thử và giới hạn
+
+Unity Edit Mode đạt 261/261 ca trong GameplaySimulationTests, RivalCombatBalanceTests và SwarmSimulationTests, gồm đợi lưới cập nhật sau khi nhận cây, cây bị ngăn bởi tường, hai dân trùng vị trí, giới hạn truy đuổi và lịch xuất hiện. Đối chiếu Play Mode bằng Tools/PlaytestConquest.cs, seed 7 và 13, Standard, Stand firm, không tháp, cùng cấu hình 21× ở trên. Tốc độ tăng làm thời gian Time.time khác tổng bước mô phỏng ECS bị giới hạn 0,05 giây mỗi khung. Cảnh báo bot là số lần phát hiện, không phải số dân kẹt vĩnh viễn. Để đo chi phí, so sánh RTS.DOTS.Tick và ResourceReassignment ở 1× với cùng số dân, mật độ rừng và camera. Chưa đo lại FPS hay WebGL.
+
+Bản thử giữa chừng cho phe 3/4 tới sớm nhất ngày 7/10 và đồn cuối có 30 lính giữ, 8000 HP. Bot dồn quân đi đánh mất nhà chính ngày 10. Lượt giữ nhà tới hết ngày 10 còn nguyên nhà nhưng mất toàn bộ quân khi phản công và không hạ được đồn cuối trước ngày 20. Cả 62 lần bot phát hiện dân chờ quá 10 giây ở lượt dài đều có RepathTimer xấp xỉ −0,05. Đây là chờ thử lại đường đi, không phải đứng kẹt liên tục. Vì vậy bản cuối giảm thời gian chờ và cho người chơi thêm thời gian chuẩn bị.
+
+Khi chỉ rút ngắn thời gian thử lại mà chưa kiểm tra phiên bản lưới, một lượt mất nhà chính ngày 15, gỗ đứng ở 11 từ ngày 2. Dân liên tục quay lại các cây 737 và 738. Ở 21×, bridge có thể chờ 0,25 giây thực trong khi job đã chạy đủ 0,2 giây mô phỏng. Bổ sung kiểm tra phiên bản lưới và danh sách cây thất bại ở trên, giữ nguyên tần suất cập nhật bản đồ.
+
+Một lượt tiếp theo đã đợi lưới nhưng chỉ ghi nhớ 3 cây. Gỗ vẫn đứng ở 11, nhà chính mất ngày 10. Khi ghi từng lệnh của dân đầu tiên ở ngày 2, bốn Entity 836, 845, 750, 819 lặp lại liên tục, cây bị loại khỏi danh sách lập tức được chọn lại. Bản sau sử dụng FixedList512Bytes chứa tối đa 31 cặp Entity và thời hạn trên từng GameplayWorker. Kiểm thử BlockedGroveDoesNotCycleThroughTheSameFourTrees kiểm tra 12 cây, cho phép chọn cây khác và kiểm tra thời hạn riêng từng cây. Dung lượng trên mỗi dân tăng 512 byte. Nếu hơn 31 cây liên tiếp thất bại trong cửa sổ 20 giây, bản ghi cũ nhất vẫn có thể bị thay thế sớm.
+
+Danh sách dài hơn vẫn chưa đủ khi thử riêng. Ở 21×, seed 7 giữ nguyên 11 gỗ tới ngày 20. GameplaySimulationSystem chạy trong FixedStepSimulationSystemGroup, có thể chạy nhiều bước trước Update của bridge trong một frame (Maximum Allowed Timestep 0,333 giây). Vì vậy cần đánh dấu chờ ngay từ lúc nhận cây trước khi phiên bản bản đồ thay đổi. Ca PendingNavigationKeepsTreeClaimUntilGridRefresh giữ lưới bị chặn 60 bước, sau đó mở lối và kiểm tra dân thực sự thu được gỗ.
+
+### Kết quả bản cuối ngày 31/12/2026
+
+| Seed | Ngày hạ bốn đồn | Kết quả | HP nhà chính | Mất quân / hạ địch | Kỹ năng | Giao lại việc / cảnh báo di chuyển |
+|---|---|---|---:|---:|---:|---:|
+| 7 trước sửa truy đuổi và thu gỗ | 3, 5, 10, 15 | Thắng 50:23 | 1200 | 3 / 88 | 34 | 64 / 12 |
+| 7 sau sửa | 3, 5, 8, 12 | Thắng 40:00 | 1146 | 1 / 86 | 32 | 3 / 0 |
+| 13 sau sửa | 3, 5, 8, 12 | Thắng 39:45 | 1185 | 1 / 86 | 31 | 1 / 0 |
+
+Bot ghi nhận giao lại việc khi thấy dân Idle với cùng tài nguyên sau ít nhất 10 giây theo Time.time. Cảnh báo di chuyển đếm trường hợp dân có lệnh đi nhưng tiến không quá 0,3 đơn vị trong 12 giây. Bốn lần giao lại ở hai lượt cuối đều liên quan đến gỗ, với RepathTimer âm. Không có lỗi hoặc cảnh báo từ Application.logMessageReceived trong hai trận. Cả hai lượt vẫn dễ đối với bot chủ động, mỗi lượt chỉ mất một quân. Không dùng thời lượng hai trận khác nhau để suy ra mức giảm theo giờ. Cần kiểm tra thêm ở tốc độ 1× và với lối chơi khác trước khi tăng sức địch tiếp.

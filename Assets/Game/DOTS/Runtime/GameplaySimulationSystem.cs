@@ -159,11 +159,17 @@ namespace RTS.DOTS
             if (!TryGetWorker(entity, out var worker) || !TryGetResource(node, out var resource)) return false;
             if (resource.IsDepleted) return false;
             if (worker.Node == node) return true;
+            // The first claim opens the collider. Only back off after both route attempts failed.
+            if (worker.WaitingForRoute(node, World.Time.ElapsedTime)) return false;
             bool supported = false;
             foreach (var profile in EntityManager.GetBuffer<GatheringProfileData>(entity)) if (profile.ResourceType == resource.Type) { supported = true; break; }
             if (!supported || resource.Claims >= resource.Capacity) return false;
             bool deliverPreviousCargo = worker.Carried > 0 && worker.ResourceType != resource.Type;
             CancelWork(entity); TryClaim(node); worker = EntityManager.GetComponentData<GameplayWorker>(entity);
+            // Several fixed ticks can run before the bridge sees the first claim.
+            // Block the retry immediately, even before the collider changes the map version.
+            if (UsesClaimColliders && resource.Type == 0 && resource.Claims == 0)
+                NavigationPending = true;
             worker.Node = node;
             if (!deliverPreviousCargo) worker.ResourceType = resource.Type;
             worker.Phase = deliverPreviousCargo ? WorkPhase.Depositing : WorkPhase.Gathering;
@@ -332,6 +338,7 @@ namespace RTS.DOTS
             if (IsMatchOver) return;
             if (!TryGetActor(entity, out var actor, out var body) || body.Health <= 0 || actor.Speed <= 0) return;
             if (playerCommand) { CancelWork(entity); actor = EntityManager.GetComponentData<GameplayActor>(entity); actor.Target = Entity.Null; actor.Task = GameplayTask.None; actor.Windup = -1; actor.SuppressAcquire = 1; }
+            actor.Pursuing = 0;
             if (actor.Moving != 0 && math.distancesq(actor.Destination, destination) < 0.01f) return;
             actor.LancerBackdash = actor.RangedBackdash = 0;
             actor.Destination = destination; actor.Moving = 1; actor.PathDirty = 1; actor.State = GameplayState.Moving;
@@ -351,6 +358,7 @@ namespace RTS.DOTS
             if (!TryGetActor(entity, out var actor, out var body) || body.Health <= 0) return;
             CancelWork(entity); actor = EntityManager.GetComponentData<GameplayActor>(entity);
             actor.LancerBackdash = actor.RangedBackdash = 0;
+            actor.Pursuing = 0;
             actor.Target = target; actor.Task = target == Entity.Null ? GameplayTask.None : GameplayTask.Attack; actor.Windup = -1; actor.SuppressAcquire = 0;
             EntityManager.SetComponentData(entity, actor);
         }
@@ -359,7 +367,7 @@ namespace RTS.DOTS
             if (IsMatchOver) return;
             if (!TryGetActor(entity, out var actor, out _)) return;
             actor.Offensive = (byte)(offensive ? 1 : 0);
-            if (!offensive) { actor.Target = Entity.Null; actor.Windup = -1; actor.LancerBackdash = actor.RangedBackdash = 0; actor.Moving = 0; actor.State = GameplayState.Idle; actor.Task = GameplayTask.None; }
+            if (!offensive) { actor.Pursuing = 0; actor.Target = Entity.Null; actor.Windup = -1; actor.LancerBackdash = actor.RangedBackdash = 0; actor.Moving = 0; actor.State = GameplayState.Idle; actor.Task = GameplayTask.None; }
             EntityManager.SetComponentData(entity, actor);
         }
         public void AssignConstruction(Entity entity, Entity structure)
@@ -487,6 +495,9 @@ namespace RTS.DOTS
             }
         }
 
+        public bool UsesClaimColliders { get; set; }
+        public bool NavigationPending { get; set; }
+
         protected override void OnUpdate()
         {
             if (!IsConfigured || IsMatchOver || SnapshotFenced) return;
@@ -503,7 +514,7 @@ namespace RTS.DOTS
                 ? m_Resources.ToEntityArray(Allocator.TempJob) : new NativeArray<Entity>(0, Allocator.TempJob);
             Dependency = new GameplayEconomyJob
             {
-                Effects = effects, Trees = trees, Workers = workers, Buildings = buildings, Depots = depots,
+                RouteRetryDelta = NavigationPending ? 0 : dt, Now = SystemAPI.Time.ElapsedTime, Effects = effects, Trees = trees, Workers = workers, Buildings = buildings, Depots = depots,
                 Actors = GetComponentLookup<GameplayActor>(), WorkerData = GetComponentLookup<GameplayWorker>(),
                 Resources = GetComponentLookup<GameplayResource>(), Bodies = GetComponentLookup<CombatBody>(),
                 Construction = GetComponentLookup<GameplayConstruction>(), Producers = GetComponentLookup<GameplayProducer>(),

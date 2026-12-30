@@ -87,6 +87,7 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
         Simulation = world.GetOrCreateSystemManaged<SwarmSimulationSystem>();
         Gameplay = world.GetOrCreateSystemManaged<GameplaySimulationSystem>();
         Gameplay.GatherOnImpact = true;
+        Gameplay.UsesClaimColliders = true;
         m_Game = game;
         m_Map = map;
         m_Fog = fog;
@@ -156,6 +157,7 @@ public sealed partial class SwarmGameBridge : MonoBehaviour
         SynchronizeGameplay();
         if (Time.unscaledTime >= m_NextMapRefresh && m_MapVersion != m_Map.NavigationVersion)
         { RefreshNavigation(); m_NextMapRefresh = Time.unscaledTime + 0.25f; }
+        if (Gameplay != null) Gameplay.NavigationPending = m_MapVersion != m_Map.NavigationVersion;
         UpdateGoal();
         if (m_DayNight != null) m_Renderer.EnvironmentColor = m_DayNight.EnvironmentTint;
     }

@@ -1657,6 +1657,101 @@ namespace RTS.DOTS.Tests
             Tick(12); Assert.That(EM.GetComponentData<GameplayActor>(soldier).Target, Is.EqualTo(enemy));
             Assert.That(EM.GetComponentData<CombatBody>(enemy).Health, Is.LessThan(100));
         }
+        [Test] public void AutoPursuitReturnsButExplicitAttackCanLeavePost()
+        {
+            float2 post = new float2(4.5f);
+            var soldier = Actor(GameplayKind.Soldier, post);
+            var enemy = Enemy(post + new float2(5, 0));
+            Tick(37);
+            Assert.That(EM.GetComponentData<CombatBody>(soldier).Position.x, Is.GreaterThan(5));
+            var body = EM.GetComponentData<CombatBody>(enemy);
+            body.Position = body.PreviousPosition = post + new float2(15, 0);
+            EM.SetComponentData(enemy, body);
+            Tick(100);
+            Assert.That(math.distance(post, EM.GetComponentData<CombatBody>(soldier).Position), Is.LessThan(.25f));
+            m_Gameplay.Attack(soldier, enemy);
+            Tick(200);
+            Assert.That(EM.GetComponentData<CombatBody>(soldier).Position.x, Is.GreaterThan(15));
+        }
+
+        [Test] public void FailedTreeReleasesClaimAndAllowsAlternative()
+        {
+            var map = new byte[1024];
+            System.Array.Fill(map, (byte)1);
+            for (int y = 0; y < 32; y++) map[y * 32 + 9] = 0;
+            Configure(map);
+            m_Gameplay.GatherOnImpact = true;
+            var worker = Actor(GameplayKind.Worker, new float2(5.5f));
+            var blocked = Resource(new float2(13, 5));
+            var reachable = Resource(new float2(7, 5));
+            Assert.That(m_Gameplay.AssignResource(worker, blocked), Is.True);
+            Tick(60);
+            Assert.That(EM.GetComponentData<GameplayResource>(blocked).Claims, Is.Zero);
+            Assert.That(m_Gameplay.AssignResource(worker, blocked), Is.False);
+            Assert.That(m_Gameplay.AssignResource(worker, reachable), Is.True);
+            Tick(90);
+            Assert.That(m_Gameplay.TryGatherAtImpact(worker, 0, out _), Is.True);
+            m_Time += 21; Tick();
+            Assert.That(m_Gameplay.AssignResource(worker, blocked), Is.True);
+        }
+
+        [Test] public void BlockedGroveDoesNotCycleThroughTheSameFourTrees()
+        {
+            var worker = Actor(GameplayKind.Worker, new float2(5.5f));
+            var state = EM.GetComponentData<GameplayWorker>(worker);
+            var trees = new Entity[12];
+            for (int i = 0; i < trees.Length; i++)
+            {
+                trees[i] = Resource(new float2(10 + i, 5));
+                state.RememberFailure(trees[i], i);
+            }
+            EM.SetComponentData(worker, state);
+            m_Time = 12;
+            Tick();
+            foreach (var tree in trees) Assert.That(m_Gameplay.AssignResource(worker, tree), Is.False);
+            Assert.That(m_Gameplay.AssignResource(worker, Resource(new float2(6, 5))), Is.True);
+            m_Time = 21;
+            Tick();
+            Assert.That(m_Gameplay.AssignResource(worker, trees[0]), Is.True);
+            Assert.That(m_Gameplay.AssignResource(worker, trees[11]), Is.False);
+        }
+
+        [Test] public void PendingNavigationKeepsTreeClaimUntilGridRefresh()
+        {
+            var map = new byte[1024];
+            System.Array.Fill(map, (byte)1);
+            for (int y = 0; y < 32; y++) map[y * 32 + 9] = 0;
+            Configure(map);
+            var worker = Actor(GameplayKind.Worker, new float2(8.5f, 5.5f));
+            var tree = Resource(new float2(11, 5.5f));
+            m_Gameplay.GatherOnImpact = true;
+            m_Gameplay.UsesClaimColliders = true;
+            Assert.That(m_Gameplay.AssignResource(worker, tree), Is.True);
+            Assert.That(m_Gameplay.NavigationPending, Is.True);
+            Tick(60);
+            Assert.That(EM.GetComponentData<GameplayResource>(tree).Claims, Is.EqualTo(1));
+            System.Array.Fill(map, (byte)1);
+            Configure(map);
+            m_Gameplay.NavigationPending = false;
+            Tick(90);
+            Assert.That(m_Gameplay.TryGatherAtImpact(worker, 0, out _), Is.True);
+        }
+
+        [Test] public void StackedMinersSeparateWithoutLosingImpact()
+        {
+            m_Gameplay.GatherOnImpact = true;
+            var ore = Resource(new float2(5.5f), 1);
+            var a = Actor(GameplayKind.Worker, new float2(5.2f, 5.5f));
+            var b = Actor(GameplayKind.Worker, new float2(5.2f, 5.5f));
+            m_Gameplay.AssignResource(a, ore);
+            m_Gameplay.AssignResource(b, ore);
+            Tick(15);
+            Assert.That(math.distance(EM.GetComponentData<CombatBody>(a).Position,
+                EM.GetComponentData<CombatBody>(b).Position), Is.GreaterThan(.15f));
+            Assert.That(m_Gameplay.TryGatherAtImpact(a, 1, out _), Is.True);
+            Assert.That(m_Gameplay.TryGatherAtImpact(b, 1, out _), Is.True);
+        }
+
         [Test] public void DefensiveStanceDoesNotChaseOutOfRangeTarget()
         {
             Entity soldier = Actor(GameplayKind.Soldier, new float2(4, 4)); Entity enemy = Enemy(new float2(7, 4));

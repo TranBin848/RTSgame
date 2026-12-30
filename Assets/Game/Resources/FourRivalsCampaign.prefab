@@ -121,8 +121,8 @@ MonoBehaviour:
     LeftWing: {fileID: -250024221, guid: f1c5e7502d7b04847b54c76fd845b3c0, type: 3}
     RightWing: {fileID: -668788729, guid: f1c5e7502d7b04847b54c76fd845b3c0, type: 3}
     SupplyBuilding: {fileID: -1016671848, guid: f1c5e7502d7b04847b54c76fd845b3c0, type: 3}
-    CoreHealth: 2350
-    Guards: 12
+    CoreHealth: 3200
+    Guards: 16
     BaseRaid: 12
     TroopHealthBonusPercent: 25
     TroopDamageBonusPercent: 20
@@ -158,8 +158,8 @@ MonoBehaviour:
     LeftWing: {fileID: 1074709548, guid: 4463df9baa2c20e4dbb3e51be3eab4ce, type: 3}
     RightWing: {fileID: -1995528950, guid: 4463df9baa2c20e4dbb3e51be3eab4ce, type: 3}
     SupplyBuilding: {fileID: -1303933535, guid: 4463df9baa2c20e4dbb3e51be3eab4ce, type: 3}
-    CoreHealth: 6700
-    Guards: 25
+    CoreHealth: 7700
+    Guards: 28
     BaseRaid: 18
     TroopHealthBonusPercent: 30
     TroopDamageBonusPercent: 25

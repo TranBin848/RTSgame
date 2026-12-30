@@ -259,7 +259,7 @@ namespace RTS.DOTS
                 if (foundContact || !chopping && CanFinishDirectly(endpoint, actor.Destination, body.Radius))
                     path.Add(new GameplayWaypoint { Position = actor.Destination });
                 actor.PathDirty = 0;
-                actor.RepathTimer = chopping && !foundContact ? (retryingChop ? -1f : -.35f) : 0;
+                actor.RepathTimer = chopping && !foundContact ? (retryingChop ? -1f : -.2f) : 0;
                 if (path.Length == 0) { actor.Moving = 0; actor.SuppressAcquire = 0; actor.State = GameplayState.Idle; }
                 Actors[entity] = actor;
             }
@@ -570,8 +570,67 @@ namespace RTS.DOTS
                 return;
             }
             else if (actor.IsFighter || actor.Target != Entity.Null)
-                Combat(entity, ref actor, body, path);
+            {
+                Entity before = actor.Target;
+                if (actor.Pursuing != 0 && actor.Windup < 0 &&
+                    (!Targets.TryGetValue(before, out var chased) ||
+                     math.distancesq(body.Position, actor.PursuitOrigin) > 64 ||
+                     GameplayMath.DistanceToBody(actor.PursuitOrigin, chased.Body) > math.max(8f, actor.Detection)))
+                {
+                    actor.Pursuing = 0;
+                    actor.Target = Entity.Null;
+                    actor.Task = GameplayTask.None;
+                    actor.Moving = actor.PathDirty = 0;
+                    actor.State = GameplayState.Idle;
+                    path.Clear();
+                    if (math.distancesq(body.Position, actor.PursuitOrigin) > .25f)
+                    {
+                        actor.SuppressAcquire = 1;
+                        GameplayEconomyJob.Approach(ref actor, actor.PursuitOrigin);
+                    }
+                }
+                else
+                {
+                    Combat(entity, ref actor, body, path);
+                    if (before != actor.Target && actor.Pursuing == 0 && actor.Target != Entity.Null && actor.Speed > 0 && actor.IsFighter)
+                    {
+                        actor.Pursuing = 1;
+                        actor.PursuitOrigin = body.Position;
+                    }
+                }
+            }
 
+            if (actor.Moving == 0 && actor.Kind == GameplayKind.Worker &&
+                actor.State is GameplayState.Mining or GameplayState.Chopping &&
+                Hunters.TryGetComponent(entity, out var gathering) &&
+                Resources.TryGetComponent(gathering.Node, out var resource))
+            {
+                // Spread out only while the new position still permits the same tool impact.
+                float2 contact = GatherOnImpact
+                    ? GameplaySimulationSystem.AxeContact(body, resource, resource.Position, Origin, CellSize, Size, Walkable)
+                    : resource.Position;
+                int2 bucket = SwarmMath.SpatialCell(body.Position);
+                if (Grid.TryGetFirstValue(bucket, out var nearby, out var it))
+                do
+                {
+                    if (nearby.Entity.Index >= entity.Index ||
+                        math.distancesq(nearby.Body.Position, body.Position) > .12f ||
+                        !Hunters.HasComponent(nearby.Entity)) continue;
+                    float2 radial = math.normalizesafe(body.Position - contact, new float2(1, 0));
+                    float2 tangent = new float2(-radial.y, radial.x);
+                    float sign = (entity.Index & 1) == 0 ? 1f : -1f;
+                    for (int i = 0; i < 2; i++)
+                    {
+                        var candidate = body;
+                        candidate.Position += tangent * (sign * (i == 0 ? 1 : -1) * math.min(DeltaTime * actor.Speed, .08f));
+                        if (!GameplaySimulationSystem.IsGatherInRange(candidate, resource, contact, GatherOnImpact) ||
+                            !SwarmMath.Fits(candidate.Position, body.Radius, Origin, CellSize, Size, Walkable)) continue;
+                        body.Position = candidate.Position;
+                        break;
+                    }
+                    break;
+                } while (Grid.TryGetNextValue(out nearby, ref it));
+            }
             if (actor.Moving == 0 || actor.Speed <= 0) return;
             if (actor.PathDirty != 0 || path.Length == 0) { actor.State = GameplayState.Moving; return; }
             // Once inside the destination cell, finish at the click without walking past it to the cell center.
@@ -601,7 +660,12 @@ namespace RTS.DOTS
                     count++;
                     float2 delta = body.Position - n.Body.Position;
                     float length = math.length(delta), preferred = math.min(1, body.Radius + n.Body.Radius + 0.1f);
-                    if (length > 0.001f && length < preferred) separation += delta / length * (preferred - length);
+                    if (length <= .001f && actor.Kind == GameplayKind.Worker && Hunters.HasComponent(n.Entity))
+                    {
+                        // Coincident workers have no normal. Pick opposite sides of their route.
+                        separation += new float2(-direction.y, direction.x) * (entity.Index < n.Entity.Index ? -.7f : .7f);
+                    }
+                    else if (length > 0.001f && length < preferred) separation += delta / length * (preferred - length);
                 } while (Grid.TryGetNextValue(out n, ref iterator));
             }
             float speed = actor.Speed * (actor.Rushing ? 1.6f : 1) * (Road && actor.Kind == GameplayKind.Worker && actor.Task == GameplayTask.ReturnResource ? 1.2f : 1f);

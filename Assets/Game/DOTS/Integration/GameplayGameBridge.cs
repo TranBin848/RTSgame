@@ -141,7 +141,7 @@ public sealed partial class SwarmGameBridge
             !Gameplay.TryGetActor(worker.DotsEntity, out _, out var body)) return;
         using var marker = ResourceReassignmentMarker.Auto();
         Vector3 previous = (Vector2)exhausted.Position;
-        Vector3 start = worker.transform.position;
+        Vector3 start = (Vector2)body.Position;
 
         m_ReplacementNodes.Clear();
         m_ReplacementApproaches.Clear();
@@ -154,9 +154,11 @@ public sealed partial class SwarmGameBridge
         {
             if (pair.Key is not ResourceNodeBase node || !node || pair.Value == exhausted.ResourceNode ||
                 !Gameplay.TryGetResource(pair.Value, out var resource) || resource.Type != exhausted.ResourceType ||
-                resource.IsDepleted || resource.Claims >= resource.Capacity) continue;
+                resource.IsDepleted || resource.Claims >= resource.Capacity
+                || state.WaitingForRoute(pair.Value, Gameplay.World.Time.ElapsedTime)) continue;
             Vector3 point = node.DotsCenter;
-            if ((point - previous).sqrMagnitude > 64 || !SafeReplacementPoint((float2)(Vector2)point) ||
+            float searchRadius = exhausted.ResourceType == (int)ResourceType.Wood ? 16f : 8f;
+            if ((point - previous).sqrMagnitude > searchRadius * searchRadius || !SafeReplacementPoint((float2)(Vector2)point) ||
                 Fog != null && !Fog.IsDisabled && !Fog.IsWorldPositionExplored(point)) continue;
             int first = m_ReplacementApproaches.Count;
             if (resource.Type == (int)ResourceType.Wood)
@@ -182,9 +184,14 @@ public sealed partial class SwarmGameBridge
         if (best != null && worker.TryAssignResourceNode(best)) return;
         if (m_Game.TryFindClosestTownHall(start, out var townHall))
         {
-            Vector3 entrance = townHall.transform.position +
-                (start - townHall.transform.position).normalized * 2.5f;
-            Gameplay.SetDestination(worker.DotsEntity, (Vector2)entrance);
+            Vector3 offset = start - townHall.transform.position;
+            if (offset.sqrMagnitude <= 3.5f * 3.5f) return;
+            float lane = (worker.DotsEntity.Index % 5 - 2) * .65f;
+            Vector3 forward = offset.normalized;
+            Vector3 entrance = townHall.transform.position + forward * 3f +
+                new Vector3(-forward.y, forward.x) * lane;
+            if (m_Map.TryResolveWalkableDestination(entrance, out var free, 4))
+                Gameplay.SetDestination(worker.DotsEntity, (Vector2)free);
         }
     }
 

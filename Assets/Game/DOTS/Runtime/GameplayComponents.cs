@@ -24,6 +24,9 @@ namespace RTS.DOTS
         public byte MonkHealingEnabled, MonkHealNext;
         public float MonkImpactRadius;
         public float2 Destination, Facing, ProjectileOffset;
+        // Transient pursuit applies only to targets acquired by the simulation.
+        public float2 PursuitOrigin;
+        public byte Pursuing;
         public float2 HitRecoilDirection;
         public float HitRecoilTime;
         public float HitRecoilDistanceOverride;
@@ -55,6 +58,28 @@ namespace RTS.DOTS
     {
         public const float ConstructionReach = .75f;
         public Entity Node, Depot, Structure, Shelter;
+        struct FailedRoute
+        {
+            public Entity Node;
+            public double Until;
+            public bool Matches(Entity node, double now) => Node == node && Until > now;
+        }
+        // A short FIFO can cycle forever when the closest grove has more blocked trees
+        // than entries. Keep recent failures for the entire local search, per worker.
+        Unity.Collections.FixedList512Bytes<FailedRoute> failedRoutes;
+
+        public bool WaitingForRoute(Entity node, double now)
+        {
+            for (int i = failedRoutes.Length - 1; i >= 0; i--)
+                if (failedRoutes[i].Matches(node, now)) return true;
+            return false;
+        }
+
+        public void RememberFailure(Entity node, double now)
+        {
+            if (failedRoutes.Length == failedRoutes.Capacity) failedRoutes.RemoveAt(0);
+            failedRoutes.Add(new FailedRoute { Node = node, Until = now + 20 });
+        }
         public WorkPhase Phase;
         public int ResourceType, Carried;
         public float Timer;
