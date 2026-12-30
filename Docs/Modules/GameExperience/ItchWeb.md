@@ -10,7 +10,7 @@ Gói HTML5 dùng Unity 6000.3.11f1, WebGL 2 và URP 2D. Gói mở vào `MainMenu
 | Thao tác chạm | Chạm và kéo đi chung đường chọn quân bằng chuột | `WorldTap` chỉ phát lệnh với một ngón bắt đầu và kết thúc ngoài UI, dịch chuyển dưới 1,5% chiều cao canvas, tối thiểu 8 pixel. Kéo nền lia camera, chụm hai ngón thu phóng. `GameManager` dùng lại lệnh chọn, điều quân, khai thác và đặt nhà. |
 | Minimap | Gọi `SetPixel` cho từng ô địa hình | Ghi liên tục theo hàng vào buffer RGBA32, vẽ tiếp landmark và dấu địch theo fog rồi tải texture một lần. |
 | Thẻ thông tin quân | Tạo và hủy thẻ khi đổi lựa chọn, định dạng sát thương mỗi frame | Tái sử dụng thẻ đã cấp phát, chỉ định dạng lại số sát thương khi giá trị đổi. |
-| Cài đặt hiển thị | Tab Video điều khiển màn hình và độ phân giải Windows | Web ẩn tab Video. Trên mobile, bóng chiếu và hậu kỳ mặc định tắt, có thể bật trong Graphics. |
+| Cài đặt hiển thị | Tab Video điều khiển màn hình và độ phân giải Windows | Web dùng tab Video cho chế độ toàn màn hình của trình duyệt. Trên mobile, bóng chiếu và hậu kỳ mặc định tắt, có thể bật trong Graphics. |
 
 Nguồn ở `Assets/Game/Scripts/UI/`, `Assets/Game/Scripts/Utils/` và `Assets/Game/Scripts/Managers/GameManager.cs`. Khung trang nằm ở `Tools/ItchWeb.html`.
 
@@ -134,5 +134,17 @@ Lượt seed 1 thắng ban ngày ngày 15, sau 14 đêm và 50 phút 37 giây m�
 - Chrome headless trên Windows, GPU Intel Iris Xe, HTTP loopback. Desktop render 1280 × 720. Seed 1379161423 vào được trận, hiển thị HUD và minimap, chọn dân, đặt công trình, lưu rồi tải lại trang và dùng Continue để khôi phục trận. Trung bình 10 giây khoảng 57 FPS ban ngày sau khi lưu và 32–44 FPS ở hai mốc đêm đầu khi cửa sổ giả lập chạy cùng máy. Có khung hình chậm trong các lần đo.
 - Khung giả lập Chrome Android ngang 844 × 390 CSS pixel, DPR 2, render 864 × 486. Seed 217230160 vào được trận, đọc HUD, chạm chọn dân, đặt công trình, kéo camera và chụm hai ngón để zoom. Cửa sổ ban ngày trong làng đạt khoảng 75 FPS trung bình 10 giây trên GPU của máy kiểm thử.
 - Phạm vi chưa xác nhận gồm Android và iPhone thật, iframe itch.io, đợt địch đông cuối chiến dịch và thời gian tải qua mạng của người chơi.
+
+### Kiểm bản Web v02 với seed 1
+
+Unity 6000.3.11f1 build Release Brotli trong 20 phút 50 giây, 0 lỗi và 0 cảnh báo trong Build Report. Player dùng mã sửa worker ở commit `62b03837` và các thay đổi khác có sẵn trong workspace, gồm công việc đang làm về xây dựng và checkpoint. ZIP `RTSgame2026-itch-12a441a5-v02.zip` có 39.968.919 byte, 6 tệp ở đúng cấp thư mục và SHA-256 `35AEBCE1C2668A59FB5A14AD98A26CB2609E5DBB2453077275EDEC112141E410`.
+
+- Bot sử dụng các lệnh gameplay trên bản sao Unity, chạy tăng tốc và thắng Four Rivals ở ngày 15. Hạ Wildfang ngày 4, Ironmaw ngày 6, Reedhaven ngày 10 và Ashen Crown ngày 15. Town Hall còn 875/1.200 HP, 27/50 kỹ năng, 84 địch bị hạ, 2 đơn vị bị mất.
+- Chrome desktop qua HTTP loopback mở đúng ZIP đã giải nén. Network trả 200 cho loader, framework, data và WASM. WASM dùng `application/wasm` và `Content-Encoding: br`. New Game seed 1, HUD và minimap hiển thị trong ngày đầu. Lưu slot 1 rồi reload xác nhận Continue nhận đúng ngày và seed.
+- Checkpoint ngày 15 từ lượt bot dùng cùng phiên bản nội dung với v02, chép nguyên file vào slot 3 của hồ sơ Chrome thử nghiệm. Continue giữ 242 vàng, 276 gỗ, 140 thịt và 55,43 giây ở đồng hồ ngày 15. Sau Resume, Chrome tiếp tục trận đang chạy tới VICTORY và hiện đủ bốn đồn đã bị hạ. Đây là lượt thắng hoàn chỉnh trong bot Unity và đoạn kết ở tốc độ thường trên Web.
+- Gói v01 trong cùng đợt kiểm đã qua khai thác, xây dựng, lưu/tải lại, cảnh bị đánh lúc chạng vạng và chọn dân, lia camera, chụm zoom ở Chrome giả lập cảm ứng ngang 844 × 390, DPR 2. Chưa kiểm điện thoại thật hoặc bản nhúng trên itch.io. Ở Chrome headless, kết quả nút fullscreen chưa nhất quán.
+- DOTS EditMode đạt 242/242, gồm bài hồi quy đường vòng tới vị trí chặt cây. Lượt bot tăng tốc vẫn ghi 34 lần đổi lệnh khi thấy worker ở Idle trong lúc có mục tiêu khai thác và 0 lần đứng lâu trong trạng thái Moving. Chỉ số Idle này còn cần đối chiếu ở tốc độ thường nên chưa dùng để kết luận đã hết mọi trường hợp dân dừng.
+
+Bằng chứng local nằm dưới `Outputs/ItchWeb/QA-12a441a5-v02` gồm `desktop-day-15-loaded.png`, `desktop-victory.png` và log Chrome. Log bot ở `Outputs/ItchWeb/QA-12a441a5-v01/bot-seed-1.txt`.
 
 Nguồn. [Tương thích trình duyệt Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/platform-specific/webgl/intro/browsercompatibility), [cấu hình Web template](https://docs.unity.com/en-us/engine/6000.3/manual/platform-specific/webgl/building-distribution/templates/web-templates-build-configuration), [itch.io HTML5](https://itch.io/docs/creators/html5).
