@@ -79,7 +79,7 @@ namespace RTS.SaveLoad
                 Require(record.RivalId > 0 && record.RivalId <= wave.OutpostCount && scoutRivals.Add(record.RivalId)
                     && record.Defenders is >= 0 and <= MaxObjects && record.ObservedAt >= 0
                     && record.NextSampleAt >= 0 && record.NextDispatchAt >= 0, "Invalid scouting record.");
-            var activeScouts = new HashSet<int>();
+            var activeScouts = new int[wave.OutpostCount + 1];
             Require(wave.RivalSupplies != null && (wave.RivalSupplies.Length == 0
                 || wave.RivalCampaign && wave.RivalSupplies.Length == wave.OutpostCount), "Invalid rival supplies.");
             var supplyRivals = new HashSet<int>();
@@ -185,7 +185,7 @@ namespace RTS.SaveLoad
                 {
                     Require(e.OutpostId >= 0 && e.OutpostId <= save.Wave.OutpostCount && e.Order >= 0 && e.Order <= 9
                         && (e.Order != 9 || supplyRivals.Contains(e.OutpostId) && supplyEntities.Add(e.OutpostId))
-                        && (e.Order != 6 || scoutRivals.Contains(e.OutpostId) && activeScouts.Add(e.OutpostId))
+                        && (e.Order != 6 || scoutRivals.Contains(e.OutpostId) && ++activeScouts[e.OutpostId] <= (wave.RivalCampaign ? 2 : 1))
                         && (e.Order == 0) == (e.OutpostId == 0) && (e.Order != 1 || cores.Add(e.OutpostId))
                         && e.RecruitmentTimer >= 0 && e.RecruitmentTimer <= 12, "Invalid outpost assignment.");
                     if (e.Order is 7 or 8)

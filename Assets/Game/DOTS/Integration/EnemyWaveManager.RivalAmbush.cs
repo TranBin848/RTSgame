@@ -28,6 +28,8 @@ public partial class EnemyWaveManager
                     ContinueAmbush(camp, now);
                 continue;
             }
+            if (Campaign && RivalCombatBalance.NightRaidSize(camp.Id, GetCurrentDay()) > 0
+                && m_DayNightCycleManager.CurrentPhase != DayNightPhase.Day) continue;
             if (!hostile || now < camp.Ambush.NextDecisionAt || now < camp.Ambush.RetryAt) continue;
             camp.Ambush.RivalId = camp.Id;
             camp.Ambush.NextDecisionAt = now + 2f;
@@ -70,6 +72,9 @@ public partial class EnemyWaveManager
         // A camp that can no longer resupply keeps more of its remaining troops at home.
         float homeReserve = Campaign && IsLost(camp.Supply) ? Mathf.Max(.65f, camp.Rival.HomeReserve) : camp.Rival.HomeReserve;
         int available = Mathf.Min(ready, guards - Mathf.CeilToInt(live * homeReserve), camp.Quota(GetCurrentDay()));
+        // Keep the evening patrol and two home defenders out of daytime ambushes.
+        int patrol = Campaign ? RivalCombatBalance.NightRaidSize(camp.Id, GetCurrentDay()) : 0;
+        if (patrol > 0) available = Mathf.Min(available, guards - patrol - 2);
         if (available < MinimumAmbushTroops)
         {
             LogAmbushDecision(camp, "hold: insufficient troops or route");

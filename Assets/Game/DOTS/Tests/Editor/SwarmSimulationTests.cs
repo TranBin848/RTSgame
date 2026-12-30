@@ -29,6 +29,35 @@ namespace RTS.DOTS.Tests
         { var settings = EnemySpawnSettings.Default; settings.Speed = speed; return m_Simulation.SpawnEnemy(point, settings); }
 
         [Test]
+        public void ScoutStopsOutsideHallAndReturnsFireAtAttacker()
+        {
+            var hall = m_Simulation.CreateProxy(0, new float2(.5f), float2.zero, 100);
+            m_Simulation.SetGoal(new float2(.5f), hall);
+            m_Simulation.ConfigureOutpostRoutes(new[] { new float2(-20, .5f) });
+            var scout = Enemy(new float2(-17, .5f), 3);
+            var em = m_World.EntityManager;
+            var agent = em.GetComponentData<SwarmAgent>(scout);
+            agent.Order = OutpostOrder.Scout;
+            agent.Target = Entity.Null; // Dispatch clears the default spawn target.
+            agent.Home = new float2(-20, .5f);
+            agent.OutpostId = 1;
+            agent.Ranged = 0;
+            agent.AttackRange = 1;
+            agent.Damage = 10;
+            em.SetComponentData(scout, agent);
+            Tick(420);
+            var pos = em.GetComponentData<CombatBody>(scout).Position;
+            Assert.That(math.distance(pos, new float2(.5f)), Is.InRange(7f, 7.3f));
+            Assert.That(em.GetComponentData<SwarmAgent>(scout).State, Is.EqualTo(SwarmState.Idle));
+            var attacker = m_Simulation.CreateProxy(1, pos + new float2(.7f, 0), new float2(.1f), 100);
+            m_Simulation.QueueDamage(scout, 1, attacker);
+            Tick(180);
+            Assert.That(em.GetComponentData<CombatBody>(attacker).Health, Is.EqualTo(90));
+            Assert.That(em.GetComponentData<CombatBody>(hall).Health, Is.EqualTo(100));
+            Assert.That(em.GetComponentData<SwarmAgent>(scout).Order, Is.EqualTo(OutpostOrder.Return));
+        }
+
+        [Test]
         public void CoincidentEnemiesWithSameSeedSeparateAndKeepMoving()
         {
             m_Simulation.SetGoal(new float2(20, .5f));

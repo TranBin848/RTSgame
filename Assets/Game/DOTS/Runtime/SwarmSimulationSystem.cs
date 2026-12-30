@@ -372,6 +372,7 @@ namespace RTS.DOTS
                 Agents = GetComponentLookup<SwarmAgent>(true)
             };
             var spatial = spatialJob.ScheduleParallel(Dependency);
+            var gameplayClock = World.GetExistingSystemManaged<GameplaySimulationSystem>();
             var agents = new SwarmAgentJob
             {
                 Grid = m_Grid, Targets = m_Targets, Walkable = m_Walkable, Flow = m_Flow,
@@ -382,7 +383,8 @@ namespace RTS.DOTS
                 Origin = m_Origin, Size = m_Size, CellSize = m_CellSize, Goal = m_Goal,
                 PrimaryTarget = m_PrimaryTarget, DeltaTime = math.min(SystemAPI.Time.DeltaTime, 0.05f),
                 EnemiesHoldPosition = EnemiesHoldPosition,
-                Campaign = World.GetExistingSystemManaged<GameplaySimulationSystem>()?.UsesCampaignPricing == true,
+                Campaign = gameplayClock?.UsesCampaignPricing == true,
+                CampaignDay = gameplayClock?.ResearchDay ?? 1,
                 PassiveOutpostMask = PassiveOutpostMask
             }.ScheduleParallel(JobHandle.CombineDependencies(spatial, flowHandle));
             agents.Complete(); // Snapshot boundary: queries below must see this tick's agent motion.
@@ -564,6 +566,14 @@ namespace RTS.DOTS
                     EntityManager.HasComponent<SwarmAgent>(entry.Key))
                 {
                     var agent = EntityManager.GetComponentData<SwarmAgent>(entry.Key);
+                    if (agent.Order == OutpostOrder.Scout && agent.Target == Entity.Null && body.Health > 0
+                        && m_DamageSources.TryGetValue(entry.Key, out var attacker)
+                        && TryGetBody(attacker, out var enemyBody) && enemyBody.Faction == 0 && enemyBody.Targetable != 0)
+                    {
+                        agent.Target = attacker;
+                        agent.ThinkTimer = 7;
+                        agent.Windup = -1;
+                    }
                     agent.HitDirection = math.lengthsq(hitDirection.xy) > .0001f ? math.normalize(hitDirection.xy) : float2.zero;
                     agent.HitDistance = agent.VisualId == EnemyCombatVisuals.Minotaur && hitDirection.z > 0
                         ? hitDirection.z * .3f : hitDirection.z;

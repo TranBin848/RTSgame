@@ -96,6 +96,7 @@ namespace RTS.DOTS
         public float2 LastApproachPosition;
         public float2 CampWaypoint;
         public float CampRepath;
+        public sbyte ScoutWing; // Reassigned per patrol and when restoring its roster.
         public float2 GuardPost; // Relative to Home, reassigned from the roster on load.
         public float RecruitmentTimer;
         public const float HitReactionSeconds = .20f;

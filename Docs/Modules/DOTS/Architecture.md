@@ -212,3 +212,21 @@ Trước đây bộ đếm tấn công và clip dao chạy độc lập. Khi b�
 Trước đây dân chỉ về Town Hall. Khi đêm xuống hoặc gọi dân về, `WorkerUnit.TryRecallNearestShelter` so sánh chiều dài đường đi từ `GameplayLogisticsCommands.RecallRoute` đến các nhà đã xây xong, còn máu, cùng phe. Ngoài nhà chính, kho gỗ và vàng (ResourceMask 3) và kho lương (4) đều hợp lệ. Dùng lại trường Shelter trong bản lưu. Sáng hôm sau dân ra ô đi được và tiếp tục việc đã lưu nếu còn hợp lệ. Khi kho bị phá, GameplayEconomyJob đưa dân ra ngoài và cho phép bị tấn công lại. Trong SwarmJobs, nhóm rival đi săn dân cũng có thể chọn kho gần mình. Tiên phong Ashen Crown vẫn bám mục tiêu nhà chính.
 
 Đối chứng trong Unity Edit Mode bằng KnifeContactsReplaceTimedDamageOnLiveSheep, StorageSheltersWorkersUntilDestroyed và LaterRaidsDivertToNearbyWorkersOrStorage. Trong Play Mode, kéo camera rồi nhấn H, chọn dân và nhấp chỗ cừu trùng cây, đối chiếu hai lần dao chạm với hai lần giảm máu. Xây mỗi loại kho gần dân hơn nhà chính, qua đêm rồi thử cả lúc sáng và lúc mất kho. Đo CPU và GC Alloc tại RefreshPresentation và lúc gọi dân về bằng Profiler khi tăng số cây, cừu và kho. Chưa đo hiệu năng Player cho thay đổi này.
+
+## Tuần tra đêm và trinh sát theo cặp
+
+Trước đây Four Rivals chỉ tập kết khi có tin trinh sát hoặc khi phe mới ra mắt. Trinh sát đi theo trường hướng tới tận tâm nhà chính trong lúc chờ kiểm tra đường nhìn mỗi 2 giây. Lính do thám bị đánh không có nhánh phản công.
+
+### Dữ liệu và luồng xử lý
+
+- Trong `DOTS/Integration/EnemyWaveManager.Outposts.cs`, Wildfang còn sống và thù địch gọi tối đa 3, 4, 5, 5 quân ở chạng vạng ngày 1–4. Chuyển Guard sang Rally rồi Raid khi vào đêm và Return khi bình minh. Giữ ít nhất hai lính tại đồn, bỏ qua thủ lĩnh và người có mục tiêu. Không sinh lính miễn phí. `EnemyWaveManager.RivalAmbush.cs` chừa quân cho buổi tối, không lập thêm đội đánh úp mới trong chạng vạng và đêm này. Từ ngày 5 trở về quy tắc cũ.
+- Trong `DOTS/Runtime/RivalCombatBalance.cs` và `SwarmJobs.cs`, Raid hoặc Ambush trong chiến dịch tách cánh khi (ngày + 2 × mã phe) chia 3 dư 1. Quái thường không thuộc đồn tách cánh vào ngày 2, 5, 8… Vai trò trái, giữa, phải dựa vào RandomSeed đã lưu của từng lính. Khi còn cách mục tiêu chung từ 14 đến 4 đơn vị, hai cánh pha thêm hướng tiếp tuyến, quân có đồn giảm dần độ lệch khi cách trục đồn–thành 5 đơn vị. Ba mẫu cách nhau 0,45 đơn vị kiểm tra lối đi. Gặp vật cản hoặc trường hướng đang vòng đường thì tiếp tục theo đường chung. Tách cánh phụ thuộc địa hình và quân còn sống.
+- `EnemyWaveManager.RivalScouting.cs` phái tối đa hai lính đúng loại Scout nếu đủ quân dự bị. Hai cánh quan sát từ khoảng 7,25 đơn vị, dừng 2–4 giây, hiện chữ ngắn khi nằm trong tầm nhìn của người chơi. Vẫn phải kiểm tra tầm nhìn 8 đơn vị và vật cản mới gửi được tin. Một trinh sát có cơ hội 1/5 thử một đòn vào nhà chính sau khi quan sát thành công. Thời hạn tiếp cận 6 giây.
+- `SwarmSimulationSystem.ApplyDamage` nhận nguồn sát thương từ DamageEvent và giao mục tiêu phản công cho trinh sát. Dùng nhịp ra đòn và đạn sẵn có. Hết 7 giây, mất mục tiêu, xa hơn 12 đơn vị hoặc đã ra một đòn thì quay về. `SaveLoad/Core/SaveValidator.cs` giới hạn hai Scout mỗi phe trong chiến dịch và một trong Preview. ScoutWing là vai trò tạm thời gán lại khi dựng danh sách quân sau tải trận.
+
+### Đối chứng
+
+Chạy Edit Mode cho RivalCombatBalanceTests và SwarmSimulationTests. So ngày có tách cánh với ngày thường, lối rộng với hành lang một ô, kiểm tra sát thương quay về đúng người tấn công. Trong Play Mode chọn Stand firm, không công đồn Wildfang, ghi số lính Rally, Raid, khoảng cách nhỏ nhất tới tâm nhà chính và vị trí Scout. Đo CPU bằng RTS.DOTS.Tick ở cùng số quân và cùng góc camera. Chưa đo hiệu năng bản WebGL sau thay đổi này.
+
+
+Kết quả Unity Editor sau chỉnh sửa, 96/96 ca của hai bộ chiến đấu đạt. Play Mode chiến dịch seed 1, tốc độ ×8, lính khởi đầu giữ vị trí, không ra thêm lệnh. Bốn đêm lần lượt có 3, 4, 5, 5 quân xuất phát và tới cách tâm nhà chính gần nhất 1,80–1,91 đơn vị. Đầu ngày 5 nhà chính mất tổng cộng 854/1200 máu. Hai trinh sát đứng quan sát cách tâm 7,22–7,24 đơn vị, khoảng cách giữa hai lính đạt 5,61. Trong lượt khác ở ×15 với lính mặc định, lính đuổi tới đồn và Wildfang đã mất vào ngày 3. Các lượt này minh họa hành vi, chưa đủ kết luận về cân bằng ở tốc độ thường.

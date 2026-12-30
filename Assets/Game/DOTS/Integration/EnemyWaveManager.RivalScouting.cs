@@ -40,28 +40,34 @@ public partial class EnemyWaveManager
             if (!camp.Rival.Scout || now < camp.Scouting.NextSampleAt) continue;
             camp.Scouting.RivalId = camp.Id;
             camp.Scouting.NextSampleAt = now + 2f;
-            Entity scout = Entity.Null, available = Entity.Null;
+            Entity available = Entity.Null, partner = Entity.Null;
+            bool deployed = false, reported = false;
+            bool hostile = IsHostile(camp.Id) && !IsLost(camp.Core);
             int guards = 0;
             foreach (var entity in camp.Troops)
             {
                 if (IsLost(entity)) continue;
                 var agent = Entities.GetComponentData<SwarmAgent>(entity);
-                if (agent.Order == OutpostOrder.Scout) scout = entity;
+                if (agent.Order == OutpostOrder.Scout)
+                {
+                    deployed = true;
+                    if (!hostile || now >= camp.Scouting.NextDispatchAt)
+                        SetExpeditionOrder(entity, OutpostOrder.Return);
+                    else if (agent.Target == Entity.Null && agent.State == SwarmState.Idle)
+                        reported |= FinishObservation(camp, entity, agent, now);
+                    continue;
+                }
                 if (agent.Order != OutpostOrder.Guard) continue;
                 guards++;
-                if (available == Entity.Null && agent.VisualId == camp.Rival.Scout.DotsVisualId && agent.Target == Entity.Null)
-                    available = entity;
+                if (agent.VisualId != camp.Rival.Scout.DotsVisualId || agent.Target != Entity.Null) continue;
+                if (available == Entity.Null) available = entity;
+                else if (partner == Entity.Null) partner = entity;
             }
 
-            bool hostile = IsHostile(camp.Id) && !IsLost(camp.Core);
-            if (scout != Entity.Null)
+            if (deployed)
             {
-                if (hostile && ObserveHall(camp, scout, now))
-                    camp.Scouting.NextDispatchAt = now + IntelLifetime;
-                else if (hostile && now < camp.Scouting.NextDispatchAt)
-                    continue;
-                else camp.Scouting.NextDispatchAt = now + ScoutRetry;
-                SetExpeditionOrder(scout, OutpostOrder.Return);
+                if (reported) camp.Scouting.NextDispatchAt = now + IntelLifetime;
+                else if (now >= camp.Scouting.NextDispatchAt) camp.Scouting.NextDispatchAt = now + ScoutRetry;
                 continue;
             }
 
@@ -71,8 +77,37 @@ public partial class EnemyWaveManager
                 continue;
 
             camp.Scouting.NextDispatchAt = now + ScoutTimeout;
-            SetExpeditionOrder(available, OutpostOrder.Scout);
+            SetExpeditionOrder(available, OutpostOrder.Scout, -1);
+            int reserve = Mathf.Max(Mathf.CeilToInt(camp.GuardCount * .4f), RivalCombatBalance.NightRaidSize(camp.Id, GetCurrentDay()) + 2);
+            if (Campaign && partner != Entity.Null && guards - 2 >= reserve)
+                SetExpeditionOrder(partner, OutpostOrder.Scout, 1);
         }
+    }
+
+    bool FinishObservation(Camp camp, Entity scout, SwarmAgent agent, float now)
+    {
+        if (!Swarm.TryGetBody(scout, out var body)) return false;
+        if (agent.StateTimer < 2f)
+        {
+            if (m_CampFog.IsWorldPositionVisible((Vector2)body.Position))
+                m_GameManager.ShowTextPopup(agent.ScoutWing < 0 ? "Psst..." : "Hmm...",
+                    new Color32(255, 225, 163, 255), (Vector2)body.Position + Vector2.up * .7f, .82f);
+            return false;
+        }
+
+        bool observed = ObserveHall(camp, scout, now);
+        // At most one scout tests the defenses. A normal patrol leaves after its report.
+        if (observed && Campaign && agent.ScoutWing < 0
+            && math.hash(new int2(camp.Id, (int)now)) % 5 == 0
+            && m_GameManager.TryFindClosestTownHall((Vector2)body.Position, out var hall))
+        {
+            agent.Target = hall.DotsEntity;
+            agent.ThinkTimer = 6;
+            Entities.SetComponentData(scout, agent);
+        }
+        else SetExpeditionOrder(scout, OutpostOrder.Return);
+        if (!observed && ScoutingConfidence(camp.Id) <= 0) camp.Scouting.NextDispatchAt = now + ScoutRetry;
+        return observed;
     }
 
     bool ObserveHall(Camp camp, Entity scout, float now)
@@ -118,10 +153,12 @@ public partial class EnemyWaveManager
         return true;
     }
 
-    void SetExpeditionOrder(Entity entity, OutpostOrder order)
+    void SetExpeditionOrder(Entity entity, OutpostOrder order, sbyte wing = 0)
     {
         var agent = Entities.GetComponentData<SwarmAgent>(entity);
         agent.Order = order;
+        agent.ScoutWing = wing;
+        if (order == OutpostOrder.Scout) { agent.StateTimer = 0; agent.State = SwarmState.Moving; }
         agent.Target = Entity.Null;
         agent.Windup = -1;
         agent.ThinkTimer = 0;

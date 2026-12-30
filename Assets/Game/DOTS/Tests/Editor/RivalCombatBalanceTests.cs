@@ -142,6 +142,62 @@ namespace RTS.DOTS.Tests
                 Is.EqualTo(divert ? worker : hall));
         }
 
+        [TestCase(1, false, false, true)]
+        [TestCase(2, false, true, true)]
+        [TestCase(2, true, false, true)]
+        [TestCase(3, false, false, true)]
+        [TestCase(1, false, false, false)]
+        [TestCase(2, false, true, false)]
+        public void RaidersTravelTogetherThenFanOutOnOpenGround(int day, bool corridor, bool split, bool campaign)
+        {
+            using var world = new World("Raid approach");
+            var swarm = world.GetOrCreateSystemManaged<SwarmSimulationSystem>();
+            var gameplay = world.GetOrCreateSystemManaged<GameplaySimulationSystem>();
+            var grid = new byte[64 * 64];
+            for (int i = 0; i < grid.Length; i++) grid[i] = (byte)(!corridor || i / 64 == 32 ? 1 : 0);
+            swarm.ConfigureGrid(new float2(-32), new int2(64), 1, grid);
+            ConfigureResearch(gameplay, campaign, false);
+            gameplay.ResearchDay = day;
+            float2 goal = new float2(.5f);
+            swarm.SetGoal(goal);
+            var settings = EnemySpawnSettings.Default;
+            settings.Speed = 3;
+            var group = new Entity[3];
+            for (int i = 0; i < 3; i++)
+            {
+                float2 start = new float2(-19.5f - i, .5f);
+                var e = group[i] = swarm.SpawnEnemy(start, settings);
+                var a = world.EntityManager.GetComponentData<SwarmAgent>(e);
+                if (campaign)
+                {
+                    a.Home = start;
+                    a.Order = OutpostOrder.Raid;
+                    a.OutpostId = 1;
+                }
+                a.RandomSeed = i + 3;
+                world.EntityManager.SetComponentData(e, a);
+            }
+            float low = 0, high = 0;
+            for (int tick = 1; tick <= 360; tick++)
+            {
+                world.SetTime(new TimeData(tick / 30d, 1f / 30));
+                swarm.Update();
+                foreach (var e in group)
+                {
+                    Assert.That(swarm.TryGetBody(e, out var body), Is.True);
+                    float y = body.Position.y - goal.y;
+                    if (tick == 40 || corridor) Assert.That(math.abs(y), Is.LessThan(.4f));
+                    if (tick <= 170)
+                    {
+                        low = math.min(low, y);
+                        high = math.max(high, y);
+                    }
+                    if (tick == 360) Assert.That(math.distance(body.Position, goal), Is.LessThan(3));
+                }
+            }
+            Assert.That(low < -2 && high > 2, Is.EqualTo(split));
+        }
+
         static void ConfigureResearch(GameplaySimulationSystem gameplay, bool campaign, bool siegeRank)
         {
             string[] technologies = { "economy_tools", "economy_cargo", "economy_road",

@@ -123,6 +123,7 @@ public partial class EnemyWaveManager
         }
         if (restoring)
         {
+            var firstScout = new bool[m_Camps.Length];
             foreach (var entity in Swarm.OutpostRoster())
             {
                 var a = Entities.GetComponentData<SwarmAgent>(entity);
@@ -135,6 +136,11 @@ public partial class EnemyWaveManager
                 {
                     var body = Entities.GetComponentData<CombatBody>(entity);
                     a.GuardPost = FindPost(camp, body.Radius, body.Position - camp.Home);
+                    if (a.Order == OutpostOrder.Scout)
+                    {
+                        a.ScoutWing = (sbyte)(firstScout[a.OutpostId - 1] ? 1 : -1);
+                        firstScout[a.OutpostId - 1] = true;
+                    }
                     Entities.SetComponentData(entity, a);
                     camp.Troops.Add(entity);
                 }
@@ -320,6 +326,25 @@ public partial class EnemyWaveManager
         }
     }
 
+    int MusterNightRaid(Camp camp, int requested)
+    {
+        int guards = 0;
+        foreach (var entity in camp.Troops)
+            if (Entities.GetComponentData<SwarmAgent>(entity).Order == OutpostOrder.Guard) guards++;
+        int sent = 0;
+        int available = Mathf.Min(requested, guards - 2);
+        foreach (var entity in camp.Troops)
+        {
+            if (sent >= available) break;
+            var agent = Entities.GetComponentData<SwarmAgent>(entity);
+            if (agent.Order != OutpostOrder.Guard || agent.Target != Entity.Null
+                || camp.Rival.Leader && agent.VisualId == camp.Rival.Leader.DotsVisualId) continue;
+            SetExpeditionOrder(entity, OutpostOrder.Rally);
+            sent++;
+        }
+        return sent;
+    }
+
     void ChangeOrders(DayNightPhase phase)
     {
         if (Preview) UpdateRivalDiplomacy(phase);
@@ -328,13 +353,17 @@ public partial class EnemyWaveManager
         {
             bool alive = Swarm.TryGetBody(camp.Core, out _) && IsHostile(camp.Id);
             camp.Troops.RemoveAll(IsLost);
-            int quota = Mathf.Min(camp.Quota(GetCurrentDay()), camp.Troops.Count - camp.GuardCount);
+            int day = GetCurrentDay();
+            int scheduled = Campaign ? RivalCombatBalance.NightRaidSize(camp.Id, day) : 0;
+            if (phase == DayNightPhase.Dusk && alive && scheduled > 0)
+                rally |= MusterNightRaid(camp, scheduled) > 0;
+            int quota = Mathf.Min(camp.Quota(day), camp.Troops.Count - camp.GuardCount);
             foreach (var entity in camp.Troops)
             {
                 var a = Entities.GetComponentData<SwarmAgent>(entity);
                 if (phase == DayNightPhase.Day && a.Order == OutpostOrder.Raid)
                     a.Order = OutpostOrder.Return;
-                else if (phase == DayNightPhase.Dusk && alive && camp.Rival?.OpportunityRaids != true
+                else if (phase == DayNightPhase.Dusk && alive && scheduled == 0 && camp.Rival?.OpportunityRaids != true
                     && a.Order == OutpostOrder.Guard && quota-- > 0)
                     a.Order = OutpostOrder.Rally;
                 else if (phase == DayNightPhase.Night && a.Order == OutpostOrder.Rally)

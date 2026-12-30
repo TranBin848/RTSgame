@@ -50,6 +50,7 @@ namespace RTS.DOTS
         public float2 Origin, Goal;
         public int2 Size;
         public bool EnemiesHoldPosition;
+        public int CampaignDay;
         public bool Campaign;
         public int PassiveOutpostMask;
 
@@ -126,12 +127,33 @@ namespace RTS.DOTS
                 return;
             }
 
-            if (agent.Order == OutpostOrder.Scout)
+            bool scouting = agent.Order == OutpostOrder.Scout;
+            if (scouting && agent.Target == Entity.Null)
             {
+                agent.Windup = -1;
+                if (math.distancesq(body.Position, Goal) > 7.25f * 7.25f)
+                {
+                    agent.StateTimer = 0;
+                    agent.State = SwarmState.Moving;
+                    Move(entity, ref body, ref agent, Goal, false);
+                }
+                else
+                {
+                    if (agent.State != SwarmState.Idle) agent.StateTimer = 0;
+                    agent.State = SwarmState.Idle;
+                    agent.Velocity = 0;
+                    agent.FacingX = Goal.x < body.Position.x ? -1 : 1;
+                }
+                return;
+            }
+            // Only a deliberate probe or a real hit can give a scout a combat target.
+            if (scouting && (!Targets.TryGetValue(agent.Target, out var attacker) || attacker.Body.Faction != 0
+                || (agent.ThinkTimer <= 0 && agent.Windup < 0)
+                || math.distancesq(body.Position, attacker.Body.Position) > 144))
+            {
+                agent.Order = OutpostOrder.Return;
                 agent.Target = Entity.Null;
                 agent.Windup = -1;
-                agent.State = SwarmState.Moving;
-                Move(entity, ref body, ref agent, Goal, false);
                 return;
             }
 
@@ -171,7 +193,7 @@ namespace RTS.DOTS
                 target = hall;
                 hasTarget = true;
             }
-            else if (agent.ThinkTimer <= 0 && !passive)
+            else if (!scouting && agent.ThinkTimer <= 0 && !passive)
             {
                 agent.ThinkTimer = 0.25f + (agent.RandomSeed % 7) * 0.013f;
                 Entity previousTarget = agent.Target;
@@ -256,6 +278,11 @@ namespace RTS.DOTS
                             MaxDuration = agent.Projectile.MaxDuration, DurationFactor = agent.Projectile.DurationFactor
                         });
                         else Damage.Enqueue(new DamageEvent { Target = agent.Target, Source = entity, Amount = agent.Damage });
+                    }
+                    if (scouting)
+                    {
+                        agent.Order = OutpostOrder.Return;
+                        agent.Target = Entity.Null;
                     }
                     if (agent.State == SwarmState.Attacking) return;
                 }
@@ -393,6 +420,29 @@ namespace RTS.DOTS
             return fallback;
         }
 
+        float2 ApproachDirection(in CombatBody body, in SwarmAgent agent, float2 flow)
+        {
+            int wing = agent.Order == OutpostOrder.Scout ? agent.ScoutWing : RivalCombatBalance.ApproachWing(agent, CampaignDay);
+            if (wing == 0) return flow;
+            float2 inward = Goal - body.Position;
+            float d2 = math.lengthsq(inward);
+            if (d2 >= 14 * 14 || d2 <= 4 * 4) return flow;
+            inward *= math.rsqrt(d2);
+            // Never override a detour around a wall or a river.
+            if (math.dot(flow, inward) < -.05f) return flow;
+            float2 axis = agent.Order == OutpostOrder.None ? inward : math.normalizesafe(Goal - agent.Home, inward);
+            float2 wingAxis = wing * new float2(-axis.y, axis.x);
+            float lateral = math.dot(body.Position - Goal, wingAxis);
+            float strength = math.saturate((5f - lateral) * .65f);
+            float2 tangent = wing * new float2(-inward.y, inward.x);
+            float2 approach = math.normalizesafe(inward + tangent * (1.15f * strength));
+            if (strength <= 0) return flow;
+            for (int i = 1; i <= 3; i++)
+                if (!SwarmMath.Fits(body.Position + approach * (i * .45f), body.Radius, Origin, CellSize, Size, Walkable))
+                    return flow;
+            return approach;
+        }
+
         void Move(Entity entity, ref CombatBody body, ref SwarmAgent agent, float2 destination, bool retreat)
         {
             float2 direction = math.normalizesafe(destination - body.Position);
@@ -422,6 +472,14 @@ namespace RTS.DOTS
                         { direct = false; break; }
                 }
                 if (!direct) direction = SwarmMath.FlowDirection(body.Position, flow, Origin, CellSize);
+                if (agent.Order == OutpostOrder.Scout && agent.Target != Entity.Null && agent.Target != PrimaryTarget)
+                {
+                    float2 toward = math.normalizesafe(destination - body.Position);
+                    direction = SwarmMath.Fits(body.Position + toward * .5f, body.Radius, Origin, CellSize, Size, Walkable)
+                        ? toward : float2.zero;
+                }
+                else if ((Campaign || agent.Order == OutpostOrder.None) && (agent.Target == Entity.Null || agent.Target == PrimaryTarget))
+                    direction = ApproachDirection(body, agent, direction);
             }
             float2 separation = 0;
             var contacts = new FixedList512Bytes<float3>();

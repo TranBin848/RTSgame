@@ -4,6 +4,22 @@ namespace RTS.DOTS
 {
     public static class RivalCombatBalance
     {
+        // Only Wildfang has a scheduled patrol before Ironmaw enters the campaign.
+        public static int NightRaidSize(int rival, int day) =>
+            rival == 1 && day is >= 1 and <= 4 ? math.min(5, day + 2) : 0;
+
+        public static int ApproachWing(in SwarmAgent agent, int day)
+        {
+            if (agent.Order == OutpostOrder.None && agent.OutpostId == 0)
+            {
+                if (day % 3 != 2) return 0;
+            }
+            else if (agent.OutpostId <= 0 || agent.Order is not (OutpostOrder.Raid or OutpostOrder.Ambush)
+                || (day + 2 * agent.OutpostId) % 3 != 1) return 0;
+            // Stable across ticks and save/load. The middle column keeps the original field.
+            return (int)((uint)agent.RandomSeed % 3) - 1;
+        }
+
         public const int CounterBonusPercent = 30;
         public const float RaidWorkerRange = 3.5f;
 
