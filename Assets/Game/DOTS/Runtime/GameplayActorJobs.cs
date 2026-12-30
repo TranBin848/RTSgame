@@ -90,7 +90,12 @@ namespace RTS.DOTS
         }
     }
 
-    // Bounded request processing shares one persistent scratch arena rather than allocating a grid per actor.
+    // Generation persists across jobs. The remaining counters describe only the latest tick.
+    public struct GameplayPathStats
+    {
+        public int Generation, Searches, Fields, Guided, Direct;
+    }
+
     [BurstCompile]
     public struct GameplayPathJob : IJob
     {
@@ -102,7 +107,18 @@ namespace RTS.DOTS
         [ReadOnly] public ComponentLookup<GameplayWorker> Workers;
         [ReadOnly] public ComponentLookup<GameplayResource> Resources;
         public bool GatherOnImpact;
-        public NativeArray<int> Costs, Parents, Heap, HeapPositions;
+        public NativeArray<int> Costs, Parents, Heap, HeapPositions, Stamps, Field;
+        public NativeArray<GameplayPathStats> Stats;
+#if UNITY_EDITOR
+        public bool BenchmarkFullReset, BenchmarkNoField;
+#endif
+        GameplayPathStats m_Stats;
+        bool m_Checked, m_Guided;
+        int2 m_Anchor;
+        int m_SlotCost, m_FieldBase;
+        const int GroupThreshold = 4, MinTrip = 16, SlotSpread = 8;
+        const int SplitDistance = 16, ApproachRange = 12;
+        int CostAt(int cell) => Field[m_FieldBase + cell];
         public float2 Origin;
         public float CellSize;
         public int2 Size;
@@ -112,6 +128,8 @@ namespace RTS.DOTS
 
         public void Execute()
         {
+            m_Stats = new GameplayPathStats { Generation = Stats[0].Generation };
+            m_Checked = false;
             int processed = 0;
             for (int offset = 0; offset < Entities.Length && processed < Budget; offset++)
             {
@@ -135,10 +153,59 @@ namespace RTS.DOTS
                     actor.PathDirty = 0; actor.Moving = 0; actor.SuppressAcquire = 0; actor.State = GameplayState.Idle;
                     Actors[entity] = actor; continue;
                 }
-                m_Goal = goal; m_HeapCount = 0;
-                for (int i = 0; i < Costs.Length; i++) { Costs[i] = int.MaxValue; Parents[i] = -1; HeapPositions[i] = -1; }
+                m_Goal = goal;
                 int first = SwarmMath.GridIndex(start, Size), last = SwarmMath.GridIndex(goal, Size);
-                Costs[first] = 0; Push(first);
+                bool march = PlayerMarch(actor) && math.csum(math.abs(start-goal)) >= MinTrip;
+#if UNITY_EDITOR
+                march &= !BenchmarkNoField;
+#endif
+                m_FieldBase = 0;
+                if (march && !m_Checked && Budget-processed >= GroupThreshold-1)
+                    PrepareField(offset, Budget-processed, goal);
+                bool cluster = march && m_Stats.Fields != 0 && math.cmax(math.abs(goal-m_Anchor)) <= SlotSpread;
+                // A wall can separate adjacent destination slots. Use at most one
+                // additional field, and only when enough slots are on the other side.
+                if (cluster && (Field[last] < 0 || Field[last] > SplitDistance))
+                {
+                    if (m_Stats.Fields == 1 && Budget-processed >= GroupThreshold-1 &&
+                        HasGroup(offset, Budget-processed, goal, true))
+                    {
+                        BuildField(goal, Walkable.Length);
+                        m_Stats.Fields++;
+                    }
+                    if (m_Stats.Fields == 2) m_FieldBase = Walkable.Length;
+                    else cluster = false;
+                }
+                m_Guided = cluster && CostAt(first) >= 0 && CostAt(last) >= 0 && CostAt(last) <= SplitDistance;
+                if (m_Guided)
+                {
+                    m_Stats.Guided++;
+                    m_SlotCost = CostAt(last);
+                    if (FollowField(first, last, body.Radius, path))
+                    {
+                        m_Stats.Direct++;
+                        if (CanFinishDirectly(Center(last), actor.Destination, body.Radius))
+                            path.Add(new GameplayWaypoint { Position = actor.Destination });
+                        actor.PathDirty = 0;
+                        actor.RepathTimer = 0;
+                        Actors[entity] = actor;
+                        continue;
+                    }
+                }
+                BeginSearch();
+#if UNITY_EDITOR
+                if (BenchmarkFullReset)
+                {
+                    for (int i = 0; i < Costs.Length; i++)
+                    {
+                        Costs[i] = int.MaxValue;
+                        Parents[i] = -1;
+                        HeapPositions[i] = -1;
+                    }
+                }
+#endif
+                Stamps[first] = m_Stats.Generation;
+                Costs[first] = 0; Parents[first] = -1; Push(first);
                 int nearest = first, bestHeuristic = Heuristic(first);
                 bool foundContact = false;
                 bool retryingChop = actor.PathDirty == 2;
@@ -162,10 +229,22 @@ namespace RTS.DOTS
                     }
                     for (int d = 0; d < 4; d++)
                     {
-                        int2 next = c + (d == 0 ? new int2(1, 0) : d == 1 ? new int2(-1, 0) : d == 2 ? new int2(0, 1) : new int2(0, -1));
+                        int2 next = Neighbor(c,d);
                         if (!SwarmMath.InBounds(next, Size) || !Fits(next, body.Radius)) continue;
                         int n = SwarmMath.GridIndex(next, Size);
-                        if (HeapPositions[n] == -2 || Costs[index] + 1 >= Costs[n]) continue;
+#if UNITY_EDITOR
+                        if (BenchmarkFullReset)
+                        {
+                            if (HeapPositions[n] == -2 || Costs[index] + 1 >= Costs[n]) continue;
+                        }
+                        else
+#endif
+                        if (Stamps[n] != m_Stats.Generation)
+                        {
+                            Stamps[n] = m_Stats.Generation;
+                            HeapPositions[n] = -1;
+                        }
+                        else if (HeapPositions[n] == -2 || Costs[index] + 1 >= Costs[n]) continue;
                         Costs[n] = Costs[index] + 1; Parents[n] = index;
                         if (HeapPositions[n] < 0) Push(n); else Up(HeapPositions[n]);
                     }
@@ -184,7 +263,124 @@ namespace RTS.DOTS
                 if (path.Length == 0) { actor.Moving = 0; actor.SuppressAcquire = 0; actor.State = GameplayState.Idle; }
                 Actors[entity] = actor;
             }
+            Stats[0] = m_Stats;
         }
+
+        // Up to two reverse BFS fields per batch. A formation has separate slots, so its field
+        // is a guide, never a replacement destination. Heap doubles as the BFS queue.
+        bool PlayerMarch(GameplayActor actor) => actor.SuppressAcquire != 0 &&
+            actor.Task == GameplayTask.None && actor.Target == Entity.Null &&
+            actor.Kind is GameplayKind.Soldier or GameplayKind.Archer or GameplayKind.Monk;
+
+        int2 Cell(float2 point) => math.clamp((int2)math.floor((point-Origin)/CellSize), 0, Size-1);
+
+        void PrepareField(int offset, int remaining, int2 anchor)
+        {
+            m_Checked = true;
+            if (!HasGroup(offset, remaining, anchor, false)) return;
+            m_Anchor = anchor;
+            m_Stats.Fields = 1;
+            BuildField(anchor, 0);
+        }
+
+        bool HasGroup(int offset, int remaining, int2 anchor, bool split)
+        {
+            int nearby = 1;
+            for (int i = offset + 1; i < Entities.Length && remaining > 0; i++)
+            {
+                var e = Entities[(StartIndex + i) % Entities.Length];
+                var a = Actors[e];
+                if (a.PathDirty == 0 || a.Moving == 0 || Bodies[e].Health <= 0) continue;
+                remaining--;
+                int2 slot = Cell(a.Destination);
+                if (!PlayerMarch(a) || math.cmax(math.abs(slot-anchor)) > SlotSpread ||
+                    math.csum(math.abs(Cell(Bodies[e].Position)-slot)) < MinTrip) continue;
+                if (split)
+                {
+                    int cost = Field[SwarmMath.GridIndex(slot, Size)];
+                    if (math.cmax(math.abs(slot-m_Anchor)) > SlotSpread || (cost >= 0 && cost <= SplitDistance)) continue;
+                }
+                if (++nearby >= GroupThreshold) return true;
+            }
+            return false;
+        }
+
+        void BuildField(int2 anchor, int start)
+        {
+            m_FieldBase = start;
+            for (int j=0; j<Walkable.Length; j++) Field[start+j] = -1;
+            int root = SwarmMath.GridIndex(anchor, Size);
+            Field[start+root] = 0;
+            Heap[0] = root;
+            int tail = 1;
+            for (int head=0; head<tail; head++)
+            {
+                int current = Heap[head];
+                int x = current % Size.x;
+                if (x > 0) Visit(current-1,current,ref tail);
+                if (x+1 < Size.x) Visit(current+1,current,ref tail);
+                if (current >= Size.x) Visit(current-Size.x,current,ref tail);
+                if (current+Size.x < Walkable.Length) Visit(current+Size.x,current,ref tail);
+            }
+        }
+
+        void Visit(int next, int current, ref int tail)
+        {
+            if (CostAt(next) >= 0 || Walkable[next] == 0) return;
+            Field[m_FieldBase+next] = CostAt(current)+1;
+            Heap[tail++] = next;
+        }
+
+        // Leave the common gradient near the formation. A monotone final approach
+        // avoids funneling everyone through the anchor. Reject blocked or long detours.
+        bool FollowField(int first, int last, float radius, DynamicBuffer<GameplayWaypoint> path)
+        {
+            int current = first;
+            int lowerBound = math.max(Heuristic(first), CostAt(first) - m_SlotCost);
+            int limit = lowerBound + lowerBound / 20;
+            while (current != last && path.Length < limit)
+            {
+                int distance = Heuristic(current);
+                // A slot may be geometrically close but still across a long wall.
+                bool finalApproach = distance <= ApproachRange && CostAt(current) <= distance + m_SlotCost;
+                int best = -1, score = int.MaxValue;
+                int2 c = new int2(current % Size.x, current / Size.x);
+                for (int d=0; d<4; d++)
+                {
+                    int2 next = Neighbor(c,d);
+                    if (!SwarmMath.InBounds(next, Size)) continue;
+                    int index = SwarmMath.GridIndex(next, Size);
+                    int h = Heuristic(index);
+                    if (finalApproach ? h >= distance : CostAt(index) != CostAt(current)-1) continue;
+                    if (h >= score || !Fits(next,radius)) continue;
+                    score = h;
+                    best = index;
+                }
+                if (best < 0) break;
+                current = best;
+                path.Add(new GameplayWaypoint { Position = Center(best) });
+            }
+            if (current == last) return true;
+            path.Clear();
+            return false;
+        }
+
+        float2 Center(int i) => Origin + (new float2(i % Size.x, i / Size.x) + .5f) * CellSize;
+        static int2 Neighbor(int2 c, int d) => c + (d == 0 ? new int2(1,0) : d == 1 ? new int2(-1,0) :
+            d == 2 ? new int2(0,1) : new int2(0,-1));
+
+        void BeginSearch()
+        {
+            if (m_Stats.Generation == int.MaxValue)
+            {
+                for (int i=0; i<Stamps.Length; i++) Stamps[i] = 0;
+                m_Stats.Generation = 0;
+            }
+            m_Stats.Generation++;
+            m_Stats.Searches++;
+            m_HeapCount = 0;
+        }
+
         bool TryGetChopTree(GameplayWorker worker, out GameplayResource tree)
         {
             tree = default;
@@ -236,9 +432,21 @@ namespace RTS.DOTS
             goal = result; return best < float.MaxValue;
         }
         int Heuristic(int index) => math.abs(index % Size.x - m_Goal.x) + math.abs(index / Size.x - m_Goal.y);
-        int Score(int index) => Costs[index] + Heuristic(index);
+        int Score(int index)
+        {
+            int h = Heuristic(index);
+            // Triangle inequality on the four-connected grid. Extra radius restrictions
+            // can only increase the actual cost, so this remains an admissible estimate.
+            if (m_Guided) h = math.max(h, math.abs(CostAt(index) - m_SlotCost));
+            return Costs[index] + h;
+        }
+        bool Before(int a, int b)
+        {
+            int diff = Score(a) - Score(b);
+            return diff < 0 || (diff == 0 && m_Guided && Costs[a] > Costs[b]);
+        }
         void Swap(int a, int b) { int old = Heap[a]; Heap[a] = Heap[b]; Heap[b] = old; HeapPositions[Heap[a]] = a; HeapPositions[Heap[b]] = b; }
-        void Up(int i) { while (i > 0) { int p = (i - 1) / 2; if (Score(Heap[p]) <= Score(Heap[i])) break; Swap(p, i); i = p; } }
+        void Up(int i) { while (i > 0) { int p = (i - 1) / 2; if (!Before(Heap[i],Heap[p])) break; Swap(p, i); i = p; } }
         void Push(int index) { Heap[m_HeapCount] = index; HeapPositions[index] = m_HeapCount; Up(m_HeapCount++); }
         int Pop()
         {
@@ -250,8 +458,8 @@ namespace RTS.DOTS
                 while (i * 2 + 1 < m_HeapCount)
                 {
                     int child = i * 2 + 1;
-                    if (child + 1 < m_HeapCount && Score(Heap[child + 1]) < Score(Heap[child])) child++;
-                    if (Score(Heap[i]) <= Score(Heap[child])) break;
+                    if (child + 1 < m_HeapCount && Before(Heap[child+1],Heap[child])) child++;
+                    if (!Before(Heap[child],Heap[i])) break;
                     Swap(i, child); i = child;
                 }
             }

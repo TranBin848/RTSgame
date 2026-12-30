@@ -26,6 +26,7 @@ namespace RTS.SaveLoad
         const string BeforeTreeEffectsV13 = "df556770808e5e2bf8305b2a5ea7968fe0cd2c599b3cbe53caff35d5ffeb2baf";
         const string BeforeTreeFeedbackV13 = "378f7ec7a77cbc8e4c8678e7810d65fb48b56b8188cca0f9525f2d6e8424be66";
         const string BeforeMinimapCacheV13 = "02fa73f4dc7aa462c8df40af4f4318d27a440089129ed5441f99c785009b63a8";
+        const string BeforeGroupPathsV13 = "571570c509961f15b5e5bb8e5d613bf5a48b18fe4e52c0257720c05994cf63b4";
         readonly SaveCatalog m_Catalog;
         static readonly UTF8Encoding Utf8 = new(false, true);
         sealed class RequiredFields : DefaultContractResolver
@@ -153,7 +154,8 @@ namespace RTS.SaveLoad
                         || version == 12 && snapshot.ContentFingerprint == RivalsV12
                         || version == 13 && (snapshot.ContentFingerprint == RivalsV13 || snapshot.ContentFingerprint == BeforeMenuHoverV13
                             || snapshot.ContentFingerprint == BeforeTreeLayoutV13 || snapshot.ContentFingerprint == BeforeTreeEffectsV13
-                            || snapshot.ContentFingerprint == BeforeTreeFeedbackV13 || snapshot.ContentFingerprint == BeforeMinimapCacheV13)))
+                            || snapshot.ContentFingerprint == BeforeTreeFeedbackV13 || snapshot.ContentFingerprint == BeforeMinimapCacheV13
+                            || snapshot.ContentFingerprint == BeforeGroupPathsV13)))
                     snapshot.ContentFingerprint = m_Catalog.Fingerprint;
                 SaveValidator.Validate(snapshot, m_Catalog);
                 return snapshot;

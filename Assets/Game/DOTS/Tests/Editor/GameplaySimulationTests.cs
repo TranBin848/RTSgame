@@ -1549,6 +1549,98 @@ namespace RTS.DOTS.Tests
             Assert.That(m_Combat.TryTakeExternalDamage(out _), Is.False);
             Tick(); foreach (var e in entities) Assert.That(EM.GetComponentData<CombatBody>(e).Health, Is.EqualTo(87));
         }
+        [Test] public void GroupPathsKeepIndividualSlotsAndRespectWall()
+        {
+            var map = new byte[1024]; System.Array.Fill(map, (byte)1);
+            for (int y=0; y<16; y++) map[15+32*y] = 0;
+            Configure(map);
+            var units = new Entity[6];
+            for (int i=0; i<units.Length; i++)
+            {
+                units[i] = Actor(i%2 == 0 ? GameplayKind.Soldier : GameplayKind.Archer, new float2(3.5f, 4.5f+i), 10);
+                m_Gameplay.SetDestination(units[i], new float2(25.5f, 4.5f+i), true);
+            }
+            Tick();
+            var stats = m_Gameplay.LastPathStats;
+            Assert.That(stats.Fields, Is.EqualTo(1));
+            Assert.That(stats.Guided, Is.EqualTo(6));
+            Assert.That(stats.Direct, Is.GreaterThan(0));
+            for (int i=0; i<units.Length; i++)
+            {
+                var path = EM.GetBuffer<GameplayWaypoint>(units[i]);
+                Assert.That(path.Length, Is.EqualTo(22 + 2*(16-4-i) + 1));
+                Assert.That(path[path.Length-1].Position, Is.EqualTo(new float2(25.5f,4.5f+i)));
+                for (int j=0; j<path.Length; j++)
+                    Assert.That(map[(int)path[j].Position.x + 32*(int)path[j].Position.y], Is.EqualTo(1));
+            }
+            for (int y=0; y<16; y++) map[15+32*y] = 1;
+            Configure(map);
+            Tick();
+            foreach (var unit in units)
+                Assert.That(EM.GetBuffer<GameplayWaypoint>(unit).Length, Is.EqualTo(23));
+        }
+
+        [Test] public void GroupPathsFallBackWhenTheFinalApproachIsBlocked()
+        {
+            var map = new byte[1024]; System.Array.Fill(map, (byte)1);
+            for (int y = 0; y < 14; y++) map[26 + 32 * y] = 0;
+            Configure(map);
+            var units = new Entity[5];
+            for (int i = 0; i < units.Length; i++)
+            {
+                units[i] = Actor(GameplayKind.Soldier, new float2(3.5f, 5.5f + i));
+                m_Gameplay.SetDestination(units[i], new float2(i < 3 ? 24.5f : 28.5f, 5.5f + i), true);
+            }
+            Tick();
+            Assert.That(m_Gameplay.LastPathStats.Fields, Is.EqualTo(1));
+            Assert.That(m_Gameplay.LastPathStats.Guided, Is.EqualTo(3));
+            Assert.That(m_Gameplay.LastPathStats.Searches, Is.GreaterThan(0));
+            for (int i = 0; i < units.Length; i++)
+            {
+                var path = EM.GetBuffer<GameplayWaypoint>(units[i]);
+                var end = new float2(i < 3 ? 24.5f : 28.5f, 5.5f + i);
+                Assert.That(path[path.Length - 1].Position, Is.EqualTo(end));
+                for (int j = 0; j < path.Length; j++)
+                    Assert.That(map[(int)path[j].Position.x + 32 * (int)path[j].Position.y], Is.EqualTo(1));
+            }
+        }
+
+        [Test] public void SplitFormationUsesTwoFields()
+        {
+            var map = new byte[1024]; System.Array.Fill(map, (byte)1);
+            for (int y=0; y<18; y++) map[26+32*y] = 0;
+            Configure(map);
+            for (int i=0; i<8; i++)
+            {
+                var unit = Actor(GameplayKind.Soldier, new float2(3.5f, 5.5f+i));
+                m_Gameplay.SetDestination(unit, new float2(i%2 == 0 ? 24.5f : 28.5f, 5.5f+i%4), true);
+            }
+            Tick();
+            Assert.That(m_Gameplay.LastPathStats.Fields, Is.EqualTo(2));
+            Assert.That(m_Gameplay.LastPathStats.Guided, Is.EqualTo(8));
+        }
+
+        [Test] public void PathStampsIsolateRequestsAcrossBudgetAndTicks()
+        {
+            m_Gameplay.PathBudget = 2;
+            var units = new Entity[5];
+            for (int i=0; i<units.Length; i++)
+            {
+                units[i] = Actor(GameplayKind.Worker, new float2(2.5f, 5.5f+i));
+                m_Gameplay.SetDestination(units[i], new float2(26.5f,9.5f-i), true);
+            }
+            Tick();
+            Assert.That(m_Gameplay.LastPathStats.Searches, Is.EqualTo(2));
+            Tick(2);
+            Assert.That(m_Gameplay.LastPathStats.Generation, Is.EqualTo(5));
+            Assert.That(m_Gameplay.LastPathStats.Fields, Is.Zero);
+            for (int i=0; i<units.Length; i++)
+            {
+                var path = EM.GetBuffer<GameplayWaypoint>(units[i]);
+                Assert.That(path[path.Length-1].Position, Is.EqualTo(new float2(26.5f,9.5f-i)));
+            }
+        }
+
         [Test] public void PlayerNavigationRoutesAroundWallAndStops()
         {
             var map = new byte[1024]; System.Array.Fill(map, (byte)1);

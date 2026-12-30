@@ -127,6 +127,8 @@ Số ứng viên được giới hạn trong vùng quá đông để tránh quay
 
 ## 6. Flow field và cập nhật bản đồ
 
+Quân người chơi dùng [A* với Generation Stamp và Flow Field cho đội hình](GroupPaths.md). Phần bên dưới mô tả trường dùng cho quái.
+
 Grid lưu ô đi được bằng byte. Khi mục tiêu đổi ô hoặc map thay đổi, `FlowFieldJob` dùng BFS bốn hướng để tạo integration cost, rồi chọn hướng giảm cost trong tám hướng. Đi chéo bị cấm nếu một trong hai ô cạnh góc bị chặn. Steering hướng tới tâm ô tiếp theo để quân có bán kính thực đi qua mép tường trước khi rẽ.
 
 Nếu goal nằm trong công trình, thuật toán seed vòng walkable gần nhất ở nhiều phía. Nhiều quái dùng chung field hướng tới căn cứ, giảm việc tìm đường A* riêng cho từng đối tượng. Với mục tiêu gần và đoạn đường đã kiểm tra thông thoáng, agent có thể đi trực tiếp.

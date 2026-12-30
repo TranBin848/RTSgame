@@ -18,7 +18,13 @@ namespace RTS.DOTS
         NativeQueue<ProjectileRequest> m_Shots;
         NativeQueue<MonkHealRequest> m_MonkHeals;
         NativeArray<byte> m_Walkable;
-        NativeArray<int> m_Costs, m_Parents, m_Heap, m_Positions;
+        NativeArray<int> m_Costs, m_Parents, m_Heap, m_Positions, m_Stamps, m_Field;
+        NativeArray<GameplayPathStats> m_PathStats;
+#if UNITY_EDITOR
+        // Experiment controls for Tools/NavBench.cs. Neither option ships in a player.
+        public bool BenchmarkFullReset, BenchmarkNoField;
+#endif
+        public GameplayPathStats LastPathStats => m_PathStats.IsCreated ? m_PathStats[0] : default;
         float2 m_Origin;
         int2 m_Size;
         float m_CellSize;
@@ -64,6 +70,9 @@ namespace RTS.DOTS
             m_Parents = new NativeArray<int>(walkable.Length, Allocator.Persistent);
             m_Heap = new NativeArray<int>(walkable.Length, Allocator.Persistent);
             m_Positions = new NativeArray<int>(walkable.Length, Allocator.Persistent);
+            m_Stamps = new NativeArray<int>(walkable.Length, Allocator.Persistent);
+            m_Field = new NativeArray<int>(checked(2 * walkable.Length), Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            m_PathStats = new NativeArray<GameplayPathStats>(1, Allocator.Persistent);
             foreach (var actor in SystemAPI.Query<RefRW<GameplayActor>>())
                 if (actor.ValueRO.Moving != 0) actor.ValueRW.PathDirty = 1;
         }
@@ -546,6 +555,10 @@ namespace RTS.DOTS
             {
                 Entities = actors, Bodies = GetComponentLookup<CombatBody>(true), Actors = GetComponentLookup<GameplayActor>(), Paths = GetBufferLookup<GameplayWaypoint>(),
                 Workers = GetComponentLookup<GameplayWorker>(true), Resources = GetComponentLookup<GameplayResource>(true),
+#if UNITY_EDITOR
+                BenchmarkFullReset = BenchmarkFullReset, BenchmarkNoField = BenchmarkNoField || BenchmarkFullReset,
+#endif
+                Stamps = m_Stamps, Field = m_Field, Stats = m_PathStats,
                 GatherOnImpact = GatherOnImpact, Walkable = m_Walkable, Costs = m_Costs, Parents = m_Parents, Heap = m_Heap, HeapPositions = m_Positions,
                 Origin = m_Origin, CellSize = m_CellSize, Size = m_Size, StartIndex = m_PathCursor, Budget = math.max(1, PathBudget)
             }.Schedule(Dependency);
@@ -579,6 +592,9 @@ namespace RTS.DOTS
         {
             if (m_Walkable.IsCreated) m_Walkable.Dispose();
             if (m_Costs.IsCreated) m_Costs.Dispose(); if (m_Parents.IsCreated) m_Parents.Dispose();
+            if (m_Stamps.IsCreated) m_Stamps.Dispose();
+            if (m_Field.IsCreated) m_Field.Dispose();
+            if (m_PathStats.IsCreated) m_PathStats.Dispose();
             if (m_Heap.IsCreated) m_Heap.Dispose(); if (m_Positions.IsCreated) m_Positions.Dispose();
         }
         protected override void OnDestroy()

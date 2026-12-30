@@ -157,6 +157,7 @@ S0 có [hợp đồng kiến trúc](Modules/Progression/Architecture.md), [cách
 | Dependency Injection | [Usage](Modules/DependencyInjection/Usage.md) · [Kiểm chứng](Modules/DependencyInjection/Validation.md) · [D1 Evidence](Modules/DependencyInjection/D1-Evidence-2026-11-10.md) | D1 root/lifecycle và D2 research service đã có; D3–D4 còn lại |
 | Progression / DI D2 | [S1-D2 Evidence](Modules/Progression/S1-D2-Evidence-2026-11-11.md) · [Usage](Modules/Progression/Usage.md) | economy_tools ECS, research service/panel qua DI; S2 đã được người dùng nghiệm thu |
 | Progression S3 | [S3 Evidence](Modules/Progression/S3-Evidence-2026-11-11.md) · [Catalog S3a lịch sử](Modules/Progression/S3a-Catalog.md) | Sáu tech, modifiers, gates và UI ba nhánh; 58/58 tests và kiểm tích hợp/ảnh |
+| DOTS / Tìm đường | [Generation Stamp và Flow Field đội hình](Modules/DOTS/GroupPaths.md) | Thí nghiệm ba cấu hình, số liệu từng lượt, đối chiếu BFS và cách tái lập |
 | DOTS / Swarm | [Kiến trúc](Modules/DOTS/Architecture.md) | ECS, Jobs, Burst, flow field, spatial hash, collision, rendering và cầu nối gameplay |
 | Thêm quái DOTS | [Quy trình thêm quái](Modules/DOTS/AddingEnemies.md) | Sprite sheet, frame gây sát thương, prefab, wave và save |
 | Minotaur | [Boss và cân bằng năm đêm](Modules/DOTS/Minotaur.md) | Cú quét, lịch spawn và cách kiểm thử |
