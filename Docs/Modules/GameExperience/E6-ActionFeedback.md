@@ -253,3 +253,7 @@ Thay việc thu nhỏ toàn bộ hình bằng bốn mũi tên dùng chung sprite
 Trong GameManager.ShowDeposit điểm bật số đổi từ phía trên thanh máu sang 56% chiều cao bounds của SpriteRenderer. Vàng và thịt lệch trái/phải 38% bề rộng, gỗ ở giữa. TextPopup.Show không đặt lại độ nghiêng, hướng hoặc kích thước nữa nên dùng đúng chuyển động ngẫu nhiên của số sát thương và khai thác. Vẫn gộp hai lần nộp cùng loại gần nhau ở cùng kho. Thử trong ProceduralGame, nhấn liên tiếp và quan sát điểm ghim, so sánh các lần nộp ở nhiều hướng và mức zoom. Có thể dùng Profiler kiểm GC.Alloc sau lần đầu tạo marker. Chưa đo hiệu năng.
 
 Trong trận Slot 1 đã tải, kiểm tra tại các mốc 0%, 20%, 40%, 53% vòng đời cho khoảng cách 0,74 / 0,6075 / 0,21 / 0,285. Lần gọi thử ShowDeposit với 10 gỗ cho điểm gốc nằm trong bounds, độ lệch ngang 0,642 và góc ban đầu 19,6 độ. Đây là một mẫu ngẫu nhiên. Ảnh Game View MCP cho thấy chữ và icon ở thân tháp, mũi tên hướng vào tâm vàng.
+
+### Giảm sáng hover menu
+
+ResearchTreeBloom.SetIntensity giảm độ phát sáng khi hover hoặc focus nút menu từ 1,95 xuống 1,65. Giữ mức nghỉ 1,45 và màu nền. Play Mode qua Unity MCP, mở Continue và gọi OnPointerEnter ở Slot 1. Đọc _EmissionIntensity từ MaterialPropertyBlock cho kết quả 1,65 / 1,45 / 1,45. Cả ba slot hiển thị ngày và seed. SaveCodec nhận thêm mã cấu hình schema 13 ngay trước chỉnh sửa UI vì Editor tính lại mã mỗi khi đổi script. Chưa đo độ sáng màn hình hoặc kiểm tra trên Web.
