@@ -93,7 +93,17 @@ Giữ ảnh, log, SHA-256 và ghi chú số đo trong thư mục bản build n�
 
 Chọn **HTML** khi tạo project itch.io. Upload đúng ZIP đã kiểm và đánh dấu **This file will be played in the browser**. Mở trang thử nghiệm, chạy lại bước 4 trong iframe và chế độ toàn màn hình. Chỉ bật **Mobile Friendly** sau khi Android và iPhone thật vượt bài thử điều khiển và hiệu năng. Ghi rõ tình trạng lưu trận trên từng trình duyệt, vì hỗ trợ IndexedDB trong iframe phụ thuộc trình duyệt.
 
-## Tối ưu độ phân giải theo FPS
+## Giữ chi tiết khi zoom xa và giảm chi phí minimap
+
+Mục tiêu là tránh mất chi tiết do phóng lớn framebuffer nhỏ, nhất là lúc FPS giảm vì CPU. Tools/ItchWeb.html bắt đầu ở 100% vùng render sau giới hạn DPR và kích thước thiết bị. Desktop dùng 100%, 87,5%, 75%, sàn 1280 px hoặc chiều rộng gốc nếu nhỏ hơn. Mobile giữ sàn 640 px và mức 62,5%. Sau hai mẫu 3 giây dưới 48 FPS (mobile 55), thử giảm một mức. Nếu không tăng ít nhất 3 FPS và 10%, quay về mức trước và chờ 60 giây. Sau năm mẫu đạt 59 FPS tăng một mức rồi chờ 12 giây. Không đổi khi đang nhấn chuột. Mô phỏng callback 40 FPS xác nhận 1280 giữ nguyên, 1920 thử 1680 rồi trở lại 1920. Chi tiết sprite vẫn bị giới hạn bởi số pixel vật lý khi zoom xa.
+
+Nhấn F8 trong game để xem FPS rAF, khoảng cách lớn nhất giữa hai callback trong mẫu và kích thước render. Đọc GPU từ WEBGL_debug_renderer_info của chính canvas Unity nếu trình duyệt cho phép. Tên GPU không phải tỷ lệ sử dụng. Đối chiếu GPU Engine của Chrome trong Task Manager và theo dõi đúng GPU. Có thể xem thêm getGameMetrics() khi dùng ?metrics=1. Tham khảo [MDN](https://developer.mozilla.org/en-US/docs/Web/API/WEBGL_debug_renderer_info).
+
+Assets/Game/Scripts/UI/MinimapFogUI.cs trước đây truy vấn Tilemap cho từng ô mỗi lần OnFogUpdated (0,15 giây). Nay lưu loại địa hình cố định bằng một byte mỗi ô khi tạo texture, tạo lại khi đổi kích thước hoặc gốc. Vẫn làm mới sương mù và marker ở cùng tần suất. Nếu về sau thay địa hình tại chỗ cần làm mới cache. Trên bản đồ 128 × 128, Unity MCP Play Mode đo Stopwatch sau một lần làm nóng, 25 lần RefreshMinimap mỗi lượt. Hai lượt trước 6,75 và 6,46 ms/lần, sau 0,56 và 0,50 ms/lần. Đối chiếu cache với ba hàm truy vấn Tilemap, 0 sai lệch trong 16384 ô. Bộ nhớ thêm 16 KiB cho dữ liệu ô. Chưa đo bản Web chứa sửa đổi C#.
+
+ZIP thử RTSgame2026-itch-12a441a5-v02-clarity.zip chỉ đóng gói lại Player v02 theo quy trình trên. So sánh SHA-256 từng tệp Build khớp. Chrome headless hồ sơ riêng, seed 1, zoom xa tại làng, 1280 × 720, ANGLE Intel Iris Xe D3D11. Mẫu 6 giây trang mới đạt 63,1 callback/giây, p95 24,3 ms, xấu nhất 78 ms. Còn khung chậm. Không kết luận tăng FPS từ hai lượt khác thời điểm. Ảnh và log nằm trong Outputs/ItchWeb/QA-clarity. Chưa kiểm chứng CPU toàn máy 100% hay iframe itch.io thực tế.
+
+## Tối ưu độ phân giải theo FPS ở phiên bản cũ
 
 Trước đây, trang dùng kích thước framebuffer theo viewport, DPR và giới hạn thiết bị. Nay `Tools/ItchWeb.html` giữ bố cục CSS 16:9 và đổi kích thước vùng render theo các mức 100%, 87,5%, 75% và 62,5%. Desktop bắt đầu ở 87,5%, thiết bị cảm ứng ở 100%. Nếu chiều rộng gốc đủ lớn, framebuffer giữ tối thiểu 640 px. Trên viewport hẹp hơn, gói dùng chiều rộng sẵn có. Mỗi mức vẫn theo tỷ lệ 16:9.
 

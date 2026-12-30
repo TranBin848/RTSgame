@@ -11,6 +11,10 @@ public class MinimapFogUI : MonoBehaviour, IPointerDownHandler, IDragHandler
     [SerializeField] private RawImage m_MinimapImage;
     [SerializeField] private RectTransform m_CameraViewportRect;
 
+    // Terrain is fixed for this map. Fog, resources, buildings and enemy markers are dynamic.
+    enum Terrain : byte { Empty, Ground, Water, Blocked }
+    Terrain[] m_Terrain;
+    Vector3Int m_TerrainOrigin;
     private Texture2D m_MinimapTexture;
     private TilemapManager m_TilemapManager;
     private CameraController m_CameraController;
@@ -69,6 +73,7 @@ public class MinimapFogUI : MonoBehaviour, IPointerDownHandler, IDragHandler
         }
 
         if (m_MinimapTexture != null
+            && m_TerrainOrigin == bounds.min
             && m_MinimapTexture.width == bounds.size.x
             && m_MinimapTexture.height == bounds.size.y)
         {
@@ -77,6 +82,16 @@ public class MinimapFogUI : MonoBehaviour, IPointerDownHandler, IDragHandler
 
         if (m_MinimapTexture != null) Destroy(m_MinimapTexture);
         m_MinimapTexture = new Texture2D(bounds.size.x, bounds.size.y, TextureFormat.RGBA32, false);
+        m_TerrainOrigin = bounds.min;
+        m_Terrain = new Terrain[bounds.size.x * bounds.size.y];
+        for (int y = 0; y < bounds.size.y; y++)
+        for (int x = 0; x < bounds.size.x; x++)
+        {
+            var cell = new Vector3Int(bounds.xMin + x, bounds.yMin + y, 0);
+            m_Terrain[y * bounds.size.x + x] = !m_TilemapManager.HasAnyMapTile(cell) ? Terrain.Empty
+                : m_TilemapManager.HasWaterTile(cell) ? Terrain.Water
+                : m_TilemapManager.HasUnreachableTile(cell) ? Terrain.Blocked : Terrain.Ground;
+        }
         m_MinimapTexture.filterMode = m_SmoothMap ? FilterMode.Bilinear : FilterMode.Point;
         m_MinimapTexture.wrapMode = TextureWrapMode.Clamp;
 
@@ -102,13 +117,15 @@ public class MinimapFogUI : MonoBehaviour, IPointerDownHandler, IDragHandler
 
         BoundsInt bounds = m_FogOfWarManager.Bounds;
         var pixels = m_MinimapTexture.GetRawTextureData<Color32>();
+        Color32 unknown = GetUnexploredColor();
         int index = 0;
         for (int y = 0; y < bounds.size.y; y++)
         {
             for (int x = 0; x < bounds.size.x; x++)
             {
                 Vector3Int cellPosition = new Vector3Int(bounds.xMin + x, bounds.yMin + y, 0);
-                pixels[index++] = ResolveCellColor(cellPosition);
+                pixels[index] = ResolveCellColor(cellPosition, m_Terrain[index], unknown);
+                index++;
             }
         }
 
@@ -131,34 +148,31 @@ public class MinimapFogUI : MonoBehaviour, IPointerDownHandler, IDragHandler
         m_MinimapTexture.Apply();
     }
 
-    Color ResolveCellColor(Vector3Int cellPosition)
+    Color32 ResolveCellColor(Vector3Int cellPosition, Terrain terrain, Color32 unknown)
     {
-        if (m_TilemapManager == null || !m_TilemapManager.HasAnyMapTile(cellPosition))
+        if (terrain == Terrain.Empty)
         {
             return new Color(0f, 0f, 0f, 0f);
         }
 
         if (!m_FogOfWarManager.TryGetCellState(cellPosition, out var cellState, out float visibilityStrength))
         {
-            return GetUnexploredColor();
+            return unknown;
         }
-
-        bool isWater = m_TilemapManager.HasWaterTile(cellPosition);
-        bool isUnreachable = m_TilemapManager.HasUnreachableTile(cellPosition) && !isWater;
 
         if (cellState == FogCellState.Unexplored)
         {
-            return GetUnexploredColor();
+            return unknown;
         }
 
-        if (isWater)
+        if (terrain == Terrain.Water)
         {
             return cellState == FogCellState.Visible
                 ? Color.Lerp(GetExploredWaterColor(), GetVisibleWaterColor(), Mathf.Clamp01(visibilityStrength))
                 : GetExploredWaterColor();
         }
 
-        if (isUnreachable)
+        if (terrain == Terrain.Blocked)
         {
             return GetUnwalkableColor();
         }
