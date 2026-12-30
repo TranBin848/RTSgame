@@ -332,7 +332,7 @@ public partial class EnemyWaveManager
         foreach (var entity in camp.Troops)
             if (Entities.GetComponentData<SwarmAgent>(entity).Order == OutpostOrder.Guard) guards++;
         int sent = 0;
-        int available = Mathf.Min(requested, guards - 2);
+        int available = Mathf.Min(requested, guards - Mathf.Max(2, camp.GuardCount / 2));
         foreach (var entity in camp.Troops)
         {
             if (sent >= available) break;

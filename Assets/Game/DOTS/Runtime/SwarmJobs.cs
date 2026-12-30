@@ -176,7 +176,9 @@ namespace RTS.DOTS
             if (passive) { agent.Target = Entity.Null; agent.Windup = -1; }
             agent.ThinkTimer -= DeltaTime;
             bool hasTarget = Targets.TryGetValue(agent.Target, out var target) && target.Body.Faction != body.Faction && !passive;
-            if (local && hasTarget && math.distancesq(target.Body.Position, agent.Home) > 64)
+            float guardRadiusSq = Campaign && agent.Order == OutpostOrder.Guard && agent.OutpostId >= 2
+                ? 10.5f * 10.5f : 64f;
+            if (local && hasTarget && math.distancesq(target.Body.Position, agent.Home) > guardRadiusSq)
             { hasTarget = false; agent.Target = Entity.Null; agent.Windup = -1; }
             bool raidHall = Campaign && !passive && RivalCombatBalance.IsOpeningRaid(agent);
             bool huntsWorkers = raidHall && !RivalCombatBalance.IsVanguard(agent);
@@ -210,7 +212,7 @@ namespace RTS.DOTS
                     {
                         if (++examined > 128) break;
                         if (candidate.Body.Faction != 0 || (huntsWorkers && !IsRaidTarget(candidate.Entity))) continue;
-                        if (local && math.distancesq(candidate.Body.Position, agent.Home) > 64) continue;
+                        if (local && math.distancesq(candidate.Body.Position, agent.Home) > guardRadiusSq) continue;
                         float d = math.lengthsq(candidate.Body.Position - body.Position);
                         if (d < best) { best = d; target = candidate; agent.Target = candidate.Entity; hasTarget = true; }
                     } while (Grid.TryGetNextValue(out candidate, ref iterator));

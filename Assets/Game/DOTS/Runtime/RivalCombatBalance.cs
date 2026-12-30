@@ -7,12 +7,22 @@ namespace RTS.DOTS
         public static int ArrivalDay(int rival, int scheduled, int previousConquest)
         {
             if (rival < 2 || previousConquest <= 0) return scheduled;
-            return math.min(scheduled, math.max(4 * (rival - 1), previousConquest + 2));
+            return math.min(scheduled, math.max(4 * (rival - 1) - (rival >= 3 ? 1 : 0), previousConquest + 1));
         }
 
-        // Only Wildfang has a scheduled patrol before Ironmaw enters the campaign.
-        public static int NightRaidSize(int rival, int day) =>
-            rival == 1 && day is >= 1 and <= 4 ? math.min(5, day + 2) : 0;
+        // Alternate camps after the opening nights. The manager checks hostility and available guards.
+        public static int NightRaidSize(int rival, int day)
+        {
+            if (day < 1) return 0;
+            if (rival == 1 && day <= 4) return math.min(6, day + 3);
+            if (day < 5 || day % 4 != rival % 4) return 0;
+            return rival switch { 1 => 5, 2 => 7, 3 => 9, 4 => 10, _ => 0 };
+        }
+
+        // March protection ends inside the defensive perimeter. Crown has its own armor.
+        public static int MarchProtection(in SwarmAgent agent, float distanceSq) =>
+            agent.Order == OutpostOrder.Raid && distanceSq > 12 * 12
+                ? agent.OutpostId switch { 2 => 35, 3 => 45, _ => 0 } : 0;
 
         public static int ApproachWing(in SwarmAgent agent, int day)
         {

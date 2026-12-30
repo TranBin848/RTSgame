@@ -78,7 +78,7 @@ public partial class EnemyWaveManager
 
             camp.Scouting.NextDispatchAt = now + ScoutTimeout;
             SetExpeditionOrder(available, OutpostOrder.Scout, -1);
-            int reserve = Mathf.Max(Mathf.CeilToInt(camp.GuardCount * .4f), RivalCombatBalance.NightRaidSize(camp.Id, GetCurrentDay()) + 2);
+            int reserve = Mathf.Max(Mathf.CeilToInt(camp.GuardCount * .4f), RivalCombatBalance.NightRaidSize(camp.Id, GetCurrentDay()) + Mathf.Max(2, camp.GuardCount / 2));
             if (Campaign && partner != Entity.Null && guards - 2 >= reserve)
                 SetExpeditionOrder(partner, OutpostOrder.Scout, 1);
         }

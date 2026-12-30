@@ -69,3 +69,31 @@ Danh sách dài hơn vẫn chưa đủ khi thử riêng. Ở 21×, seed 7 giữ 
 | 13 sau sửa | 3, 5, 8, 12 | Thắng 39:45 | 1185 | 1 / 86 | 31 | 1 / 0 |
 
 Bot ghi nhận giao lại việc khi thấy dân Idle với cùng tài nguyên sau ít nhất 10 giây theo Time.time. Cảnh báo di chuyển đếm trường hợp dân có lệnh đi nhưng tiến không quá 0,3 đơn vị trong 12 giây. Bốn lần giao lại ở hai lượt cuối đều liên quan đến gỗ, với RepathTimer âm. Không có lỗi hoặc cảnh báo từ Application.logMessageReceived trong hai trận. Cả hai lượt vẫn dễ đối với bot chủ động, mỗi lượt chỉ mất một quân. Không dùng thời lượng hai trận khác nhau để suy ra mức giảm theo giờ. Cần kiểm tra thêm ở tốc độ 1× và với lối chơi khác trước khi tăng sức địch tiếp.
+
+## Tăng độ khó Four Rivals ngày 31/12/2026
+
+Mục tiêu là khiến người chơi phải cân nhắc để quân ở nhà khi công đồn. Hai trận trước đều thắng khi không xây tháp và chỉ mất một đơn vị. Thay đổi áp dụng cho chiến dịch dùng `Assets/Game/Resources/FourRivalsCampaign.prefab`. Không thay giá tuyển quân, tài nguyên khởi đầu hay chỉ số của người chơi.
+
+### Cấu hình trước và sau
+
+| Phe | Máu đồn | Quân gác | Quân tập kích cơ bản | Thưởng HP quân | Thưởng sát thương | Quân ra mắt yêu cầu |
+|---|---:|---:|---:|---:|---:|---:|
+| Wildfang | 1050 → 1250 | 5 → 6 | 5 → 6 | 10 → 25% | 10 → 20% | 0 |
+| Ironmaw | 2100 → 2600 | 11 → 13 | 11 → 12 | 20 → 50% | 15 → 35% | 7 → 10 |
+| Reedhaven | 3200 → 4100 | 16 → 18 | 12 → 15 | 25 → 65% | 20 → 45% | 12 → 15 |
+| Ashen Crown | 7700 → 8800 | 28 | 18 | 30 → 55% | 25 → 40% | 20 |
+
+- Trong `Assets/Game/DOTS/Runtime/RivalCombatBalance.cs`, nếu đã hạ đồn liền trước, lấy ngày hạ cộng 1 thay cho cộng 2, với các mốc sớm nhất 4/7/11 thay cho 4/8/12. Không muộn hơn lịch gốc 5/10/15. Giữ lịch gốc khi chưa hạ đồn trước.
+- Wildfang gọi tối đa 4/5/6/6 quân trong bốn đêm đầu thay cho 3/4/5/5. Từ đêm 5, lần lượt Wildfang, Ironmaw, Reedhaven và Ashen Crown có lượt gọi 5/7/9/10 quân, lặp lại mỗi bốn đêm. Chỉ tập kết từ quân gác còn rảnh, không dùng thủ lĩnh. Bỏ lượt nếu đồn đã mất hoặc chưa thù địch. Giữ lại ít nhất một nửa định biên gác làm tròn xuống, tối thiểu 2, nếu quân số cho phép. Xem `Integration/EnemyWaveManager.Outposts.cs`, `EnemyWaveManager.RivalScouting.cs` và `EnemyWaveManager.RivalAmbush.cs`. Số xuất quân thực tế còn phụ thuộc quân có sẵn.
+- Trong `Runtime/SwarmJobs.cs`, lính Guard của ba đồn sau có thể đánh chặn mục tiêu trong bán kính 10,5 quanh đồn thay vì 8, vẫn cần phát hiện mục tiêu. Trong `Runtime/SwarmSimulationSystem.cs`, quân Raid của Ironmaw và Reedhaven giảm lần lượt 35% và 45% sát thương nhận khi cách mục tiêu chính hơn 12 đơn vị. Vào trong vùng này, quân thủ nhà gây sát thương bình thường. Không cộng dồn với giáp tiên phong Ashen Crown.
+
+### Đối chứng
+
+Chạy Unity Edit Mode với GameplaySimulationTests, RivalCombatBalanceTests và SwarmSimulationTests. Đạt 273/273 ca gồm kiểm tra lịch luân phiên và ranh giới giáp. Chạy lại `Tools/PlaytestConquest.cs` như mục trước trên cùng hai seed ở 21×, Stand firm, không tháp, dùng lệnh gameplay. Đây là phép thử chiến thuật dồn quân, không đại diện mọi cách chơi. Để đo chi phí, so sánh số agent và p95 RTS.DOTS.Tick ở 1× khi mở màn và lúc có đợt tập kích, dùng cùng camera và seed. Chưa đo lại hiệu năng ở 1× hay WebGL.
+
+| Seed | Trước | Sau | Ngày hạ đồn sau chỉnh | Kỹ năng cuối | Giao lại việc / đứng im |
+|---|---|---|---|---:|---:|
+| 7 | Thắng, 1146 HP | Thua ngày 11, 37:21 | 3, 4, 7, chưa hạ Ashen Crown | 22 | 0 / 0 |
+| 13 | Thắng, 1185 HP | Thắng ngày 11, 36:45, 409 HP | 3, 4, 7, 11 | 28 | 3 / 0 |
+
+Seed 7 còn 4 dân từ đầu ngày 8 và chỉ 1 gỗ ở đầu ngày 9–11. Đội tấn công hạ Shrine nhưng mất toàn bộ quân trước chạng vạng ngày 11. Seed 13 mất 15 đơn vị thay cho 1 và tiêu diệt 80 địch. Hai trận không ghi nhận lỗi hay cảnh báo gameplay qua Application.logMessageReceived. Mỗi seed chỉ chạy một lượt ở cấu hình này, chưa đủ để suy ra tỷ lệ thắng.

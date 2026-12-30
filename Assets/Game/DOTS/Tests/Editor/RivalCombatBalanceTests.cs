@@ -7,10 +7,31 @@ namespace RTS.DOTS.Tests
 {
     public class RivalCombatBalanceTests
     {
+        [TestCase(1, 1, 4)]
+        [TestCase(1, 3, 6)]
+        [TestCase(1, 5, 5)]
+        [TestCase(2, 6, 7)]
+        [TestCase(3, 7, 9)]
+        [TestCase(3, 8, 0)]
+        [TestCase(4, 12, 10)]
+        public void ScheduledRaidsRotate(int rival, int day, int size)
+            => Assert.That(RivalCombatBalance.NightRaidSize(rival, day), Is.EqualTo(size));
+
+        [TestCase(2, OutpostOrder.Raid, 13, 35)]
+        [TestCase(3, OutpostOrder.Raid, 13, 45)]
+        [TestCase(3, OutpostOrder.Raid, 12, 0)]
+        [TestCase(4, OutpostOrder.Raid, 13, 0)]
+        [TestCase(2, OutpostOrder.Guard, 13, 0)]
+        public void MarchArmorEndsAtPerimeter(int rival, OutpostOrder order, int distance, int expected)
+        {
+            var agent = new SwarmAgent { OutpostId = rival, Order = order };
+            Assert.That(RivalCombatBalance.MarchProtection(agent, distance * distance), Is.EqualTo(expected));
+        }
+
         [TestCase(2, 5, 0, 5)]
         [TestCase(2, 5, 1, 4)]
-        [TestCase(3, 10, 5, 8)]
-        [TestCase(4, 15, 8, 12)]
+        [TestCase(3, 10, 5, 7)]
+        [TestCase(4, 15, 8, 11)]
         [TestCase(4, 15, 14, 15)]
         public void ConquestCanAdvanceButNeverDelayArrival(int rival, int scheduled, int capture, int expected)
             => Assert.That(RivalCombatBalance.ArrivalDay(rival, scheduled, capture), Is.EqualTo(expected));

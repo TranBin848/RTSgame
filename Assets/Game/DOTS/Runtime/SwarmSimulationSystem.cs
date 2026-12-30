@@ -489,6 +489,11 @@ namespace RTS.DOTS
                             hit.Amount = RivalCombatBalance.AdjustDamage(hit.Amount, -RivalCombatBalance.VanguardProtectionPercent);
                             hit.KnockbackDistance *= RivalCombatBalance.VanguardKnockbackFactor;
                         }
+                        else if (enemy.Order == OutpostOrder.Raid && m_PrimaryTarget != Entity.Null)
+                        {
+                            int protection = RivalCombatBalance.MarchProtection(enemy, math.distancesq(body.Position, m_Goal));
+                            if (protection > 0) hit.Amount = RivalCombatBalance.AdjustDamage(hit.Amount, -protection);
+                        }
                     }
                     if (hit.Amount > 0 && enemy.VisualId == EnemyCombatVisuals.Turtle && enemy.State == SwarmState.Attacking
                         && enemy.Windup >= 0 && enemy.StateTimer >= EnemyCombatVisuals.TurtleShellStart
