@@ -226,10 +226,33 @@ public sealed class WorldDepthPresentation : MonoBehaviour
         return collider.transform.TransformPoint(collider.offset-Vector2.up*half);
     }
 
+    readonly List<(Bounds bounds, float ground)> m_VisibleSheep = new();
+
+    void CacheVisibleSheep()
+    {
+        m_VisibleSheep.Clear();
+        foreach (var unit in m_ResourceUnits)
+        {
+            if (unit == null || unit is not SheepUnit || !unit.isActiveAndEnabled
+                || unit.SpriteRenderer == null || !unit.SpriteRenderer.enabled || unit.SpriteRenderer.color.a < .9f
+                || !Visible(unit.transform.position)) continue;
+            var bounds = unit.Collider != null ? unit.Collider.bounds : unit.SpriteRenderer.bounds;
+            if (unit.Collider != null) bounds.Expand(new Vector3(.15f, .6f, 0));
+            m_VisibleSheep.Add((bounds, Ground(unit.SpriteRenderer, unit.Collider).y));
+        }
+    }
+
     bool Occluded(Body body, float roofY)
     {
         var bounds = body.Renderer.bounds;
         bounds.Expand(new Vector3(-bounds.size.x*.25f,0,0));
+        if (body.Resource is Tree)
+        {
+            float ground = Ground(body.Renderer, body.GroundCollider).y;
+            foreach (var sheep in m_VisibleSheep)
+                if (sheep.ground > ground + .05f && sheep.bounds.max.x > bounds.min.x && sheep.bounds.min.x < bounds.max.x
+                    && sheep.bounds.max.y > roofY && sheep.bounds.min.y < bounds.max.y) return true;
+        }
         foreach (var unit in m_Game.SelectedUnits)
         {
             if (unit == null || unit.IsBuilding || !unit.IsSelectable || unit.SpriteRenderer == null || !unit.SpriteRenderer.enabled
@@ -256,6 +279,7 @@ public sealed class WorldDepthPresentation : MonoBehaviour
         if (!IsInitialized) return;
         m_BodyMaterial.SetFloat("_OutlineWidth", Mathf.Clamp(m_Definition.FootDepthMaterial.GetFloat("_OutlineWidth"), 0, 4));
         if (Time.unscaledTime >= m_NextScan) { Scan(); m_NextScan = Time.unscaledTime + .25f; }
+        CacheVisibleSheep();
         FadedOccluders = 0; ContactCount = 0;
         int count = 0;
         float spriteBoost = m_Definition.Evaluate(m_Clock.CurrentPhase, m_Clock.CurrentPhaseProgress).SpriteBrightnessBoost;

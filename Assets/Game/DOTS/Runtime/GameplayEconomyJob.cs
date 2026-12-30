@@ -89,7 +89,7 @@ namespace RTS.DOTS
                 else if (worker.Phase == WorkPhase.ReturningToShelter)
                 {
                     if (!Alive(worker.Shelter))
-                    { worker.Phase = WorkPhase.None; actor.Moving = 0; }
+                    { worker.Phase = WorkPhase.None; worker.Shelter = Entity.Null; actor.Moving = 0; }
                     else if (Distance(body, Bodies[worker.Shelter]) <= .55f &&
                         (Distance(body, Bodies[worker.Shelter]) <= .12f ||
                          math.distancesq(body.Position, actor.Destination) <= .20f * .20f ||

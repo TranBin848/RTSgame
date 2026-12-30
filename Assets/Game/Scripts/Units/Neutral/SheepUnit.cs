@@ -63,6 +63,12 @@ public class SheepUnit : HumanoidUnit, IResourceNode
         m_IsClaimed = false;
     }
 
+    protected override void OnDamageReceived(int damage)
+    {
+        base.OnDamageReceived(damage);
+        if (GameFlowMenu.HitEffects) Hit();
+    }
+
     public void Hit()
     {
         bool harvesting = CurrentState == UnitState.Dead;

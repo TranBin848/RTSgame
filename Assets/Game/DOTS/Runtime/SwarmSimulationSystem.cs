@@ -376,6 +376,7 @@ namespace RTS.DOTS
             {
                 Grid = m_Grid, Targets = m_Targets, Walkable = m_Walkable, Flow = m_Flow,
                 Workers = GetComponentLookup<GameplayWorker>(true),
+                Depots = GetComponentLookup<GameplayDepot>(true),
                 Damage = m_Damage.AsParallelWriter(), Shots = m_Shots.AsParallelWriter(),
                 Cues = m_JobCues.AsParallelWriter(), CaptureCues = CapturePresentationImpacts,
                 Origin = m_Origin, Size = m_Size, CellSize = m_CellSize, Goal = m_Goal,

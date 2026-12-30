@@ -176,6 +176,9 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
             ResetSelectionGesture();
             return;
         }
+        if (Input.GetKeyDown(KeyCode.H) && Time.timeScale > 0 && ViewCamera != null
+            && TryFindClosestTownHall(ViewCamera.transform.position, out var home))
+            m_CameraController.FocusWorldPosition(home.transform.position);
         UpdateSelectionInput();
     }
 
@@ -234,10 +237,9 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
 
             if (unit is WorkerUnit workerUnit
                 && m_DayNightCycleManager != null
-                && m_DayNightCycleManager.CurrentPhase == DayNightPhase.Night
-                && TryFindClosestTownHall(workerUnit.transform.position, out var townHall))
+                && m_DayNightCycleManager.CurrentPhase == DayNightPhase.Night)
             {
-                workerUnit.ReturnToTownHall(townHall);
+                RecallAtNight(workerUnit);
             }
         }
         else
@@ -545,6 +547,25 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
             m_FogOfWarManager, m_PlacementGridRadius, this);
         m_PlacementProcess.ShowPlacementOutline();
     }
+    readonly List<RaycastHit2D> m_OverlappingTargets = new();
+
+    internal RaycastHit2D PickWorldTarget(Vector2 point)
+    {
+        var first = Physics2D.Raycast(point, Vector2.zero);
+        if (first.collider == null || first.collider.GetComponentInParent<Tree>() == null) return first;
+
+        var filter = new ContactFilter2D { useTriggers = Physics2D.queriesHitTriggers };
+        filter.SetLayerMask(Physics2D.DefaultRaycastLayers);
+        Physics2D.Raycast(point, Vector2.zero, filter, m_OverlappingTargets);
+        foreach (var hit in m_OverlappingTargets)
+        {
+            var sheep = hit.collider.GetComponentInParent<SheepUnit>();
+            if (sheep != null && (m_FogOfWarManager == null || m_FogOfWarManager.IsWorldPositionVisible(sheep.transform.position)))
+                return hit;
+        }
+        return first;
+    }
+
     void DetectClick(Vector2 inputPosition)
     {
         if (ViewCamera == null || GameUtils.iSPointOverUIElelement() || !GameUtils.IsScreenPositionInBounds(inputPosition))
@@ -553,13 +574,12 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         }
 
         Vector2 worldPoint = ViewCamera.ScreenToWorldPoint(inputPosition);
-        RaycastHit2D hit = Physics2D.Raycast(worldPoint, Vector2.zero);
+        RaycastHit2D hit = PickWorldTarget(worldPoint);
         bool isExploredPoint = m_FogOfWarManager == null || m_FogOfWarManager.IsWorldPositionExplored(worldPoint);
 
         if (isExploredPoint && TryGetClickedResourceNode(hit, out var resourceNode))
         {
-            if (resourceNode is Component target && (resourceNode is ResourceNodeBase ||
-                resourceNode is SheepUnit { CurrentState: UnitState.Dead }))
+            if (resourceNode is Component target)
             {
                 var art = target.GetComponentInChildren<SpriteRenderer>();
                 if (art != null)
@@ -947,6 +967,12 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
         OnSelectionChanged.Invoke(m_SelectedUnits);
     }
 
+    void RecallAtNight(WorkerUnit worker)
+    {
+        if (worker.IsDotsControlled) worker.TryRecallNearestShelter();
+        else if (TryFindClosestTownHall(worker.transform.position, out var hall)) worker.ReturnToTownHall(hall);
+    }
+
     void HandleDayNightPhaseChanged(DayNightPhase phase)
     {
         if (phase == DayNightPhase.Night)
@@ -955,10 +981,7 @@ public class GameManager : MonoBehaviour, IPlayerResourceWallet
 
             foreach (var unit in m_PlayerUnits)
             {
-                if (unit is WorkerUnit worker && TryFindClosestTownHall(worker.transform.position, out var townHall))
-                {
-                    worker.ReturnToTownHall(townHall);
-                }
+                if (unit is WorkerUnit worker) RecallAtNight(worker);
             }
 
             return;

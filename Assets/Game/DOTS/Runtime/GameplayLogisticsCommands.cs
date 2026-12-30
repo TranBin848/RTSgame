@@ -128,19 +128,24 @@ namespace RTS.DOTS
         }
 
         bool CommandsAvailable => IsConfigured && !IsMatchOver && World.GetExistingSystemManaged<SwarmSimulationSystem>() is { Paused: false };
-        public GroupCommandResult CanRecallWorker(Entity entity, Entity hall) => RecallRoute(entity, hall, out _);
+        public GroupCommandResult CanRecallWorker(Entity entity, Entity hall) => RecallRoute(entity, hall, out _, out _);
 
-        GroupCommandResult RecallRoute(Entity entity, Entity hall, out float2 entrance)
+        public GroupCommandResult CanRecallWorker(Entity entity, Entity hall, out float distance)
+            => RecallRoute(entity, hall, out _, out distance);
+
+        GroupCommandResult RecallRoute(Entity entity, Entity hall, out float2 entrance, out float distance)
         {
-            entrance = default;
+            distance = 0; entrance = default;
             if (!CommandsAvailable) return GroupCommandResult.Unavailable;
             if (!TryGetActor(entity, out var actor, out var body) || actor.Kind != GameplayKind.Worker || body.Faction != 0 || body.Health <= 0 || actor.Speed <= 0
                 || !TryGetWorker(entity, out var worker)) return GroupCommandResult.InvalidActor;
             if (!TryGetActor(hall, out _, out var depot) || depot.Health <= 0 || depot.Faction != 0 || !EntityManager.HasComponent<GameplayDepot>(hall)
-                || EntityManager.GetComponentData<GameplayDepot>(hall).TownHall == 0 || !EntityManager.HasComponent<GameplayConstruction>(hall)
+                || !EntityManager.HasComponent<GameplayConstruction>(hall)
                 || EntityManager.GetComponentData<GameplayConstruction>(hall).Active != 0) return GroupCommandResult.InvalidTarget;
+            var storage = EntityManager.GetComponentData<GameplayDepot>(hall);
+            if (storage.TownHall == 0 && storage.ResourceMask == 0) return GroupCommandResult.InvalidTarget;
             if ((worker.Phase == WorkPhase.ReturningToShelter || worker.Phase == WorkPhase.Sheltered) && worker.Shelter == hall) return GroupCommandResult.AlreadyReturning;
-            if (!TryLogisticsRoute(body.Position, body.Radius, depot, .55f, out _, out entrance)) return GroupCommandResult.Unreachable;
+            if (!TryLogisticsRoute(body.Position, body.Radius, depot, .55f, out distance, out entrance)) return GroupCommandResult.Unreachable;
             // Refine the selected approach toward the actual footprint without crossing blocked navigation.
             float2 start = entrance;
             float2 toward = math.normalizesafe(depot.Position - start);

@@ -36,6 +36,10 @@ namespace RTS.DOTS
         [ReadOnly] public NativeParallelHashMap<Entity, TargetSnapshot> Targets;
         [ReadOnly] public NativeArray<byte> Walkable;
         [ReadOnly] public ComponentLookup<GameplayWorker> Workers;
+        [ReadOnly] public ComponentLookup<GameplayDepot> Depots;
+
+        bool IsRaidTarget(Entity entity) => Workers.HasComponent(entity)
+            || (Depots.TryGetComponent(entity, out var depot) && depot.TownHall == 0 && depot.ResourceMask != 0);
         [ReadOnly] public NativeArray<float2> Flow;
         public NativeQueue<DamageEvent>.ParallelWriter Damage;
         public NativeQueue<ProjectileRequest>.ParallelWriter Shots;
@@ -155,7 +159,7 @@ namespace RTS.DOTS
             bool raidHall = Campaign && !passive && RivalCombatBalance.IsOpeningRaid(agent);
             bool huntsWorkers = raidHall && !RivalCombatBalance.IsVanguard(agent);
             float workerRange = math.min(agent.DetectionRange, RivalCombatBalance.RaidWorkerRange);
-            if (huntsWorkers && hasTarget && (!Workers.HasComponent(agent.Target)
+            if (huntsWorkers && hasTarget && (!IsRaidTarget(agent.Target)
                 || math.distancesq(body.Position, target.Body.Position) > workerRange * workerRange))
                 hasTarget = false;
 
@@ -183,7 +187,7 @@ namespace RTS.DOTS
                     do
                     {
                         if (++examined > 128) break;
-                        if (candidate.Body.Faction != 0 || (huntsWorkers && !Workers.HasComponent(candidate.Entity))) continue;
+                        if (candidate.Body.Faction != 0 || (huntsWorkers && !IsRaidTarget(candidate.Entity))) continue;
                         if (local && math.distancesq(candidate.Body.Position, agent.Home) > 64) continue;
                         float d = math.lengthsq(candidate.Body.Position - body.Position);
                         if (d < best) { best = d; target = candidate; agent.Target = candidate.Entity; hasTarget = true; }

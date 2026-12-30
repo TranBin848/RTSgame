@@ -66,20 +66,9 @@ public sealed class ExpansionCommandService : IDisposable
         {
             if (!Allowed || unit == null || !unit.isActiveAndEnabled || !unit.IsDotsControlled) { result.Rejected++; continue; }
             var worker = (WorkerUnit)unit;
-            TownHall best = null; float nearest = float.MaxValue; bool already = false;
-            foreach (var structure in m_Game.GetPlayerStructures())
-            {
-                if (structure is not TownHall hall || !hall.IsDotsControlled) continue;
-                var status = m_Bridge.Gameplay.CanRecallWorker(worker.DotsEntity, hall.DotsEntity);
-                if (status == GroupCommandResult.AlreadyReturning) { already = true; break; }
-                if (status != GroupCommandResult.Accepted) continue;
-                m_Bridge.Gameplay.TryGetActor(worker.DotsEntity, out _, out var body);
-                m_Bridge.Gameplay.TryGetActor(hall.DotsEntity, out _, out var target);
-                if (m_Bridge.Gameplay.TryLogisticsRoute(body.Position, body.Radius, target, .55f, out float distance, out _) && distance < nearest)
-                { nearest = distance; best = hall; }
-            }
-            if (already) result.AlreadyReturning++;
-            else if (best != null && worker.TryRecallToTownHall(best) == GroupCommandResult.Accepted) result.Accepted++;
+            var status = worker.TryRecallNearestShelter();
+            if (status == GroupCommandResult.AlreadyReturning) result.AlreadyReturning++;
+            else if (status == GroupCommandResult.Accepted) result.Accepted++;
             else result.Rejected++;
         }
         return result;

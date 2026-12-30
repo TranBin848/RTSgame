@@ -193,7 +193,7 @@ public class CursorManager : MonoBehaviour
         Vector2 worldPoint = m_ViewCamera.ScreenToWorldPoint(GameUtils.InputPosition);
         if ((activeUnit is WarriorUnit || activeUnit is TowerUnit) && m_Bridge != null
             && m_Bridge.TryFindEnemy(worldPoint, 0.65f, out _)) return UnitTask.Attack;
-        RaycastHit2D hit = Physics2D.Raycast(worldPoint, Vector2.zero);
+        RaycastHit2D hit = gameManager.PickWorldTarget(worldPoint);
 
         if (hit.collider != null && hit.collider.TryGetComponent<Unit>(out var hoveredUnit))
         {

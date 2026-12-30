@@ -181,9 +181,21 @@ namespace RTS.DOTS
 
             bool hasBody = EntityManager.HasComponent<CombatBody>(worker.Node);
             var targetBody = hasBody ? EntityManager.GetComponentData<CombatBody>(worker.Node) : default;
+            if (node.RequiresKill != 0 && hasBody && targetBody.Health > 0)
+            {
+                // A live knife contact deals damage but never collects meat on the same frame.
+                if (actor.Target == worker.Node && actor.State == GameplayState.Attacking
+                    && GameplayMath.DistanceToBody(body.Position, targetBody) <= actor.Range)
+                {
+                    m_Combat.QueueDamage(worker.Node, actor.Damage, entity);
+                    m_Events.Enqueue(new GameplayEvent { Kind = GameplayEventKind.AttackImpact,
+                        Entity = entity, Position = body.Position, AttackCue = GameplayAttackCue.Sword });
+                }
+                return false;
+            }
             var point = hasBody ? targetBody.Position : node.Position;
             float2 contact = AxeContact(body, node, point, m_Origin, m_CellSize, m_Size, m_Walkable);
-            if ((node.RequiresKill != 0 && hasBody && targetBody.Health > 0) || !IsGatherInRange(body, node, contact, true))
+            if (!IsGatherInRange(body, node, contact, true))
                 return false;
 
             foreach (var candidate in EntityManager.GetBuffer<GatheringProfileData>(entity))
@@ -366,7 +378,7 @@ namespace RTS.DOTS
         }
         public void Shelter(Entity entity, Entity hall)
         { RequireSnapshotMutable();
-            if (RecallRoute(entity, hall, out var entrance) != GroupCommandResult.Accepted) return;
+            if (RecallRoute(entity, hall, out var entrance, out _) != GroupCommandResult.Accepted) return;
             CancelWork(entity);
             var worker = EntityManager.GetComponentData<GameplayWorker>(entity);
             worker.Shelter = hall;
@@ -540,6 +552,8 @@ namespace RTS.DOTS
             }.ScheduleParallel(Dependency);
             Dependency = new GameplayActorJob
             {
+                Hunters = GetComponentLookup<GameplayWorker>(true),
+                GatherOnImpact = GatherOnImpact,
                 Effects = effects, Events = m_Events.AsParallelWriter(), TowerMultiplier = TowerMultiplier, MarkedTargets = m_MarkedTargets.AsArray(),
                 Road = IsTechnologyUnlocked("economy_road"), Hold = IsTechnologyUnlocked("military_hold"),
                 Volley = IsTechnologyUnlocked("military_volley"), Beacon = IsTechnologyUnlocked("expansion_beacon"),

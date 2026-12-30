@@ -104,8 +104,11 @@ namespace RTS.DOTS.Tests
         [TestCase(3, true, 1f, false, false)]
         [TestCase(3, true, 5f, true, false)]
         [TestCase(4, true, 1f, true, false)]
-        public void LaterRaidsOnlyDivertToNearbyExposedWorkers(
-            int outpost, bool campaign, float workerDistance, bool targetable, bool divert)
+        [TestCase(2, true, 1f, true, true, 3)]
+        [TestCase(3, true, 1f, true, true, 4)]
+        [TestCase(3, true, 1f, true, false, 0)]
+        public void LaterRaidsDivertToNearbyWorkersOrStorage(
+            int outpost, bool campaign, float workerDistance, bool targetable, bool divert, int mask = -1)
         {
             using var world = new World("Raid targets");
             var swarm = world.GetOrCreateSystemManaged<SwarmSimulationSystem>();
@@ -117,7 +120,8 @@ namespace RTS.DOTS.Tests
             var hallPosition = new float2(-12, 0);
             var hall = swarm.CreateProxy(0, hallPosition, float2.zero, 100);
             var worker = swarm.CreateProxy(0, new float2(workerDistance, 0), float2.zero, 100);
-            world.EntityManager.AddComponentData(worker, new GameplayWorker());
+            if (mask < 0) world.EntityManager.AddComponentData(worker, new GameplayWorker());
+            else world.EntityManager.AddComponentData(worker, new GameplayDepot { ResourceMask = mask });
             var workerBody = world.EntityManager.GetComponentData<CombatBody>(worker);
             workerBody.Targetable = targetable ? (byte)1 : (byte)0;
             world.EntityManager.SetComponentData(worker, workerBody);

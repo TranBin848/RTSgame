@@ -1862,6 +1862,45 @@ namespace RTS.DOTS.Tests
             m_Combat.QueueDamage(sheep, 1, hunter); Tick(60);
             Assert.That(EM.GetComponentData<CombatBody>(sheep).Position.x, Is.GreaterThan(9));
         }
+        [Test] public void KnifeContactsReplaceTimedDamageOnLiveSheep()
+        {
+            m_Gameplay.GatherOnImpact = true;
+            var sheep = Actor(GameplayKind.Sheep, new float2(4), 0);
+            EM.AddComponentData(sheep, new GameplayResource { Type = 2, Radius = .3f, Capacity = 1, RequiresKill = 1 });
+            var worker = Actor(GameplayKind.Worker, new float2(4.5f, 4));
+            Assert.That(m_Gameplay.AssignResource(worker, sheep), Is.True);
+            Tick(45);
+            m_Gameplay.TryGatherAtImpact(worker, 1, out _);
+            Tick();
+            Assert.That(EM.GetComponentData<CombatBody>(sheep).Health, Is.EqualTo(100));
+            for (int i = 1; i <= 2; i++)
+            {
+                Assert.That(m_Gameplay.TryGatherAtImpact(worker, 2, out _), Is.False);
+                Tick(24);
+                Assert.That(EM.GetComponentData<CombatBody>(sheep).Health, Is.EqualTo(100 - 10 * i));
+                Assert.That(EM.GetComponentData<GameplayWorker>(worker).Carried, Is.Zero);
+            }
+        }
+
+        [TestCase(3)]
+        [TestCase(4)]
+        public void StorageSheltersWorkersUntilDestroyed(int mask)
+        {
+            var store = Actor(GameplayKind.Building, new float2(4), 0);
+            m_Gameplay.AttachBuilding(store, mask, false, false);
+            var other = Actor(GameplayKind.Building, new float2(7), 0);
+            m_Gameplay.AttachBuilding(other, 0, false, false);
+            var worker = Actor(GameplayKind.Worker, new float2(4.4f, 4));
+            Assert.That(m_Gameplay.CanRecallWorker(worker, other), Is.EqualTo(GroupCommandResult.InvalidTarget));
+            m_Gameplay.Shelter(worker, store);
+            Tick(2);
+            Assert.That(EM.GetComponentData<GameplayWorker>(worker).Phase, Is.EqualTo(WorkPhase.Sheltered));
+            m_Combat.QueueDamage(store, 1000);
+            Tick(3);
+            Assert.That(EM.GetComponentData<GameplayWorker>(worker).Shelter, Is.EqualTo(Entity.Null));
+            Assert.That(EM.GetComponentData<CombatBody>(worker).Targetable, Is.EqualTo(1));
+        }
+
         [Test] public void WorkerCanHuntSheepSpawnedInBlockedTile()
         {
             var map = new byte[32 * 32];

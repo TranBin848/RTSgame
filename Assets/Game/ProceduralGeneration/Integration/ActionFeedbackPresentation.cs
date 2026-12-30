@@ -235,7 +235,7 @@ public sealed class ActionFeedbackPresentation : MonoBehaviour
     {
         if (!m_Game.CanUseSharedBar || m_Game.WorldInputBlocked || !Input.GetMouseButtonDown(0) ||
             (UnityEngine.EventSystems.EventSystem.current?.IsPointerOverGameObject() ?? false)) return;
-        var hit = Physics2D.Raycast(m_Camera.ScreenToWorldPoint(Input.mousePosition), Vector2.zero);
+        var hit = m_Game.PickWorldTarget(m_Camera.ScreenToWorldPoint(Input.mousePosition));
         if (hit.collider && hit.collider.GetComponentInParent<SheepUnit>() is { CurrentState: UnitState.Dead } sheep &&
             Visible(sheep.transform.position) && m_Bridge.TryResourceClaimState(sheep, out var meat))
         {

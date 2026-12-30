@@ -145,7 +145,7 @@ namespace RTS.SaveLoad
                             && p.Capacity > 0 && p.TickTime > 0 && p.State >= 0 && p.State <= 7 && p.Task >= 0 && p.Task <= 6, "Invalid gathering profile.");
                     Ref(w.Node, SaveCapability.Resource); Ref(w.Depot, SaveCapability.Depot);
                     Ref(w.Structure, SaveCapability.Construction); var shelter = Ref(w.Shelter, SaveCapability.Depot, w.Phase == 4 || w.Phase == 5);
-                    Require(shelter == null || shelter.Depot.TownHall, "Shelter is not a TownHall.");
+                    Require(shelter == null || shelter.Depot.TownHall || shelter.Depot.ResourceMask != 0, "Invalid shelter.");
                     Require(w.Phase != 5 || !obj.Body.Targetable, "Sheltered worker is targetable.");
                     Ref(w.ResumeResource, SaveCapability.Resource); Ref(w.ResumeConstruction, SaveCapability.Construction);
                 }

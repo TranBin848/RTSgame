@@ -473,7 +473,8 @@ namespace RTS.DOTS
         const float RangedDashDuration = .12f, RangedDashSpeed = 8f, RangedDashCooldown = 4f;
         public NativeQueue<GameplayEvent>.ParallelWriter Events;
         public float TowerMultiplier;
-        public bool Road, Hold, Volley, Beacon;
+        public bool Road, Hold, Volley, Beacon, GatherOnImpact;
+        [ReadOnly] public ComponentLookup<GameplayWorker> Hunters;
         [ReadOnly] public NativeArray<Entity> MarkedTargets;
         [ReadOnly] public NativeParallelHashMap<Entity, TargetSnapshot> Targets;
         [ReadOnly] public NativeParallelMultiHashMap<int2, TargetSnapshot> Grid;
@@ -877,6 +878,10 @@ namespace RTS.DOTS
             }
             float distance = GameplayMath.DistanceToBody(body.Position, target.Body);
             bool inRange = distance <= actor.Range * (actor.WarriorCombo != 0 ? SlashScale : 1);
+            bool knifeContact = GatherOnImpact && actor.Kind == GameplayKind.Worker
+                && Hunters.TryGetComponent(entity, out var hunter) && hunter.Phase == WorkPhase.Gathering
+                && hunter.Node == actor.Target && Resources.TryGetComponent(actor.Target, out var prey) && prey.RequiresKill != 0;
+            if (knifeContact) actor.Windup = -1;
             if (actor.WarriorCombo != 0)
                 inRange &= WarriorMelee.Overlaps(WarriorMelee.Center(body.Position, target.Body.Position - body.Position), target.Body, SlashScale);
             if (actor.Windup >= 0)
@@ -920,7 +925,7 @@ namespace RTS.DOTS
             {
                 actor.Moving = 0; path.Clear(); actor.State = GameplayState.Attacking; actor.Task = GameplayTask.Attack;
                 actor.Facing = math.normalizesafe(target.Body.Position - body.Position, actor.Facing);
-                if (actor.Cooldown <= 0 && actor.Windup < 0)
+                if (!knifeContact && actor.Cooldown <= 0 && actor.Windup < 0)
                 {
                     actor.Cooldown = actor.WarriorCombo != 0 ? math.max(actor.Interval, WarriorMelee.Duration) : actor.Interval;
                     actor.Windup = actor.WarriorCombo != 0 ? WarriorMelee.Duration : actor.Delay;

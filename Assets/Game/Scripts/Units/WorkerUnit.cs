@@ -209,7 +209,24 @@ public class WorkerUnit : HumanoidUnit
     }
     public bool IsReturningToShelter => IsDotsControlled && m_Bridge.Gameplay.TryGetWorker(DotsEntity, out var worker)
         ? worker.Phase == WorkPhase.ReturningToShelter : m_IsReturningToShelter;
-    public GroupCommandResult TryRecallToTownHall(TownHall townHall)
+    public GroupCommandResult TryRecallNearestShelter()
+    {
+        if (!IsDotsControlled) return GroupCommandResult.InvalidActor;
+        StructureUnit best = null;
+        float nearest = float.MaxValue;
+        foreach (var building in m_GameManager.GetPlayerStructures())
+        {
+            if (building == null || !building.IsDotsControlled) continue;
+            var status = m_Bridge.Gameplay.CanRecallWorker(DotsEntity, building.DotsEntity, out float distance);
+            if (status == GroupCommandResult.AlreadyReturning) return status;
+            if (status != GroupCommandResult.Accepted || distance >= nearest) continue;
+            nearest = distance;
+            best = building;
+        }
+        return TryRecallToShelter(best);
+    }
+
+    GroupCommandResult TryRecallToShelter(StructureUnit townHall)
     {
         if (!IsDotsControlled || townHall == null || !townHall.IsDotsControlled) return GroupCommandResult.InvalidTarget;
         var result = m_Bridge.Gameplay.CanRecallWorker(DotsEntity, townHall.DotsEntity);
@@ -217,7 +234,7 @@ public class WorkerUnit : HumanoidUnit
         m_Bridge.Gameplay.TryGetWorker(DotsEntity, out var worker);
         if (worker.Phase != WorkPhase.ReturningToShelter && worker.Phase != WorkPhase.Sheltered)
         { m_ResumeResource = worker.Node; m_ResumeConstruction = worker.Structure; }
-        m_ShelterTownHall = townHall;
+        m_ShelterTownHall = townHall as TownHall;
         m_Bridge.Gameplay.Shelter(DotsEntity, townHall.DotsEntity);
         return GroupCommandResult.Accepted;
     }
@@ -238,7 +255,7 @@ public class WorkerUnit : HumanoidUnit
     public void ReturnToTownHall(TownHall townHall)
     {
         if (IsDotsControlled)
-        { TryRecallToTownHall(townHall); return; }
+        { TryRecallToShelter(townHall); return; }
         if (townHall == null)
         {
             CancelActiveWork();
