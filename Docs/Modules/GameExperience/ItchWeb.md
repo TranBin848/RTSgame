@@ -158,3 +158,30 @@ Unity 6000.3.11f1 build Release Brotli trong 20 phút 50 giây, 0 lỗi và 0 c�
 Bằng chứng local nằm dưới `Outputs/ItchWeb/QA-12a441a5-v02` gồm `desktop-day-15-loaded.png`, `desktop-victory.png` và log Chrome. Log bot ở `Outputs/ItchWeb/QA-12a441a5-v01/bot-seed-1.txt`.
 
 Nguồn. [Tương thích trình duyệt Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/platform-specific/webgl/intro/browsercompatibility), [cấu hình Web template](https://docs.unity.com/en-us/engine/6000.3/manual/platform-specific/webgl/building-distribution/templates/web-templates-build-configuration), [itch.io HTML5](https://itch.io/docs/creators/html5).
+
+## Kiểm thử bản 374a541e ngày 31/12/2026
+
+Unity 6000.3.11f1 build WebGL với BuildOptions.None, Brotli và hai scene MainMenu, ProceduralGame. Build Report ghi thành công, 0 lỗi, 0 cảnh báo, 30 phút 38 giây. Nguồn là workspace tại 374a541e, có cả các thay đổi chưa commit ghi trong `Outputs/ItchWeb/QA-374a541e/workspace.txt`. Gói `RTSgame2026-WebGL-374a541e.zip` có 39.977.491 byte. SHA-256 `D04CEDA07CC6057AB33C4FEDFBA324423E5E07A64822302BD204B7ED0B94A300`.
+
+Chrome 159 headless trên Windows, GPU Intel Iris Xe D3D11, canvas 1280 × 720, DPR 1. Tải gói qua localhost với cache trình duyệt mới. Loader, framework, data và WASM đều HTTP 200, các tệp Brotli có header đúng. Khung đầu tiên theo Unity xuất hiện sau 3,18 giây. Trận mới seed 13 tải hết phần giới thiệu sau 17,75 giây. Resume khôi phục trạng thái tạm dừng ở ngày 1 với 74,64 giây trên đồng hồ và 85 vàng, 50 gỗ, 100 thịt. Đã đặt móng, lưu khi đang thi công, tải lại trang, chọn Continue, rồi tiếp tục tới khi công trình hoàn tất. Đã thấy phục kích ban ngày và địch áp sát nhà chính trong đêm đầu.
+
+| Mẫu đo rAF | Giây | Khung | FPS | P95 khung (ms) | Chậm nhất (ms) |
+|---|---:|---:|---:|---:|---:|
+| Đầu ngày 1 | 15 | 614 | 40,9 | 34,8 | 152,8 |
+| Đầu đêm 1 | 17 | 750 | 44,1 | 34,7 | 41,8 |
+| Địch sát nhà chính | 12 | 492 | 40,9 | 34,8 | 55,5 |
+
+Đo khoảng cách callback requestAnimationFrame trong tab có focus ở tốc độ 1×, không chụp ảnh trong cửa sổ đo. Heap WASM cấp phát khoảng 346 MiB, dùng khoảng 293 MiB ở cuối mẫu giao tranh. P95 gần 35 ms cho thấy còn khung dưới nhịp 30 FPS. Chưa có phép đo WebGL lúc đông quân cuối trận hoặc trên điện thoại thật.
+
+Console báo `Hidden/CoreSRP/CoreCopy` và `Hidden/Universal/HDRDebugView` không được GPU hỗ trợ, tương tự lượt WebGL trước. Có cảnh báo đọc thời lượng clip chưa tải, AudioContext chờ thao tác và lỗi DNS của telemetry Unity trong môi trường test. Không thấy WebGL context bị mất, WASM abort hoặc checkpoint lỗi trong luồng đã chạy. Log và ảnh nằm trong `Outputs/ItchWeb/QA-374a541e`.
+
+### Đối chứng balance cùng workspace
+
+Dùng `Tools/PlaytestConquest.cs` trong Unity Editor ở 21×, Standard, Stand firm và không xây Tower. Trận đủ ngày chạy trong Editor. Bản WebGL được kiểm đến giao tranh đêm đầu ở tốc độ thường.
+
+| Seed | Kết quả | Ngày hạ Wildfang, Ironmaw, Reedhaven | Máu đồn Ashen Crown khi thua | Cảnh báo dân đứng im / giao lại việc |
+|---|---|---|---:|---:|
+| 7 | Thua đêm 11 | 4, 5, 7 | 462 / 8800 | 0 / 1 |
+| 13 | Thua chạng vạng ngày 15 | 4, 5, 15 | 8800 / 8800 | 0 / 5 |
+
+Chiến thuật dồn quân đi đánh không thắng ở hai lượt mới. Ở lượt seed 13 trước với cùng commit gameplay, bot từng thắng ngày 11 với 409 HP nhà chính. Kết quả không cố định giữa các lượt tăng tốc và workspace có thay đổi chưa commit. Lượt mới seed 13 gặp bốn lần dân ở trạng thái Idle hơn 10 giây khi còn lệnh tới cùng một nút thịt (Entity 868, gần vị trí −13,52 / −11,44). Đây là đầu mối để tái hiện lỗi tiếp cận tài nguyên ở 1×. Các lần giao lại còn lại gồm một nút gỗ trên seed 13 và một nút thịt trên seed 7.
