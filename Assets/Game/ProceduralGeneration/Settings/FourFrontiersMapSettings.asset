@@ -42,7 +42,7 @@ MonoBehaviour:
   m_ResourcePlacementAttempts: 12000
   m_FrontierStartingTreeCount: 36
   m_FrontierStartingGoldCount: 6
-  m_FrontierTotalGoldCount: 16
+  m_FrontierTotalGoldCount: 15
   m_FrontierStartingSheepCount: 9
-  m_FrontierTotalSheepCount: 24
+  m_FrontierTotalSheepCount: 23
   m_FrontierStartingGoldMaxDistance: 20
