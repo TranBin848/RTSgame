@@ -64,3 +64,25 @@ Trên bản đồ vòng tường 16 quân, 30/30 mẫu A và 0/30 mẫu C vượ
 4. Cột order là thứ tự chạy trong vòng, elapsed_ticks là số nhịp Stopwatch, steps_sum là tổng bước tới các ô đích, max_extra là độ dài dư lớn nhất so với công thức của bản đồ. Xem full precision ở dữ liệu gốc.
 
 Nguồn phương pháp gồm [Hart, Nilsson và Raphael, 1968, A*](https://doi.org/10.1109/TSSC.1968.300136), [Red Blob Games, Flow Field Pathfinding](https://www.redblobgames.com/pathfinding/tower-defense/) và [Unity Jobs](https://docs.unity3d.com/6000.0/Documentation/Manual/job-system-overview.html). Các ngưỡng và kết quả số ở đây là của dự án.
+
+## Demo đối chứng hành quân trong Editor
+
+Trước đây NavBench đo tick ra lệnh và MarchNav kiểm tra một đội đi vòng tường. [FormationComparison.cs](../../../Assets/Game/DOTS/Editor/FormationComparison.cs) bổ sung đối chứng đến khi cả đội dừng, phát lại hai quỹ đạo theo cùng đồng hồ và thử đổi lưới giữa đường. Công cụ chỉ nằm trong Editor, giữ nguyên thuật toán trong GameplayActorJobs.cs và cấu hình trận thật.
+
+Thoát Play Mode, mở **RTS → DOTS → Formation comparison** và bấm **Đo cả 3 bản đồ và xuất CSV**. Chọn bản đồ, kéo thanh thời gian hoặc phát lại từ đầu. Ở bản đồ thứ ba, tua qua giây 3 để xem đội đổi hướng. Ô xám bị chặn, xanh lá là vị trí đích. Bên trái chạy A* riêng với BenchmarkNoField bật, bên phải dùng trường chung có A* dự phòng. Cả hai giữ generation stamp. Số dưới hình là kết quả cuối lượt.
+
+Mỗi lượt dùng World riêng trên lưới 64 × 32, 16 Soldier xếp 4 × 4, tốc độ 6, bán kính 0,2, dịch 51 ô theo trục x. Cầu chỉ mở hàng 15 và 16 qua cột 30–33. Kịch bản chặn đường đóng các hàng 0–25 của bốn cột này tại tick 90. ConfigureGrid đánh dấu lại đường của quân đang đi mà không cần phát lệnh mới. Kiểm tra từng tick, dừng nếu tâm quân ra ngoài lưới hoặc vào ô cấm. Đến đích yêu cầu Moving bằng 0 và cách đúng vị trí dưới 0,2. Hết 750 tick sẽ báo số quân thực sự đến. Mỗi giây mô phỏng có 30 tick.
+
+Mỗi lần đo chạy nóng cả hai chế độ trên đồng trống và cập nhật một tick trước khi ra lệnh trong từng World. Stopwatch bao quanh GameplaySimulationSystem.Update, gồm các bước gameplay khác, không gồm ConfigureGrid, đọc vị trí, ghi CSV hay vẽ. P95 lấy hạng làm tròn lên của 95% số tick mỗi lượt. Console chỉ tới Temp/Formation-… chứa ticks.csv và summary.csv. Có thể gọi FormationComparison.Run() qua Unity MCP.
+
+### Đối chứng ngày 31/12/2026
+
+Unity 6000.3.11f1, i5-11300H, Burst bật. [30 lượt từ 5 lần chạy](Evidence/GroupPaths/formation.csv). Mỗi cặp số ghi A* riêng trước và trường chung sau. Thời gian xử lý lấy trung vị 5 lần của từng chỉ số.
+
+| Bản đồ | Tick nhận lệnh (ms) | Tick đổi đường (ms) | P95 cả lượt (ms) | Cả đội đến (giây mô phỏng) |
+|---|---:|---:|---:|---:|
+| Đồng trống | 0,3523 / 0,2023 | — | 0,0897 / 0,0879 | 8,60 / 8,60 |
+| Cầu hẹp | 0,5548 / 0,1902 | — | 0,0833 / 0,0825 | 8,97 / 8,97 |
+| Chặn đường | 0,3614 / 0,1916 | 1,9611 / 0,6044 | 0,0924 / 0,0835 | 12,87 / 13,10 |
+
+Cả 30 lượt đạt 16/16, không phát hiện tâm quân ở ô cấm. Khi chặn đường, bản dùng trường chung có tổng 24 lượt đi theo trường và 8 lượt tìm A* qua hai lần lập đường. Chi phí tick đổi đường giảm khoảng 69%, đổi lại đội đến muộn 7 tick. P95 cả lượt ít phản ánh các đỉnh hiếm này. Mẫu nhỏ và thứ tự hai chế độ cố định theo bản đồ. Chưa đo FPS WebGL, giao chiến, va chạm toàn thân hoặc bản đồ seed thực tế. Hướng tiếp theo là đảo thứ tự qua nhiều lần và đo lại trên Player trước khi suy rộng.
