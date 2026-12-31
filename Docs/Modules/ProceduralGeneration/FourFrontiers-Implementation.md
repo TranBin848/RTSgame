@@ -106,3 +106,9 @@ Cấu hình Frontier Economy trước đây ghi đè cứng thành 40 cây, 4 m�
 `ProceduralMapSettings.ToData` nay lấy hạn mức Frontier Economy từ các trường serialize trong `Settings/FourFrontiersMapSettings.asset`. Vùng khởi đầu có 36 cây, 5 mỏ vàng và 8 cừu. Vòng vàng xuất phát thu từ 12–22 xuống 12–20 ô theo khoảng cách BFS của bộ sinh. Những mỏ gần nhất vẫn có thể lệch theo seed. Tổng bản đồ giữ 120 cây, 12 mỏ vàng và 18 cừu. Phần còn lại được chia theo `FourFrontiersBudget`. Bốn vùng biên vẫn dùng kiểm tra đường đi và khoảng tương tác hiện có. Trận đã lưu lấy cấu hình và bản đồ từ checkpoint.
 
 Đối chứng bằng Unity MCP trên asset thật, gọi `TryGenerate` rồi `GroupOutpostResources` cho các seed 0–99, 1543, 2026 và 4242. Cả 103 seed sinh hợp lệ và kiểm tra lại sau khi gom tài nguyên vùng đồn đều đạt. Tổng thời gian hai bước là 22,9 giây trong lượt Editor này. `ToData(false)` trả về 30 cây, 3 mỏ vàng, 6 cừu và bán kính tối đa của vàng là 22 ô. Chưa đo FPS hoặc mô phỏng chiến thắng sau thay đổi này.
+
+### Bổ sung vàng và cừu cho cả bản đồ
+
+Hạn mức Frontier Economy trong trận mới tăng từ 12 lên 16 mỏ vàng và từ 18 lên 24 cừu. Quanh nhà tăng từ 5 lên 6 mỏ và từ 8 lên 9 cừu. Bốn vùng biên nhận tổng cộng 10 mỏ và 15 cừu, trước đây là 7 mỏ và 10 cừu. `ProceduralMapSettings.ToData` đọc hạn mức riêng của Frontier Economy từ asset FourFrontiers. `FourFrontiersBudget` tiếp tục chia phần ngoài vùng xuất phát theo vai trò của từng vùng.
+
+Unity MCP thử các hạn mức mới với 103 seed, tất cả sinh thành công và qua kiểm tra sau khi gom tài nguyên vùng đồn. Lượt thử có tối đa 8 lần sinh cho một seed. Sau khi Unity nạp asset, kiểm lại seed 1, 7, 13 và 1543 cho đúng hạn mức gần nhà và vùng biên. Cấu hình gốc khi tắt Frontier Economy vẫn có tổng 12 mỏ và 18 cừu. Chưa đo FPS sau khi tăng mật độ tài nguyên.

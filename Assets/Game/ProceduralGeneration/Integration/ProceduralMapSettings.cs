@@ -34,7 +34,9 @@ public sealed class ProceduralMapSettings : ScriptableObject
     [Header("Frontier Economy")]
     [SerializeField, Min(0)] int m_FrontierStartingTreeCount = 40;
     [SerializeField, Min(0)] int m_FrontierStartingGoldCount = 4;
+    [SerializeField, Min(0)] int m_FrontierTotalGoldCount = 12;
     [SerializeField, Min(0)] int m_FrontierStartingSheepCount = 6;
+    [SerializeField, Min(0)] int m_FrontierTotalSheepCount = 18;
     [SerializeField, Min(1)] int m_FrontierStartingGoldMaxDistance = 22;
 
     [Header("Starting Resource Path Distance")]
@@ -71,9 +73,9 @@ public sealed class ProceduralMapSettings : ScriptableObject
             StartingTreeCount = frontierEconomy ? m_FrontierStartingTreeCount : m_StartingTreeCount,
             TotalTreeCount = m_TotalTreeCount,
             StartingGoldCount = frontierEconomy ? m_FrontierStartingGoldCount : m_StartingGoldCount,
-            TotalGoldCount = m_TotalGoldCount,
+            TotalGoldCount = frontierEconomy ? m_FrontierTotalGoldCount : m_TotalGoldCount,
             StartingSheepCount = frontierEconomy ? m_FrontierStartingSheepCount : m_StartingSheepCount,
-            TotalSheepCount = m_TotalSheepCount,
+            TotalSheepCount = frontierEconomy ? m_FrontierTotalSheepCount : m_TotalSheepCount,
             StartingTreeMinDistance = m_StartingTreeMinDistance,
             StartingTreeMaxDistance = m_StartingTreeMaxDistance,
             StartingGoldMinDistance = m_StartingGoldMinDistance,
