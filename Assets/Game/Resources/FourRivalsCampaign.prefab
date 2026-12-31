@@ -89,7 +89,7 @@ MonoBehaviour:
     Guards: 13
     BaseRaid: 12
     TroopHealthBonusPercent: 50
-    TroopDamageBonusPercent: 35
+    TroopDamageBonusPercent: 30
     RecruitmentSeconds: 4.75
     Leader: {fileID: 6763937805957382050, guid: ae8e75cf94b4a4547ac2a1801113bf9c, type: 3}
     Roster:
@@ -101,7 +101,7 @@ MonoBehaviour:
     RaidThreshold: 0.6
     HomeReserve: 0.5
     EntryDay: 5
-    OpeningRaid: 10
+    OpeningRaid: 8
     TributeGold: 50
     Declaration: The mines belong to Ironmaw. Our soldiers will take what you owe.
     ArrivalGreeting: Your wagons rattle past our mines. Would you settle this at
@@ -121,11 +121,11 @@ MonoBehaviour:
     LeftWing: {fileID: -250024221, guid: f1c5e7502d7b04847b54c76fd845b3c0, type: 3}
     RightWing: {fileID: -668788729, guid: f1c5e7502d7b04847b54c76fd845b3c0, type: 3}
     SupplyBuilding: {fileID: -1016671848, guid: f1c5e7502d7b04847b54c76fd845b3c0, type: 3}
-    CoreHealth: 4100
+    CoreHealth: 3650
     Guards: 18
     BaseRaid: 15
-    TroopHealthBonusPercent: 65
-    TroopDamageBonusPercent: 45
+    TroopHealthBonusPercent: 50
+    TroopDamageBonusPercent: 35
     RecruitmentSeconds: 4.25
     Leader: {fileID: 7443485431315657878, guid: 259ca5897902a0e408365004a8095e36, type: 3}
     Roster:
@@ -137,7 +137,7 @@ MonoBehaviour:
     RaidThreshold: 0.65
     HomeReserve: 0.55
     EntryDay: 10
-    OpeningRaid: 15
+    OpeningRaid: 10
     TributeGold: 0
     Declaration: Our reedlands will supply your armies no longer. Your roads are
       ours.
@@ -158,11 +158,11 @@ MonoBehaviour:
     LeftWing: {fileID: 1074709548, guid: 4463df9baa2c20e4dbb3e51be3eab4ce, type: 3}
     RightWing: {fileID: -1995528950, guid: 4463df9baa2c20e4dbb3e51be3eab4ce, type: 3}
     SupplyBuilding: {fileID: -1303933535, guid: 4463df9baa2c20e4dbb3e51be3eab4ce, type: 3}
-    CoreHealth: 8800
+    CoreHealth: 8200
     Guards: 28
     BaseRaid: 18
     TroopHealthBonusPercent: 55
-    TroopDamageBonusPercent: 40
+    TroopDamageBonusPercent: 34
     RecruitmentSeconds: 4.5
     Leader: {fileID: 6390653063655871277, guid: 6e39265353914527a19d86b30000001f, type: 3}
     Roster:
@@ -174,7 +174,7 @@ MonoBehaviour:
     RaidThreshold: 0.6
     HomeReserve: 0.4
     EntryDay: 15
-    OpeningRaid: 20
+    OpeningRaid: 17
     TributeGold: 0
     Declaration: Your crown belongs to me. Yield the capital or face my army.
     ArrivalGreeting: From these walls we can see your kingdom grow. Shall we name

@@ -97,3 +97,26 @@ Chạy Unity Edit Mode với GameplaySimulationTests, RivalCombatBalanceTests v�
 | 13 | Thắng, 1185 HP | Thắng ngày 11, 36:45, 409 HP | 3, 4, 7, 11 | 28 | 3 / 0 |
 
 Seed 7 còn 4 dân từ đầu ngày 8 và chỉ 1 gỗ ở đầu ngày 9–11. Đội tấn công hạ Shrine nhưng mất toàn bộ quân trước chạng vạng ngày 11. Seed 13 mất 15 đơn vị thay cho 1 và tiêu diệt 80 địch. Hai trận không ghi nhận lỗi hay cảnh báo gameplay qua Application.logMessageReceived. Mỗi seed chỉ chạy một lượt ở cấu hình này, chưa đủ để suy ra tỷ lệ thắng.
+
+## Giảm nhẹ áp lực của ba phe sau
+
+Hai lượt đối chứng khi build WebGL đều thua dù đã hạ ba đồn. Điều chỉnh `Assets/Game/Resources/FourRivalsCampaign.prefab` để giảm sức ép lúc mỗi phe ra mắt.
+
+| Phe | Hạn mức quân ra mắt cũ → mới | Thưởng sát thương quân cũ → mới |
+|---|---:|---:|
+| Ironmaw | 10 → 8 | 35% → 30% |
+| Reedhaven | 15 → 10 | 45% → 35% |
+| Ashen Crown | 20 → 17 | 40% → 34% |
+
+Đồn Ashen Crown giảm từ 8.800 xuống 8.200 HP. Đồn Reedhaven giảm từ 4.100 xuống 3.650 HP và thưởng máu lính Reedhaven giảm từ 65% xuống 50%. Bản thử đầu hạ hạn mức ra mắt Reedhaven xuống 13 và thưởng sát thương xuống 40%, nhưng cả hai trận vẫn dừng trước đồn này. Seed 7 thua ngày 15 với 549 HP còn lại ở đồn Reedhaven. Seed 13 mất nhà chính vào đêm 7.
+
+`EnemyWaveManager.RivalDiplomacy.SendOpeningRaid` lấy hạn mức từ prefab rồi giới hạn theo số quân còn sẵn, định biên gác và trạng thái của quân. Quân mới dùng thưởng sát thương khi được tạo bởi `EnemyWaveManager.Outposts.SpawnCampUnit`. Dữ liệu máu và sát thương của quân đã lưu vẫn lấy từ checkpoint. Đối chứng bằng trận mới để nhận đủ các chỉ số mới.
+
+Lịch Wildfang, lịch luân phiên sau ngày 4 và giáp hành quân vẫn dùng cùng công thức như mục trên. Phép thử dùng `Tools/PlaytestConquest.cs` ở Standard, 21×, chọn Stand firm và không xây tháp. Kết quả dùng để đối chiếu sức ép của chiến thuật dồn quân, còn số đo FPS WebGL ở mục trước thuộc bản build trước khi chỉnh.
+
+| Seed | Kết quả cấu hình cuối | Ngày hạ đồn | HP nhà chính | Giao lại việc / đứng im |
+|---|---|---|---:|---:|
+| 7 | Còn sống đầu ngày 20 khi phép thử kết thúc | 4, 5, 7 | 324 / 1.200 | 5 / 0 |
+| 13 | Thua chạng vạng ngày 7, đồn Reedhaven còn 242 HP | 4, 5 | 0 / 1.200 | 2 / 0 |
+
+Hai lượt thử chưa thắng. Seed 7 sống lâu hơn lượt đối chiếu trước chỉnh (thua đêm 11) và vẫn còn Ashen Crown. Seed 13 thua sớm hơn lượt đối chiếu trước chỉnh (thua chạng vạng ngày 15), cho thấy biến động giữa các lượt bot tăng tốc. Chưa đo tác động của đội hình chủ động giữ nhà. Nhật ký nằm trong `Outputs/QA/Balance-Tuning`.
