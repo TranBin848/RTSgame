@@ -98,3 +98,11 @@ SL4cold-process giữ topology5/4/2, terrain[0] cố ý khác generator,1tombsto
 
 
 Unity lưu scene đã serialize các giá trị presentation mặc định có sẵn và chuẩn hóa vài giá trị Tilemap animation `10.000001 ↔ 10`; thay đổi cấu hình gameplay chủ đích của scene là tham chiếu asset FourFrontiers riêng. Project Settings, package và font cache cuối giữ giá trị gốc.
+
+## Tài nguyên quanh nhà trong Four Rivals
+
+Cấu hình Frontier Economy trước đây ghi đè cứng thành 40 cây, 4 mỏ vàng và 6 cừu ở vùng xuất phát. Bản đồ dành chỗ trống quanh nhà chính và giữ đường đi cho bốn hành lang. Tầm nhìn công trình mặc định là 5 đơn vị, nên tài nguyên xuất phát thường cần được khám phá thêm.
+
+`ProceduralMapSettings.ToData` nay lấy hạn mức Frontier Economy từ các trường serialize trong `Settings/FourFrontiersMapSettings.asset`. Vùng khởi đầu có 36 cây, 5 mỏ vàng và 8 cừu. Vòng vàng xuất phát thu từ 12–22 xuống 12–20 ô theo khoảng cách BFS của bộ sinh. Những mỏ gần nhất vẫn có thể lệch theo seed. Tổng bản đồ giữ 120 cây, 12 mỏ vàng và 18 cừu. Phần còn lại được chia theo `FourFrontiersBudget`. Bốn vùng biên vẫn dùng kiểm tra đường đi và khoảng tương tác hiện có. Trận đã lưu lấy cấu hình và bản đồ từ checkpoint.
+
+Đối chứng bằng Unity MCP trên asset thật, gọi `TryGenerate` rồi `GroupOutpostResources` cho các seed 0–99, 1543, 2026 và 4242. Cả 103 seed sinh hợp lệ và kiểm tra lại sau khi gom tài nguyên vùng đồn đều đạt. Tổng thời gian hai bước là 22,9 giây trong lượt Editor này. `ToData(false)` trả về 30 cây, 3 mỏ vàng, 6 cừu và bán kính tối đa của vàng là 22 ô. Chưa đo FPS hoặc mô phỏng chiến thắng sau thay đổi này.

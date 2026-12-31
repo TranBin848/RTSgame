@@ -31,6 +31,12 @@ public sealed class ProceduralMapSettings : ScriptableObject
     [SerializeField, Min(0)] int m_StartingSheepCount = 6;
     [SerializeField, Min(0)] int m_TotalSheepCount = 18;
 
+    [Header("Frontier Economy")]
+    [SerializeField, Min(0)] int m_FrontierStartingTreeCount = 40;
+    [SerializeField, Min(0)] int m_FrontierStartingGoldCount = 4;
+    [SerializeField, Min(0)] int m_FrontierStartingSheepCount = 6;
+    [SerializeField, Min(1)] int m_FrontierStartingGoldMaxDistance = 22;
+
     [Header("Starting Resource Path Distance")]
     [SerializeField, Min(0)] int m_StartingTreeMinDistance = 8;
     [SerializeField, Min(1)] int m_StartingTreeMaxDistance = 16;
@@ -44,6 +50,7 @@ public sealed class ProceduralMapSettings : ScriptableObject
 
     public MapGenerationSettingsData ToData(bool allowFrontierEconomy = true)
     {
+        bool frontierEconomy = m_FrontierEconomy && allowFrontierEconomy;
         return new MapGenerationSettingsData
         {
             Width = m_Width,
@@ -60,17 +67,17 @@ public sealed class ProceduralMapSettings : ScriptableObject
             BorderLandWidth = m_BorderLandWidth,
             StartClearRadius = m_StartClearRadius,
             RequiredCorridorHalfWidth = m_RequiredCorridorHalfWidth,
-            FrontierEconomy = m_FrontierEconomy && allowFrontierEconomy,
-            StartingTreeCount = m_FrontierEconomy && allowFrontierEconomy ? 40 : m_StartingTreeCount,
+            FrontierEconomy = frontierEconomy,
+            StartingTreeCount = frontierEconomy ? m_FrontierStartingTreeCount : m_StartingTreeCount,
             TotalTreeCount = m_TotalTreeCount,
-            StartingGoldCount = m_FrontierEconomy && allowFrontierEconomy ? 4 : m_StartingGoldCount,
+            StartingGoldCount = frontierEconomy ? m_FrontierStartingGoldCount : m_StartingGoldCount,
             TotalGoldCount = m_TotalGoldCount,
-            StartingSheepCount = m_StartingSheepCount,
+            StartingSheepCount = frontierEconomy ? m_FrontierStartingSheepCount : m_StartingSheepCount,
             TotalSheepCount = m_TotalSheepCount,
             StartingTreeMinDistance = m_StartingTreeMinDistance,
             StartingTreeMaxDistance = m_StartingTreeMaxDistance,
             StartingGoldMinDistance = m_StartingGoldMinDistance,
-            StartingGoldMaxDistance = m_StartingGoldMaxDistance,
+            StartingGoldMaxDistance = frontierEconomy ? m_FrontierStartingGoldMaxDistance : m_StartingGoldMaxDistance,
             StartingSheepMinDistance = m_StartingSheepMinDistance,
             StartingSheepMaxDistance = m_StartingSheepMaxDistance,
             ResourcePlacementAttempts = m_ResourcePlacementAttempts

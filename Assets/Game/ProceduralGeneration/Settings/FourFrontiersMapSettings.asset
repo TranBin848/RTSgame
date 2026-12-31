@@ -40,3 +40,7 @@ MonoBehaviour:
   m_StartingSheepMinDistance: 6
   m_StartingSheepMaxDistance: 12
   m_ResourcePlacementAttempts: 12000
+  m_FrontierStartingTreeCount: 36
+  m_FrontierStartingGoldCount: 5
+  m_FrontierStartingSheepCount: 8
+  m_FrontierStartingGoldMaxDistance: 20
