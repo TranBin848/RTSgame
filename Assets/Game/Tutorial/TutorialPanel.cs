@@ -5,18 +5,14 @@ using UnityEngine.Events;
 // Screen pixels for the spotlight, reference units for the card.
 internal sealed class TutorialPanel
 {
-    readonly TutorialSequence data;
     readonly RectTransform root, card, pointer;
-    readonly Image[] shades = new Image[4];
-    readonly Image[] edges = new Image[4];
-    readonly Text title, body, count, forward;
+    readonly Image[] shades, edges;
+    readonly Text title, body, count, forward, backLabel;
     readonly Button next, back;
     readonly Image portrait;
     readonly bool cinematic;
     readonly CanvasGroup group;
     readonly Color gold = new Color32(255, 208, 116, 255);
-    readonly Color ink = new Color32(14, 28, 39, 255);
-    readonly Color paper = new Color32(255, 241, 212, 255);
     float age;
     float speechSeconds;
     int spokenLength;
@@ -26,18 +22,28 @@ internal sealed class TutorialPanel
     public TutorialPanel(Transform owner, TutorialSequence sequence, UnityAction advance, UnityAction skip,
         bool review = false, bool cinematic = false)
     {
-        data = sequence;
         this.cinematic = cinematic;
-        root = new GameObject(cinematic ? "Rival arrival" : "First day", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster)).GetComponent<RectTransform>();
-        // Keep a separate root canvas even when the menu lives below another Canvas.
-        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root.gameObject, owner.gameObject.scene);
-        var canvas = root.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = cinematic ? 4200 : review ? 4100 : 3200;
-        for (int i = 0; i < 4; i++) shades[i] = Box(root, "Shade", Color.clear);
-        for (int i = 0; i < 4; i++) edges[i] = Box(root, "Focus", gold);
-        pointer = Box(root, "Marker", gold).rectTransform;
-        pointer.localRotation = Quaternion.Euler(0, 0, 45);
+        var prefab = Resources.Load<TutorialPanelView>("UI/TutorialPanel");
+        var view = Object.Instantiate(prefab);
+        view.name = cinematic ? "Rival arrival" : "First day";
+        root = (RectTransform)view.transform;
+        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(view.gameObject, owner.gameObject.scene);
+        view.Canvas.sortingOrder = cinematic ? 4200 : review ? 4100 : 3200;
+
+        shades = view.Shades;
+        edges = view.FocusEdges;
+        pointer = view.Marker;
+        card = view.Card;
+        group = view.CardGroup;
+        portrait = view.Portrait;
+        title = view.Title;
+        body = view.Body;
+        count = view.Count;
+        next = view.Next;
+        back = view.Back;
+        forward = view.NextLabel;
+        backLabel = view.BackLabel;
+
         if (cinematic)
         {
             foreach (var edge in edges) edge.enabled = false;
@@ -46,70 +52,20 @@ internal sealed class TutorialPanel
             shades[2].raycastTarget = true;
             shades[3].gameObject.SetActive(false);
         }
-        card = Box(root, "Advisor", gold).rectTransform;
-        card.sizeDelta = new Vector2(716, 166);
-        group = card.gameObject.AddComponent<CanvasGroup>();
-        var face = Box(card, "Face", ink);
-        face.rectTransform.sizeDelta = new Vector2(710, 160);
-        face.raycastTarget = true;
-        face.gameObject.AddComponent<Button>().onClick.AddListener(() => age = 10);
-        portrait = Box(card, "Portrait", Color.white);
-        SetPortrait(data.Advisor);
-        portrait.preserveAspect = true;
-        Place(portrait.rectTransform, -295, 20, 86, 86);
-        title = Label(card, 28, gold, -35, 54, 416, 34);
-        count = Label(card, 21, paper, 274, 54, 110, 30);
-        count.alignment = TextAnchor.MiddleRight;
-        body = Label(card, 22, paper, 49, 3, 584, 72);
-        body.resizeTextForBestFit = true;
-        body.resizeTextMinSize = 16;
-        body.resizeTextMaxSize = 22;
-        back = ButtonAt(review ? "Close" : "Skip tutorial", -270, skip, false);
-        next = ButtonAt("Next", 265, advance, true);
-        forward = next.GetComponentInChildren<Text>();
-        Visible(false);
-    }
 
-    static Image Box(RectTransform parent, string name, Color color)
-    {
-        var image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-        image.transform.SetParent(parent, false);
-        image.color = color;
-        image.raycastTarget = false;
-        return image;
+        foreach (var label in view.GetComponentsInChildren<Text>(true)) label.font = sequence.Font;
+        SetPortrait(sequence.Advisor);
+        backLabel.text = review ? "Close" : "Skip tutorial";
+        view.Face.onClick.AddListener(() => age = 10);
+        next.onClick.AddListener(advance);
+        back.onClick.AddListener(skip);
+        Visible(false);
     }
 
     static void Place(RectTransform item, float x, float y, float w, float h)
     {
         item.anchoredPosition = new Vector2(x, y);
         item.sizeDelta = new Vector2(w, h);
-    }
-
-    Text Label(RectTransform parent, int size, Color color, float x, float y, float width, float height)
-    {
-        var label = new GameObject("Label", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
-        label.transform.SetParent(parent, false);
-        label.font = data.Font;
-        label.fontSize = size;
-        label.alignment = TextAnchor.MiddleLeft;
-        label.color = color;
-        label.raycastTarget = false;
-        Place(label.rectTransform, x, y, width, height);
-        return label;
-    }
-
-    Button ButtonAt(string caption, float x, UnityAction action, bool primary)
-    {
-        var bg = Box(card, caption, primary ? gold : new Color32(39, 58, 71, 255));
-        Place(bg.rectTransform, x, -54, 150, 38);
-        bg.raycastTarget = true;
-        var button = bg.gameObject.AddComponent<Button>();
-        button.targetGraphic = bg;
-        button.onClick.AddListener(action);
-        var label = Label(bg.rectTransform, 21, primary ? ink : paper, 0, 0, 148, 36);
-        label.text = caption;
-        label.alignment = TextAnchor.MiddleCenter;
-        return button;
     }
 
     public void Visible(bool show)
@@ -128,7 +84,7 @@ internal sealed class TutorialPanel
         next.gameObject.SetActive(primary != null);
         back.gameObject.SetActive(secondary != null);
         forward.text = primary;
-        back.GetComponentInChildren<Text>(true).text = secondary;
+        backLabel.text = secondary;
     }
 
     public void Show(string heading, string text, string progress, bool modal, string action, float voiceSeconds = 0)

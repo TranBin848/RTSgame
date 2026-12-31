@@ -503,16 +503,18 @@ public partial class EnemyWaveManager
     void CreateCampView(Camp camp, Sprite[] art)
     {
         var sprite = art[0];
-        var tower = camp.Tower = new GameObject(camp.Rival?.Name ?? $"Ruined Keep {camp.Id}").AddComponent<SpriteRenderer>();
-        tower.transform.SetParent(transform, false);
-        tower.transform.position = (Vector2)camp.Home;
+        var prefab = Resources.Load<RivalCampView>("WorldViews/RivalCamp");
+        var view = Instantiate(prefab, (Vector2)camp.Home, Quaternion.identity, transform);
+        view.name = $"Camp {camp.Id}";
+        var tower = camp.Tower = view.Keep;
+        tower.name = camp.Rival?.Name ?? $"Ruined Keep {camp.Id}";
         tower.sprite = sprite;
         tower.color = CampTint;
         string[] labels = { "Barracks tent", "Training yard", "Camp kitchen" };
         for (int j = 0; j < camp.Stations.Length; j++)
         {
-            var prop = camp.Stations[j] = new GameObject(Campaign ? art[j + 1].name : labels[j]).AddComponent<SpriteRenderer>();
-            prop.transform.SetParent(transform, false);
+            var prop = camp.Stations[j] = view.Stations[j];
+            prop.name = Campaign ? art[j + 1].name : labels[j];
             prop.transform.position = (Vector2)(camp.Home + CampLayout.Station(j));
             prop.sprite = art[j + 1];
             if (Campaign)
@@ -536,12 +538,11 @@ public partial class EnemyWaveManager
         camp.HealthBar.transform.localPosition = new Vector3(0, sprite.bounds.max.y + .09f);
         if (Campaign && camp.Rival.Leader && camp.Rival.Leader.UnitIcon)
         {
-            var portrait = new GameObject("Leader emblem").AddComponent<SpriteRenderer>();
-            portrait.transform.SetParent(tower.transform, false);
+            var portrait = view.LeaderEmblem;
             portrait.sprite = camp.Rival.Leader.UnitIcon;
             portrait.transform.localPosition = new Vector3(0, sprite.bounds.max.y + .58f);
             portrait.transform.localScale = Vector3.one * (.65f / portrait.sprite.bounds.size.x);
-            portrait.sortingOrder = 302;
+            portrait.gameObject.SetActive(true);
         }
 
     }

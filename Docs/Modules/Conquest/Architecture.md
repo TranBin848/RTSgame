@@ -77,3 +77,15 @@ Các con số là tham số thử nghiệm. Cần playtest kinh tế và thời 
 [Kiến trúc DOTS](../DOTS/Architecture.md) · [Sinh bản đồ](../ProceduralGeneration/Architecture.md) · [Lịch và đường tiếp cận](../ProceduralGeneration/S6c-WavesLifecycle.md) · [Lưu trận](../SaveLoad/Architecture.md) · [Mã điều phối](../../../Assets/Game/DOTS/Integration/EnemyWaveManager.Outposts.cs).
 
 Xem thêm [hướng dẫn trận đầu, Field guide và SFX ElevenLabs](../Tutorial/Architecture.md) cho chế độ chinh phạt.
+
+## Prefab cho hình ảnh đồn, thanh máu và hộp thoại
+
+Trước đây mã dựng từng GameObject và thành phần hiển thị cho ba nhóm này. Nay có thể mở các prefab trong Unity để chỉnh bố cục, màu và tham chiếu. Khi vào trận, các lớp runtime nhân bản prefab và gắn dữ liệu theo phe hoặc chế độ.
+
+| Prefab trong Assets/Game/Resources | Dữ liệu gán khi chạy |
+|---|---|
+| WorldViews/RivalCamp.prefab | `EnemyWaveManager.CreateCampView` gán sprite, màu, vị trí các trạm, biểu tượng thủ lĩnh và nối thanh máu với đồn ECS. Prefab dùng hình Wildfang để xem trực tiếp trong Editor. |
+| WorldViews/StructureHealthBar.prefab | `StructureHealthBar.Create` lấy sorting layer của sprite công trình rồi cộng sorting order. Mức máu điều khiển chiều rộng phần đầy và vệt sát thương. Sprite trắng 1 pixel là asset dùng chung. |
+| UI/TutorialPanel.prefab | `TutorialPanel` gán font, chân dung, nội dung, nút và chế độ chiếu sáng cho tutorial, cẩm nang hoặc Rival ra mắt. Các thành phần được tham chiếu qua `TutorialPanelView`. |
+
+Kiểm tra bằng Unity MCP trong Play Mode seed 13. Có 4 đối tượng đồn, 12 trạm được gán sprite và 5 thanh máu. Kiểm tra 50% máu cho phần đầy rộng đúng một nửa, gọi riêng nút Next và Skip, và chọn Stand firm để xác nhận Wildfang đổi sang thù địch. Dữ liệu mô phỏng, loại Entity và cấu trúc checkpoint dùng cùng luồng trước đây. Chưa đo FPS sau khi chuyển prefab.
