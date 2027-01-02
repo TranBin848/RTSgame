@@ -1,66 +1,69 @@
-# Thronebound
+# ThroneBound
 
-[**Chơi trên itch.io**](https://tranbin848.itch.io/rtsgame) · [Chạy trong Unity](#chạy-trong-unity) · [Tài liệu kỹ thuật](Docs/TechnicalOverview.md)
+[**Play on itch.io**](https://tranbin848.itch.io/rtsgame) · [Run in Unity](#run-in-unity) · [Technical documentation](Docs/TechnicalOverview.md)
 
-Thronebound là game chiến thuật thời gian thực 2D dành cho một người chơi. Từ một Town Hall giữa màn sương, bạn phân công dân làng đốn gỗ, đào vàng và kiếm thức ăn. Đưa thêm một người đi xây trại lính cũng có nghĩa là bớt một người khai thác trước khi đêm xuống.
+ThroneBound is a single-player, pixel-art real-time strategy game built with Unity DOTS. Build a village by day, survive raids at night, and conquer four rival strongholds. Assign villagers to chop wood, mine gold, and gather food. Every worker you send to build a barracks is one fewer gathering supplies before nightfall.
 
-![Quân giữ đường vào làng từ ban ngày qua hoàng hôn đến đêm](Marketing/Thronebound/combat.gif)
+![Village defenders holding the road from daylight through dusk to night](Marketing/Thronebound/combat.gif)
 
-## Đội hình phòng thủ
+## Build your defense
 
-![Warrior, Lancer, Archer và Monk](Marketing/Thronebound/ranks.gif)
+![Warrior, Lancer, Archer, and Monk](Marketing/Thronebound/ranks.gif)
 
-Warrior và Lancer giữ tuyến đầu. Đặt Archer phía sau để bắn từ xa và giữ Monk gần những đơn vị cần hồi máu. Khi đưa quân đi đánh đồn, hãy để lại một nhóm canh đường về Town Hall.
+Put Warriors and Lancers on the front line, with Archers behind them and Monks close enough to heal wounded units. Leave a group to guard the road back to the Town Hall when your army marches on a rival stronghold.
 
-## Chiến dịch Four Rivals
+## Four Rivals campaign
 
-Bản đồ được sinh theo seed. Bạn có thể chơi lại cùng địa hình để thử một tuyến khai thác khác hoặc đổi thứ tự tấn công các đồn. Mỗi phe có cách trinh sát và giữ quân riêng. Khi một đồn bị hạ, những toán quân đã xuất phát vẫn có thể đánh vào làng.
+Each map is generated from a seed. Replay a seed to try a different gathering route or attack the strongholds in a different order. Each faction scouts and defends its territory differently. Raiding parties already on the road can still reach your village after their stronghold falls.
 
-| Phe | Điểm cần chú ý |
+| Faction | What to watch for |
 | --- | --- |
-| Wildfang Clan | Spider dò xem nhà chính có bị bỏ trống khi quân chủ lực rời làng. |
-| Ironmaw Dominion | Thief thăm dò căn cứ trong khi một phần quân ở lại giữ mỏ. |
-| Reedhaven Alliance | Phe này giữ chặt tuyến tiếp tế và chờ có lợi thế mới xuất quân. |
-| Ashen Crown | Nghiên cứu đủ 12 công nghệ để đạt Siege II và phá Relic Shrine để hạ khiên thành trì. |
+| Wildfang Clan | Spiders scout for an undefended Town Hall while your main army is away. |
+| Ironmaw Dominion | Thieves scout your base while part of the army stays behind to guard the mines. |
+| Reedhaven Alliance | The Alliance guards its supply lines and waits for an advantage before sending out troops. |
+| Ashen Crown | Research 12 technologies to reach Siege II and destroy the Relic Shrine to bring down the stronghold's shield. |
 
 | Wildfang Clan | Ironmaw Dominion |
 | --- | --- |
-| ![Bear cùng Spider, Snake và Lizard](Marketing/Thronebound/rival-1.gif) | ![Troll cùng Gnoll, Thief và Gnome](Marketing/Thronebound/rival-2.gif) |
+| ![Bear with Spider, Snake, and Lizard](Marketing/Thronebound/rival-1.gif) | ![Troll with Gnoll, Thief, and Gnome](Marketing/Thronebound/rival-2.gif) |
 | **Reedhaven Alliance** | **Ashen Crown** |
-| ![Turtle cùng PaddleFish, HarpoonFish và Panda](Marketing/Thronebound/rival-3.gif) | ![Minotaur cùng Skull, SpearSentinel và Shaman](Marketing/Thronebound/rival-4.gif) |
+| ![Turtle with PaddleFish, HarpoonFish, and Panda](Marketing/Thronebound/rival-3.gif) | ![Minotaur with Skull, SpearSentinel, and Shaman](Marketing/Thronebound/rival-4.gif) |
 
-Các cảnh tuần tra được dàn dựng trong Unity để giới thiệu quân từng phe. Vị trí đồn và diễn biến giao tranh thay đổi theo bản đồ và quyết định của người chơi.
+The patrol clips were staged in Unity to showcase each faction's units. Stronghold locations and battles vary with the map and your decisions.
 
-## Cây công nghệ
+## Tech tree
 
-Nhấn **T** để mở 50 công nghệ thuộc ba nhánh Economy, Military và Expansion. Chẳng hạn, Triple Shot giúp cung thủ bắn tỏa ra nhiều hướng, còn Arrow Rain gây sát thương lên cụm địch. Mỗi trận chỉ được chọn một nâng cấp kết hợp (synergy).
+Press **T** to explore 50 technologies across Economy, Military, and Expansion. Triple Shot lets Archers fire a spread of arrows, while Arrow Rain targets groups of enemies. You can choose one synergy upgrade per match.
 
-![Cây công nghệ và các nhánh nâng cấp trong trận](Marketing/Thronebound/tech-tree.png)
+![The in-game tech tree and its upgrade branches](Marketing/Thronebound/tech-tree.png)
 
-## Điều khiển
+## Controls
 
-| Thao tác | Tác dụng |
+| Input | Action |
 | --- | --- |
-| Nhấp vào quân hoặc kéo khung | Chọn một đơn vị hoặc một nhóm |
-| Nhấp vào đất, tài nguyên hoặc địch | Di chuyển, khai thác hoặc tấn công theo mục tiêu |
-| WASD hoặc phím mũi tên | Di chuyển camera |
-| Con lăn chuột | Phóng to, thu nhỏ |
-| T / Esc | Mở cây công nghệ / đóng bảng đang mở hoặc mở menu |
+| Click a unit or drag a selection box | Select one or more units |
+| Click terrain, a resource, or an enemy | Move, gather, or attack based on the target |
+| WASD or arrow keys | Pan the camera |
+| Mouse wheel | Zoom in or out |
+| T | Open the tech tree |
+| Esc | Close the current panel or open the menu |
 
-## Chạy trong Unity
+## Run in Unity
 
-1. Mở thư mục gốc dự án bằng Unity Hub, chọn **Unity 6000.3.11f1** và chờ trình quản lý gói hoàn tất. Dự án dùng URP 2D.
-2. Mở [MainMenu.unity](Assets/Scenes/MainMenu.unity), nhấn Play rồi chọn **New Game** để đi theo luồng của bản phát hành. Game tải [ProceduralGame.unity](Assets/Scenes/ProceduralGame.unity).
-3. Vào trận, chọn một Worker và giao việc khai thác. Kiểm tra tài nguyên thay đổi, mở cây công nghệ bằng T và quan sát màn ra mắt đối thủ đầu tiên.
+1. Open the project folder in Unity Hub with **Unity 6000.3.11f1** and wait for packages to resolve. The project uses URP 2D.
+2. Open the main menu scene, enter Play Mode, and select **New Game** to follow the release flow. [MainMenu.unity](Assets/Scenes/MainMenu.unity) · [ProceduralGame.unity](Assets/Scenes/ProceduralGame.unity)
+3. Select a Worker and assign them to gather resources. Check that the resource totals change, open the tech tree with **T**, and watch for the first rival's arrival.
 
-Để kiểm tra riêng mô phỏng quái và đạn, mở [SwarmSimulation.unity](Assets/Scenes/SwarmSimulation.unity). Kết quả benchmark của cảnh này chỉ phản ánh phần mô phỏng được đo. Xem [hướng dẫn chạy test và benchmark](Docs/Modules/DOTS/Usage.md) trước khi so sánh các bản build.
+To test enemy and projectile simulation in isolation, open the Swarm Simulation scene. Its benchmark results cover the simulation exercised by that scene. [SwarmSimulation.unity](Assets/Scenes/SwarmSimulation.unity) · [Tests and benchmarks](Docs/Modules/DOTS/Usage.md)
 
-## Kiến trúc và tài liệu khóa luận
+## Architecture and thesis documentation
 
-Đây là dự án khóa luận tốt nghiệp. Module `RTS.DOTS` xử lý logic đơn vị, quái, đạn, tài nguyên, xây dựng và huấn luyện. GameObject và prefab đảm nhiệm cấu hình, hiển thị, chọn đối tượng và nối UI với Entity qua [Integration](Assets/Game/DOTS/Integration).
+ThroneBound is a graduation thesis project. The `RTS.DOTS` module handles units, enemies, projectiles, resources, construction, and training. GameObjects and prefabs provide authoring, visuals, and selection. The integration layer connects the UI with ECS entities. [Integration code](Assets/Game/DOTS/Integration)
 
-- [Tổng quan kỹ thuật](Docs/TechnicalOverview.md) · [Danh mục tài liệu](Docs/README.md) · [Quy ước dự án](AGENTS.md)
-- [Hướng dẫn phát triển DOTS](Docs/Modules/DOTS/DevelopmentGuide.md) · [Kiểm tra Entity và view](Docs/Modules/DOTSGameplay/Usage.md)
-- [Sinh bản đồ](Docs/Modules/ProceduralGeneration/Architecture.md) · [Đối thủ và trinh sát](Docs/Modules/Conquest/FourRivals-Arrivals.md) · [Cân bằng chiến dịch](Docs/Modules/Conquest/FourRivals-Day15-Balance.md)
-- [Cây công nghệ](Docs/Modules/Progression/EvolutionTree.md) · [Giao diện nghiên cứu](Docs/Modules/Progression/ResearchTreeUI.md)
-- [Build WebGL](Docs/Modules/GameExperience/ItchWeb.md) · [Ảnh và bố cục itch.io](Marketing/Thronebound/README.md)
+The linked technical documentation is primarily in Vietnamese.
+
+- [Technical overview](Docs/TechnicalOverview.md) · [Documentation index](Docs/README.md) · [Project conventions](AGENTS.md)
+- [DOTS development guide](Docs/Modules/DOTS/DevelopmentGuide.md) · [Inspect entities and views](Docs/Modules/DOTSGameplay/Usage.md)
+- [Procedural map generation](Docs/Modules/ProceduralGeneration/Architecture.md) · [Rival arrivals and scouting](Docs/Modules/Conquest/FourRivals-Arrivals.md) · [Campaign balance](Docs/Modules/Conquest/FourRivals-Day15-Balance.md)
+- [Tech tree design](Docs/Modules/Progression/EvolutionTree.md) · [Research UI](Docs/Modules/Progression/ResearchTreeUI.md)
+- [WebGL build and release](Docs/Modules/GameExperience/ItchWeb.md) · [itch.io artwork and layout](Marketing/Thronebound/README.md)
