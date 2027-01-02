@@ -9,24 +9,34 @@ Mở preview.html trong trình duyệt để xem bố cục mẫu. Nút chơi d�
 - Tải ảnh lên itch.io trước. Thay các tên file trong src của description.html bằng URL ảnh do itch.io cấp rồi dán đoạn HTML vào chế độ HTML của Description. Không dán preview.html. Kiểm tra lại bố cục sau khi trình soạn thảo lọc HTML.
 - Kiểm tra ở cửa sổ khách, chạy game và xác nhận ảnh, GIF, tiêu đề, URL.
 
-Bìa, banner, logo, nền và năm tiêu đề dựng bằng Tools/RenderThroneboundPage.ps1 từ sprite Tiny Swords của dự án, MenuFace, MenuRim, MenuPanel và hai font Ticketing.ttf (tên game), MultiTypePixel-RegularSC.otf (tiêu đề chương như HUD). Chạy script từ gốc repo bằng PowerShell 7 trên Windows. MenuPlate.cs quy định bảng màu. Trong Edit theme chọn Lato, Size Large (16 px). Bản xem trước dùng Arial nếu thiếu Lato. Chữ trong ảnh giữ nguyên Ticketing và MultiType. Lưu trực tiếp từ chế độ HTML để tránh mất căn giữa khi chuyển sang trình soạn thảo trực quan. Kiểm tra tâm năm bảng và chú thích sau khi tải lại ở 1440 px và 390 px. GIF gồm 11 mốc từ Outputs/ItchWeb/QA-374a541e, mỗi mốc 1,05 giây. Ảnh tĩnh từ cùng phiên WebGL, Screenshots/Gameplay-Silhouette-Final.png và Outputs/QA/TechTree-final.png. Không dùng hình menu mang tên cũ.
+## Dựng trang
 
-Tham khảo [Theme editor](https://itch.io/docs/creators/design) và [Cover images](https://itch.io/docs/creators/getting-started).
-
-## Chữ và chuyển động
-
-Chạy `./Tools/RenderItchCopy.ps1` để dựng bảy đoạn mô tả bằng Ticketing của dự án. itch.io không có Ticketing trong bộ font của trang này. Các ảnh detail-0 đến detail-6 có văn bản tương ứng trong alt. Khi sửa lời mô tả hãy cập nhật cả alt và bản xem trước. Chú thích và chân trang vẫn dùng Lato. Kiểm tra độ rõ trên màn hình hẹp vì chữ trong PNG co theo ảnh.
-
-Chạy `./Tools/RenderThroneboundPage.ps1 -Gallery` trên PowerShell 7 từ gốc dự án. Script gọi `Tools/ThroneboundGallery.ps1` để vẽ nền chơi và hai bảng động từ sprite Idle. Lưới quân có 4 ô, lưới quái có 12 ô. Hai bảng dùng 12 khung, mỗi khung 100 ms.
-
-Các GIF quay trong Play Mode dùng camera 640 × 360, tắt HUD, lấy mỗi hai frame ở Time.captureFramerate 30. Dàn đội hình Warrior, Lancer, Archer, Monk sát Town Hall và gọi nhiều loại địch qua SwarmGameBridge. Đặt pha Night cho cảnh tối. Hai cảnh lao động dùng Worker ở Tree và SheepUnit. Các cảnh minh họa không thay đổi đội hình mặc định của game. Chuỗi 72 PNG đánh số từ 000 nằm trong Temp, cần quay lại nếu Unity đã dọn thư mục. Đóng gói bằng các lệnh sau.
+Chạy từ gốc dự án bằng PowerShell 7 trên Windows.
 
 ```powershell
-./Tools/PackItchClip.ps1 -Frames Temp/ItchDayFinal -Width 448 -Count 41 -Start 7 -Name combat
-./Tools/PackItchClip.ps1 -Frames Temp/ItchNightFinal -Width 448 -Count 41 -Start 7 -Name night
-./Tools/PackItchClip.ps1 -Frames Temp/ItchWoodHarvest -Width 352 -Count 43 -Start 4 -Name wood
-./Tools/PackItchClip.ps1 -Frames Temp/ItchWoolHarvest -Width 352 -Count 43 -Start 4 -Name sheep
-./Tools/PackItchClip.ps1 -Frames Temp/ItchHarvest -Width 448 -Count 43 -Start 8 -Name harvest
+./Tools/RenderThroneboundPage.ps1
+./Tools/RenderThroneboundPage.ps1 -Gallery
+./Tools/RenderItchCopy.ps1
 ```
 
-Tám GIF thay cho các cảnh tĩnh trong mô tả. Giới hạn vùng hình ở 704 px, bảng chương 540 px, chữ Ticketing 408 px thay vì 640 px. Lưới tài nguyên dùng hai cột 49% và khoảng cách 2%. Tránh phần trăm thập phân vì itch.io có thể bỏ cả thuộc tính style. Đã kiểm tra 20 ảnh trên trang ở 1440 px và lưới ở 390 px. Khung game vẫn cố định 1280 × 720 nên có thể tràn cửa sổ hẹp.
+Hai lệnh đầu dùng sprite của dự án để dựng bìa, bảy bảng MultiType, nền chơi và hai bảng quân, quái. Lệnh cuối tạo 12 cặp ảnh Ticketing và in HTML tương ứng. Khi đổi lời, cập nhật cả alt và bản xem trước. Trang dùng Lato 16 px cho chú thích. Giữ từng cặp ảnh trong cùng một đoạn để trình duyệt ngắt dòng ở ranh giới cụm từ. Trước đây dòng chữ bị giới hạn trong 408 px và phần hình trong 704 px. Hiện mỗi cụm hiển thị ở nửa độ rộng ảnh gốc, phần hình tối đa 1024 px. Hai lưới dùng cột 49% và khe 2%. Tránh dựa vào display trên div vì itch.io loại bỏ thuộc tính này.
+
+## Cảnh quay và kiểm tra
+
+Quay trong Play Mode với ProceduralGame. Các đoạn chiến đấu và tài nguyên dùng camera 640 × 360, ẩn HUD, mở vùng nhìn điện ảnh trong lúc quay. Bốn đồn dùng bản sao SpriteRenderer của cổng và các công trình trong RivalArrival, giữ vị trí theo seed, dịch zoom theo chu kỳ. Cây công nghệ dùng ResearchTreePanel.Open và Viewport.SetZoom, chụp cả HUD sau khi khung hình hoàn tất. Đây là hình minh họa cho trang, không thay đổi dữ liệu trận. Các chuỗi PNG đánh số từ 000 trong Temp chỉ tồn tại cục bộ và cần quay lại khi Unity dọn Temp.
+
+```powershell
+$clips = @(
+    @('WoodHarvest','wood'), @('GoldHarvest','harvest'), @('SheepHarvest','sheep')
+)
+foreach($clip in $clips){
+    ./Tools/PackItchClip.ps1 -Frames "Temp/Wide$($clip[0])" -Width 448 -Count 36 -Start 5 -Name $clip[1]
+}
+./Tools/PackItchClip.ps1 -Frames Temp/WideCamp0 -Width 448 -Count 30 -Name home
+1..4 | ForEach-Object { ./Tools/PackItchClip.ps1 -Frames "Temp/WideCamp$_" -Width 448 -Count 18 -Delay 12 -Name "rival-$_" }
+./Tools/PackItchClip.ps1 -Frames Temp/WideDayFinal -Width 448 -Count 39 -Start 6 -Name combat
+./Tools/PackItchClip.ps1 -Frames Temp/WideNightFinal -Width 448 -Count 39 -Start 6 -Name night
+./Tools/PackItchClip.ps1 -Frames Temp/TechView -Width 800 -Count 12 -Delay 24 -Name tech-tree
+```
+
+Lưu trực tiếp ở chế độ HTML. Cuộn hết trang để nạp 44 ảnh gồm 13 GIF. Ở 1440 px, mỗi ô rộng khoảng 502 px. Ở 390 px, mỗi ô rộng khoảng 172 px, nhãn đồn vẫn nằm trong cột. Khung chơi cố định 1280 × 720 có thể tràn trên cửa sổ hẹp. Xem [Theme editor](https://itch.io/docs/creators/design).

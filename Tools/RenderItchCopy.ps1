@@ -1,36 +1,48 @@
+$ErrorActionPreference='Stop'
 $copy=@(
-    @('Four rivals surround your Town Hall.', 'Build by day. Hold the roads at night.', 'Which stronghold will you take first?'),
-    @('Follow the roads through the fog.', 'Look for gold and sheep near home.', 'Try a new map or replay the same seed.'),
-    @('A builder means one less woodcutter.', 'Can you finish the barracks and train', 'a guard before the sun goes down?'),
-    @('Put warriors on the front line.', 'Keep archers behind them and watch', 'the minimap for a second attack.'),
-    @('Research upgrades for your army.', 'Break an enemy core to stop its raids.', 'Troops already on the road still fight.'),
-    @('Click a unit or drag to select a group.', 'Click land to move, a resource to gather', 'or an enemy to attack.'),
-    @('WASD or arrows to pan. Scroll to zoom.', 'Esc closes a panel or opens the menu.')
+    @('Build a village before the sun sets.', 'Four rival armies are closing in.'),
+    @('Follow the roads to find gold and sheep.', 'Send woodcutters to the nearest pines.'),
+    @('Every builder is one less woodcutter.', 'Can you train a guard before dusk?'),
+    @('Let Lancers hold the road.', 'Keep Archers and Monks behind them.'),
+    @('Destroy a rival keep to stop its raids.', 'Troops already on the road still fight.'),
+    @('Click a unit or drag to select a group.', 'Click land to move or a target to act.'),
+    @('Pan with WASD or arrows. Scroll to zoom.', 'Press Esc to close a panel or pause.'),
+    @('Wildfang scouts for gaps in your guard.', 'Ironmaw sends thieves from the mines.'),
+    @('Reedhaven guards its supply lines.', 'The Ashen Crown holds the final keep.'),
+    @('Press T to explore 50 technologies.', 'Choose one synergy for the entire match.'),
+    @('Give your Archers a wider volley with', 'Triple Shot, or hit groups with Arrow Rain.'),
+    @('Research 12 technologies for Siege II.', 'Destroy the Relic Shrine to break the shield.')
 )
 $target=Join-Path $PWD 'Marketing/Thronebound'
 Add-Type -AssemblyName System.Drawing
 $fonts=[Drawing.Text.PrivateFontCollection]::new()
 $fonts.AddFontFile("$PWD/Assets/Game/Fonts/Ticketing.ttf")
-$font=[Drawing.Font]::new($fonts.Families[0],64,[Drawing.FontStyle]::Regular,[Drawing.GraphicsUnit]::Pixel)
+$font=[Drawing.Font]::new($fonts.Families[0],40,[Drawing.FontStyle]::Regular,[Drawing.GraphicsUnit]::Pixel)
 $brush=[Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#FFF2D6'))
 $fmt=[Drawing.StringFormat]::GenericTypographic.Clone()
 $fmt.Alignment='Center'
 $fmt.LineAlignment='Center'
+
 $tags=for($i=0;$i -lt $copy.Count;$i++){
-    $lines=$copy[$i]
-    $name="detail-$i.png"
-    $bitmap=[Drawing.Bitmap]::new(1280,($lines.Count*84+16))
-    $g=[Drawing.Graphics]::FromImage($bitmap)
-    $g.TextRenderingHint='AntiAliasGridFit'
-    for($j=0;$j -lt $lines.Count;$j++){
-        $line=$lines[$j]
-        if($g.MeasureString($line,$font,2000,$fmt).Width -gt 1260){throw "Line too wide: $line"}
-        $g.DrawString($line,$font,$brush,[Drawing.PointF]::new(640,(56+$j*84)),$fmt)
+    $parts=for($j=0;$j -lt 2;$j++){
+        $line=$copy[$i][$j]
+        $name=if($j){"detail-$i-b.png"}else{"detail-$i.png"}
+        $sample=[Drawing.Bitmap]::new(1,1)
+        $g=[Drawing.Graphics]::FromImage($sample)
+        $g.TextRenderingHint='AntiAliasGridFit'
+        $width=[int][Math]::Ceiling($g.MeasureString($line,$font,2000,$fmt).Width/2)+4
+        $g.Dispose()
+        $sample.Dispose()
+        $bitmap=[Drawing.Bitmap]::new(($width*2),56)
+        $g=[Drawing.Graphics]::FromImage($bitmap)
+        $g.TextRenderingHint='AntiAliasGridFit'
+        $g.DrawString($line,$font,$brush,[Drawing.PointF]::new($width,33),$fmt)
+        $bitmap.Save("$target/$name",[Drawing.Imaging.ImageFormat]::Png)
+        $g.Dispose()
+        $bitmap.Dispose()
+        '<img src="'+$name+'" alt="'+$line+'" style="width:100%;max-width:'+$width+'px;height:auto">'
     }
-    $bitmap.Save("$target/$name",[Drawing.Imaging.ImageFormat]::Png)
-    $g.Dispose()
-    $bitmap.Dispose()
-    '<p style="text-align: center;"><img src="'+$name+'" alt="'+($lines -join ' ')+'" style="display:block;margin:0 auto;width:100%;max-width:408px;height:auto"></p>'
+    '<p style="text-align:center;line-height:1">'+($parts -join ' ')+'</p>'
 }
 $font.Dispose()
 $fonts.Dispose()

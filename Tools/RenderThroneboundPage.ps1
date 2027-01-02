@@ -132,9 +132,9 @@ $shade=[Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(125,4,20,29))
 $g.FillRectangle($shade,0,0,1600,900)
 $shade.Dispose()
 Save-Canvas forest
-$labels='Beyond the treeline','The cost of a barracks','Hold the roads','Break the siege','Field guide'
-$icons='fir','wood','blue','red','sheep'
-for($k=0;$k -lt 5;$k++){
+$labels='Beyond the treeline','The cost of a barracks','Hold the roads','Break the siege','Field guide','Four Rivals','Tech Tree'
+$icons='fir','wood','blue','red','sheep','red','archer'
+for($k=0;$k -lt $labels.Count;$k++){
     Start-Canvas 720 106
     Draw-Plate MenuFace 40 19 640 72 'FFCF75'
     Draw-Plate MenuRim 40 19 640 72 'FFF2D6'
