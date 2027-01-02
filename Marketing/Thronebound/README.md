@@ -19,11 +19,11 @@ Chạy từ gốc dự án bằng PowerShell 7 trên Windows.
 ./Tools/RenderItchCopy.ps1
 ```
 
-Hai lệnh đầu dùng sprite của dự án để dựng bìa, bảy bảng MultiType, nền chơi và hai bảng quân, quái. Lệnh cuối tạo 12 cặp ảnh Ticketing và in HTML tương ứng. Khi đổi lời, cập nhật cả alt và bản xem trước. Trang dùng Lato 16 px cho chú thích. Giữ từng cặp ảnh trong cùng một đoạn để trình duyệt ngắt dòng ở ranh giới cụm từ. Trước đây dòng chữ bị giới hạn trong 408 px và phần hình trong 704 px. Hiện mỗi cụm hiển thị ở nửa độ rộng ảnh gốc, phần hình tối đa 1024 px. Hai lưới dùng cột 49% và khe 2%. Tránh dựa vào display trên div vì itch.io loại bỏ thuộc tính này.
+Hai lệnh đầu dùng sprite của dự án để dựng bìa, bảy bảng MultiType, nền chơi và hai bảng quân, quái. Lệnh cuối tạo 12 cặp ảnh Ticketing và in HTML tương ứng. Khi đổi lời, cập nhật cả alt và bản xem trước. Trang dùng Lato 16 px cho chú thích. Giữ từng cặp ảnh trong cùng một đoạn để trình duyệt ngắt dòng ở ranh giới cụm từ. Trước đây dòng chữ bị giới hạn trong 408 px và phần hình trong 704 px. Hiện mỗi cụm hiển thị ở 60% độ rộng ảnh gốc, tăng 20% so với bản trước. Lề dưới bảng chương và lề trên mô tả bằng 0. Tiêu đề mở đầu và tên bốn phe dùng Ticketing. Warrior và Archer dùng Red Units, Lancer dùng Black Units, Monk dùng Purple Units. Lancer được cắt ở đầu giáo để giữ kích thước thân người. Chạy -Gallery sau lệnh cơ bản để có cover.png và play.png với vương miện, phần hình tối đa 1024 px. Hai lưới dùng cột 49% và khe 2%. Tránh dựa vào display trên div vì itch.io loại bỏ thuộc tính này.
 
 ## Cảnh quay và kiểm tra
 
-Quay trong Play Mode với ProceduralGame. Các đoạn chiến đấu và tài nguyên dùng camera 640 × 360, ẩn HUD, mở vùng nhìn điện ảnh trong lúc quay. Bốn đồn dùng bản sao SpriteRenderer của cổng và các công trình trong RivalArrival, giữ vị trí theo seed, dịch zoom theo chu kỳ. Cây công nghệ dùng ResearchTreePanel.Open và Viewport.SetZoom, chụp cả HUD sau khi khung hình hoàn tất. Đây là hình minh họa cho trang, không thay đổi dữ liệu trận. Các chuỗi PNG đánh số từ 000 trong Temp chỉ tồn tại cục bộ và cần quay lại khi Unity dọn Temp.
+Quay trong Play Mode với ProceduralGame. Các đoạn chiến đấu và tài nguyên dùng camera 640 × 360, ẩn HUD, mở vùng nhìn điện ảnh trong lúc quay. Bốn đồn dùng bản sao SpriteRenderer của cổng và các công trình trong RivalArrival, giữ góc máy cố định và bố trí thủ lĩnh cùng 10 lính tuần tra theo danh sách trong FourRivalsCampaign.prefab. Đường tuần tra được dàn dựng bằng sprite Walk hoặc Run, không dùng để đo AI. Trận mở đầu dùng PreviewPhase để chuyển từ ngày qua hoàng hôn sang đêm. Cây công nghệ dùng ResearchTreePanel.Open, giữ mức zoom tối thiểu, tắt Bloom trong phiên chụp và đóng gói năm khung PNG thành APNG để tránh nhiễu do đổi bảng màu GIF. Đây là hình minh họa cho trang, không thay đổi dữ liệu trận. Các chuỗi PNG đánh số từ 000 trong Temp chỉ tồn tại cục bộ và cần quay lại khi Unity dọn Temp.
 
 ```powershell
 $clips = @(
@@ -33,10 +33,10 @@ foreach($clip in $clips){
     ./Tools/PackItchClip.ps1 -Frames "Temp/Wide$($clip[0])" -Width 448 -Count 36 -Start 5 -Name $clip[1]
 }
 ./Tools/PackItchClip.ps1 -Frames Temp/WideCamp0 -Width 448 -Count 30 -Name home
-1..4 | ForEach-Object { ./Tools/PackItchClip.ps1 -Frames "Temp/WideCamp$_" -Width 448 -Count 18 -Delay 12 -Name "rival-$_" }
-./Tools/PackItchClip.ps1 -Frames Temp/WideDayFinal -Width 448 -Count 39 -Start 6 -Name combat
+1..4 | ForEach-Object { ./Tools/PackItchClip.ps1 -Frames "Temp/Patrol$_" -Width 464 -Count 32 -Delay 8 -Name "rival-$_" }
+./Tools/PackItchClip.ps1 -Frames Temp/DayToNight -Width 416 -Count 46 -Start 3 -Delay 9 -Name combat
 ./Tools/PackItchClip.ps1 -Frames Temp/WideNightFinal -Width 448 -Count 39 -Start 6 -Name night
-./Tools/PackItchClip.ps1 -Frames Temp/TechView -Width 800 -Count 12 -Delay 24 -Name tech-tree
+node Tools/PackItchTree.cjs  # Temp/TechClean, bản GIF dự phòng có thể dùng PackItchClip.ps1
 ```
 
-Lưu trực tiếp ở chế độ HTML. Cuộn hết trang để nạp 44 ảnh gồm 13 GIF. Ở 1440 px, mỗi ô rộng khoảng 502 px. Ở 390 px, mỗi ô rộng khoảng 172 px, nhãn đồn vẫn nằm trong cột. Khung chơi cố định 1280 × 720 có thể tràn trên cửa sổ hẹp. Xem [Theme editor](https://itch.io/docs/creators/design).
+Lưu trực tiếp ở chế độ HTML. Cuộn hết trang để nạp 49 ảnh gồm 12 GIF và một PNG động. Ở 1440 px, mỗi ô rộng khoảng 502 px. Ở 390 px, mỗi ô rộng khoảng 172 px, nhãn đồn vẫn nằm trong cột. Khung chơi cố định 1280 × 720 có thể tràn trên cửa sổ hẹp. Xem [Theme editor](https://itch.io/docs/creators/design).

@@ -4,7 +4,13 @@
 
 Thronebound là game chiến thuật thời gian thực 2D dành cho một người chơi. Từ một Town Hall giữa màn sương, bạn phân công dân làng đốn gỗ, đào vàng và kiếm thức ăn. Đưa thêm một người đi xây trại lính cũng có nghĩa là bớt một người khai thác trước khi đêm xuống.
 
-![Lancer, Warrior, Archer và Monk giữ đường vào làng](Marketing/Thronebound/combat.gif)
+![Quân giữ đường vào làng từ ban ngày qua hoàng hôn đến đêm](Marketing/Thronebound/combat.gif)
+
+## Đội hình phòng thủ
+
+![Warrior, Lancer, Archer và Monk](Marketing/Thronebound/ranks.gif)
+
+Warrior và Lancer giữ tuyến đầu. Đặt Archer phía sau để bắn từ xa và giữ Monk gần những đơn vị cần hồi máu. Khi đưa quân đi đánh đồn, hãy để lại một nhóm canh đường về Town Hall.
 
 ## Chiến dịch Four Rivals
 
@@ -17,11 +23,19 @@ Bản đồ được sinh theo seed. Bạn có thể chơi lại cùng địa h�
 | Reedhaven Alliance | Phe này giữ chặt tuyến tiếp tế và chờ có lợi thế mới xuất quân. |
 | Ashen Crown | Nghiên cứu đủ 12 công nghệ để đạt Siege II và phá Relic Shrine để hạ khiên thành trì. |
 
+| Wildfang Clan | Ironmaw Dominion |
+| --- | --- |
+| ![Bear cùng Spider, Snake và Lizard](Marketing/Thronebound/rival-1.gif) | ![Troll cùng Gnoll, Thief và Gnome](Marketing/Thronebound/rival-2.gif) |
+| **Reedhaven Alliance** | **Ashen Crown** |
+| ![Turtle cùng PaddleFish, HarpoonFish và Panda](Marketing/Thronebound/rival-3.gif) | ![Minotaur cùng Skull, SpearSentinel và Shaman](Marketing/Thronebound/rival-4.gif) |
+
+Các cảnh tuần tra được dàn dựng trong Unity để giới thiệu quân từng phe. Vị trí đồn và diễn biến giao tranh thay đổi theo bản đồ và quyết định của người chơi.
+
 ## Cây công nghệ
 
 Nhấn **T** để mở 50 công nghệ thuộc ba nhánh Economy, Military và Expansion. Chẳng hạn, Triple Shot giúp cung thủ bắn tỏa ra nhiều hướng, còn Arrow Rain gây sát thương lên cụm địch. Mỗi trận chỉ được chọn một nâng cấp kết hợp (synergy).
 
-![Cây công nghệ và các nhánh nâng cấp trong trận](Marketing/Thronebound/tech-tree.gif)
+![Cây công nghệ và các nhánh nâng cấp trong trận](Marketing/Thronebound/tech-tree.png)
 
 ## Điều khiển
 

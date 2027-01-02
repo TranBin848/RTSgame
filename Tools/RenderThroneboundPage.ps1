@@ -62,7 +62,7 @@ $sprites=@{
     gold='Terrain/Resources/Gold/Gold Stones/Gold Stone 4'
     blue='Units/Blue Units/Warrior/Warrior_Run'
     red='Units/Red Units/Warrior/Warrior_Run'
-    archer='Units/Blue Units/Archer/Archer_Idle'
+    archer='Units/Red Units/Archer/Archer_Idle'
     wood='Units/Blue Units/Pawn/Pawn_Run Wood'
 }
 function Draw-Actor($id,$x,$y,$scale=1,$frame=0,$tint='FFFFFF',$flip=$false){
@@ -133,7 +133,7 @@ $g.FillRectangle($shade,0,0,1600,900)
 $shade.Dispose()
 Save-Canvas forest
 $labels='Beyond the treeline','The cost of a barracks','Hold the roads','Break the siege','Field guide','Four Rivals','Tech Tree'
-$icons='fir','wood','blue','red','sheep','red','archer'
+$icons='fir','wood','red','red','sheep','red','archer'
 for($k=0;$k -lt $labels.Count;$k++){
     Start-Canvas 720 106
     Draw-Plate MenuFace 40 19 640 72 'FFCF75'
@@ -143,6 +143,16 @@ for($k=0;$k -lt $labels.Count;$k++){
     Draw-Actor $icons[$k] 65 54 $scale
     Draw-Actor $icons[$k] 655 54 $scale 0 FFFFFF $true
     Save-Canvas "chapter-$($k+1)"
+}
+Start-Canvas 1720 174
+Draw-Label 'Single-player real-time strategy' 860 38 44 'FFCF75'
+Draw-Label 'How far can you march before nightfall?' 860 119 84 'FFF2D6'
+Save-Canvas opening
+$names='Wildfang Clan','Ironmaw Dominion','Reedhaven Alliance','Ashen Crown'
+for($i=0;$i -lt 4;$i++){
+    Start-Canvas 800 72
+    Draw-Label $names[$i] 400 38 48 'FFCF75'
+    Save-Canvas "name-$($i+1)"
 }
 foreach($im in $images.Values){$im.Dispose()}
 $fonts.Dispose()
