@@ -1,0 +1,5 @@
+UTC 2027-01-02T04:42:20.2079694Z
+Unity 6000.3.11f1 target WebGL
+Windows 11  (10.0.26300)
+11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz logical=8 RAM_MB=16179 GPU=NVIDIA GeForce GTX 1650
+BurstEnabled=True StopwatchFrequency=10000000 jobWorkers=7
