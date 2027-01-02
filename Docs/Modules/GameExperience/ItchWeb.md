@@ -191,3 +191,9 @@ Chiến thuật dồn quân đi đánh không thắng ở hai lượt mới. Ở
 Đổi canvas ban đầu trong `Tools/ItchWeb.html` từ 960 × 540 lên 1280 × 720 và đổi tiêu đề cùng nhãn trợ năng thành Thronebound. Đặt Embed options trên itch.io ở 1280 × 720. Giữ các giới hạn thích ứng trong bảng trên và định danh lưu game. Khung cố định có thể gây cuộn ngang trên cửa sổ hẹp. Nên dùng toàn màn hình khi đó.
 
 Build Release từ workspace tại HEAD 4eb35309, bao gồm thay đổi gameplay cục bộ chưa commit khi build. Mã HEAD không xác định đầy đủ nội dung ZIP. Tệp `Thronebound-WebGL-4eb35309.zip` có 39.976.555 byte, SHA-256 `C5D0CA0AE195C4BB2FD82FF322DB985EC533AB55EBD25427B079E64ECD4F464F`. Đã kiểm tra sáu tệp, giải nén ba tài nguyên Brotli, chạy New Game tới HUD ở 720p từ ZIP và mở được menu Thronebound bằng Run game trên [trang phát hành](https://tranbin848.itch.io/rtsgame). Chưa đo FPS bản này. Bản WebGL cũ ngày 20261230 được giữ ẩn để có thể chọn lại khi cần. Xem [hướng dẫn trình bày](../../../Marketing/Thronebound/README.md) cho ảnh, font và GIF.
+
+## Bản Main Menu mới ngày 02/01/2027
+
+Scene `MainMenu` tại commit `4a8b0ebd` bổ sung lính canh và quái dùng màu của đơn vị trong gameplay. Build WebGL Release dùng Unity 6000.3.11f1, Brotli và hai scene `MainMenu`, `ProceduralGame`. Build thành công sau 11 phút 37 giây với 0 lỗi và 0 cảnh báo. Build lấy từ workspace tại commit trên và bao gồm các thay đổi cục bộ. Danh sách thay đổi được ghi tại `Outputs/ItchWeb/Thronebound-4a8b0ebd-menu/workspace.txt`.
+
+Gói `Thronebound-WebGL-4a8b0ebd.zip` có sáu tệp và dung lượng 39.996.428 byte. SHA-256 là `944693114835C7CDE0FEDF7510E949D1084A155DB42C53988FC3962ED184A448`. Đã giải nén cả ba tài nguyên Brotli, mở menu và tạo trận mới đến HUD trong bản local. Đã kiểm tra nút Run game tải đúng menu mới trên [itch.io](https://tranbin848.itch.io/rtsgame). ZIP `Thronebound-WebGL-4eb35309.zip` được giữ ở trạng thái ẩn để có thể chọn lại.
