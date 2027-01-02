@@ -1,5 +1,13 @@
 # Prefab decoration và Emission dùng chung
 
+## Quân canh và quái trong Main Menu
+
+Trước đây, `Vinland Landscape` trong `Assets/Scenes/MainMenu.unity` chỉ có một Warrior xanh tuần tra cùng dân và cừu. Nay Warrior dùng `WarriorRun` đỏ. Hai Archer đỏ, Lancer đen và Monk tím canh làng. Hai Gnoll và Minotaur xuất hiện gần rừng và bờ sông. Màu quân lấy từ sprite của các clip trong `Assets/Game/Animations`, đối chiếu với `Assets/Game/Prefabs/Units`.
+
+`Assets/Game/Scripts/UI/MenuVignetteActor.cs` phát các khung hình đã gán trong scene theo thời gian không phụ thuộc tốc độ game. Gnoll `Bank patrol` đi qua lại theo vector (−156, 34) trong 4,2 giây mỗi chiều. Các nhân vật mới còn lại phát Idle. Các Image mới tắt Raycast Target và không tham gia mô phỏng ECS.
+
+Để đối chứng, chạy MainMenu ở 1920×1080, quan sát ít nhất 8,4 giây để kiểm tra đổi hướng, màu quân, khoảng trống quanh tiêu đề và các nút. Nếu thay sprite gameplay, kiểm tra lại cả mảng Frames vì menu giữ tham chiếu riêng. Chưa đo chi phí của bảy nhân vật mới. Có thể so sánh CPU và số batch UI trong Profiler với nhóm này bật và tắt ở cùng độ phân giải.
+
 ## Mục tiêu và phạm vi
 
 Tái sử dụng cùng prefab SpriteRenderer/Animator trong menu và gameplay; bỏ bản Image cây/vàng riêng của menu. Không thay chỉ số khai thác, collider gốc, ECS simulation, pipeline hay Unity version. Bốn prefab bụi cỏ được rải trong gameplay bằng presentation sau sinh map; xem [Bush Decoration](../ProceduralGeneration/BushDecoration.md).
