@@ -1,0 +1,15 @@
+Assets/Game/DOTS/Integration/GameplayGameBridge.cs
+Assets/Game/DOTS/Runtime/GameplayComponents.cs
+Assets/Game/DOTS/Runtime/GameplayEconomyJob.cs
+Assets/Game/DOTS/Runtime/GameplaySimulationSystem.cs
+Assets/Game/DOTS/Tests/Editor/GameplaySimulationTests.cs
+Assets/Game/SaveLoad/Core/MatchSaveData.cs
+Assets/Game/SaveLoad/Core/SaveCodec.cs
+Assets/Game/SaveLoad/Core/SaveValidator.cs
+Assets/Game/SaveLoad/Integration/BridgeSaveCapture.cs
+Assets/Game/SaveLoad/Integration/BridgeSaveRestore.cs
+Assets/Game/SaveLoad/Resources/ProceduralSaveCatalog.asset
+Assets/Game/SaveLoad/Tests/Editor/SaveLoadTests.cs
+Assets/Game/Scripts/Managers/GameManager.cs
+Assets/Game/Scripts/Units/StructureUnit.cs
+Assets/Game/Scripts/Utils/BuildingProcess.cs
