@@ -4,6 +4,8 @@ Add-Type -AssemblyName System.Drawing
 $target=Join-Path $PWD 'Marketing/Thronebound'
 $fonts=[Drawing.Text.PrivateFontCollection]::new()
 $fonts.AddFontFile("$PWD/Assets/Game/Fonts/Ticketing.ttf")
+$hud=[Drawing.Text.PrivateFontCollection]::new()
+$hud.AddFontFile("$PWD/Assets/Game/Fonts/MultiTypeRegular/MultiTypePixel-RegularSC.otf")
 $images=@{}
 function Read-Texture($path){
     if(!$images[$path]){$images[$path]=[Drawing.Bitmap]::new("$PWD/Assets/Game/$path.png")}
@@ -40,8 +42,8 @@ function Draw-Plate($name,$x,$y,$w,$h,$tint){
         Draw-Texture $im $dx[$i] $dy[$j] ($dx[$i+1]-$dx[$i]) ($dy[$j+1]-$dy[$j]) ($i*8) ($j*8) 8 8 $tint
     }}
 }
-function Draw-Label($label,$x,$y,$size,$color){
-    $f=[Drawing.Font]::new($fonts.Families[0],[single]$size,[Drawing.FontStyle]::Regular,[Drawing.GraphicsUnit]::Pixel)
+function Draw-Label($label,$x,$y,$size,$color,$family=$fonts){
+    $f=[Drawing.Font]::new($family.Families[0],[single]$size,[Drawing.FontStyle]::Regular,[Drawing.GraphicsUnit]::Pixel)
     $brush=[Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml("#$color"))
     $fmt=[Drawing.StringFormat]::new()
     $fmt.Alignment='Center'
@@ -128,7 +130,7 @@ for($k=0;$k -lt 5;$k++){
     Start-Canvas 720 106
     Draw-Plate MenuFace 40 19 640 72 'FFCF75'
     Draw-Plate MenuRim 40 19 640 72 'FFF2D6'
-    Draw-Label $labels[$k] 360 58 44 '0D1C28'
+    Draw-Label $labels[$k] 360 54 32 '0D1C28' $hud
     $scale=if(!$k){0.5}else{1}
     Draw-Actor $icons[$k] 65 54 $scale
     Draw-Actor $icons[$k] 655 54 $scale 0 FFFFFF $true
@@ -136,3 +138,4 @@ for($k=0;$k -lt 5;$k++){
 }
 foreach($im in $images.Values){$im.Dispose()}
 $fonts.Dispose()
+$hud.Dispose()
