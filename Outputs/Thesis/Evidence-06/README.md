@@ -10,8 +10,9 @@ Chạy `python Outputs/Thesis/Evidence-06/summarize.py` bằng Python 3 với th
 - Bảng 6.4 và Hình 6.1 dùng maps.csv. Cột attempt là chỉ số phương án được chấp nhận, nên số lần thử bằng attempt + 1.
 - Bảng 6.5 mô tả Tools/NavBench.cs. Bảng 6.6, 6.7 và Hình 6.2 dùng timings.csv. A = reset, B = stamp, C = shared. Mỗi tổ hợp có 30 mẫu. P95 lấy hạng 29. Mỗi biểu đồ nhỏ có thang riêng.
 - Bảng 6.8 dùng routes.csv. reference_steps bằng -1 khi không thể tới đích. direct_in_batch và fields lặp lại 16 lần cho mỗi nhóm, chỉ cộng một lần trên mỗi map.
-- Bảng 6.9 và Hình 6.3 dùng march.csv. pair trong hình hiển thị bằng chỉ số CSV cộng một. order bằng 0 là lần chạy trước. replan_ms bằng 0 ở Open và Bridge vì hai bố cục đó không đổi lưới.
-- Bảng 6.10 trích hồ sơ WebGL cũ tại [ItchWeb.md](../../../Docs/Modules/GameExperience/ItchWeb.md), mục 374a541e. Không ghép các mẫu đó với mẫu Editor.
+- Bảng 6.9 và Hình 6.4 dùng march.csv. pair trong hình hiển thị bằng chỉ số CSV cộng một. order bằng 0 là lần chạy trước. replan_ms bằng 0 ở Open và Bridge vì hai bố cục đó không đổi lưới.
+- Hình 6.3 minh họa bố cục của ThesisMarch.cs. Bảng 6.10–6.13 và Hình 6.5–6.8 sử dụng [đợt mở rộng](Extension/README.md).
+- Bảng 6.14 trích hồ sơ WebGL cũ tại [ItchWeb.md](../../../Docs/Modules/GameExperience/ItchWeb.md), mục 374a541e. Không ghép các mẫu đó với mẫu Editor.
 - Hai tệp có tiền tố pilot- lưu đợt thăm dò, trùng thời gian chạy bộ kiểm thử lưu tải. Đợt chính bắt đầu lúc 04:42:20 UTC, sau mốc kết thúc kiểm thử 04:41:56 UTC. Không gộp hai đợt.
 
 ## Tái lập trong Unity
