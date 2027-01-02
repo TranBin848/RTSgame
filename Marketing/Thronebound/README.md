@@ -4,7 +4,7 @@ Mở preview.html trong trình duyệt để xem bố cục mẫu. Nút chơi d�
 
 - Trang đích https://tranbin848.itch.io/rtsgame giữ nguyên URL, khung WebGL 1280 × 720. Đặt Title là Thronebound.
 - Short description dùng “Build a village by day, repel night raids and march against four rival strongholds in this pixel art RTS.”
-- Cover dùng cover.png (630 × 500). Tranh chính thronebound.png dùng làm banner, logo.png là bản chữ nền trong suốt dùng thay thế. Không chồng cả hai.
+- Cover dùng cover.png (630 × 500). Trong Edit theme, chọn play.png (1280 × 720) cho Embed BG. Để trống Banner. Ảnh thronebound.png cũ cao 500 px nên sẽ lặp khi làm nền game.
 - Edit theme dùng forest.png căn giữa, nền #031411, cột #0d1c28, chữ #fff2d6, liên kết và nút #ffcf75. Ưu tiên một cột.
 - Tải ảnh lên itch.io trước. Thay các tên file trong src của description.html bằng URL ảnh do itch.io cấp rồi dán đoạn HTML vào chế độ HTML của Description. Không dán preview.html. Kiểm tra lại bố cục sau khi trình soạn thảo lọc HTML.
 - Kiểm tra ở cửa sổ khách, chạy game và xác nhận ảnh, GIF, tiêu đề, URL.
@@ -17,12 +17,16 @@ Tham khảo [Theme editor](https://itch.io/docs/creators/design) và [Cover imag
 
 Chạy `./Tools/RenderItchCopy.ps1` để dựng bảy đoạn mô tả bằng Ticketing của dự án. itch.io không có Ticketing trong bộ font của trang này. Các ảnh detail-0 đến detail-6 có văn bản tương ứng trong alt. Khi sửa lời mô tả hãy cập nhật cả alt và bản xem trước. Chú thích và chân trang vẫn dùng Lato. Kiểm tra độ rõ trên màn hình hẹp vì chữ trong PNG co theo ảnh.
 
-Ba cảnh quay bằng camera Unity 640 × 360 trong Play Mode, ẩn HUD và bố trí đơn vị để quay, dùng mô phỏng của game. Hai trận đánh diễn ra gần Town Hall, cảnh khai thác dùng ba Worker tại GoldStone. Ghi 72 PNG đánh số từ 000, lấy mỗi hai frame ở Time.captureFramerate 30. Nội dung thay đổi theo seed. Chọn lại điểm bắt đầu nếu quân bị khuất. Chạy PowerShell 7 từ gốc dự án sau khi có chuỗi PNG.
+Chạy `./Tools/RenderThroneboundPage.ps1 -Gallery` trên PowerShell 7 từ gốc dự án. Script gọi `Tools/ThroneboundGallery.ps1` để vẽ nền chơi và hai bảng động từ sprite Idle. Lưới quân có 4 ô, lưới quái có 12 ô. Hai bảng dùng 12 khung, mỗi khung 100 ms.
+
+Các GIF quay trong Play Mode dùng camera 640 × 360, tắt HUD, lấy mỗi hai frame ở Time.captureFramerate 30. Dàn đội hình Warrior, Lancer, Archer, Monk sát Town Hall và gọi nhiều loại địch qua SwarmGameBridge. Đặt pha Night cho cảnh tối. Hai cảnh lao động dùng Worker ở Tree và SheepUnit. Các cảnh minh họa không thay đổi đội hình mặc định của game. Chuỗi 72 PNG đánh số từ 000 nằm trong Temp, cần quay lại nếu Unity đã dọn thư mục. Đóng gói bằng các lệnh sau.
 
 ```powershell
-./Tools/PackItchClip.ps1 -Width 448 -Count 44 -Start 4 -Name combat
-./Tools/PackItchClip.ps1 -Width 448 -Count 43 -Start 8 -Name harvest -Frames Temp/ItchHarvest
-./Tools/PackItchClip.ps1 -Width 448 -Count 44 -Start 16 -Name night -Frames Temp/ItchNight
+./Tools/PackItchClip.ps1 -Frames Temp/ItchDayFinal -Width 448 -Count 41 -Start 7 -Name combat
+./Tools/PackItchClip.ps1 -Frames Temp/ItchNightFinal -Width 448 -Count 41 -Start 7 -Name night
+./Tools/PackItchClip.ps1 -Frames Temp/ItchWoodHarvest -Width 352 -Count 43 -Start 4 -Name wood
+./Tools/PackItchClip.ps1 -Frames Temp/ItchWoolHarvest -Width 352 -Count 43 -Start 4 -Name sheep
+./Tools/PackItchClip.ps1 -Frames Temp/ItchHarvest -Width 448 -Count 43 -Start 8 -Name harvest
 ```
 
-WPF tạo bảng màu cho từng khung. Script kiểm tra số khung và dung lượng tối đa 3 MB mỗi GIF. Bản công khai dùng 7 phần trăm giây mỗi khung, lặp liên tục. Giữ GIF tua nhanh cũ ở chương xây dựng.
+Tám GIF thay cho các cảnh tĩnh trong mô tả. Giới hạn vùng hình ở 704 px, bảng chương 540 px, chữ Ticketing 408 px thay vì 640 px. Lưới tài nguyên dùng hai cột 49% và khoảng cách 2%. Tránh phần trăm thập phân vì itch.io có thể bỏ cả thuộc tính style. Đã kiểm tra 20 ảnh trên trang ở 1440 px và lưới ở 390 px. Khung game vẫn cố định 1280 × 720 nên có thể tràn cửa sổ hẹp.

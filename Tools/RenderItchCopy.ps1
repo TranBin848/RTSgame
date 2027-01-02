@@ -30,7 +30,7 @@ $tags=for($i=0;$i -lt $copy.Count;$i++){
     $bitmap.Save("$target/$name",[Drawing.Imaging.ImageFormat]::Png)
     $g.Dispose()
     $bitmap.Dispose()
-    '<p style="text-align: center;"><img src="'+$name+'" alt="'+($lines -join ' ')+'" style="display:block;margin:0 auto;width:100%;max-width:640px;height:auto"></p>'
+    '<p style="text-align: center;"><img src="'+$name+'" alt="'+($lines -join ' ')+'" style="display:block;margin:0 auto;width:100%;max-width:408px;height:auto"></p>'
 }
 $font.Dispose()
 $fonts.Dispose()

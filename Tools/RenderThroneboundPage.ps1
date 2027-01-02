@@ -1,4 +1,5 @@
 # Chạy từ thư mục gốc dự án bằng PowerShell 7 trên Windows.
+param([switch]$Gallery)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Drawing
 $target=Join-Path $PWD 'Marketing/Thronebound'
@@ -93,6 +94,13 @@ function Draw-Title($mid,$y){
     Draw-Plate MenuPanel ($mid-254) $y 508 102 '0D1C28'
     Draw-Plate MenuRim ($mid-254) $y 508 102 'FFCF75'
     Draw-Label Thronebound $mid ($y+58) 86 'FFF2D6'
+}
+if($Gallery){
+    . "$PSScriptRoot/ThroneboundGallery.ps1"
+    foreach($im in $images.Values){$im.Dispose()}
+    $fonts.Dispose()
+    $hud.Dispose()
+    return
 }
 foreach($width in 630,960){
     Start-Canvas $width 500
