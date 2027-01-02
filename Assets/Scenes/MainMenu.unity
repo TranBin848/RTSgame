@@ -6807,7 +6807,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Crown Wake
+  m_text: Thronebound
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 66a69ab0602addd48ad88c3d600f4bda, type: 2}
   m_sharedMaterial: {fileID: 3437671922566146729, guid: 66a69ab0602addd48ad88c3d600f4bda, type: 2}
