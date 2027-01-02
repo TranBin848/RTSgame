@@ -5,10 +5,10 @@ Mở preview.html trong trình duyệt để xem bố cục mẫu. Nút chơi d�
 - Trang đích https://tranbin848.itch.io/rtsgame giữ nguyên URL và bản WebGL. Đặt Title là Thronebound.
 - Short description dùng “Build a village by day, repel night raids and march against four rival strongholds in this pixel art RTS.”
 - Cover dùng cover.png (630 × 500). Tranh chính thronebound.png dùng làm banner, logo.png là bản chữ nền trong suốt dùng thay thế. Không chồng cả hai.
-- Edit theme dùng forest.png căn giữa, nền #031411, cột #071e1b, chữ #fff1ce, liên kết và nút #ffd477. Ưu tiên một cột.
-- Tải ảnh lên itch.io trước. Thay sáu tên file trong src của description.html bằng URL ảnh do itch.io cấp rồi dán đoạn HTML vào chế độ HTML của Description. Không dán preview.html. Kiểm tra lại bố cục sau khi trình soạn thảo lọc HTML.
+- Edit theme dùng forest.png căn giữa, nền #031411, cột #0d1c28, chữ #fff2d6, liên kết và nút #ffcf75. Ưu tiên một cột.
+- Tải ảnh lên itch.io trước. Thay 11 tên file trong src của description.html bằng URL ảnh do itch.io cấp rồi dán đoạn HTML vào chế độ HTML của Description. Không dán preview.html. Kiểm tra lại bố cục sau khi trình soạn thảo lọc HTML.
 - Kiểm tra ở cửa sổ khách, chạy game và xác nhận ảnh, GIF, tiêu đề, URL. Gỡ dòng chú thích Crown Wake khi bản WebGL đổi tên.
 
-Tranh bìa, nền và logo tạo bằng ImageGen. GIF gồm 11 mốc từ Outputs/ItchWeb/QA-374a541e, mỗi mốc 1,05 giây. Ảnh tĩnh từ cùng phiên WebGL, Screenshots/Gameplay-Silhouette-Final.png và Outputs/QA/TechTree-final.png. Không dùng hình menu mang tên cũ.
+Bìa, banner, logo, nền và năm tiêu đề dựng bằng Tools/RenderThroneboundPage.ps1 từ sprite Tiny Swords của dự án, MenuFace, MenuRim, MenuPanel và Ticketing.ttf. Chạy script từ gốc repo bằng PowerShell 7 trên Windows. MenuPlate.cs quy định bảng màu. Bản xem trước đọc font trực tiếp từ Assets. Khi đăng, chữ trong ảnh giữ nguyên Ticketing, văn bản dùng Arial hoặc sans-serif nếu máy thiếu Ticketing. GIF gồm 11 mốc từ Outputs/ItchWeb/QA-374a541e, mỗi mốc 1,05 giây. Ảnh tĩnh từ cùng phiên WebGL, Screenshots/Gameplay-Silhouette-Final.png và Outputs/QA/TechTree-final.png. Không dùng hình menu mang tên cũ.
 
 Tham khảo [Theme editor](https://itch.io/docs/creators/design) và [Cover images](https://itch.io/docs/creators/getting-started).
