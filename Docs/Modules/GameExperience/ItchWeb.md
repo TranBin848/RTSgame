@@ -185,3 +185,9 @@ Dùng `Tools/PlaytestConquest.cs` trong Unity Editor ở 21×, Standard, Stand f
 | 13 | Thua chạng vạng ngày 15 | 4, 5, 15 | 8800 / 8800 | 0 / 5 |
 
 Chiến thuật dồn quân đi đánh không thắng ở hai lượt mới. Ở lượt seed 13 trước với cùng commit gameplay, bot từng thắng ngày 11 với 409 HP nhà chính. Kết quả không cố định giữa các lượt tăng tốc và workspace có thay đổi chưa commit. Lượt mới seed 13 gặp bốn lần dân ở trạng thái Idle hơn 10 giây khi còn lệnh tới cùng một nút thịt (Entity 868, gần vị trí −13,52 / −11,44). Đây là đầu mối để tái hiện lỗi tiếp cận tài nguyên ở 1×. Các lần giao lại còn lại gồm một nút gỗ trên seed 13 và một nút thịt trên seed 7.
+
+## Bản Thronebound phát hành ở 1280 × 720
+
+Đổi canvas ban đầu trong `Tools/ItchWeb.html` từ 960 × 540 lên 1280 × 720 và đổi tiêu đề cùng nhãn trợ năng thành Thronebound. Đặt Embed options trên itch.io ở 1280 × 720. Giữ các giới hạn thích ứng trong bảng trên và định danh lưu game. Khung cố định có thể gây cuộn ngang trên cửa sổ hẹp. Nên dùng toàn màn hình khi đó.
+
+Build Release từ workspace tại HEAD 4eb35309, bao gồm thay đổi gameplay cục bộ chưa commit khi build. Mã HEAD không xác định đầy đủ nội dung ZIP. Tệp `Thronebound-WebGL-4eb35309.zip` có 39.976.555 byte, SHA-256 `C5D0CA0AE195C4BB2FD82FF322DB985EC533AB55EBD25427B079E64ECD4F464F`. Đã kiểm tra sáu tệp, giải nén ba tài nguyên Brotli, chạy New Game tới HUD ở 720p từ ZIP và mở được menu Thronebound bằng Run game trên [trang phát hành](https://tranbin848.itch.io/rtsgame). Chưa đo FPS bản này. Bản WebGL cũ ngày 20261230 được giữ ẩn để có thể chọn lại khi cần. Xem [hướng dẫn trình bày](../../../Marketing/Thronebound/README.md) cho ảnh, font và GIF.
